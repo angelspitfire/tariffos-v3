@@ -13,6 +13,7 @@ import type {
 } from '@tariffos/shared-types';
 import type { ThreadArtifactSummary } from '@/lib/workspace/artifact-versions';
 import type { CanvasArtifactItem, CanvasArtifactKind } from '@/lib/workspace/canvas-artifacts';
+import type { PendingCanvasArtifact } from '@/lib/workspace/canvas-streaming';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import type { TechnicalSpecItem } from '../molecules/MerceologicalSpecsCard';
 import { WorkspaceCanvasPane } from '../organisms/WorkspaceCanvasPane';
@@ -50,6 +51,7 @@ export interface WorkspaceCanvasSlotProps {
   canvasArtifacts?: readonly CanvasArtifactItem[];
   openTabs?: readonly CanvasArtifactItem[];
   activeArtifactKey?: string | null;
+  activePending?: PendingCanvasArtifact | null;
   unseenArtifactKeys?: readonly string[];
   onSelectArtifactTab?: (key: string) => void;
   onCloseArtifactTab?: (key: string) => void;
@@ -72,7 +74,7 @@ export function WorkspaceCanvasSlot({
         <div
           role="separator"
           aria-orientation="vertical"
-          aria-label="Redimensionar panel de chat y dictamen"
+          aria-label="Redimensionar panel de tarea y dictamen"
           aria-valuemin={32}
           aria-valuemax={68}
           aria-valuenow={Math.round(chatWidthPct)}

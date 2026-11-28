@@ -100,6 +100,7 @@ export function CanvasTabBar({
                     type="button"
                     role="tab"
                     aria-selected={isActive}
+                    aria-busy={tab.pending ? true : undefined}
                     onClick={() => onSelectTab(tab.key)}
                     onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); onCloseTab(tab.key); } }}
                     className={cn(
@@ -108,9 +109,12 @@ export function CanvasTabBar({
                     )}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{tab.kindLabel}</span>
+                    {tab.pending ? (
+                      <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-accent-brand tos-live-dot" aria-label="Generando" />
+                    ) : null}
+                    <span className={tab.pending ? 'italic' : undefined}>{tab.kindLabel}</span>
                     {showCode ? <span className="font-mono text-[10px] text-ink-subtle tabular-nums">{tab.code.slice(0, 7)}</span> : null}
-                    {isUnseen ? <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent-brand tos-live-dot" aria-label="Nuevo" /> : null}
+                    {!tab.pending && isUnseen ? <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent-brand tos-live-dot" aria-label="Nuevo" /> : null}
                   </button>
                   <button
                     type="button"

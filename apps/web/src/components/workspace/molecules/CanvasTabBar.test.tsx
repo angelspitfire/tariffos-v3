@@ -42,4 +42,37 @@ describe('CanvasTabBar', () => {
     await user.click(screen.getByRole('button', { name: 'Cerrar pestaña Tributos CIF' }));
     expect(onCloseTab).toHaveBeenCalledWith('m1:calculator');
   });
+
+  it('marks pending streaming tabs with aria-busy and pulsing indicator', () => {
+    render(
+      <CanvasTabBar
+        openTabs={[
+          {
+            key: 'pending:cls-1',
+            messageId: 'pending:cls-1',
+            kind: 'dossier',
+            kindLabel: 'Dictamen',
+            code: 'En curso',
+            title: 'Inversor solar',
+            createdAt: '',
+            versionNumber: Number.MAX_SAFE_INTEGER,
+            isPrimary: true,
+            emittedDirectly: true,
+            pending: true,
+            phaseLabel: 'Aplicando RGI 1→6…',
+          },
+        ]}
+        activeKey="pending:cls-1"
+        totalArtifactsCount={0}
+        drawerOpen={false}
+        onSelectTab={vi.fn()}
+        onCloseTab={vi.fn()}
+        onToggleDrawer={vi.fn()}
+      />,
+    );
+
+    const pendingTab = screen.getByRole('tab', { name: /Dictamen/i });
+    expect(pendingTab.getAttribute('aria-busy')).toBe('true');
+    expect(pendingTab.querySelector('.tos-live-dot')).not.toBeNull();
+  });
 });

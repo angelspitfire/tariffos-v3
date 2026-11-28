@@ -20,6 +20,7 @@ import {
   type CanvasArtifactItem,
   type CanvasArtifactKind,
 } from '@/lib/workspace/canvas-artifacts';
+import type { PendingCanvasArtifact } from '@/lib/workspace/canvas-streaming';
 import { resolveEffectiveCanvasTab } from '@/lib/workspace/canvas-tabs';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { CanvasArtifactDrawer } from '../molecules/CanvasArtifactDrawer';
@@ -54,6 +55,7 @@ export interface WorkspaceCanvasPaneProps {
   canvasArtifacts?: readonly CanvasArtifactItem[];
   openTabs?: readonly CanvasArtifactItem[];
   activeArtifactKey?: string | null;
+  activePending?: PendingCanvasArtifact | null;
   unseenArtifactKeys?: readonly string[];
   onSelectArtifactTab?: (key: string) => void;
   onCloseArtifactTab?: (key: string) => void;
@@ -68,7 +70,7 @@ export function WorkspaceCanvasPane({
   assignedToUserId, processEvents, onSelectTab, onApproveDossier, onRequestDossierReview,
   onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onChangeWorkflowMode,
   onReevaluateSpecs, artifacts = [], activeArtifactId = null, onSelectArtifact,
-  canvasArtifacts, openTabs, activeArtifactKey, unseenArtifactKeys = [],
+  canvasArtifacts, openTabs, activeArtifactKey, activePending = null, unseenArtifactKeys = [],
   onSelectArtifactTab, onCloseArtifactTab, onOpenArtifactFromDrawer,
   isFullscreen, onToggleFullscreen, onCloseCanvas,
 }: WorkspaceCanvasPaneProps) {
@@ -84,10 +86,10 @@ export function WorkspaceCanvasPane({
   const effectiveOpenTabs = openTabs ?? syntheticArtifacts.filter((a) => defaultKeys.includes(a.key) || a.key === fallbackMatch?.key);
   const resolvedActiveItem = (activeArtifactKey ? syntheticArtifacts.find((a) => a.key === activeArtifactKey) : undefined) ?? fallbackMatch;
 
-  const targetComponents = (resolvedActiveItem ? messages?.find((m) => m.id === resolvedActiveItem.messageId)?.envelope?.canvasComponents : undefined) ?? components;
+  const targetComponents = (resolvedActiveItem && !resolvedActiveItem.pending ? messages?.find((m) => m.id === resolvedActiveItem.messageId)?.envelope?.canvasComponents : undefined) ?? components;
   const resolvedTab = resolveEffectiveCanvasTab(targetComponents, resolvedActiveItem?.kind ?? activeTab);
 
-  if (components.length === 0 && effectiveOpenTabs.length === 0) {
+  if (components.length === 0 && effectiveOpenTabs.length === 0 && !activePending) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-8 text-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
@@ -95,7 +97,7 @@ export function WorkspaceCanvasPane({
         </div>
         <h2 className="mt-3 text-sm font-semibold text-ink-primary">Canvas de Dictamen y Liquidación CIF</h2>
         <p className="mt-1 max-w-sm text-xs leading-relaxed text-ink-muted">
-          Describe una mercancía o carga una factura comercial en el chat para generar automáticamente el dictamen RGI, el cálculo CIF y el triage de lote.
+          Describe una mercancía o carga una factura comercial en esta tarea para generar automáticamente el dictamen RGI, el cálculo CIF y el triage de lote.
         </p>
       </div>
     );
@@ -139,8 +141,9 @@ export function WorkspaceCanvasPane({
           onClose={() => setDrawerOpen(false)}
         />
         <CanvasArtifactRenderer
-          renderKey={resolvedActiveItem?.key ?? resolvedTab}
+          renderKey={activePending?.key ?? resolvedActiveItem?.key ?? resolvedTab}
           activeTab={resolvedTab}
+          pendingArtifact={activePending}
           components={targetComponents}
           messages={messages}
           activeArtifactId={resolvedActiveItem?.messageId ?? activeArtifactId}

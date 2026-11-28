@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   resolveDefaultOpenKeys,
+  toPendingCanvasArtifactItem,
   type CanvasArtifactItem,
   type CanvasArtifactKind,
 } from './canvas-artifacts';
+import type { PendingCanvasArtifact } from './canvas-streaming';
 
 interface UseCanvasTabsParams {
   threadId: string | null;
   artifacts: readonly CanvasArtifactItem[];
+  pendingArtifacts?: readonly PendingCanvasArtifact[];
   canvasVisible: boolean;
   autoOpenCanvas: boolean;
   onOpenCanvas: () => void;
@@ -29,11 +32,11 @@ function initialTabState(artifacts: readonly CanvasArtifactItem[]): TabState {
 }
 
 /**
- * Manages closeable Canvas tabs per thread and emits ready alerts whenever a
- * new artifact finishes generating, whether autoOpenCanvas is enabled or not.
+ * Manages closeable Canvas tabs (including live streaming pending tabs) per thread
+ * and emits ready alerts whenever a new artifact finishes generating.
  */
 export function useCanvasTabs({
-  threadId, artifacts, canvasVisible, autoOpenCanvas,
+  threadId, artifacts, pendingArtifacts = [], canvasVisible, autoOpenCanvas,
   onOpenCanvas, onAllTabsClosed, onArtifactReadyAlert,
 }: UseCanvasTabsParams) {
   const [state, setState] = useState<TabState>(() => initialTabState(artifacts));
@@ -41,6 +44,7 @@ export function useCanvasTabs({
   stateRef.current = state;
   const syncedThreadRef = useRef<string | null>(threadId);
   const knownMsgIdsRef = useRef<Set<string>>(new Set(artifacts.map((a) => a.messageId)));
+  const knownPendingKeysRef = useRef<Set<string>>(new Set());
   const callbacksRef = useRef({ onOpenCanvas, onAllTabsClosed, onArtifactReadyAlert });
   callbacksRef.current = { onOpenCanvas, onAllTabsClosed, onArtifactReadyAlert };
 
@@ -53,10 +57,11 @@ export function useCanvasTabs({
   }, []);
 
   useEffect(() => {
-    const validKeys = new Set(artifacts.map((a) => a.key));
+    const validKeys = new Set([...artifacts.map((a) => a.key), ...pendingArtifacts.map((p) => p.key)]);
     if (threadId !== syncedThreadRef.current) {
       syncedThreadRef.current = threadId;
       knownMsgIdsRef.current = new Set(artifacts.map((a) => a.messageId));
+      knownPendingKeysRef.current = new Set(pendingArtifacts.map((p) => p.key));
       commitState(initialTabState(artifacts));
       return;
     }
@@ -64,12 +69,13 @@ export function useCanvasTabs({
     const arrived = artifacts.filter((a) => !knownMsgIdsRef.current.has(a.messageId));
     if (arrived.length > 0) {
       for (const a of arrived) knownMsgIdsRef.current.add(a.messageId);
+      knownPendingKeysRef.current = new Set(pendingArtifacts.map((p) => p.key));
       const emitted = arrived.filter((a) => a.emittedDirectly);
       const addedKeys = (emitted.length > 0 ? emitted : arrived.slice(0, 1)).map((a) => a.key);
       const primary = emitted.find((a) => a.isPrimary) ?? emitted[0] ?? arrived[0]!;
 
       commitState((prev) => {
-        const merged = [...prev.openKeys.filter((k) => validKeys.has(k))];
+        const merged = prev.openKeys.filter((k) => !k.startsWith('pending:') && validKeys.has(k));
         for (const k of addedKeys) if (!merged.includes(k)) merged.push(k);
         const markUnseen = !autoOpenCanvas || !canvasVisible;
         const unseen = markUnseen && !prev.unseenKeys.includes(primary.key)
@@ -83,6 +89,23 @@ export function useCanvasTabs({
       return;
     }
 
+    const newPending = pendingArtifacts.filter((p) => !knownPendingKeysRef.current.has(p.key));
+    knownPendingKeysRef.current = new Set(pendingArtifacts.map((p) => p.key));
+    if (newPending.length > 0) {
+      const latestPending = newPending[newPending.length - 1]!;
+      commitState((prev) => {
+        const merged = prev.openKeys.filter((k) => validKeys.has(k));
+        for (const p of newPending) if (!merged.includes(p.key)) merged.push(p.key);
+        return { openKeys: merged, activeKey: latestPending.key, unseenKeys: prev.unseenKeys };
+      });
+      if (autoOpenCanvas) callbacksRef.current.onOpenCanvas();
+      return;
+    }
+
+    const hadPendingClearedToEmpty =
+      stateRef.current.openKeys.some((k) => k.startsWith('pending:') && !validKeys.has(k)) &&
+      stateRef.current.openKeys.filter((k) => validKeys.has(k)).length === 0;
+
     commitState((prev) => {
       const pruned = prev.openKeys.filter((k) => validKeys.has(k));
       const nextUnseen = prev.unseenKeys.filter((k) => validKeys.has(k));
@@ -90,9 +113,15 @@ export function useCanvasTabs({
       if (pruned.length === prev.openKeys.length && nextActive === prev.activeKey && nextUnseen.length === prev.unseenKeys.length) return prev;
       return { openKeys: pruned, activeKey: nextActive, unseenKeys: nextUnseen };
     });
-  }, [artifacts, autoOpenCanvas, canvasVisible, commitState, threadId]);
+    if (hadPendingClearedToEmpty) callbacksRef.current.onAllTabsClosed();
+  }, [artifacts, autoOpenCanvas, canvasVisible, commitState, pendingArtifacts, threadId]);
 
-  const byKey = useMemo(() => new Map(artifacts.map((a) => [a.key, a])), [artifacts]);
+  const byKey = useMemo(() => {
+    const map = new Map<string, CanvasArtifactItem>(artifacts.map((a) => [a.key, a]));
+    for (const p of pendingArtifacts) map.set(p.key, toPendingCanvasArtifactItem(p));
+    return map;
+  }, [artifacts, pendingArtifacts]);
+
   const openTabs = useMemo(
     () => state.openKeys.map((k) => byKey.get(k)).filter((a): a is CanvasArtifactItem => Boolean(a)),
     [byKey, state.openKeys],
@@ -101,9 +130,7 @@ export function useCanvasTabs({
 
   const selectTab = useCallback((key: string) => {
     commitState((prev) => ({
-      ...prev,
-      activeKey: key,
-      unseenKeys: prev.unseenKeys.filter((k) => k !== key),
+      ...prev, activeKey: key, unseenKeys: prev.unseenKeys.filter((k) => k !== key),
     }));
   }, [commitState]);
 

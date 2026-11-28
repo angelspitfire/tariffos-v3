@@ -12,7 +12,9 @@ import type {
   UserProfileSettings,
 } from '@tariffos/shared-types';
 import { resolveEffectiveCalculatorComponent } from '@/lib/workspace/calculator-fallback';
+import type { PendingCanvasArtifact } from '@/lib/workspace/canvas-streaming';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
+import { CanvasStreamingSkeleton } from './CanvasStreamingSkeleton';
 import type { TechnicalSpecItem } from '../molecules/MerceologicalSpecsCard';
 import type { BatchItemConfirmation } from '../organisms/BatchItemInspector';
 import { BatchManifestTriageView } from '../organisms/BatchManifestTriageView';
@@ -25,6 +27,7 @@ import { RgiPathAndComparatorView } from '../organisms/RgiPathAndComparatorView'
 export interface CanvasArtifactRendererProps {
   renderKey: string;
   activeTab: CanvasTabType;
+  pendingArtifact?: PendingCanvasArtifact | null;
   components: readonly A2UICanvasComponent[];
   messages?: readonly WorkspaceMessage[];
   activeArtifactId: string | null;
@@ -48,7 +51,7 @@ export interface CanvasArtifactRendererProps {
 
 /** Smoothly animates incoming Canvas artifact views while respecting reduced motion. */
 export function CanvasArtifactRenderer({
-  renderKey, activeTab, components, messages, activeArtifactId, jurisdiction, profile, workflowMode,
+  renderKey, activeTab, pendingArtifact = null, components, messages, activeArtifactId, jurisdiction, profile, workflowMode,
   agencyRole, teamMembers, assignedToUserId, processEvents,
   onApproveDossier, onRequestDossierReview, onChangeWorkflowMode, onReevaluateSpecs,
   onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onOpenRgi,
@@ -61,6 +64,10 @@ export function CanvasArtifactRenderer({
   const effectiveCalculator = resolveEffectiveCalculatorComponent({
     components, jurisdiction, profile, messages, activeArtifactId,
   });
+
+  if (pendingArtifact) {
+    return <CanvasStreamingSkeleton pending={pendingArtifact} />;
+  }
 
   return (
     <motion.div

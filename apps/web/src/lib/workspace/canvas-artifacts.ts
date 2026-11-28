@@ -5,6 +5,7 @@ import type {
   A2UIDossierComponent,
   CanvasTabType,
 } from '@tariffos/shared-types';
+import type { PendingCanvasArtifact } from './canvas-streaming';
 import type { WorkspaceMessage } from './types';
 
 export type CanvasArtifactKind =
@@ -27,6 +28,9 @@ export interface CanvasArtifactItem {
   isPrimary: boolean;
   emittedDirectly: boolean;
   sealed?: boolean;
+  pending?: boolean;
+  phaseLabel?: string;
+  progressPct?: number;
 }
 
 const KIND_LABELS: Record<CanvasArtifactKind, string> = {
@@ -136,4 +140,23 @@ export function resolveDefaultOpenKeys(artifacts: readonly CanvasArtifactItem[])
   if (emitted.length > 0) return emitted.map((a) => a.key);
   const first = artifacts.find((a) => a.versionNumber === maxVersion);
   return first ? [first.key] : [];
+}
+
+/** Converts a live pending streaming descriptor into a CanvasArtifactItem tab entry. */
+export function toPendingCanvasArtifactItem(pending: PendingCanvasArtifact): CanvasArtifactItem {
+  return {
+    key: pending.key,
+    messageId: pending.key,
+    kind: pending.kind,
+    kindLabel: pending.kindLabel,
+    code: 'En curso',
+    title: pending.subject ?? pending.phaseLabel,
+    createdAt: pending.startedAt ?? '',
+    versionNumber: Number.MAX_SAFE_INTEGER,
+    isPrimary: true,
+    emittedDirectly: true,
+    pending: true,
+    phaseLabel: pending.phaseLabel,
+    progressPct: pending.progressPct,
+  };
 }
