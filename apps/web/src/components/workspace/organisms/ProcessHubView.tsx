@@ -87,7 +87,7 @@ export function ProcessHubView({
           </div>
           <button type="button" onClick={onNewThread} className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-surface-inverted px-3 py-1.5 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover">
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Nuevo chat
+            Nueva tarea
           </button>
           <button type="button" onClick={onClose} className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle px-2.5 py-1 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover">
             <X className="h-3.5 w-3.5" aria-hidden="true" />

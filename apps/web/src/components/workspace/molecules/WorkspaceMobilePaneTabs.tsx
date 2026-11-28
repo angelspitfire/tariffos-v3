@@ -21,7 +21,7 @@ export function WorkspaceMobilePaneTabs({
     >
       {(
         [
-          { id: 'chat', label: 'Chat', Icon: MessageSquare },
+          { id: 'chat', label: 'Tarea', Icon: MessageSquare },
           { id: 'canvas', label: canvasLabel, Icon: FileText },
         ] as const
       ).map(({ id, label, Icon }) => {

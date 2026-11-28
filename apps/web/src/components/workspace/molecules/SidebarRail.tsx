@@ -7,6 +7,7 @@ import { RailTooltip } from '../atoms/RailTooltip';
 
 export interface SidebarRailProps {
   threadCount: number;
+  runningTasksCount?: number;
   skuCount: number;
   dashboardActive: boolean;
   initials: string;
@@ -30,6 +31,7 @@ function planTone(plan: WorkspacePlanStatus): string {
 /** 56px collapsed sidebar: primary actions as icons with hover tooltips. */
 export function SidebarRail({
   threadCount,
+  runningTasksCount = 0,
   skuCount,
   dashboardActive,
   initials,
@@ -51,11 +53,11 @@ export function SidebarRail({
       </div>
 
       <div className="flex w-full flex-1 flex-col items-center gap-2 py-3">
-        <RailTooltip label="Nuevo chat">
+        <RailTooltip label="Nueva tarea">
           <button
             type="button"
             onClick={onNewThread}
-            aria-label="Nuevo chat"
+            aria-label="Nueva tarea"
             className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-surface-inverted text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
@@ -82,9 +84,12 @@ export function SidebarRail({
 
         <div className="my-1 w-6 border-t border-border-hairline" />
 
-        <RailTooltip label={`En curso (${threadCount})`}>
-          <button type="button" onClick={onExpand} aria-label={`En curso (${threadCount})`} className={`${RAIL_ICON_BTN} flex-col gap-0.5`}>
+        <RailTooltip label={runningTasksCount > 0 ? `En curso (${threadCount} · ${runningTasksCount} generando)` : `En curso (${threadCount})`}>
+          <button type="button" onClick={onExpand} aria-label={`En curso (${threadCount})`} className={`${RAIL_ICON_BTN} relative flex-col gap-0.5`}>
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
+            {runningTasksCount > 0 ? (
+              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-accent-brand tos-live-dot" aria-hidden="true" />
+            ) : null}
             {threadCount > 0 ? (
               <span className="font-mono text-[10px] leading-none font-semibold text-ink-muted tabular-nums">{threadCount}</span>
             ) : null}

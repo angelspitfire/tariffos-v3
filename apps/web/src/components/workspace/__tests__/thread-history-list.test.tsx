@@ -2,6 +2,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ThreadHistoryList } from '../molecules/ThreadHistoryList';
+import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
+import type { WorkspaceThread } from '@/lib/workspace/types';
 
 describe('ThreadHistoryList loading state', () => {
   it('renders a loading status skeleton and hides empty text while threads are loading', () => {
@@ -32,5 +34,53 @@ describe('ThreadHistoryList loading state', () => {
 
     expect(screen.queryByRole('status', { name: /Cargando conversaciones/i })).toBeNull();
     expect(screen.getByText(/Tus clasificaciones aparecerán aquí/i)).toBeTruthy();
+  });
+
+  it('surfaces live running tasks in top "En ejecución" section without duplicating them under Hoy', () => {
+    const runningThread: WorkspaceThread = {
+      id: 't-live-1',
+      title: 'Inversor solar 5 kW',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      messages: [
+        {
+          id: 'u-1',
+          role: 'user',
+          text: 'Inversor solar 5 kW',
+          createdAt: new Date().toISOString(),
+          jurisdictionId: 've-seniat',
+        },
+      ],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    const liveMap = new Map<string, UnifiedLiveTask>([
+      [
+        't-live-1',
+        {
+          id: 'eve:slot-1',
+          kind: 'eve',
+          slotKey: 'slot-1',
+          threadId: 't-live-1',
+          title: 'Inversor solar 5 kW',
+          phaseLabel: 'Aplicando RGI 1→6…',
+        },
+      ],
+    ]);
+
+    render(
+      <ThreadHistoryList
+        threads={[runningThread]}
+        activeThreadId={null}
+        liveTaskByThreadId={liveMap}
+        onSelectThread={vi.fn()}
+        onDeleteThread={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('En ejecución')).toBeTruthy();
+    expect(screen.getByText('Aplicando RGI 1→6…')).toBeTruthy();
+    expect(screen.getAllByText('Inversor solar 5 kW')).toHaveLength(1);
+    expect(screen.queryByText(/Sin procesos activos en curso/i)).toBeNull();
   });
 });

@@ -93,7 +93,7 @@ export function ComposerMenus({
         </button>
 
         <div className="mt-1 border-t border-border-hairline px-2.5 pt-1.5 pb-1 text-[10px] text-ink-subtle">
-          También puedes arrastrar archivos o pegar (<span className="font-mono">{pasteShortcut}</span>) directo en el chat.
+          También puedes arrastrar archivos o pegar (<span className="font-mono">{pasteShortcut}</span>) directo en la tarea.
         </div>
       </div>
     );

@@ -142,8 +142,8 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
     pushToast('Caché local e IndexedDB limpiados.', 'info');
   }, [persistence, pushToast]);
 
-  const bindEveSessionId = useCallback((sessionId: string): string => {
-    const targetId = ensureActiveThreadId();
+  const bindEveSessionId = useCallback((sessionId: string, explicitThreadId?: string): string => {
+    const targetId = explicitThreadId ?? ensureActiveThreadId();
     const existing = threadsRef.current.find((t) => t.id === targetId) ?? null;
     persistThread(attachEveSessionToThread(existing, targetId, sessionId, jurisdiction.id));
     return targetId;
@@ -161,11 +161,11 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
     options?.currentUser?.userId && options.currentUser.userId !== 'local-owner' && options.currentUser.fullName
       ? options.currentUser.fullName
       : profile.fullName || options?.currentUser?.fullName || 'Operador';
-  const syncChatMessages = useCallback((synced: readonly WorkspaceMessage[], latestCanvasMsgId: string | null): string => {
-    const targetId = ensureActiveThreadId();
+  const syncChatMessages = useCallback((synced: readonly WorkspaceMessage[], latestCanvasMsgId: string | null, explicitThreadId?: string): string => {
+    const targetId = explicitThreadId ?? ensureActiveThreadId();
     const existing = threadsRef.current.find((t) => t.id === targetId) ?? null;
     persistThread(mergeSyncedMessagesIntoThread(existing, targetId, synced, jurisdiction.id, { userId: options?.currentUser?.userId, fullName: actorName }));
-    if (latestCanvasMsgId && profile.autoOpenCanvas) {
+    if (targetId === activeThreadIdRef.current && latestCanvasMsgId && profile.autoOpenCanvas) {
       const targetMsg = synced.find((m) => m.id === latestCanvasMsgId);
       if (targetMsg?.envelope?.canvasComponents.length) { setSelectedCanvasMsgId(latestCanvasMsgId); setActiveTab(resolveDefaultCanvasTab(targetMsg.envelope.canvasComponents)); }
     }

@@ -456,4 +456,174 @@ describe('EveThreadSurface', () => {
     rerender(<EveThreadSurface {...baseProps} onSyncMessages={(m, id) => syncSpy(m, id)} />);
     expect(syncSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('emits live streaming Canvas activity for classify_item while ignoring non-Canvas tools like get_bcv_rate', async () => {
+    const activitySpy = vi.fn();
+    capturedRuntimeOptions.isRunning = true;
+
+    const baseProps = {
+      jurisdictionId: 've-seniat',
+      approvalWorkflowMode: 'agent_decides' as const,
+      defaultIncoterm: 'FOB' as const,
+      deepMode: false,
+      skuPrecedents: [],
+      pendingAttachments: [],
+      profile,
+      inlineActions,
+      onAddFiles: vi.fn(),
+      onRemoveAttachment: vi.fn(),
+      onConsumeAttachments: () => [],
+      onRunSample: vi.fn(),
+      onRunBatchSample: vi.fn(),
+      onUpdateProfile: vi.fn(),
+      onRegisterSend: vi.fn(),
+      onErrorToast: vi.fn(),
+    };
+
+    capturedRuntimeOptions.messages = [
+      MOCK_MESSAGES[0],
+      {
+        id: 'a-live-1',
+        role: 'assistant',
+        createdAt: new Date('2026-11-26T12:00:05.000Z'),
+        content: [{ type: 'tool-call', toolCallId: 'tc-bcv', toolName: 'get_bcv_rate', args: {} }],
+      },
+    ];
+
+    const { rerender } = render(<EveThreadSurface {...baseProps} onStreamingActivity={activitySpy} />);
+    expect(activitySpy).not.toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ kind: 'dossier' })]));
+
+    capturedRuntimeOptions.messages = [
+      MOCK_MESSAGES[0],
+      {
+        id: 'a-live-1',
+        role: 'assistant',
+        createdAt: new Date('2026-11-26T12:00:05.000Z'),
+        content: [
+          {
+            type: 'tool-call',
+            toolCallId: 'tc-cls-live',
+            toolName: 'classify_item',
+            args: { description: 'Inversor solar híbrido' },
+            isPreliminary: true,
+            result: { phase: 'Aplicando RGI 1→6…' },
+          },
+        ],
+      },
+    ];
+    rerender(<EveThreadSurface {...baseProps} onStreamingActivity={activitySpy} />);
+
+    await waitFor(() => {
+      expect(activitySpy).toHaveBeenCalledWith([
+        expect.objectContaining({
+          key: 'pending:tc-cls-live',
+          kind: 'dossier',
+          phaseLabel: 'Aplicando RGI 1→6…',
+        }),
+      ]);
+    });
+
+    capturedRuntimeOptions.isRunning = false;
+    capturedRuntimeOptions.messages = [
+      MOCK_MESSAGES[0],
+      {
+        id: 'a-live-1',
+        role: 'assistant',
+        createdAt: new Date('2026-11-26T12:00:05.000Z'),
+        content: [
+          {
+            type: 'tool-call',
+            toolCallId: 'tc-cls-live',
+            toolName: 'classify_item',
+            args: { description: 'Inversor solar híbrido' },
+            result: { line: {}, envelope: SAMPLE_ENVELOPE },
+          },
+        ],
+      },
+    ];
+    rerender(<EveThreadSurface {...baseProps} onStreamingActivity={activitySpy} />);
+
+    await waitFor(() => {
+      expect(activitySpy).toHaveBeenLastCalledWith([]);
+    });
+  });
+
+  it('emits runtimeStatus with running phase mid-stream and settled hasFinishedCanvas on finish', async () => {
+    const statusSpy = vi.fn();
+    capturedRuntimeOptions.isRunning = true;
+    capturedRuntimeOptions.messages = [
+      MOCK_MESSAGES[0],
+      {
+        id: 'a-rt-1',
+        role: 'assistant',
+        createdAt: new Date('2026-11-26T12:00:05.000Z'),
+        content: [
+          {
+            type: 'tool-call',
+            toolCallId: 'tc-cls-rt',
+            toolName: 'classify_item',
+            args: { description: 'Inversor solar' },
+            isPreliminary: true,
+            result: { phase: 'Aplicando RGI 1→6…' },
+          },
+        ],
+      },
+    ];
+
+    const baseProps = {
+      jurisdictionId: 've-seniat',
+      approvalWorkflowMode: 'agent_decides' as const,
+      defaultIncoterm: 'FOB' as const,
+      deepMode: false,
+      skuPrecedents: [],
+      pendingAttachments: [],
+      profile,
+      inlineActions,
+      onAddFiles: vi.fn(),
+      onRemoveAttachment: vi.fn(),
+      onConsumeAttachments: () => [],
+      onRunSample: vi.fn(),
+      onRunBatchSample: vi.fn(),
+      onUpdateProfile: vi.fn(),
+      onRegisterSend: vi.fn(),
+      onErrorToast: vi.fn(),
+    };
+
+    const { rerender } = render(<EveThreadSurface {...baseProps} onRuntimeStatus={statusSpy} />);
+    await waitFor(() => {
+      expect(statusSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ isRunning: true, phaseLabel: 'Aplicando RGI 1→6…' }),
+      );
+    });
+
+    capturedRuntimeOptions.isRunning = false;
+    capturedRuntimeOptions.messages = [
+      MOCK_MESSAGES[0],
+      {
+        id: 'a-rt-1',
+        role: 'assistant',
+        createdAt: new Date('2026-11-26T12:00:05.000Z'),
+        content: [
+          {
+            type: 'tool-call',
+            toolCallId: 'tc-cls-rt',
+            toolName: 'classify_item',
+            args: { description: 'Inversor solar' },
+            result: { line: {}, envelope: SAMPLE_ENVELOPE },
+          },
+        ],
+      },
+    ];
+    rerender(<EveThreadSurface {...baseProps} onRuntimeStatus={statusSpy} />);
+
+    await waitFor(() => {
+      expect(statusSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          isRunning: false,
+          hasFinishedCanvas: true,
+          latestHsCode: '8471.30.00.90',
+        }),
+      );
+    });
+  });
 });

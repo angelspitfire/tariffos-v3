@@ -106,7 +106,7 @@ describe('Mobile Chat <-> Canvas navigation (Plan 1.3)', () => {
     const nav = screen.getByRole('navigation', { name: /Cambiar vista móvil/i });
     expect(nav.className).toContain('env(safe-area-inset-bottom)');
     const loteBtn = screen.getByRole('button', { name: /Lote/i });
-    const chatBtn = screen.getByRole('button', { name: /Chat/i });
+    const chatBtn = screen.getByRole('button', { name: /Tarea/i });
     expect(loteBtn).toHaveAttribute('aria-current', 'page');
     expect(chatBtn).not.toHaveAttribute('aria-current');
   });
@@ -130,7 +130,7 @@ describe('Mobile Chat <-> Canvas navigation (Plan 1.3)', () => {
 
     // Closing Canvas on mobile returns to Chat without destroying the switcher
     await user.click(screen.getByRole('button', { name: /Cerrar panel de dictamen/i }));
-    expect(screen.getByRole('button', { name: /^Chat$/i })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: /^Tarea$/i })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: /^Lote$/i })).toBeInTheDocument();
   });
 });

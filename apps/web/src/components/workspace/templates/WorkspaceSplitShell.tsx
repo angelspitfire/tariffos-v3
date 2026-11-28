@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readSelectedPlan } from '@/lib/funnel/funnel-storage';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
+import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
 import { extractThreadArtifacts } from '@/lib/workspace/artifact-versions';
 import { createReadOnlyDemoThread } from '@/lib/workspace/demo-readonly-thread';
 import { exportWorkspaceDossierPdf } from '@/lib/workspace/dossier-pdf';
@@ -17,6 +18,7 @@ import { useWorkspaceShortcuts } from '@/lib/workspace/use-workspace-shortcuts';
 import { useWorkspaceShellLayout } from '@/lib/workspace/use-split-layout';
 import { useWorkspaceState } from '@/lib/workspace/use-workspace-state';
 import { useWorkspaceCanvasController } from '@/lib/workspace/use-workspace-canvas-controller';
+import { useWorkspaceTaskBridge } from '@/lib/workspace/use-workspace-task-bridge';
 import { useWorkspaceThreadActions } from '@/lib/workspace/use-workspace-thread-actions';
 import { useWorkspaceUrlSync } from '@/lib/workspace/use-workspace-url-sync';
 import { ProcessHubView } from '../organisms/ProcessHubView';
@@ -33,38 +35,40 @@ export function WorkspaceSplitShell() {
   const team = useAgencyTeam();
   const ws = useWorkspaceState({ currentUser: team.currentUser });
   const [planId, setPlanId] = useState('pilot');
-  const [surfaceKey, setSurfaceKey] = useState('eve-new-0');
-  const ownedThreadIdRef = useRef<string | null>(null);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const agentSendRef = useRef<((text: string) => void) | null>(null);
   const batchInputRef = useRef<HTMLInputElement | null>(null);
   const { usage: cloudUsage, loaded: cloudUsageLoaded } = useCloudUsageState();
   const readOnlyReason = resolveWorkspaceReadOnlyReason(cloudUsage);
   const demoThread = createReadOnlyDemoThread();
   const showDemoFallback = Boolean(readOnlyReason) && ws.threads.length === 0;
-  const visibleThreads = showDemoFallback ? [demoThread] : ws.threads;
+  const visibleThreads = useMemo(() => (showDemoFallback ? [demoThread] : ws.threads), [demoThread, showDemoFallback, ws.threads]);
   const visibleActiveThread = showDemoFallback ? demoThread : ws.activeThread;
   const visibleCanvasComponents = showDemoFallback ? (demoThread.messages[1]?.envelope?.canvasComponents ?? []) : ws.canvasComponents;
   const presencePeers = useProcessPresence({ threadId: visibleActiveThread?.id ?? null, currentUser: team.currentUser });
 
-  // Remount EveThreadSurface on thread switch, never mid-stream on new bind.
-  useEffect(() => {
-    const targetId = visibleActiveThread?.id ?? null;
-    if (targetId === ownedThreadIdRef.current) return;
-    ownedThreadIdRef.current = targetId;
-    setSurfaceKey(targetId ? `eve-thread-${targetId}` : `eve-new-${Date.now()}`);
-  }, [visibleActiveThread?.id]);
-
   const batchJob = useBatchJob({
     jurisdiction: ws.jurisdiction, deepMode: ws.profile.detailLevel === 'exhaustive', approvalWorkflowMode: ws.profile.approvalWorkflowMode,
-    onBatchCompleted: (msg) => { const boundId = ws.ingestExternalMessage(msg); if (!ownedThreadIdRef.current) ownedThreadIdRef.current = boundId; },
+    onBatchCompleted: (msg) => { const id = ws.ingestExternalMessage(msg); bridgeRef.current?.bindSlotThread(bridgeRef.current.activeSlotKey, id); },
     pushToast: ws.pushToast,
   });
 
-  const hasCanvas = visibleCanvasComponents.length > 0;
-  const mobileCanvasLabel = visibleCanvasComponents.some((c) => c.type === 'batch_manifest') ? 'Lote' : 'Dictamen';
+  const bridgeRef = useRef<ReturnType<typeof useWorkspaceTaskBridge> | null>(null);
+  const onSelectThreadRef = useRef<(id: string) => void>(() => {});
+  const taskBridge = useWorkspaceTaskBridge({
+    threads: ws.threads, visibleThreads, activeThreadId: visibleActiveThread?.id ?? null, analyticsOpen, showDemoFallback,
+    batchBanner: batchJob.bannerState, bindEveSessionId: ws.bindEveSessionId, syncChatMessages: ws.syncChatMessages,
+    onJumpToThread: (id) => onSelectThreadRef.current(id), pushToast: ws.pushToast,
+  });
+  bridgeRef.current = taskBridge;
+
+  const threadsById = useMemo(() => new Map(visibleThreads.map((t) => [t.id, t])), [visibleThreads]);
+  const hasCanvas = visibleCanvasComponents.length > 0 || taskBridge.pendingArtifacts.length > 0;
+  const mobileCanvasLabel = visibleCanvasComponents.some((c) => c.type === 'batch_manifest') || taskBridge.pendingArtifacts.some((p) => p.kind === 'batch_manifest') ? 'Lote' : 'Dictamen';
   const threadArtifacts = extractThreadArtifacts(visibleActiveThread?.messages ?? []);
   const filesCount = ws.pendingAttachments.length + (visibleActiveThread?.messages.reduce((acc, m) => acc + (m.attachments?.length ?? 0), 0) ?? 0);
   const layout = useWorkspaceShellLayout({ activeThreadId: visibleActiveThread?.id ?? ws.activeThreadId, hasCanvas, autoOpenCanvas: ws.profile.autoOpenCanvas, themePreference: ws.profile.themePreference, onSaveTheme: (themePreference) => ws.updateProfile({ themePreference }) });
+  useEffect(() => { setAnalyticsOpen(layout.analyticsOpen); }, [layout.analyticsOpen]);
   const plan = mergeCloudUsageIntoPlanStatus(computePlanStatus(ws.threads, planId), cloudUsage);
 
   useEffect(() => { setPlanId(readSelectedPlan()?.planId ?? 'pilot'); }, []);
@@ -74,7 +78,7 @@ export function WorkspaceSplitShell() {
     if (typeof window === 'undefined' || window.innerWidth >= 1024) layout.setCanvasDismissed(true);
   }, [layout]);
   const canvasCtrl = useWorkspaceCanvasController({
-    threadId: visibleActiveThread?.id ?? null, messages: visibleActiveThread?.messages ?? [], fallbackComponents: visibleCanvasComponents,
+    threadId: visibleActiveThread?.id ?? null, messages: visibleActiveThread?.messages ?? [], pendingArtifacts: taskBridge.pendingArtifacts, fallbackComponents: visibleCanvasComponents,
     canvasVisible: layout.showCanvas, autoOpenCanvas: ws.profile.autoOpenCanvas,
     onOpenCanvas: () => { layout.setCanvasDismissed(false); layout.setMobilePane('canvas'); }, onCloseCanvas: closeCanvas,
     setSelectedCanvasMsgId: ws.setSelectedCanvasMsgId, setActiveTab: ws.setActiveTab, pushToast: ws.pushToast,
@@ -86,18 +90,17 @@ export function WorkspaceSplitShell() {
     await ws.sendClassification(prompt, opts);
   };
   usePendingQueryAutorun({ cloudMode: isCloudModeEnabled(), usageLoaded: cloudUsageLoaded, readOnlyReason, onRunQuery: (q) => void sendToAgent(q) });
-
   const { inlineActions, signature } = useWorkspaceThreadActions({
     ws, role: team.role, activeMessages: visibleActiveThread?.messages ?? [], readOnlyReason: showDemoFallback ? (readOnlyReason ?? null) : null,
     showCanvasFor: canvasCtrl.showCanvasFor, sendToAgent: (prompt) => void sendToAgent(prompt), handleExportPdf: (comps) => handleExportPdf([...(comps ?? canvasCtrl.activeComponents)]),
   });
 
   const goToChat = () => { layout.setAnalyticsOpen(false); layout.setMobilePane('chat'); };
-  const focusComposer = () => {
-    goToChat();
-    requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Consulta arancelaria o descripción de mercancía"]')?.focus());
-  };
-  const onNewThread = () => { ownedThreadIdRef.current = null; ws.startNewThread(); setSurfaceKey(`eve-new-${Date.now()}`); focusComposer(); };
+  const focusComposer = () => { goToChat(); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[data-active-thread-slot="true"] textarea[aria-label="Consulta arancelaria o descripción de mercancía"]')?.focus()); };
+  const onNewThread = () => { taskBridge.activateNewThread(); ws.startNewThread(); focusComposer(); };
+  const onSelectThread = (id: string) => { const t = ws.threads.find((x) => x.id === id); taskBridge.activateThread(id, t?.eveSessionId ?? null, t?.title); void ws.selectThread(id); goToChat(); };
+  onSelectThreadRef.current = onSelectThread;
+  const handleSelectBackgroundTask = (task: UnifiedLiveTask) => { if (task.threadId) onSelectThread(task.threadId); else if (task.slotKey) { taskBridge.activateSlot(task.slotKey); goToChat(); } };
 
   useWorkspaceUrlSync({
     activeThreadId: visibleActiveThread?.id ?? ws.activeThreadId, activeTab: ws.activeTab, analyticsOpen: layout.analyticsOpen, hasCanvas: layout.showCanvas,
@@ -107,12 +110,8 @@ export function WorkspaceSplitShell() {
     canvasOpen: layout.showCanvas, hasOpenModal: layout.skuModalOpen || layout.settingsModalOpen || layout.filesPanelOpen,
     onFocusComposer: focusComposer, onNewThread, onCloseCanvas: closeCanvas,
   });
-  const onSelectThread = (id: string) => { ownedThreadIdRef.current = id; void ws.selectThread(id); setSurfaceKey(`eve-thread-${id}`); goToChat(); };
   const onTriggerBatch = () => (readOnlyReason ? ws.pushToast(readOnlyReason, 'info') : batchInputRef.current?.click());
   const handleRegisterAgentSend = useCallback((fn: ((text: string) => void) | null) => { agentSendRef.current = fn; }, []);
-  const { bindEveSessionId, syncChatMessages } = ws;
-  const handleSessionIdDiscovered = useCallback((sid: string) => { ownedThreadIdRef.current = bindEveSessionId(sid); }, [bindEveSessionId]);
-  const handleSyncChatMessages = useCallback((msgs: Parameters<typeof syncChatMessages>[0], latestId: string | null) => { ownedThreadIdRef.current = syncChatMessages(msgs, latestId); }, [syncChatMessages]);
 
   return (
     <div className="flex h-dvh overflow-hidden bg-surface-app text-ink-primary">
@@ -121,12 +120,11 @@ export function WorkspaceSplitShell() {
       {!layout.canvasFullscreen ? (
         <WorkspaceSidebarSlot
           desktopOpen={layout.sidebarOpen} mobileOpen={layout.mobileDrawerOpen} threads={visibleThreads} threadsLoading={ws.threadsLoading} activeThreadId={visibleActiveThread?.id ?? ws.activeThreadId}
-          profile={ws.profile} plan={plan} skuCount={ws.skuPrecedents.length} dashboardActive={layout.analyticsOpen}
+          liveTaskByThreadId={taskBridge.liveTaskByThreadId} profile={ws.profile} plan={plan} skuCount={ws.skuPrecedents.length} dashboardActive={layout.analyticsOpen}
           onToggleDesktop={() => layout.setSidebarOpen((p) => !p)} onCloseMobile={() => layout.setMobileDrawerOpen(false)}
-          onNewThread={onNewThread} onSelectThread={onSelectThread} onDeleteThread={ws.deleteThread}
+          onNewThread={onNewThread} onSelectThread={onSelectThread} onDeleteThread={(id) => { taskBridge.removeSlotForThread(id); ws.deleteThread(id); }}
           onOpenDashboard={() => layout.setAnalyticsOpen((p) => !p)} onOpenSkuCatalog={() => layout.setSkuModalOpen(true)}
-          onOpenSettings={() => layout.setSettingsModalOpen(true)} onChangeApprovalMode={ws.setApprovalWorkflowMode}
-          onSearchRemote={(q) => void ws.searchCloudThreads(q)}
+          onOpenSettings={() => layout.setSettingsModalOpen(true)} onChangeApprovalMode={ws.setApprovalWorkflowMode} onSearchRemote={(q) => void ws.searchCloudThreads(q)}
         />
       ) : null}
 
@@ -134,6 +132,7 @@ export function WorkspaceSplitShell() {
         <div className="flex min-w-0 flex-1 flex-col">
           <WorkspaceHeader48
             jurisdiction={ws.jurisdiction} isDark={layout.isDark} canvasAvailable={false} canvasVisible={false} filesCount={filesCount}
+            backgroundTasks={taskBridge.backgroundTasks} onSelectBackgroundTask={handleSelectBackgroundTask}
             onOpenMobileSidebar={() => layout.setMobileDrawerOpen(true)} onChangeJurisdiction={ws.setJurisdictionId}
             onToggleTheme={layout.handleToggleTheme} onToggleCanvas={() => undefined} onOpenFilesPanel={() => layout.setFilesPanelOpen(true)} onNewThread={onNewThread}
           />
@@ -142,38 +141,30 @@ export function WorkspaceSplitShell() {
           </main>
         </div>
       ) : (
-        <main id="workspace-main" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <main id="workspace-main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-            <div
-              style={layout.showCanvas && !layout.canvasFullscreen ? ({ '--chat-w': `${layout.chatWidthPct}%` } as React.CSSProperties) : undefined}
-              className={`min-h-0 min-w-0 flex-1 flex-col ${layout.showCanvas && !layout.canvasFullscreen ? 'lg:w-[var(--chat-w)] lg:flex-none' : ''} ${layout.canvasFullscreen ? 'hidden' : layout.mobilePane === 'chat' || !layout.showCanvas ? 'flex' : 'hidden lg:flex'}`}
-            >
+            <div style={layout.showCanvas && !layout.canvasFullscreen ? ({ '--chat-w': `${layout.chatWidthPct}%` } as React.CSSProperties) : undefined} className={`min-h-0 min-w-0 flex-1 flex-col ${layout.showCanvas && !layout.canvasFullscreen ? 'lg:w-[var(--chat-w)] lg:flex-none' : ''} ${layout.canvasFullscreen ? 'hidden' : layout.mobilePane === 'chat' || !layout.showCanvas ? 'flex' : 'hidden lg:flex'}`}>
               <WorkspaceHeader48
-                jurisdiction={ws.jurisdiction} isDark={layout.isDark} canvasAvailable={hasCanvas} canvasVisible={layout.showCanvas} canvasReadyCount={canvasCtrl.readyAlertCount} filesCount={filesCount}
+                jurisdiction={ws.jurisdiction} isDark={layout.isDark} canvasAvailable={hasCanvas} canvasVisible={layout.showCanvas} canvasReadyCount={canvasCtrl.readyAlertCount} canvasGenerating={canvasCtrl.isGeneratingInCanvas} filesCount={filesCount}
                 clientRef={visibleActiveThread?.clientRef ?? null} onChangeClientRef={visibleActiveThread && !showDemoFallback ? (val) => ws.updateThreadClientRef(visibleActiveThread.id, val) : undefined}
-                presencePeers={presencePeers} onOpenMobileSidebar={() => layout.setMobileDrawerOpen(true)} onChangeJurisdiction={ws.setJurisdictionId}
-                onToggleTheme={layout.handleToggleTheme} onToggleCanvas={canvasCtrl.toggleFromHeader}
-                onOpenFilesPanel={() => layout.setFilesPanelOpen(true)} onNewThread={onNewThread}
+                presencePeers={presencePeers} backgroundTasks={taskBridge.backgroundTasks} onSelectBackgroundTask={handleSelectBackgroundTask}
+                onOpenMobileSidebar={() => layout.setMobileDrawerOpen(true)} onChangeJurisdiction={ws.setJurisdictionId} onToggleTheme={layout.handleToggleTheme}
+                onToggleCanvas={canvasCtrl.toggleFromHeader} onOpenFilesPanel={() => layout.setFilesPanelOpen(true)} onNewThread={onNewThread}
               />
               <WorkspaceThreadSlot
-                surfaceKey={surfaceKey} eveSessionId={showDemoFallback ? null : (visibleActiveThread?.eveSessionId ?? null)}
-                jurisdictionId={ws.jurisdiction.id} countryCode={ws.jurisdiction.countryCode} messages={visibleActiveThread?.messages ?? []}
-                skuPrecedents={ws.skuPrecedents} pendingAttachments={ws.pendingAttachments} profile={ws.profile} inlineActions={inlineActions} readOnlyReason={readOnlyReason}
+                slots={taskBridge.slots} activeSlotKey={taskBridge.activeSlotKey} threadsById={threadsById} overrideMessages={showDemoFallback ? demoThread.messages : undefined} overrideEveSessionId={showDemoFallback ? null : undefined}
+                jurisdictionId={ws.jurisdiction.id} countryCode={ws.jurisdiction.countryCode} skuPrecedents={ws.skuPrecedents} pendingAttachments={ws.pendingAttachments} profile={ws.profile} inlineActions={inlineActions} readOnlyReason={readOnlyReason}
                 batchBanner={batchJob.bannerState ? <BatchProgressBanner fileName={batchJob.bannerState.fileName} totalItems={batchJob.bannerState.totalItems} connectionStatus={batchJob.bannerState.connectionStatus} progress={batchJob.bannerState.progress} onDismiss={batchJob.dismissJob} /> : null}
-                onTriggerBatchUpload={onTriggerBatch} onAddFiles={(files) => void ws.addFiles(files)} onRemoveAttachment={ws.removeAttachment}
-                onConsumeAttachments={ws.consumePendingAttachments} onRunSample={(s) => void sendToAgent(s.description)}
-                onRunBatchSample={(b) => void sendToAgent(b.promptText, { attachmentsText: b.documentText, isBatchHint: true })}
-                onUpdateProfile={ws.updateProfile}
-                onSessionIdDiscovered={handleSessionIdDiscovered}
-                onSyncChatMessages={handleSyncChatMessages}
-                onRegisterAgentSend={handleRegisterAgentSend} onNotifyWarning={(msg) => ws.pushToast(msg, 'warning')}
+                onTriggerBatchUpload={onTriggerBatch} onAddFiles={(files) => void ws.addFiles(files)} onRemoveAttachment={ws.removeAttachment} onConsumeAttachments={ws.consumePendingAttachments}
+                onRunSample={(s) => void sendToAgent(s.description)} onRunBatchSample={(b) => void sendToAgent(b.promptText, { attachmentsText: b.documentText, isBatchHint: true })} onUpdateProfile={ws.updateProfile}
+                onSessionIdDiscovered={taskBridge.handleSessionIdDiscovered} onSyncChatMessages={taskBridge.handleSyncChatMessages} onRuntimeStatus={taskBridge.reportSlotStatus} onRegisterAgentSend={handleRegisterAgentSend} onNotifyWarning={(msg) => ws.pushToast(msg, 'warning')}
               />
             </div>
 
             {layout.showCanvas ? (
               <WorkspaceCanvasSlot
                 components={canvasCtrl.activeComponents} messages={visibleActiveThread?.messages} activeTab={canvasCtrl.activeArtifact?.kind ?? ws.activeTab} jurisdiction={ws.jurisdiction} profile={ws.profile}
-                artifacts={threadArtifacts} activeArtifactId={canvasCtrl.activeMessageId ?? ws.selectedCanvasMsgId} canvasArtifacts={canvasCtrl.canvasArtifacts} openTabs={canvasCtrl.openTabs} activeArtifactKey={canvasCtrl.activeArtifact?.key ?? null} unseenArtifactKeys={canvasCtrl.unseenKeys}
+                artifacts={threadArtifacts} activeArtifactId={canvasCtrl.activeMessageId ?? ws.selectedCanvasMsgId} canvasArtifacts={canvasCtrl.canvasArtifacts} openTabs={canvasCtrl.openTabs} activeArtifactKey={canvasCtrl.activeArtifact?.key ?? null} activePending={canvasCtrl.activePending} unseenArtifactKeys={canvasCtrl.unseenKeys}
                 onSelectArtifactTab={canvasCtrl.selectTab} onCloseArtifactTab={canvasCtrl.closeTab} onOpenArtifactFromDrawer={canvasCtrl.openFromApp} canvasFullscreen={layout.canvasFullscreen} mobileVisible={layout.mobilePane === 'canvas'}
                 chatWidthPct={layout.chatWidthPct} onStartResize={layout.handleStartResize} onResizeKeyDown={layout.handleResizeKeyDown} onSelectTab={ws.setActiveTab} onApproveDossier={() => ws.approveActiveDossier(team.role)}
                 onRequestDossierReview={ws.requestDossierReview} onChangeWorkflowMode={ws.setApprovalWorkflowMode} agencyRole={team.role} teamMembers={team.members} assignedToUserId={visibleActiveThread?.assignedToUserId ?? null} processEvents={visibleActiveThread?.processEvents}

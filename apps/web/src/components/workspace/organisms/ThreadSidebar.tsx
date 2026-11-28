@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { BookmarkCheck, Layers, PanelLeftClose, Plus, X } from 'lucide-react';
 import type { ApprovalWorkflowMode, UserProfileSettings } from '@tariffos/shared-types';
 import { BrandMark } from '@/components/funnel/atoms/BrandMark';
+import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
 import type { WorkspacePlanStatus } from '@/lib/workspace/plan-status';
 import { getInitials } from '@/lib/workspace/thread-meta';
 import { groupThreadsForSidebar } from '@/lib/workspace/thread-process-meta';
@@ -20,6 +21,7 @@ export interface ThreadSidebarProps {
   threads: readonly WorkspaceThread[];
   threadsLoading?: boolean;
   activeThreadId: string | null;
+  liveTaskByThreadId?: ReadonlyMap<string, UnifiedLiveTask>;
   profile: UserProfileSettings;
   plan: WorkspacePlanStatus;
   skuCount: number;
@@ -39,7 +41,7 @@ const NAV_BTN =
   'flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-left text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
 export function ThreadSidebar({
-  open, drawer = false, threads, threadsLoading = false, activeThreadId, profile, plan, skuCount,
+  open, drawer = false, threads, threadsLoading = false, activeThreadId, liveTaskByThreadId, profile, plan, skuCount,
   dashboardActive, onToggle, onNewThread, onSelectThread, onDeleteThread, onOpenDashboard,
   onOpenSkuCatalog, onOpenSettings, onChangeApprovalMode, onSearchRemote,
 }: ThreadSidebarProps) {
@@ -49,6 +51,7 @@ export function ThreadSidebar({
     return (
       <SidebarRail
         threadCount={sidebarGroups.activeCount}
+        runningTasksCount={liveTaskByThreadId?.size ?? 0}
         skuCount={skuCount}
         dashboardActive={dashboardActive}
         initials={getInitials(profile.fullName)}
@@ -86,7 +89,7 @@ export function ThreadSidebar({
           className="mb-1.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-surface-inverted px-3.5 py-2 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          Nuevo chat
+          Nueva tarea
         </button>
         <button
           type="button"
@@ -130,6 +133,7 @@ export function ThreadSidebar({
           threads={threads}
           loading={threadsLoading}
           activeThreadId={activeThreadId}
+          liveTaskByThreadId={liveTaskByThreadId}
           onSelectThread={onSelectThread}
           onDeleteThread={onDeleteThread}
           onOpenProcessHub={onOpenDashboard}

@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, FolderOpen, Globe, LayoutGrid, Moon, PanelLeft, Plus, Sun } from 'lucide-react';
 import type { JurisdictionConfig } from '@tariffos/shared-types';
+import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
 import { JURISDICTIONS } from '@/lib/workspace/jurisdictions';
 import { useCloudUsageSnapshot } from '@/lib/workspace/use-cloud-usage';
 import type { ProcessPresencePeer } from '@/lib/workspace/use-process-presence';
 import { ProcessPresenceBadge } from '../atoms/ProcessPresenceBadge';
+import { BackgroundTasksPill } from '../molecules/BackgroundTasksPill';
 import { WorkspaceAccountStatusBanner } from '../molecules/WorkspaceAccountStatusBanner';
 import { ClientRefInlineChip } from '../molecules/ClientRefInlineChip';
 
@@ -16,9 +18,12 @@ export interface WorkspaceHeader48Props {
   canvasAvailable: boolean;
   canvasVisible: boolean;
   canvasReadyCount?: number;
+  canvasGenerating?: boolean;
   filesCount?: number;
   clientRef?: string | null;
   presencePeers?: readonly ProcessPresencePeer[];
+  backgroundTasks?: readonly UnifiedLiveTask[];
+  onSelectBackgroundTask?: (task: UnifiedLiveTask) => void;
   onChangeClientRef?: (nextValue: string | null) => void;
   onOpenMobileSidebar: () => void;
   onChangeJurisdiction: (jurisdictionId: string) => void;
@@ -33,21 +38,10 @@ const ICON_BTN =
 
 /** 48px chat-column header matching mockup toolbar: jurisdiction pill popover, theme, files, and canvas toggle. */
 export function WorkspaceHeader48({
-  jurisdiction,
-  isDark,
-  canvasAvailable,
-  canvasVisible,
-  canvasReadyCount = 0,
-  filesCount = 0,
-  clientRef,
-  presencePeers = [],
-  onChangeClientRef,
-  onOpenMobileSidebar,
-  onChangeJurisdiction,
-  onToggleTheme,
-  onToggleCanvas,
-  onOpenFilesPanel,
-  onNewThread,
+  jurisdiction, isDark, canvasAvailable, canvasVisible, canvasReadyCount = 0, canvasGenerating = false,
+  filesCount = 0, clientRef, presencePeers = [], backgroundTasks = [], onSelectBackgroundTask,
+  onChangeClientRef, onOpenMobileSidebar, onChangeJurisdiction, onToggleTheme, onToggleCanvas,
+  onOpenFilesPanel, onNewThread,
 }: WorkspaceHeader48Props) {
   const cloudUsage = useCloudUsageSnapshot();
   const [jurOpen, setJurOpen] = useState(false);
@@ -76,7 +70,7 @@ export function WorkspaceHeader48({
           <button
             type="button"
             onClick={onOpenMobileSidebar}
-            aria-label="Alternar historial de chats"
+            aria-label="Alternar historial de tareas"
             className={`${ICON_BTN} lg:hidden`}
           >
             <PanelLeft className="h-4 w-4" aria-hidden="true" />
@@ -139,9 +133,9 @@ export function WorkspaceHeader48({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          <BackgroundTasksPill tasks={backgroundTasks} onSelectTask={onSelectBackgroundTask} />
           <button
-            type="button"
-            onClick={onToggleTheme}
+            type="button" onClick={onToggleTheme}
             aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
             className={ICON_BTN}
           >
@@ -149,7 +143,7 @@ export function WorkspaceHeader48({
           </button>
 
           {onOpenFilesPanel ? (
-            <button type="button" onClick={onOpenFilesPanel} aria-label={`Archivos del chat (${filesCount})`} className={ICON_BTN}>
+            <button type="button" onClick={onOpenFilesPanel} aria-label={`Archivos de la tarea (${filesCount})`} className={ICON_BTN}>
               <FolderOpen className="h-4 w-4" aria-hidden="true" />
               {filesCount > 0 ? (
                 <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-brand px-1 font-mono text-[9px] font-semibold text-white tabular-nums">
@@ -162,11 +156,18 @@ export function WorkspaceHeader48({
           {canvasAvailable ? (
             <button
               type="button" onClick={onToggleCanvas} aria-pressed={canvasVisible}
-              aria-label={canvasVisible ? 'Ocultar panel Canvas' : canvasReadyCount > 0 ? `Mostrar panel Canvas (${canvasReadyCount} listo)` : 'Mostrar panel Canvas'}
+              aria-label={
+                canvasVisible ? 'Ocultar panel Canvas'
+                  : canvasGenerating ? 'Mostrar panel Canvas (generando…)'
+                    : canvasReadyCount > 0 ? `Mostrar panel Canvas (${canvasReadyCount} listo)`
+                      : 'Mostrar panel Canvas'
+              }
               className={`${ICON_BTN} border ${canvasVisible ? 'border-accent-border bg-accent-soft text-accent-ink' : 'border-border-subtle bg-surface-panel text-ink-secondary'}`}
             >
               <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-              {!canvasVisible && canvasReadyCount > 0 ? (
+              {!canvasVisible && canvasGenerating ? (
+                <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface-panel bg-accent-brand tos-live-dot" aria-hidden="true" />
+              ) : !canvasVisible && canvasReadyCount > 0 ? (
                 <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-brand px-1 font-mono text-[9px] font-semibold text-white tabular-nums tos-live-dot">
                   {canvasReadyCount}
                 </span>
@@ -178,10 +179,11 @@ export function WorkspaceHeader48({
             <button
               type="button"
               onClick={onNewThread}
+              aria-label="Nueva tarea"
               className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-surface-inverted px-3 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none lg:hidden"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              Nuevo
+              Nueva
             </button>
           ) : null}
         </div>

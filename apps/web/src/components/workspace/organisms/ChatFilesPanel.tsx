@@ -69,7 +69,7 @@ export function ChatFilesPanel({
   }, [allFiles, kindFilter, query]);
 
   return (
-    <WorkspaceDialogShell open={open} onClose={onClose} label="Archivos del chat" variant="drawer">
+    <WorkspaceDialogShell open={open} onClose={onClose} label="Archivos de la tarea" variant="drawer">
       <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
         <div className="flex items-center gap-2">
           <FolderOpen className="h-4 w-4 text-accent-ink" aria-hidden="true" />

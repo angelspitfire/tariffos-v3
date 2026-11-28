@@ -3,13 +3,10 @@
 import { useMemo, useRef, type ReactNode } from 'react';
 import { AssistantRuntimeProvider, ThreadPrimitive } from '@assistant-ui/react';
 import { useEveAgentRuntime } from '@assistant-ui/eve';
-import type {
-  ApprovalWorkflowMode,
-  IncotermCode,
-  SkuPrecedent,
-  UserProfileSettings,
-} from '@tariffos/shared-types';
+import type { ApprovalWorkflowMode, IncotermCode, SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
 import { getEveBaseUrl } from '@/lib/runtime-config';
+import type { LiveRuntimeReport } from '@/lib/workspace/active-task-pool';
+import type { PendingCanvasArtifact } from '@/lib/workspace/canvas-streaming';
 import { buildEvePayloadWithAttachments } from '@/lib/workspace/eve-attachments';
 import type { SampleBatchDocument, SampleMerchandise } from '@/lib/workspace/jurisdictions';
 import type { WorkspaceAttachment, WorkspaceMessage } from '@/lib/workspace/types';
@@ -53,36 +50,18 @@ export interface EveThreadSurfaceProps {
   onSessionIdDiscovered?: (sessionId: string) => void;
   onSyncMessages?: (messages: WorkspaceMessage[], latestCanvasMsgId: string | null) => void;
   onEnvelopeDiscovered?: (message: WorkspaceMessage) => void;
+  onStreamingActivity?: (pending: PendingCanvasArtifact[]) => void;
+  onRuntimeStatus?: (report: LiveRuntimeReport) => void;
   onRegisterSend: (sendFn: ((text: string) => void) | null) => void;
   onErrorToast: (message: string) => void;
 }
 
 export function EveThreadSurface({
-  eveSessionId = null,
-  jurisdictionId,
-  countryCode = 'VE',
-  approvalWorkflowMode,
-  defaultIncoterm = 'FOB',
-  deepMode = false,
-  persistedMessages = [],
-  skuPrecedents,
-  pendingAttachments,
-  profile,
-  inlineActions,
-  readOnlyReason = null,
-  batchBanner = null,
-  onTriggerBatchUpload,
-  onAddFiles,
-  onRemoveAttachment,
-  onConsumeAttachments,
-  onRunSample,
-  onRunBatchSample,
-  onUpdateProfile,
-  onSessionIdDiscovered,
-  onSyncMessages,
-  onEnvelopeDiscovered,
-  onRegisterSend,
-  onErrorToast,
+  eveSessionId = null, jurisdictionId, countryCode = 'VE', approvalWorkflowMode, defaultIncoterm = 'FOB',
+  deepMode = false, persistedMessages = [], skuPrecedents, pendingAttachments, profile, inlineActions,
+  readOnlyReason = null, batchBanner = null, onTriggerBatchUpload, onAddFiles, onRemoveAttachment,
+  onConsumeAttachments, onRunSample, onRunBatchSample, onUpdateProfile, onSessionIdDiscovered,
+  onSyncMessages, onEnvelopeDiscovered, onStreamingActivity, onRuntimeStatus, onRegisterSend, onErrorToast,
 }: EveThreadSurfaceProps) {
   const reportedSessionRef = useRef<string | null>(eveSessionId);
   const messageAuthorById = useMemo(() => {
@@ -155,6 +134,8 @@ export function EveThreadSurface({
         approvalWorkflowMode={approvalWorkflowMode}
         onSyncMessages={onSyncMessages}
         onEnvelopeDiscovered={onEnvelopeDiscovered}
+        onStreamingActivity={onStreamingActivity}
+        onRuntimeStatus={onRuntimeStatus}
         onRegisterSend={onRegisterSend}
       />
       <WorkspaceThreadShell

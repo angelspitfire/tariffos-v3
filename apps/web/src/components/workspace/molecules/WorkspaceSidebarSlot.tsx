@@ -1,6 +1,7 @@
 'use client';
 
 import type { ApprovalWorkflowMode, UserProfileSettings } from '@tariffos/shared-types';
+import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
 import type { WorkspacePlanStatus } from '@/lib/workspace/plan-status';
 import type { WorkspaceThread } from '@/lib/workspace/types';
 import { ThreadSidebar } from '../organisms/ThreadSidebar';
@@ -11,6 +12,7 @@ export interface WorkspaceSidebarSlotProps {
   threads: readonly WorkspaceThread[];
   threadsLoading?: boolean;
   activeThreadId: string | null;
+  liveTaskByThreadId?: ReadonlyMap<string, UnifiedLiveTask>;
   profile: UserProfileSettings;
   plan: WorkspacePlanStatus;
   skuCount: number;
@@ -54,7 +56,7 @@ export function WorkspaceSidebarSlot({
       </div>
 
       {mobileOpen ? (
-        <div className="fixed inset-0 z-40 flex lg:hidden" aria-label="Chats de despacho">
+        <div className="fixed inset-0 z-40 flex lg:hidden" aria-label="Tareas de despacho">
           <div className="h-full shadow-2xl">
             <ThreadSidebar
               {...shared}

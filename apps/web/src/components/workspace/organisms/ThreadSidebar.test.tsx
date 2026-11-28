@@ -42,12 +42,12 @@ function renderSidebar(overrides: Partial<ThreadSidebarProps> = {}) {
 }
 
 describe('ThreadSidebar (Process Hub & Inbox-Zero shell)', () => {
-  it('shows brand, dark "Nuevo chat", Procesos and Catálogo SKU navigation', async () => {
+  it('shows brand, dark "Nueva tarea", Procesos and Catálogo SKU navigation', async () => {
     const user = userEvent.setup();
     const props = renderSidebar();
 
     expect(screen.getByText('TariffOS')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Nuevo chat/i }));
+    await user.click(screen.getByRole('button', { name: /Nueva tarea/i }));
     await user.click(screen.getByRole('button', { name: /Procesos/i }));
     await user.click(screen.getByRole('button', { name: /Catálogo SKU/i }));
     expect(props.onNewThread).toHaveBeenCalledTimes(1);
@@ -89,7 +89,7 @@ describe('ThreadSidebar (Process Hub & Inbox-Zero shell)', () => {
     expect(screen.queryByLabelText(/Consumo del plan/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Expandir barra lateral/i }));
     expect(props.onToggle).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /Nuevo chat/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nueva tarea/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Procesos/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Catálogo SKU \(2\)/i })).toBeInTheDocument();
   });
