@@ -58,7 +58,7 @@ test.describe('Process Hub, Quick-Lookup Isolation & Inbox-Zero Sidebar', () => 
     await expect(page.locator('#workspace-main').getByText('¿Qué exige el Régimen Legal 12?')).not.toBeVisible();
 
     // Classify a new formal item, tag Cliente/Ref inline, and approve/seal it.
-    await page.getByRole('button', { name: /Volver al chat/i }).click();
+    await page.getByRole('button', { name: /Volver a la tarea/i }).click();
     const promptBox = page.getByLabel(/Consulta arancelaria o descripción de mercancía/i);
     await promptBox.fill('Inversor solar híbrido 5 kW 48V MPPT');
     await promptBox.press('Enter');
