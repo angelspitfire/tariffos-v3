@@ -11,7 +11,7 @@ vi.mock('next/font/google', () => ({
 import RootLayout, * as layoutModule from '../layout';
 
 describe('RootLayout & design tokens (Plan 1.1)', () => {
-  it('exports viewport.themeColor for both light and dark schemes', () => {
+  it('exports viewport.themeColor for both light and dark schemes and metadataBase for canonical/hreflang URLs', () => {
     const viewport = (layoutModule as { viewport?: { themeColor?: Array<{ media: string; color: string }> } }).viewport;
     expect(viewport?.themeColor).toEqual(
       expect.arrayContaining([
@@ -19,6 +19,8 @@ describe('RootLayout & design tokens (Plan 1.1)', () => {
         expect.objectContaining({ media: '(prefers-color-scheme: dark)', color: '#0b1020' }),
       ]),
     );
+    const metadata = (layoutModule as { metadata?: { metadataBase?: URL } }).metadata;
+    expect(metadata?.metadataBase?.origin).toBe('https://tariffos.app');
   });
 
   it('injects Google font CSS variables, renders skip link to #workspace-main, and removes selection:bg-blue-100', () => {

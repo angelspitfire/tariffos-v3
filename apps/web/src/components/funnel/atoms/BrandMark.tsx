@@ -40,7 +40,10 @@ export function BrandMark({
         TariffOS
       </span>
       {showBadge ? (
-        <span className="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md border border-border-subtle font-mono text-[10px] text-ink-muted">
+        <span
+          aria-hidden="true"
+          className="hidden xl:inline-flex items-center px-2 py-0.5 rounded-md border border-border-subtle font-mono text-[10px] text-ink-muted"
+        >
           {badgeText}
         </span>
       ) : null}

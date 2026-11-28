@@ -47,13 +47,6 @@ export function PublicMarketingShell({
 
   return (
     <div className="min-h-screen bg-surface-app text-ink-primary flex flex-col">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[500] focus:px-4 focus:py-2 focus:rounded-full focus:bg-ink-primary focus:text-ink-on-inverted focus:text-sm focus:font-medium"
-      >
-        Ir al contenido
-      </a>
-
       <header className="sticky top-0 z-[300] px-3 sm:px-8 pt-4 pb-2 pointer-events-none">
         <div
           className={`pointer-events-auto mx-auto flex items-center justify-between gap-2 sm:gap-4 rounded-full px-3 sm:px-5 min-h-14 py-1.5 transition-colors duration-200 ${
@@ -115,9 +108,10 @@ export function PublicMarketingShell({
               <>
                 <Link
                   href="/login"
+                  aria-label="Iniciar sesión"
                   className="px-2 sm:px-3 py-1.5 rounded-full text-xs font-semibold text-ink-secondary hover:bg-black/[0.05] dark:hover:bg-white/[0.08] hover:text-ink-primary transition-colors whitespace-nowrap"
                 >
-                  <span className="sm:hidden">Entrar</span>
+                  <span aria-hidden="true" className="sm:hidden">Entrar</span>
                   <span className="hidden sm:inline">Iniciar sesión</span>
                 </Link>
                 <Link
@@ -132,7 +126,7 @@ export function PublicMarketingShell({
         </div>
       </header>
 
-      <main id="main-content" className="flex-1">
+      <main id="workspace-main" className="flex-1">
         {children}
       </main>
 

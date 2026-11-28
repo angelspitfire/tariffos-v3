@@ -19,6 +19,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://tariffos.app'),
   title: 'TariffOS · Clasificación Arancelaria Inteligente',
   description: 'Estación de trabajo aduanero y clasificación arancelaria asistida por IA',
 };
