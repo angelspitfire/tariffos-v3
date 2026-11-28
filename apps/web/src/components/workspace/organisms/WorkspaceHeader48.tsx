@@ -15,6 +15,7 @@ export interface WorkspaceHeader48Props {
   isDark: boolean;
   canvasAvailable: boolean;
   canvasVisible: boolean;
+  canvasReadyCount?: number;
   filesCount?: number;
   clientRef?: string | null;
   presencePeers?: readonly ProcessPresencePeer[];
@@ -36,6 +37,7 @@ export function WorkspaceHeader48({
   isDark,
   canvasAvailable,
   canvasVisible,
+  canvasReadyCount = 0,
   filesCount = 0,
   clientRef,
   presencePeers = [],
@@ -147,12 +149,7 @@ export function WorkspaceHeader48({
           </button>
 
           {onOpenFilesPanel ? (
-            <button
-              type="button"
-              onClick={onOpenFilesPanel}
-              aria-label={`Archivos del chat (${filesCount})`}
-              className={ICON_BTN}
-            >
+            <button type="button" onClick={onOpenFilesPanel} aria-label={`Archivos del chat (${filesCount})`} className={ICON_BTN}>
               <FolderOpen className="h-4 w-4" aria-hidden="true" />
               {filesCount > 0 ? (
                 <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-brand px-1 font-mono text-[9px] font-semibold text-white tabular-nums">
@@ -164,17 +161,16 @@ export function WorkspaceHeader48({
 
           {canvasAvailable ? (
             <button
-              type="button"
-              onClick={onToggleCanvas}
-              aria-label={canvasVisible ? 'Ocultar panel Canvas' : 'Mostrar panel Canvas'}
-              aria-pressed={canvasVisible}
-              className={`${ICON_BTN} border ${
-                canvasVisible
-                  ? 'border-accent-border bg-accent-soft text-accent-ink'
-                  : 'border-border-subtle bg-surface-panel text-ink-secondary'
-              }`}
+              type="button" onClick={onToggleCanvas} aria-pressed={canvasVisible}
+              aria-label={canvasVisible ? 'Ocultar panel Canvas' : canvasReadyCount > 0 ? `Mostrar panel Canvas (${canvasReadyCount} listo)` : 'Mostrar panel Canvas'}
+              className={`${ICON_BTN} border ${canvasVisible ? 'border-accent-border bg-accent-soft text-accent-ink' : 'border-border-subtle bg-surface-panel text-ink-secondary'}`}
             >
               <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+              {!canvasVisible && canvasReadyCount > 0 ? (
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-brand px-1 font-mono text-[9px] font-semibold text-white tabular-nums tos-live-dot">
+                  {canvasReadyCount}
+                </span>
+              ) : null}
             </button>
           ) : null}
 

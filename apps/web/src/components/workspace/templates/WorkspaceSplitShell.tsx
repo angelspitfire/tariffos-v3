@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { CanvasTabType } from '@tariffos/shared-types';
 import { readSelectedPlan } from '@/lib/funnel/funnel-storage';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { extractThreadArtifacts } from '@/lib/workspace/artifact-versions';
@@ -17,6 +16,7 @@ import { useProcessPresence } from '@/lib/workspace/use-process-presence';
 import { useWorkspaceShortcuts } from '@/lib/workspace/use-workspace-shortcuts';
 import { useWorkspaceShellLayout } from '@/lib/workspace/use-split-layout';
 import { useWorkspaceState } from '@/lib/workspace/use-workspace-state';
+import { useWorkspaceCanvasController } from '@/lib/workspace/use-workspace-canvas-controller';
 import { useWorkspaceThreadActions } from '@/lib/workspace/use-workspace-thread-actions';
 import { useWorkspaceUrlSync } from '@/lib/workspace/use-workspace-url-sync';
 import { ProcessHubView } from '../organisms/ProcessHubView';
@@ -64,12 +64,21 @@ export function WorkspaceSplitShell() {
   const mobileCanvasLabel = visibleCanvasComponents.some((c) => c.type === 'batch_manifest') ? 'Lote' : 'Dictamen';
   const threadArtifacts = extractThreadArtifacts(visibleActiveThread?.messages ?? []);
   const filesCount = ws.pendingAttachments.length + (visibleActiveThread?.messages.reduce((acc, m) => acc + (m.attachments?.length ?? 0), 0) ?? 0);
-  const layout = useWorkspaceShellLayout({ activeThreadId: visibleActiveThread?.id ?? ws.activeThreadId, hasCanvas, themePreference: ws.profile.themePreference, onSaveTheme: (themePreference) => ws.updateProfile({ themePreference }) });
+  const layout = useWorkspaceShellLayout({ activeThreadId: visibleActiveThread?.id ?? ws.activeThreadId, hasCanvas, autoOpenCanvas: ws.profile.autoOpenCanvas, themePreference: ws.profile.themePreference, onSaveTheme: (themePreference) => ws.updateProfile({ themePreference }) });
   const plan = mergeCloudUsageIntoPlanStatus(computePlanStatus(ws.threads, planId), cloudUsage);
 
   useEffect(() => { setPlanId(readSelectedPlan()?.planId ?? 'pilot'); }, []);
   const handleExportPdf = (targetComponents = visibleCanvasComponents) => exportWorkspaceDossierPdf(targetComponents, ws.profile, ws.pushToast);
-  const showCanvasFor = (messageId: string | null, tab: CanvasTabType) => { ws.setSelectedCanvasMsgId(messageId); ws.setActiveTab(tab); layout.setCanvasDismissed(false); layout.setMobilePane('canvas'); };
+  const closeCanvas = useCallback(() => {
+    layout.setCanvasFullscreen(false); layout.setMobilePane('chat');
+    if (typeof window === 'undefined' || window.innerWidth >= 1024) layout.setCanvasDismissed(true);
+  }, [layout]);
+  const canvasCtrl = useWorkspaceCanvasController({
+    threadId: visibleActiveThread?.id ?? null, messages: visibleActiveThread?.messages ?? [], fallbackComponents: visibleCanvasComponents,
+    canvasVisible: layout.showCanvas, autoOpenCanvas: ws.profile.autoOpenCanvas,
+    onOpenCanvas: () => { layout.setCanvasDismissed(false); layout.setMobilePane('canvas'); }, onCloseCanvas: closeCanvas,
+    setSelectedCanvasMsgId: ws.setSelectedCanvasMsgId, setActiveTab: ws.setActiveTab, pushToast: ws.pushToast,
+  });
 
   const sendToAgent = async (prompt: string, opts?: { attachmentsText?: string; isBatchHint?: boolean }) => {
     if (readOnlyReason) { ws.pushToast(readOnlyReason, 'info'); return; }
@@ -80,7 +89,7 @@ export function WorkspaceSplitShell() {
 
   const { inlineActions, signature } = useWorkspaceThreadActions({
     ws, role: team.role, activeMessages: visibleActiveThread?.messages ?? [], readOnlyReason: showDemoFallback ? (readOnlyReason ?? null) : null,
-    showCanvasFor, sendToAgent: (prompt) => void sendToAgent(prompt), handleExportPdf: (comps) => handleExportPdf([...(comps ?? visibleCanvasComponents)]),
+    showCanvasFor: canvasCtrl.showCanvasFor, sendToAgent: (prompt) => void sendToAgent(prompt), handleExportPdf: (comps) => handleExportPdf([...(comps ?? canvasCtrl.activeComponents)]),
   });
 
   const goToChat = () => { layout.setAnalyticsOpen(false); layout.setMobilePane('chat'); };
@@ -89,11 +98,6 @@ export function WorkspaceSplitShell() {
     requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Consulta arancelaria o descripción de mercancía"]')?.focus());
   };
   const onNewThread = () => { ownedThreadIdRef.current = null; ws.startNewThread(); setSurfaceKey(`eve-new-${Date.now()}`); focusComposer(); };
-  const closeCanvas = () => {
-    layout.setCanvasFullscreen(false);
-    layout.setMobilePane('chat');
-    if (typeof window === 'undefined' || window.innerWidth >= 1024) layout.setCanvasDismissed(true);
-  };
 
   useWorkspaceUrlSync({
     activeThreadId: visibleActiveThread?.id ?? ws.activeThreadId, activeTab: ws.activeTab, analyticsOpen: layout.analyticsOpen, hasCanvas: layout.showCanvas,
@@ -145,10 +149,10 @@ export function WorkspaceSplitShell() {
               className={`min-h-0 min-w-0 flex-1 flex-col ${layout.showCanvas && !layout.canvasFullscreen ? 'lg:w-[var(--chat-w)] lg:flex-none' : ''} ${layout.canvasFullscreen ? 'hidden' : layout.mobilePane === 'chat' || !layout.showCanvas ? 'flex' : 'hidden lg:flex'}`}
             >
               <WorkspaceHeader48
-                jurisdiction={ws.jurisdiction} isDark={layout.isDark} canvasAvailable={hasCanvas} canvasVisible={layout.showCanvas} filesCount={filesCount}
+                jurisdiction={ws.jurisdiction} isDark={layout.isDark} canvasAvailable={hasCanvas} canvasVisible={layout.showCanvas} canvasReadyCount={canvasCtrl.readyAlertCount} filesCount={filesCount}
                 clientRef={visibleActiveThread?.clientRef ?? null} onChangeClientRef={visibleActiveThread && !showDemoFallback ? (val) => ws.updateThreadClientRef(visibleActiveThread.id, val) : undefined}
                 presencePeers={presencePeers} onOpenMobileSidebar={() => layout.setMobileDrawerOpen(true)} onChangeJurisdiction={ws.setJurisdictionId}
-                onToggleTheme={layout.handleToggleTheme} onToggleCanvas={() => layout.setCanvasDismissed((p) => !p)}
+                onToggleTheme={layout.handleToggleTheme} onToggleCanvas={canvasCtrl.toggleFromHeader}
                 onOpenFilesPanel={() => layout.setFilesPanelOpen(true)} onNewThread={onNewThread}
               />
               <WorkspaceThreadSlot
@@ -168,16 +172,14 @@ export function WorkspaceSplitShell() {
 
             {layout.showCanvas ? (
               <WorkspaceCanvasSlot
-                components={visibleCanvasComponents} messages={visibleActiveThread?.messages} activeTab={ws.activeTab} jurisdiction={ws.jurisdiction} profile={ws.profile}
-                artifacts={threadArtifacts} activeArtifactId={ws.selectedCanvasMsgId} canvasFullscreen={layout.canvasFullscreen} mobileVisible={layout.mobilePane === 'canvas'}
+                components={canvasCtrl.activeComponents} messages={visibleActiveThread?.messages} activeTab={canvasCtrl.activeArtifact?.kind ?? ws.activeTab} jurisdiction={ws.jurisdiction} profile={ws.profile}
+                artifacts={threadArtifacts} activeArtifactId={canvasCtrl.activeMessageId ?? ws.selectedCanvasMsgId} canvasArtifacts={canvasCtrl.canvasArtifacts} openTabs={canvasCtrl.openTabs} activeArtifactKey={canvasCtrl.activeArtifact?.key ?? null} unseenArtifactKeys={canvasCtrl.unseenKeys}
+                onSelectArtifactTab={canvasCtrl.selectTab} onCloseArtifactTab={canvasCtrl.closeTab} onOpenArtifactFromDrawer={canvasCtrl.openFromApp} canvasFullscreen={layout.canvasFullscreen} mobileVisible={layout.mobilePane === 'canvas'}
                 chatWidthPct={layout.chatWidthPct} onStartResize={layout.handleStartResize} onResizeKeyDown={layout.handleResizeKeyDown} onSelectTab={ws.setActiveTab} onApproveDossier={() => ws.approveActiveDossier(team.role)}
                 onRequestDossierReview={ws.requestDossierReview} onChangeWorkflowMode={ws.setApprovalWorkflowMode} agencyRole={team.role} teamMembers={team.members} assignedToUserId={visibleActiveThread?.assignedToUserId ?? null} processEvents={visibleActiveThread?.processEvents}
                 onReevaluateSpecs={(specs) => void sendToAgent(`Reevaluar dictamen con ficha actualizada: ${specs.map((s) => `${s.key}: ${s.value}`).join('; ')}`)}
-                onSaveSku={() => ws.saveSkuFromMessage()}
-                onSaveSignature={(p) => ws.updateProfile({ fullName: p.fullName, brokerLicense: p.brokerLicense, brokerSignatureDataUrl: p.signatureDataUrl })}
-                onExportPdf={() => handleExportPdf()} onConfirmBatchItem={ws.confirmBatchItem} onSelectArtifact={ws.setSelectedCanvasMsgId}
-                onToggleFullscreen={() => layout.setCanvasFullscreen((p) => !p)}
-                onCloseCanvas={closeCanvas}
+                onSaveSku={() => ws.saveSkuFromMessage()} onSaveSignature={(p) => ws.updateProfile({ fullName: p.fullName, brokerLicense: p.brokerLicense, brokerSignatureDataUrl: p.signatureDataUrl })}
+                onExportPdf={() => handleExportPdf([...canvasCtrl.activeComponents])} onConfirmBatchItem={ws.confirmBatchItem} onSelectArtifact={ws.setSelectedCanvasMsgId} onToggleFullscreen={() => layout.setCanvasFullscreen((p) => !p)} onCloseCanvas={closeCanvas}
               />
             ) : null}
           </div>

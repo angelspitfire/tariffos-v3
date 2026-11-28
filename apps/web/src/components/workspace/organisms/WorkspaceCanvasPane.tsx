@@ -13,21 +13,21 @@ import type {
   UserProfileSettings,
 } from '@tariffos/shared-types';
 import type { ThreadArtifactSummary } from '@/lib/workspace/artifact-versions';
-import { resolveEffectiveCalculatorComponent } from '@/lib/workspace/calculator-fallback';
+import {
+  extractCanvasArtifacts,
+  mapCanvasTabToArtifactKind,
+  resolveDefaultOpenKeys,
+  type CanvasArtifactItem,
+  type CanvasArtifactKind,
+} from '@/lib/workspace/canvas-artifacts';
 import { resolveEffectiveCanvasTab } from '@/lib/workspace/canvas-tabs';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
-import { ArtifactDirectoryDrawer } from '../molecules/ArtifactDirectoryDrawer';
-import { ConsolidatedTabStrip } from '../molecules/ConsolidatedTabStrip';
+import { CanvasArtifactDrawer } from '../molecules/CanvasArtifactDrawer';
+import { CanvasArtifactRenderer } from '../molecules/CanvasArtifactRenderer';
+import { CanvasTabBar } from '../molecules/CanvasTabBar';
 import type { TechnicalSpecItem } from '../molecules/MerceologicalSpecsCard';
-import { OpenArtifactTabsStrip } from '../molecules/OpenArtifactTabsStrip';
 import type { BatchItemConfirmation } from './BatchItemInspector';
-import { BatchManifestTriageView } from './BatchManifestTriageView';
 import { ChangeTimelineModal } from './ChangeTimelineModal';
-import { DossierView } from './DossierView';
-import { DutyCalculatorView } from './DutyCalculatorView';
-import { HierarchyTreeView } from './HierarchyTreeView';
-import { RegulatoryDiffView } from './RegulatoryDiffView';
-import { RgiPathAndComparatorView } from './RgiPathAndComparatorView';
 
 export interface WorkspaceCanvasPaneProps {
   components: readonly A2UICanvasComponent[];
@@ -51,52 +51,43 @@ export interface WorkspaceCanvasPaneProps {
   artifacts?: readonly ThreadArtifactSummary[];
   activeArtifactId?: string | null;
   onSelectArtifact?: (artifactId: string) => void;
+  canvasArtifacts?: readonly CanvasArtifactItem[];
+  openTabs?: readonly CanvasArtifactItem[];
+  activeArtifactKey?: string | null;
+  unseenArtifactKeys?: readonly string[];
+  onSelectArtifactTab?: (key: string) => void;
+  onCloseArtifactTab?: (key: string) => void;
+  onOpenArtifactFromDrawer?: (messageId: string | null, kind: CanvasArtifactKind) => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
   onCloseCanvas?: () => void;
 }
 
 export function WorkspaceCanvasPane({
-  components,
-  messages,
-  activeTab,
-  jurisdiction,
-  profile,
-  agencyRole,
-  teamMembers,
-  assignedToUserId,
-  processEvents,
-  onSelectTab,
-  onApproveDossier,
-  onRequestDossierReview,
-  onSaveSku,
-  onSaveSignature,
-  onExportPdf,
-  onConfirmBatchItem,
-  onChangeWorkflowMode,
-  onReevaluateSpecs,
-  artifacts = [],
-  activeArtifactId = null,
-  onSelectArtifact,
-  isFullscreen,
-  onToggleFullscreen,
-  onCloseCanvas,
+  components, messages, activeTab, jurisdiction, profile, agencyRole, teamMembers,
+  assignedToUserId, processEvents, onSelectTab, onApproveDossier, onRequestDossierReview,
+  onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onChangeWorkflowMode,
+  onReevaluateSpecs, artifacts = [], activeArtifactId = null, onSelectArtifact,
+  canvasArtifacts, openTabs, activeArtifactKey, unseenArtifactKeys = [],
+  onSelectArtifactTab, onCloseArtifactTab, onOpenArtifactFromDrawer,
+  isFullscreen, onToggleFullscreen, onCloseCanvas,
 }: WorkspaceCanvasPaneProps) {
   const [timelineOpen, setTimelineOpen] = useState(false);
-  const [directoryOpen, setDirectoryOpen] = useState(false);
-  const dossier = components.find((c) => c.type === 'dossier');
-  const hierarchy = components.find((c) => c.type === 'hierarchy');
-  const comparison = components.find((c) => c.type === 'comparison');
-  const batch = components.find((c) => c.type === 'batch_manifest');
-  const effectiveCalculator = resolveEffectiveCalculatorComponent({
-    components,
-    jurisdiction,
-    profile,
-    messages,
-    activeArtifactId,
-  });
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-  if (components.length === 0) {
+  const syntheticArtifacts = canvasArtifacts ?? extractCanvasArtifacts(
+    messages ?? (components.length > 0 ? [{ id: activeArtifactId ?? 'canvas-current', role: 'assistant', text: '', createdAt: '', jurisdictionId: jurisdiction.id, envelope: { inlineComponents: [], canvasComponents: [...components] } as unknown as WorkspaceMessage['envelope'] }] : []),
+  );
+  const fallbackKind = mapCanvasTabToArtifactKind(resolveEffectiveCanvasTab(components, activeTab));
+  const fallbackMatch = syntheticArtifacts.find((a) => (!activeArtifactId || a.messageId === activeArtifactId) && a.kind === fallbackKind) ?? syntheticArtifacts[0] ?? null;
+  const defaultKeys = resolveDefaultOpenKeys(syntheticArtifacts);
+  const effectiveOpenTabs = openTabs ?? syntheticArtifacts.filter((a) => defaultKeys.includes(a.key) || a.key === fallbackMatch?.key);
+  const resolvedActiveItem = (activeArtifactKey ? syntheticArtifacts.find((a) => a.key === activeArtifactKey) : undefined) ?? fallbackMatch;
+
+  const targetComponents = (resolvedActiveItem ? messages?.find((m) => m.id === resolvedActiveItem.messageId)?.envelope?.canvasComponents : undefined) ?? components;
+  const resolvedTab = resolveEffectiveCanvasTab(targetComponents, resolvedActiveItem?.kind ?? activeTab);
+
+  if (components.length === 0 && effectiveOpenTabs.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center p-8 text-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
@@ -110,82 +101,66 @@ export function WorkspaceCanvasPane({
     );
   }
 
-  const workflowMode: ApprovalWorkflowMode = profile.approvalWorkflowMode;
-  const effectiveTab = resolveEffectiveCanvasTab(components, activeTab);
-
   return (
     <div className="flex h-full flex-col overflow-hidden bg-surface-panel">
-      <ConsolidatedTabStrip
-        components={components}
-        activeTab={effectiveTab}
-        unreadAlertsCount={0}
+      <CanvasTabBar
+        openTabs={effectiveOpenTabs}
+        activeKey={resolvedActiveItem?.key ?? null}
+        unseenKeys={unseenArtifactKeys}
+        totalArtifactsCount={syntheticArtifacts.length}
+        drawerOpen={drawerOpen}
         versionsCount={artifacts.length}
         isFullscreen={isFullscreen}
-        onSelectTab={onSelectTab}
+        onSelectTab={(key) => {
+          if (onSelectArtifactTab) return onSelectArtifactTab(key);
+          const item = syntheticArtifacts.find((a) => a.key === key);
+          if (item) {
+            onSelectTab(item.kind);
+            if (item.messageId !== activeArtifactId) onSelectArtifact?.(item.messageId);
+          }
+        }}
+        onCloseTab={(key) => (onCloseArtifactTab ? onCloseArtifactTab(key) : onCloseCanvas?.())}
+        onToggleDrawer={() => setDrawerOpen((p) => !p)}
         onOpenTimeline={() => setTimelineOpen(true)}
         onToggleFullscreen={onToggleFullscreen}
         onCloseCanvas={onCloseCanvas}
       />
 
-      {onSelectArtifact ? (
-        <>
-          <OpenArtifactTabsStrip
-            artifacts={artifacts}
-            activeArtifactId={activeArtifactId}
-            directoryOpen={directoryOpen}
-            onSelectArtifact={onSelectArtifact}
-            onToggleDirectory={() => setDirectoryOpen((prev) => !prev)}
-          />
-          <ArtifactDirectoryDrawer
-            open={directoryOpen}
-            artifacts={artifacts}
-            activeArtifactId={activeArtifactId}
-            onSelectArtifact={onSelectArtifact}
-            onClose={() => setDirectoryOpen(false)}
-          />
-        </>
-      ) : null}
-
-      <div className="flex-1 overflow-y-auto">
-        {effectiveTab === 'batch_manifest' && batch && (
-          <BatchManifestTriageView key={batch.id} manifest={batch} jurisdiction={jurisdiction} onConfirmItem={onConfirmBatchItem} />
-        )}
-
-        {effectiveTab === 'dossier' && dossier && (
-          <DossierView
-            dossier={dossier}
-            profile={profile}
-            workflowMode={workflowMode}
-            agencyRole={agencyRole}
-            teamMembers={teamMembers}
-            assignedToUserId={assignedToUserId}
-            processEvents={processEvents}
-            onApprove={onApproveDossier}
-            onRequestReview={onRequestDossierReview}
-            onChangeWorkflowMode={onChangeWorkflowMode}
-            onReevaluateSpecs={onReevaluateSpecs}
-            onSaveSku={onSaveSku}
-            onSaveSignature={onSaveSignature}
-            onExportPdf={onExportPdf}
-            onOpenRgi={() => onSelectTab('rgi_comparator')}
-          />
-        )}
-
-        {effectiveTab === 'calculator' && effectiveCalculator && (
-          <DutyCalculatorView key={effectiveCalculator.id} calculator={effectiveCalculator} jurisdiction={jurisdiction} dossier={dossier} />
-        )}
-
-        {(effectiveTab === 'rgi_comparator' || effectiveTab === 'comparison') && (
-          <RgiPathAndComparatorView dossier={dossier} comparison={comparison} hierarchy={hierarchy} />
-        )}
-
-        {effectiveTab === 'hierarchy' && hierarchy && (
-          <div className="p-4">
-            <HierarchyTreeView hierarchy={hierarchy} />
-          </div>
-        )}
-
-        {effectiveTab === 'regulatory_diff' && <RegulatoryDiffView jurisdiction={jurisdiction} dossier={dossier} />}
+      <div className="relative flex-1 overflow-y-auto">
+        <CanvasArtifactDrawer
+          open={drawerOpen}
+          artifacts={syntheticArtifacts}
+          openKeys={effectiveOpenTabs.map((t) => t.key)}
+          activeKey={resolvedActiveItem?.key ?? null}
+          onSelectArtifact={(art) => {
+            if (onOpenArtifactFromDrawer) onOpenArtifactFromDrawer(art.messageId, art.kind);
+            else { onSelectTab(art.kind); onSelectArtifact?.(art.messageId); }
+          }}
+          onClose={() => setDrawerOpen(false)}
+        />
+        <CanvasArtifactRenderer
+          renderKey={resolvedActiveItem?.key ?? resolvedTab}
+          activeTab={resolvedTab}
+          components={targetComponents}
+          messages={messages}
+          activeArtifactId={resolvedActiveItem?.messageId ?? activeArtifactId}
+          jurisdiction={jurisdiction}
+          profile={profile}
+          workflowMode={profile.approvalWorkflowMode}
+          agencyRole={agencyRole}
+          teamMembers={teamMembers}
+          assignedToUserId={assignedToUserId}
+          processEvents={processEvents}
+          onApproveDossier={onApproveDossier}
+          onRequestDossierReview={onRequestDossierReview}
+          onChangeWorkflowMode={onChangeWorkflowMode}
+          onReevaluateSpecs={onReevaluateSpecs}
+          onSaveSku={onSaveSku}
+          onSaveSignature={onSaveSignature}
+          onExportPdf={onExportPdf}
+          onConfirmBatchItem={onConfirmBatchItem}
+          onOpenRgi={() => (onOpenArtifactFromDrawer ? onOpenArtifactFromDrawer(resolvedActiveItem?.messageId ?? null, 'rgi_comparator') : onSelectTab('rgi_comparator'))}
+        />
       </div>
 
       {onSelectArtifact ? (

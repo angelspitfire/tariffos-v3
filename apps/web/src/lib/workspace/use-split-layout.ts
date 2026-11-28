@@ -12,12 +12,13 @@ const WIDE_VIEWPORT_PX = 1280;
 export function useWorkspaceShellLayout(params: {
   activeThreadId: string | null;
   hasCanvas: boolean;
+  autoOpenCanvas?: boolean;
   themePreference: UserProfileSettings['themePreference'];
   onSaveTheme: (theme: 'light' | 'dark') => void;
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [canvasDismissed, setCanvasDismissed] = useState(false);
+  const [canvasDismissed, setCanvasDismissed] = useState(params.autoOpenCanvas === false);
   const [canvasFullscreen, setCanvasFullscreen] = useState(false);
   const [skuModalOpen, setSkuModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
@@ -30,9 +31,13 @@ export function useWorkspaceShellLayout(params: {
   const showCanvas = params.hasCanvas && !canvasDismissed;
 
   useEffect(() => {
+    if (params.autoOpenCanvas === false) {
+      setCanvasDismissed(true);
+      return;
+    }
     setCanvasDismissed(false);
     if (params.hasCanvas && window.innerWidth < WIDE_VIEWPORT_PX) setSidebarOpen(false);
-  }, [params.activeThreadId, params.hasCanvas]);
+  }, [params.activeThreadId, params.hasCanvas, params.autoOpenCanvas]);
 
   useEffect(() => {
     if (!showCanvas) return;

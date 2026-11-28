@@ -12,6 +12,7 @@ import type {
   UserProfileSettings,
 } from '@tariffos/shared-types';
 import type { ThreadArtifactSummary } from '@/lib/workspace/artifact-versions';
+import type { CanvasArtifactItem, CanvasArtifactKind } from '@/lib/workspace/canvas-artifacts';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import type { TechnicalSpecItem } from '../molecules/MerceologicalSpecsCard';
 import { WorkspaceCanvasPane } from '../organisms/WorkspaceCanvasPane';
@@ -46,6 +47,13 @@ export interface WorkspaceCanvasSlotProps {
     update: { hsCode: string; adValoremPercent: number; legalRegime: string; answers: Record<string, string> },
   ) => void;
   onSelectArtifact: (id: string | null) => void;
+  canvasArtifacts?: readonly CanvasArtifactItem[];
+  openTabs?: readonly CanvasArtifactItem[];
+  activeArtifactKey?: string | null;
+  unseenArtifactKeys?: readonly string[];
+  onSelectArtifactTab?: (key: string) => void;
+  onCloseArtifactTab?: (key: string) => void;
+  onOpenArtifactFromDrawer?: (messageId: string | null, kind: CanvasArtifactKind) => void;
   onToggleFullscreen: () => void;
   onCloseCanvas: () => void;
 }
