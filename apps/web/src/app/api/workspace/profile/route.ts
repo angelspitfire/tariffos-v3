@@ -28,6 +28,7 @@ function mapProfileRow(
     companyName: string | null;
     brokerLicense: string | null;
     approvalWorkflowMode: string | null;
+    autoOpenCanvas?: boolean | null;
     defaultIncoterm: string | null;
     preferredCurrency: string | null;
     detailLevel: string | null;
@@ -37,6 +38,7 @@ function mapProfileRow(
   },
   email: string | null,
   brokerSignatureDataUrl?: string,
+  tenantApprovalWorkflowMode?: string | null,
 ): UserProfileSettings {
   return UserProfileSettingsSchema.parse({
     ...DEFAULT_USER_PROFILE,
@@ -46,7 +48,9 @@ function mapProfileRow(
     brokerLicense: row.brokerLicense ?? DEFAULT_USER_PROFILE.brokerLicense,
     ...(brokerSignatureDataUrl ? { brokerSignatureDataUrl } : {}),
     role: resolveDisplayJobTitle(row.position, row.role),
-    approvalWorkflowMode: row.approvalWorkflowMode ?? DEFAULT_USER_PROFILE.approvalWorkflowMode,
+    approvalWorkflowMode:
+      tenantApprovalWorkflowMode ?? row.approvalWorkflowMode ?? DEFAULT_USER_PROFILE.approvalWorkflowMode,
+    autoOpenCanvas: row.autoOpenCanvas ?? DEFAULT_USER_PROFILE.autoOpenCanvas,
     defaultIncoterm: row.defaultIncoterm ?? DEFAULT_USER_PROFILE.defaultIncoterm,
     preferredCurrency: row.preferredCurrency === 'EUR' ? 'EUR' : 'USD',
     detailLevel:
@@ -61,7 +65,13 @@ export async function GET(): Promise<Response> {
   const auth = await resolveCloudTenantContext();
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
-  const row = await prisma.userProfile.findUnique({ where: { id: auth.context.userId } });
+  const [row, tenant] = await Promise.all([
+    prisma.userProfile.findUnique({ where: { id: auth.context.userId } }),
+    prisma.tenant.findUnique({
+      where: { id: auth.context.tenantId },
+      select: { approvalWorkflowMode: true },
+    }),
+  ]);
   if (!row) return Response.json({ profile: null });
 
   const brokerSignatureDataUrl = row.signatureStorageKey
@@ -69,7 +79,7 @@ export async function GET(): Promise<Response> {
     : undefined;
 
   return Response.json({
-    profile: mapProfileRow(row, auth.context.userEmail, brokerSignatureDataUrl),
+    profile: mapProfileRow(row, auth.context.userEmail, brokerSignatureDataUrl, tenant?.approvalWorkflowMode),
   });
 }
 
@@ -107,12 +117,20 @@ export async function PUT(request: Request): Promise<Response> {
     fullName: p.fullName,
     companyName: p.companyName,
     brokerLicense: p.brokerLicense,
+    autoOpenCanvas: p.autoOpenCanvas,
     defaultIncoterm: p.defaultIncoterm,
     preferredCurrency: p.preferredCurrency,
     detailLevel: p.detailLevel,
     position: p.role,
     ...signaturePatch,
   };
+
+  if (canEditPolicy) {
+    await prisma.tenant.updateMany({
+      where: { id: auth.context.tenantId },
+      data: { approvalWorkflowMode: p.approvalWorkflowMode },
+    });
+  }
 
   await prisma.userProfile.upsert({
     where: { id: auth.context.userId },

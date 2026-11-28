@@ -34,6 +34,7 @@ model Tenant {
   /** Broker-selectable customs offices for new filings (array of labels).
    *  Empty array = fall back to the app defaults. */
   customsOffices            Json                       @default("[]")
+  approvalWorkflowMode      String                     @default("agent_decides") @map("approval_workflow_mode")
   batchJobs                 BatchJob[]
   batchJobItems             BatchJobItem[]
   billingPeriods            BillingPeriod[]
@@ -675,6 +676,7 @@ model UserProfile {
   defaultExchangeRate  Float?   @default(36.5) @map("default_exchange_rate")
   defaultCustomsOffice String?  @default("5001 - LA GUAIRA") @map("default_customs_office")
   approvalWorkflowMode String?  @default("agent_decides") @map("approval_workflow_mode")
+  autoOpenCanvas       Boolean? @default(true) @map("auto_open_canvas")
   defaultIncoterm      String?  @default("FOB") @map("default_incoterm")
   preferredCurrency    String?  @default("USD") @map("preferred_currency")
   detailLevel          String?  @default("standard") @map("detail_level")

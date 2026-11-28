@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   resolveCloudTenantContext: vi.fn(),
   findUnique: vi.fn(),
   update: vi.fn(),
+  tenantFindUnique: vi.fn(),
 }));
 
 vi.mock('@/lib/agent/cloud-session', () => ({
@@ -15,6 +16,9 @@ vi.mock('@tariffos/database', () => ({
     classificationSession: {
       findUnique: mocks.findUnique,
       update: mocks.update,
+    },
+    tenant: {
+      findUnique: mocks.tenantFindUnique,
     },
   },
 }));
@@ -28,6 +32,7 @@ describe('/api/workspace/threads/[id]', () => {
       ok: true,
       context: { userId: 'u-1', userEmail: 'broker@tariffos.ve', tenantId: 't-1', role: 'OWNER' },
     });
+    mocks.tenantFindUnique.mockResolvedValue({ approvalWorkflowMode: 'agent_decides' });
   });
 
   it('returns 404 when missing and 403 when session belongs to another tenant', async () => {
@@ -155,11 +160,13 @@ describe('/api/workspace/threads/[id]', () => {
       ok: true,
       context: { userId: 'u-ana', userEmail: 'ana@agencia.ve', tenantId: 't-1', role: 'ANALYST' },
     });
+    mocks.tenantFindUnique.mockResolvedValueOnce({ approvalWorkflowMode: 'always_review' });
     const blocked = await PATCH(
       new Request('http://localhost/api/workspace/threads/thr-1', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ operationalStatus: 'approved', workflowMode: 'always_review' }),
+        // Verifies client workflowMode spoofing ('direct_seal') cannot bypass Tenant.approvalWorkflowMode = always_review.
+        body: JSON.stringify({ operationalStatus: 'approved', workflowMode: 'direct_seal' }),
       }),
       { params: Promise.resolve({ id: 'thr-1' }) },
     );

@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   resolveCloudTenantContext: vi.fn(),
   findUnique: vi.fn(),
   upsert: vi.fn(),
+  tenantFindUnique: vi.fn(),
+  tenantUpdateMany: vi.fn(),
   uploadBrokerSignature: vi.fn(),
   downloadBrokerSignatureAsDataUrl: vi.fn(),
 }));
@@ -23,6 +25,10 @@ vi.mock('@tariffos/database', () => ({
       findUnique: mocks.findUnique,
       upsert: mocks.upsert,
     },
+    tenant: {
+      findUnique: mocks.tenantFindUnique,
+      updateMany: mocks.tenantUpdateMany,
+    },
   },
 }));
 
@@ -35,6 +41,8 @@ describe('/api/workspace/profile', () => {
       ok: true,
       context: { userId: 'u-1', userEmail: 'erika@tariffos.ve', tenantId: 't-1', role: 'OWNER' },
     });
+    mocks.tenantFindUnique.mockResolvedValue({ approvalWorkflowMode: 'always_review' });
+    mocks.tenantUpdateMany.mockResolvedValue({ count: 1 });
   });
 
   it('loads UserProfile with stored broker signature data URL and uploads new signature on PUT', async () => {
@@ -44,7 +52,8 @@ describe('/api/workspace/profile', () => {
       fullName: 'Erika Peña',
       companyName: 'Aduanas Venezuela',
       brokerLicense: 'SENIAT-881',
-      approvalWorkflowMode: 'always_review',
+      approvalWorkflowMode: 'agent_decides',
+      autoOpenCanvas: false,
       defaultIncoterm: 'CIF',
       preferredCurrency: 'USD',
       detailLevel: 'exhaustive',
@@ -58,10 +67,18 @@ describe('/api/workspace/profile', () => {
     const getRes = await GET();
     expect(getRes.status).toBe(200);
     const json = (await getRes.json()) as {
-      profile: { fullName: string; detailLevel: string; brokerSignatureDataUrl?: string };
+      profile: {
+        fullName: string;
+        detailLevel: string;
+        approvalWorkflowMode: string;
+        autoOpenCanvas: boolean;
+        brokerSignatureDataUrl?: string;
+      };
     };
     expect(json.profile.fullName).toBe('Erika Peña');
     expect(json.profile.detailLevel).toBe('exhaustive');
+    expect(json.profile.approvalWorkflowMode).toBe('always_review');
+    expect(json.profile.autoOpenCanvas).toBe(false);
     expect(json.profile.brokerSignatureDataUrl).toBe(sigUrl);
     expect(mocks.downloadBrokerSignatureAsDataUrl).toHaveBeenCalledWith('u-1/signature.png');
 
@@ -74,10 +91,23 @@ describe('/api/workspace/profile', () => {
     );
     expect(putRes.status).toBe(200);
     expect(mocks.uploadBrokerSignature).toHaveBeenCalledWith('u-1', sigUrl);
+    expect(mocks.tenantUpdateMany).toHaveBeenCalledWith({
+      where: { id: 't-1' },
+      data: { approvalWorkflowMode: 'always_review' },
+    });
     expect(mocks.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
-        update: expect.objectContaining({ position: 'Agente Titular', signatureStorageKey: 'u-1/signature.png' }),
-        create: expect.objectContaining({ id: 'u-1', position: 'Agente Titular', signatureStorageKey: 'u-1/signature.png' }),
+        update: expect.objectContaining({
+          position: 'Agente Titular',
+          autoOpenCanvas: false,
+          signatureStorageKey: 'u-1/signature.png',
+        }),
+        create: expect.objectContaining({
+          id: 'u-1',
+          position: 'Agente Titular',
+          autoOpenCanvas: false,
+          signatureStorageKey: 'u-1/signature.png',
+        }),
       }),
     );
     const firstUpsert = mocks.upsert.mock.calls[0]?.[0] as {
@@ -183,6 +213,10 @@ describe('/api/workspace/profile', () => {
       }),
     );
     expect(reviewerRes.status).toBe(200);
+    expect(mocks.tenantUpdateMany).toHaveBeenCalledWith({
+      where: { id: 't-1' },
+      data: { approvalWorkflowMode: 'direct_seal' },
+    });
     const reviewerCall = mocks.upsert.mock.calls[0]?.[0] as {
       update: Record<string, unknown>;
       create: Record<string, unknown>;
@@ -199,15 +233,17 @@ describe('/api/workspace/profile', () => {
       new Request('http://localhost/api/workspace/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, autoOpenCanvas: false }),
       }),
     );
     expect(analystRes.status).toBe(200);
+    expect(mocks.tenantUpdateMany).not.toHaveBeenCalled();
     const analystCall = mocks.upsert.mock.calls[0]?.[0] as {
       update: Record<string, unknown>;
       create: Record<string, unknown>;
     };
     expect(analystCall.update.fullName).toBe('Lucía Valdivia');
+    expect(analystCall.update.autoOpenCanvas).toBe(false);
     expect('approvalWorkflowMode' in analystCall.update).toBe(false);
     expect(analystCall.create.approvalWorkflowMode).toBe('agent_decides');
   });

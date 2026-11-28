@@ -1,5 +1,6 @@
 import { prisma } from '@tariffos/database';
 import {
+  ApprovalWorkflowModeSchema,
   canSealDossier,
   normalizeAgencyRole,
   type ProcessActivityAction,
@@ -69,7 +70,15 @@ export async function PATCH(
   const patch = parsed.data;
   if (patch.operationalStatus === 'approved') {
     const role = normalizeAgencyRole(auth.context.role);
-    if (!canSealDossier(role, patch.workflowMode ?? 'agent_decides')) {
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: auth.context.tenantId },
+      select: { approvalWorkflowMode: true },
+    });
+    const parsedTenantMode = ApprovalWorkflowModeSchema.safeParse(tenant?.approvalWorkflowMode);
+    const effectiveMode = parsedTenantMode.success
+      ? parsedTenantMode.data
+      : (patch.workflowMode ?? 'agent_decides');
+    if (!canSealDossier(role, effectiveMode)) {
       return Response.json(
         { error: 'Analysts cannot seal dossiers when always_review mode is active.' },
         { status: 403 },
