@@ -65,10 +65,14 @@ describe('PricingSection', () => {
     expect(screen.getByText(/1,000 clasif\./i)).toBeInTheDocument();
   });
 
-  it('displays 100% creditable pilot and <24h manual verification copy without free trial or $49 legacy claims', () => {
+  it('displays 100% creditable pilot without expiry contradiction, ROI anchor, and <24h activation without manual billing friction', () => {
     render(<PricingSection plans={SAAS_PLANS} />);
     expect(screen.getAllByText(/100% acreditable/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/sin fecha de vencimiento/i)).toBeInTheDocument();
+    expect(screen.getByText(/El costo real de una discrepancia/i)).toBeInTheDocument();
     expect(screen.getByText(/Activación verificada en menos de 24 horas hábiles/i)).toBeInTheDocument();
+    expect(screen.queryByText(/facturación manual asistida/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/patente/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Trial gratuito/i)).not.toBeInTheDocument();
     expect(screen.queryByText('$49')).not.toBeInTheDocument();
   });

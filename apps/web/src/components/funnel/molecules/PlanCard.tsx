@@ -90,9 +90,9 @@ export function PlanCard({
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-mono text-ink-muted tabular-nums mt-1">
                 {oneTime ? (
                   <>
-                    <span>{plan.monthlyQuota.toLocaleString('en-US')} clasif.</span>
+                    <span>{plan.monthlyQuota.toLocaleString('en-US')} clasif. sin vencimiento</span>
                     <span aria-hidden="true" className="h-3 w-px bg-border-subtle" />
-                    <span>{plan.creditableDays ?? 30} días</span>
+                    <span>Crédito por {plan.creditableDays ?? 30} días</span>
                     <span aria-hidden="true" className="h-3 w-px bg-border-subtle" />
                     <span>100% acreditable</span>
                   </>

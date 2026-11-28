@@ -10,6 +10,14 @@ import {
 describe('LandingLeadCaptureSection', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it('renders direct WhatsApp Comercial CTA when NEXT_PUBLIC_SUPPORT_WHATSAPP is configured', () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPPORT_WHATSAPP', '+58 412 555 0199');
+    render(<LandingLeadCaptureSection />);
+    const waLink = screen.getByRole('link', { name: /Escribir por WhatsApp Comercial/i });
+    expect(waLink).toHaveAttribute('href', expect.stringContaining('https://wa.me/584125550199'));
   });
 
   it('keeps Enterprise configurator hidden in Demo mode and reveals interactive pills/chips only when Enterprise is selected', async () => {

@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Clock } from 'lucide-react';
+import { Clock, MessageCircle } from 'lucide-react';
 import {
   SAAS_PLANS,
   type SubscriptionBillingCycle,
   type SubscriptionPlanConfig,
 } from '@tariffos/shared-types';
 import { saveSelectedPlan } from '@/lib/funnel/funnel-storage';
+import { buildWhatsAppSupportUrl } from '@/lib/funnel/payment-methods';
 import {
   isPlanAnnualOnly,
   isPlanCustomPricing,
@@ -90,10 +91,10 @@ export function PricingSection({
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <div className="text-center max-w-2xl mx-auto space-y-4">
           <h2 className="text-[clamp(2rem,3vw+0.8rem,3.25rem)] font-medium tracking-[-0.03em] text-ink-primary leading-[1.08] [text-wrap:balance] mx-auto">
-            Invierte en precisión arancelaria, no en multas evitables
+            Invierte en precisión arancelaria, no en multas ni demoras portuarias
           </h2>
           <p className="text-base text-ink-secondary leading-relaxed">
-            Valida TariffOS en operación real con el Piloto Operativo de $150 (100% acreditable al Plan Agencia) o activa tu estación de agencia con facturación manual asistida.
+            Valida TariffOS con tus propios despachos mediante el Piloto Operativo de $150 (100% acreditable al Plan Agencia mensual o anual) o activa la estación completa de tu agencia en menos de 24 horas hábiles.
           </p>
 
           <div className="pt-2 flex justify-center">
@@ -160,12 +161,28 @@ export function PricingSection({
           />
         ) : null}
 
-        <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-xs text-ink-muted pt-2">
+        <div className="rounded-2xl border border-border-subtle bg-surface-panel px-5 py-4 text-xs sm:text-sm text-ink-secondary leading-relaxed text-center max-w-4xl mx-auto">
+          <strong className="font-semibold text-ink-primary">El costo real de una discrepancia:</strong>{' '}
+          Una sola sanción por declaración incorrecta bajo la Ley Orgánica de Aduanas (anclada al TCMMV del BCV), la pérdida de una exoneración o tres días de almacenaje extra en puerto superan el costo anual completo del Plan Agencia.
+        </div>
+
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-ink-muted pt-1">
           <span className="inline-flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-accent-ink shrink-0" aria-hidden="true" />
             Activación verificada en menos de 24 horas hábiles · Piloto 100% acreditable en 30 días
           </span>
-          <span>Zelle, Transferencia USD/EUR, Binance Pay (USDT) y Pago Móvil</span>
+          <span>Zelle, Transferencia USD/EUR, Binance Pay (USDT) y Pago Móvil (BCV)</span>
+          {buildWhatsAppSupportUrl('Hola, quiero consultar los planes y activación de TariffOS Venezuela.') ? (
+            <a
+              href={buildWhatsAppSupportUrl('Hola, quiero consultar los planes y activación de TariffOS Venezuela.') ?? undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-semibold text-accent-ink hover:underline underline-offset-4"
+            >
+              <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+              Hablar por WhatsApp Comercial
+            </a>
+          ) : null}
         </div>
       </div>
     </section>

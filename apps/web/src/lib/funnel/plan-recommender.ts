@@ -75,15 +75,15 @@ function buildPlanReasons(
 ): string[] {
   if (planId === 'pilot') {
     return [
-      '250 clasificaciones vitalicias con lotes Excel/CSV, cálculo CIF y dictámenes PDF.',
-      'Pago único de $150 USD: 100% acreditable al primer mes del Plan Agencia en 30 días.',
+      '250 clasificaciones sin fecha de vencimiento con lotes Excel/CSV, cálculo CIF y dictámenes PDF.',
+      'Pago único de $150 USD: 100% acreditable al Plan Agencia (mensual o anual) en 30 días.',
     ];
   }
   if (planId === 'agencia') {
     return [
-      'Hasta 1,000 clasificaciones/mes y hasta 5 usuarios con firma digital y patente.',
+      'Hasta 1,000 clasificaciones/mes y hasta 5 usuarios con firma gráfica y Registro SENIAT / RIF.',
       needsBatch
-        ? 'Incluye carga masiva por lotes (Excel/CSV), triage de confianza y catálogo SKU.'
+        ? 'Incluye sábana por lotes (Excel/CSV), triage de confianza y catálogo SKU.'
         : 'Incluye catálogo SKU corporativo, calculadora tributaria CIF y dictámenes PDF firmables.',
     ];
   }

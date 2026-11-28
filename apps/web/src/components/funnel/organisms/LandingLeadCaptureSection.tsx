@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertCircle, Check, Send } from 'lucide-react';
+import { AlertCircle, Check, MessageCircle, Send } from 'lucide-react';
+import { buildWhatsAppSupportUrl } from '@/lib/funnel/payment-methods';
 import {
   formatLeadNotesPayload,
   hasLeadFormErrors,
@@ -260,12 +261,25 @@ export function LandingLeadCaptureSection({
               ) : null}
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border-hairline">
-                <span className="text-xs text-ink-muted">
-                  O escríbenos a{' '}
-                  <a href="mailto:soporte@tariffos.app" className="font-semibold text-ink-primary hover:text-accent-ink underline-offset-4 hover:underline">
-                    soporte@tariffos.app
-                  </a>
-                </span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+                  {buildWhatsAppSupportUrl('Hola, quiero agendar una demo o activar TariffOS Venezuela.') ? (
+                    <a
+                      href={buildWhatsAppSupportUrl('Hola, quiero agendar una demo o activar TariffOS Venezuela.') ?? undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 font-semibold text-accent-ink hover:underline underline-offset-4"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                      Escribir por WhatsApp Comercial
+                    </a>
+                  ) : null}
+                  <span>
+                    O escríbenos a{' '}
+                    <a href="mailto:soporte@tariffos.app" className="font-semibold text-ink-primary hover:text-accent-ink underline-offset-4 hover:underline">
+                      soporte@tariffos.app
+                    </a>
+                  </span>
+                </div>
                 <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 rounded-full bg-accent-brand px-6 min-h-[44px] text-xs font-semibold text-white hover:bg-accent-brand-hover disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-accent-brand focus-visible:outline-offset-2 active:translate-y-px whitespace-nowrap">
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
                   {submitLabel}
