@@ -275,7 +275,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
 
     const stamp = screen.getByRole('img', { name: /Dictamen sellado por Carlos Méndez el 28\/11\/2026/i });
     expect(stamp).toBeInTheDocument();
-    expect(stamp).toHaveTextContent('SELLADO · SENIAT');
+    expect(stamp).toHaveTextContent('Sellado · SENIAT');
     expect(stamp).toHaveTextContent('Lic. SENIAT-420');
   });
 });

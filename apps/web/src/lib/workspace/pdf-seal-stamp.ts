@@ -8,10 +8,10 @@ export interface PdfSealStampInput {
   jurisdiction: string;
 }
 
-const SEAL_RGB = '0.357 0.247 0.659';
+const SEAL_RGB = '0.114 0.306 0.847';
 
 /**
- * Draws the official TariffOS double-bordered violet rubber stamp block into a PDF dossier.
+ * Draws a clean single-border brand-blue certification block into a PDF dossier.
  */
 export function drawSealStamp(doc: PdfDocumentBuilder, input: PdfSealStampInput): void {
   const meta = [
@@ -23,9 +23,9 @@ export function drawSealStamp(doc: PdfDocumentBuilder, input: PdfSealStampInput)
     .join(' - ');
 
   doc.drawBlock(70, (x, top) => [
-    `q ${SEAL_RGB} RG 1.6 w ${x} ${top - 62} 250 58 re S 0.6 w ${x + 3} ${top - 59} 244 52 re S Q`,
-    `BT /F2 10 Tf ${SEAL_RGB} rg ${x + 12} ${top - 22} Td (${escapePdfLiteral(`SELLADO - ${input.jurisdiction}`)}) Tj ET`,
+    `q ${SEAL_RGB} RG 1 w ${x} ${top - 62} 250 58 re S Q`,
+    `BT /F2 10 Tf 0.059 0.090 0.165 rg ${x + 12} ${top - 22} Td (${escapePdfLiteral(`Sellado - ${input.jurisdiction}`)}) Tj ET`,
     `BT /F3 11 Tf ${SEAL_RGB} rg ${x + 12} ${top - 37} Td (${escapePdfLiteral(input.hsCode)}) Tj ET`,
-    `BT /F1 8.5 Tf ${SEAL_RGB} rg ${x + 12} ${top - 51} Td (${escapePdfLiteral(meta)}) Tj ET`,
+    `BT /F1 8.5 Tf 0.35 0.40 0.48 rg ${x + 12} ${top - 51} Td (${escapePdfLiteral(meta)}) Tj ET`,
   ]);
 }

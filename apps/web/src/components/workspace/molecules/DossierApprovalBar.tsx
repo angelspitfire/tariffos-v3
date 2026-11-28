@@ -74,10 +74,10 @@ export function DossierApprovalBar({
 
   const surfaceClass = embedded
     ? status === 'approved'
-      ? 'border-l-2 border-l-seal-ink bg-seal-ink-soft px-5 py-3.5'
+      ? 'border-l-2 border-l-accent-brand bg-surface-panel px-5 py-3.5'
       : 'border-l-2 border-l-amber-500/80 bg-amber-500/[0.04] px-5 py-3.5'
     : status === 'approved'
-      ? 'rounded-card border border-border-subtle border-l-2 border-l-seal-ink bg-seal-ink-soft p-3.5 shadow-xs'
+      ? 'rounded-card border border-border-subtle border-l-2 border-l-accent-brand bg-surface-panel p-3.5 shadow-xs'
       : 'rounded-card border border-border-subtle border-l-2 border-l-amber-500/80 bg-amber-500/[0.04] p-3.5 shadow-xs';
 
   return (

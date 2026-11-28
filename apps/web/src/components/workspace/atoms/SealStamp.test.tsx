@@ -15,7 +15,7 @@ describe('SealStamp', () => {
 
     const stamp = screen.getByRole('img', { name: 'Dictamen sellado por María Pérez el 05/03/2026' });
     expect(stamp).toBeInTheDocument();
-    expect(stamp).toHaveTextContent('SELLADO · SENIAT');
+    expect(stamp).toHaveTextContent('Sellado · SENIAT');
     expect(stamp).toHaveTextContent('8504.40.90.00');
     expect(stamp).toHaveTextContent('05/03/2026 · María Pérez · Lic. 1234');
   });
@@ -24,7 +24,7 @@ describe('SealStamp', () => {
     render(<SealStamp variant="mini" hsCode="8504.40.90.00" />);
 
     const mini = screen.getByLabelText('Sellado');
-    expect(mini).toHaveTextContent('SELLADO');
+    expect(mini).toHaveTextContent('Sellado');
     expect(mini).toHaveAttribute('title', 'Sellado');
   });
 

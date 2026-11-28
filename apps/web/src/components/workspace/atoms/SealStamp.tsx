@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { formatSealDate } from '@/lib/workspace/seal-format';
 
 export interface SealStampProps {
@@ -14,8 +15,8 @@ export interface SealStampProps {
 }
 
 /**
- * Physical rubber-stamp visual identity ("El Sello") used wherever a technical
- * customs ruling has been approved and sealed by an authorized broker.
+ * Clean certification badge shown wherever a customs ruling has been approved
+ * and sealed by an authorized broker. Follows the landing's single-accent style.
  */
 export function SealStamp({
   hsCode,
@@ -32,9 +33,10 @@ export function SealStamp({
       <span
         aria-label="Sellado"
         title="Sellado"
-        className={`inline-flex -rotate-1 items-center gap-1 rounded-sm border border-seal-ink-border bg-seal-ink-soft px-1.5 py-0.5 text-[10px] font-bold tracking-[0.08em] text-seal-ink ${className}`}
+        className={`inline-flex items-center gap-1 rounded-full border border-seal-ink-border bg-seal-ink-soft px-2 py-0.5 text-[11px] font-medium text-seal-ink ${className}`}
       >
-        SELLADO
+        <Check className="h-3 w-3" aria-hidden="true" />
+        Sellado
       </span>
     );
   }
@@ -48,15 +50,18 @@ export function SealStamp({
     <div
       role="img"
       aria-label={`Dictamen sellado por ${approvedBy ?? 'agente'} el ${date}`}
-      className={`inline-flex -rotate-2 flex-col gap-0.5 rounded-md border-2 border-double border-seal-ink bg-seal-ink-soft px-3 py-2 text-seal-ink mix-blend-multiply dark:mix-blend-normal ${animate ? 'tos-stamp' : ''} ${className}`}
+      className={`inline-flex items-center gap-2.5 rounded-card border border-border-subtle bg-surface-panel px-3 py-2 shadow-xs ${animate ? 'tos-stamp' : ''} ${className}`}
     >
-      <span className="text-[11px] font-bold leading-tight tracking-[0.12em]">
-        SELLADO · {jurisdictionLabel}
+      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-brand text-white">
+        <Check className="h-3.5 w-3.5" aria-hidden="true" />
       </span>
-      <span className="font-mono text-sm font-semibold leading-tight tabular-nums" translate="no">
-        {hsCode}
+      <span className="flex min-w-0 flex-col">
+        <span className="text-xs font-semibold leading-tight text-ink-primary">Sellado · {jurisdictionLabel}</span>
+        <span className="font-mono text-sm font-semibold leading-tight text-seal-ink tabular-nums" translate="no">
+          {hsCode}
+        </span>
+        <span className="text-[11px] leading-tight text-ink-muted">{metaParts.join(' · ')}</span>
       </span>
-      <span className="text-[11px] leading-tight opacity-90">{metaParts.join(' · ')}</span>
     </div>
   );
 }

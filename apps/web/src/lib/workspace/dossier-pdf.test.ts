@@ -175,7 +175,7 @@ describe('dossier-pdf', () => {
     expect(text).toContain('e3b0c44298fc1c14');
   });
 
-  it('draws the violet SENIAT rubber seal stamp in the PDF only for approved dossiers', () => {
+  it('draws the brand-blue SENIAT certification seal in the PDF only for approved dossiers', () => {
     const sealedDossier: A2UIDossierComponent = {
       ...sampleDossier,
       reviewStatus: 'approved',
@@ -187,8 +187,8 @@ describe('dossier-pdf', () => {
       },
     };
     const approvedText = decodeLatin1(buildDossierPdfBytes(sealedDossier, sampleProfile, sampleCalculator));
-    expect(approvedText).toContain('SELLADO - SENIAT');
-    expect(approvedText).toContain('0.357 0.247 0.659 RG');
+    expect(approvedText).toContain('Sellado - SENIAT');
+    expect(approvedText).toContain('0.114 0.306 0.847 RG');
     expect(approvedText).toContain('28/11/2026');
 
     const draftDossier: A2UIDossierComponent = {
@@ -196,7 +196,7 @@ describe('dossier-pdf', () => {
       reviewStatus: 'draft_ai',
     };
     const draftText = decodeLatin1(buildDossierPdfBytes(draftDossier, sampleProfile, sampleCalculator));
-    expect(draftText).not.toContain('SELLADO - SENIAT');
-    expect(draftText).not.toContain('0.357 0.247 0.659 RG');
+    expect(draftText).not.toContain('Sellado - SENIAT');
+    expect(draftText).not.toContain('0.114 0.306 0.847 RG');
   });
 });
