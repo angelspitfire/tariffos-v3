@@ -13,6 +13,8 @@ interface BuildInlineActionsParams {
   onClassify: (prompt: string) => void;
   resolveSealState?: InlineCardActions['resolveSealState'];
   canSeal?: boolean;
+  clientRef?: string | null;
+  onChangeClientRef?: (nextValue: string | null) => void;
   onSealAndExport?: InlineCardActions['onSealAndExport'];
   onRequestReview?: InlineCardActions['onRequestReview'];
 }
@@ -24,6 +26,8 @@ export function buildWorkspaceInlineActions({
   onClassify,
   resolveSealState,
   canSeal,
+  clientRef,
+  onChangeClientRef,
   onSealAndExport,
   onRequestReview,
 }: BuildInlineActionsParams): InlineCardActions {
@@ -33,6 +37,8 @@ export function buildWorkspaceInlineActions({
     onSaveSku,
     resolveSealState,
     canSeal,
+    clientRef,
+    onChangeClientRef,
     onSealAndExport,
     onRequestReview,
     onSubmitSheet: (sheet: A2UIMerceologicalSheet) => {

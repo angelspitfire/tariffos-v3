@@ -75,28 +75,41 @@ export function useWorkspaceProcessActions({
     [actorName, persistence, pushToast, setThreads, threadsRef],
   );
 
-  const approveActiveDossier = useCallback((roleOverride?: AgencyRole, target?: { hsCode?: string }): A2UICanvasComponent[] | null => {
-    const activeThread = threadsRef.current.find((t) => t.id === activeThreadIdRef.current);
-    if (!activeThread) return null;
-    const effectiveRole = roleOverride ?? currentUser?.role ?? 'OWNER';
-    if (!canSealDossier(effectiveRole, profile.approvalWorkflowMode)) {
-      pushToast('Solo un revisor o dueño puede sellar en modo Revisión obligatoria.', 'warning');
-      return null;
-    }
-    const targetMessageId = target?.hsCode
-      ? (findDossierMessage(activeThread.messages, target.hsCode)?.id ?? selectedCanvasMsgId)
-      : selectedCanvasMsgId;
-    const updated = updateDossierInThread(activeThread, targetMessageId, (d) => ({
-      ...d, reviewStatus: 'approved', approvalMeta: { status: 'approved', updatedAt: new Date().toISOString(), approvedBy: actorName, brokerLicense: profile.brokerLicense },
-    }));
-    persistThread(appendProcessEventToThread(updated, { action: 'approved', actorName, actorUserId: currentUser?.userId }));
-    void persistence.patchThreadMeta?.(activeThread.id, { operationalStatus: 'approved', workflowMode: profile.approvalWorkflowMode, actorName });
-    pushToast('Dictamen aprobado y sellado — disponible en Procesos.', 'success');
-    const sealedMessage = targetMessageId
-      ? updated.messages.find((m) => m.id === targetMessageId)
-      : [...updated.messages].reverse().find((m) => m.envelope?.canvasComponents.some((c) => c.type === 'dossier'));
-    return sealedMessage?.envelope ? [...sealedMessage.envelope.canvasComponents] : null;
-  }, [activeThreadIdRef, actorName, currentUser?.role, currentUser?.userId, persistence, persistThread, profile.approvalWorkflowMode, profile.brokerLicense, pushToast, selectedCanvasMsgId, threadsRef]);
+  const approveThreadById = useCallback(
+    (threadId: string, roleOverride?: AgencyRole, target?: { hsCode?: string; msgId?: string | null }): A2UICanvasComponent[] | null => {
+      const targetThread = threadsRef.current.find((t) => t.id === threadId);
+      if (!targetThread) return null;
+      const effectiveRole = roleOverride ?? currentUser?.role ?? 'OWNER';
+      if (!canSealDossier(effectiveRole, profile.approvalWorkflowMode)) {
+        pushToast('Solo un Capacitado Aduanero habilitado puede sellar en modo Revisión obligatoria.', 'warning');
+        return null;
+      }
+      const targetMessageId = target?.hsCode
+        ? (findDossierMessage(targetThread.messages, target.hsCode)?.id ?? target.msgId ?? null)
+        : (target?.msgId ?? null);
+      const updated = updateDossierInThread(targetThread, targetMessageId, (d) => ({
+        ...d,
+        reviewStatus: 'approved',
+        approvalMeta: { status: 'approved', updatedAt: new Date().toISOString(), approvedBy: actorName, brokerLicense: profile.brokerLicense },
+      }));
+      persistThread(appendProcessEventToThread(updated, { action: 'approved', actorName, actorUserId: currentUser?.userId }));
+      void persistence.patchThreadMeta?.(targetThread.id, { operationalStatus: 'approved', workflowMode: profile.approvalWorkflowMode, actorName });
+      pushToast('Dictamen aprobado y sellado — disponible en Procesos.', 'success');
+      const sealedMessage = targetMessageId
+        ? updated.messages.find((m) => m.id === targetMessageId)
+        : [...updated.messages].reverse().find((m) => m.envelope?.canvasComponents.some((c) => c.type === 'dossier'));
+      return sealedMessage?.envelope ? [...sealedMessage.envelope.canvasComponents] : null;
+    },
+    [actorName, currentUser?.role, currentUser?.userId, persistence, persistThread, profile.approvalWorkflowMode, profile.brokerLicense, pushToast, threadsRef],
+  );
+
+  const approveActiveDossier = useCallback(
+    (roleOverride?: AgencyRole, target?: { hsCode?: string }): A2UICanvasComponent[] | null => {
+      const threadId = activeThreadIdRef.current;
+      return threadId ? approveThreadById(threadId, roleOverride, { hsCode: target?.hsCode, msgId: selectedCanvasMsgId }) : null;
+    },
+    [activeThreadIdRef, approveThreadById, selectedCanvasMsgId],
+  );
 
   const requestDossierReview = useCallback((note: string, assignedToUserId?: string | null, targetName?: string) => {
     const activeThread = threadsRef.current.find((t) => t.id === activeThreadIdRef.current);
@@ -147,5 +160,5 @@ export function useWorkspaceProcessActions({
     setThreads(merged);
   }, [persistence, setThreads, threadsRef]);
 
-  return { selectThread, updateThreadClientRef, assignThreadReviewer, approveActiveDossier, requestDossierReview, archiveThread, searchCloudThreads };
+  return { selectThread, updateThreadClientRef, assignThreadReviewer, approveThreadById, approveActiveDossier, requestDossierReview, archiveThread, searchCloudThreads };
 }

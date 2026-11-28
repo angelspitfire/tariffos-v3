@@ -5,12 +5,14 @@ import type { ApprovalWorkflowMode, IncotermCode, JurisdictionConfig, UserProfil
 export interface SettingsPreferencesTabProps {
   draft: UserProfileSettings;
   jurisdictions: readonly JurisdictionConfig[];
+  canEditApprovalPolicy?: boolean;
   onChange: (patch: Partial<UserProfileSettings>) => void;
 }
 
 export function SettingsPreferencesTab({
   draft,
   jurisdictions,
+  canEditApprovalPolicy = true,
   onChange,
 }: SettingsPreferencesTabProps) {
   return (
@@ -93,7 +95,12 @@ export function SettingsPreferencesTab({
       </div>
 
       <div className="space-y-2">
-        <span className="block text-xs font-medium text-ink-secondary">Política de sellado de dictámenes</span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="block text-xs font-medium text-ink-secondary">Política de sellado de dictámenes</span>
+          {!canEditApprovalPolicy ? (
+            <span className="text-[11px] text-ink-muted">Solo el Capacitado Aduanero o Dueño puede modificarla.</span>
+          ) : null}
+        </div>
         <div className="grid gap-2 sm:grid-cols-3">
           {(
             [
@@ -105,12 +112,13 @@ export function SettingsPreferencesTab({
             <button
               key={opt.id}
               type="button"
-              onClick={() => onChange({ approvalWorkflowMode: opt.id as ApprovalWorkflowMode })}
-              className={`cursor-pointer rounded-card border p-2.5 text-left transition-colors ${
+              disabled={!canEditApprovalPolicy}
+              onClick={() => canEditApprovalPolicy && onChange({ approvalWorkflowMode: opt.id as ApprovalWorkflowMode })}
+              className={`rounded-card border p-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-65 ${
                 draft.approvalWorkflowMode === opt.id
                   ? 'border-accent-brand bg-accent-soft/45 text-ink-primary'
                   : 'border-border-subtle bg-surface-panel text-ink-secondary hover:bg-surface-hover'
-              }`}
+              } ${canEditApprovalPolicy ? 'cursor-pointer' : ''}`}
             >
               <div className="text-xs font-semibold">{opt.label}</div>
               <div className="mt-0.5 text-[11px] text-ink-muted">{opt.hint}</div>

@@ -98,6 +98,75 @@ describe('ProcessHubView & ClientRefInlineChip (Plan Fase A)', () => {
     expect(onOpenProcess).toHaveBeenCalled();
   });
 
+  it('filters by role queue "Mi cola", displays intent badges, and triggers inline Sellar and PDF actions', async () => {
+    const user = userEvent.setup();
+    const onQuickSealProcess = vi.fn<(id: string) => void>();
+    const onExportProcessPdf = vi.fn<(id: string) => void>();
+
+    const dossierMsg = {
+      id: 'm-dos',
+      role: 'assistant' as const,
+      text: 'OK',
+      createdAt: '2026-11-28T09:05:00Z',
+      jurisdictionId: 've-seniat',
+      envelope: {
+        assistantMessage: 'OK',
+        classificationStatus: 'classified' as const,
+        inlineComponents: [],
+        canvasComponents: [
+          {
+            type: 'dossier' as const,
+            id: 'd-1',
+            title: 'Concentrado aromático bebidas',
+            hsCode: '2106.90.29.00',
+            officialDescription: 'Preparaciones alimenticias',
+            jurisdictionName: 'Venezuela',
+            reviewStatus: 'in_review' as const,
+            technicalSpecs: [],
+            rgiSteps: [],
+            legalNotes: [],
+            permits: [],
+            flags: [],
+          },
+        ],
+      },
+    };
+
+    const actionThreads: WorkspaceThread[] = [
+      { ...THREADS[0]!, messages: [dossierMsg] },
+      THREADS[1]!,
+      THREADS[2]!,
+    ];
+
+    render(
+      <ProcessHubView
+        threads={actionThreads}
+        agencyRole="REVIEWER"
+        approvalWorkflowMode="always_review"
+        onQuickSealProcess={onQuickSealProcess}
+        onExportProcessPdf={onExportProcessPdf}
+        onOpenProcess={vi.fn()}
+        onArchiveProcess={vi.fn()}
+        onNewThread={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Viabilidad')).toBeInTheDocument();
+    const myQueueBtn = screen.getByRole('button', { name: /Mi cola/i });
+    expect(myQueueBtn).toHaveAttribute('aria-pressed', 'false');
+    await user.click(myQueueBtn);
+    expect(myQueueBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Concentrado aromático bebidas')).toBeInTheDocument();
+    expect(screen.queryByText('Factura repuestos #404')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Sellar dictamen Concentrado aromático bebidas/i }));
+    expect(onQuickSealProcess).toHaveBeenCalledWith('p-review');
+
+    await user.click(screen.getByRole('button', { name: /Exportar PDF Concentrado aromático bebidas/i }));
+    expect(onExportProcessPdf).toHaveBeenCalledWith('p-review');
+  });
+
   it('edits Client / Ref inline in WorkspaceHeader48 on Enter and cancels on Escape', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn<(value: string | null) => void>();

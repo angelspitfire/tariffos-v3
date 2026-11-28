@@ -3,6 +3,7 @@
 import { Trash2 } from 'lucide-react';
 import type { OperationalStatus } from '@tariffos/shared-types';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
+import { resolveTaskIntentBadge } from '@/lib/workspace/task-intent';
 import { getThreadMeta } from '@/lib/workspace/thread-meta';
 import { deriveThreadProcessSnapshot } from '@/lib/workspace/thread-process-meta';
 import type { WorkspaceThread } from '@/lib/workspace/types';
@@ -23,10 +24,12 @@ const DOT_CLASS: Record<OperationalStatus, string> = {
   archived: 'bg-ink-subtle',
 };
 
-/** Single sidebar history item displaying operational status or live background activity. */
+/** Single sidebar history item displaying operational status, intent badge, or live background activity. */
 export function ThreadHistoryRow({ thread, active, liveTask, onSelect, onDelete }: ThreadHistoryRowProps) {
   const { headline, timeLabel } = getThreadMeta(thread);
   const { operationalStatus } = deriveThreadProcessSnapshot(thread);
+  const intent = resolveTaskIntentBadge(thread);
+  const showIntent = !liveTask && headline !== intent.label;
 
   return (
     <li className="group relative">
@@ -38,16 +41,17 @@ export function ThreadHistoryRow({ thread, active, liveTask, onSelect, onDelete 
           active ? 'bg-surface-subtle text-ink-primary' : 'text-ink-secondary hover:bg-surface-hover'
         }`}
       >
-        <span className="flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums">
+        <span className="flex items-center justify-between gap-1.5 font-mono text-[11px] tabular-nums">
           <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-accent-ink">
             <span
               className={`h-1.5 w-1.5 shrink-0 rounded-full ${liveTask ? 'bg-accent-brand tos-live-dot' : DOT_CLASS[operationalStatus]}`}
               aria-hidden="true"
             />
-            <span className="truncate">{liveTask ? 'En curso' : (headline ?? 'Consulta')}</span>
+            <span className="truncate">{liveTask ? 'En curso' : (headline ?? intent.label)}</span>
           </span>
-          <span className="shrink-0 text-ink-subtle">
-            {typeof liveTask?.progressPct === 'number' ? `${Math.round(liveTask.progressPct)}%` : timeLabel}
+          <span className="flex shrink-0 items-center gap-1 font-sans text-[10px] text-ink-subtle">
+            {showIntent ? <span className="rounded bg-surface-muted px-1 py-0.5 font-medium text-ink-muted">{intent.label}</span> : null}
+            <span className="font-mono">{typeof liveTask?.progressPct === 'number' ? `${Math.round(liveTask.progressPct)}%` : timeLabel}</span>
           </span>
         </span>
         <span className="mt-0.5 block truncate text-xs font-medium text-ink-primary">{thread.title}</span>

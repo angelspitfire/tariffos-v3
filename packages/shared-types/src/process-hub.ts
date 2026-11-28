@@ -74,6 +74,11 @@ export function canManageAgencyTeam(role: AgencyRole): boolean {
   return role === 'OWNER';
 }
 
+/** Both the licensed Capacitado Aduanero (REVIEWER) and the agency OWNER may configure the sealing policy; ANALYST cannot. */
+export function canConfigureApprovalPolicy(role: AgencyRole): boolean {
+  return role === 'OWNER' || role === 'REVIEWER';
+}
+
 export const ProcessActivityActionSchema = z.enum([
   'created',
   'review_requested',

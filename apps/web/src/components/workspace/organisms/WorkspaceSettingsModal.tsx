@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Bell, BellRing, CreditCard, Database, KeyRound, SlidersHorizontal, User, Users, X } from 'lucide-react';
-import { canManageAgencyTeam, type AgencyRole, type JurisdictionConfig, type UserProfileSettings } from '@tariffos/shared-types';
+import { canConfigureApprovalPolicy, canManageAgencyTeam, type AgencyRole, type JurisdictionConfig, type UserProfileSettings } from '@tariffos/shared-types';
 import type { WorkspacePlanStatus } from '@/lib/workspace/plan-status';
 import { readRegulatoryPrefs, saveRegulatoryPrefs, SEED_REGULATORY_ALERTS, type NotificationChannelPrefs, type RegulatoryPrefsState } from '@/lib/workspace/regulatory-alerts';
 import type { AgencyTeamState } from '@/lib/workspace/use-agency-team';
@@ -96,7 +96,9 @@ export function WorkspaceSettingsModal({
           <div className="min-h-0 flex-1 overflow-y-auto p-5">
             {activeTab === 'profile' ? <SettingsProfileTab draft={draft} onChange={patchDraft} /> : null}
             {activeTab === 'security' ? <SettingsSecurityTab /> : null}
-            {activeTab === 'preferences' ? <SettingsPreferencesTab draft={draft} jurisdictions={jurisdictions} onChange={patchDraft} /> : null}
+            {activeTab === 'preferences' ? (
+              <SettingsPreferencesTab draft={draft} jurisdictions={jurisdictions} canEditApprovalPolicy={canConfigureApprovalPolicy(agencyRole)} onChange={patchDraft} />
+            ) : null}
             {activeTab === 'team' && team ? (
               <SettingsTeamTab
                 currentUserId={team.currentUser?.userId} members={team.members} invitations={team.invitations}

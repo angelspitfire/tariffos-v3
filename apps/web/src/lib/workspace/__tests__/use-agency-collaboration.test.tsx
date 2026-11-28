@@ -201,7 +201,7 @@ describe('Fase B collaboration hooks (useAgencyTeam, useProcessPresence, attribu
     await waitFor(() => expect(mocks.loadThreads).toHaveBeenCalled());
     act(() => screen.getByRole('button', { name: 'select' }).click());
     act(() => screen.getByRole('button', { name: 'seal' }).click());
-    expect(screen.getByTestId('toast').textContent).toMatch(/Solo un revisor o dueño/i);
+    expect(screen.getByTestId('toast').textContent).toMatch(/Capacitado Aduanero/i);
 
     act(() => screen.getByRole('button', { name: 'assign' }).click());
     expect(mocks.patchThreadMeta).toHaveBeenCalledWith(

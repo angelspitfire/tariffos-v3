@@ -38,7 +38,7 @@ export interface WorkspaceCanvasSlotProps {
   onSelectTab: (tab: CanvasTabType) => void;
   onApproveDossier: () => void;
   onRequestDossierReview: (note: string, assignedToUserId?: string | null, targetName?: string) => void;
-  onChangeWorkflowMode: (mode: ApprovalWorkflowMode) => void;
+  onChangeWorkflowMode?: (mode: ApprovalWorkflowMode) => void;
   onReevaluateSpecs: (specs: TechnicalSpecItem[]) => void;
   onSaveSku: () => void;
   onSaveSignature: (p: { fullName: string; brokerLicense: string; signatureDataUrl: string }) => void;

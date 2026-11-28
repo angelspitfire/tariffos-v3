@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Columns3, Layers, List, Plus, X } from 'lucide-react';
-import type { AgencyMemberSummary, AgencyRole, OperationalStatus, ProcessKind, ProcessScopeFilter } from '@tariffos/shared-types';
+import { canSealDossier, type AgencyMemberSummary, type AgencyRole, type ApprovalWorkflowMode, type OperationalStatus, type ProcessKind, type ProcessScopeFilter } from '@tariffos/shared-types';
+import { computeMyQueueThreads } from '@/lib/workspace/task-intent';
 import { deriveThreadProcessSnapshot, filterThreadsForProcessHub } from '@/lib/workspace/thread-process-meta';
 import type { WorkspaceThread } from '@/lib/workspace/types';
 import { ProcessHubToolbar } from '../molecules/ProcessHubToolbar';
@@ -12,8 +13,11 @@ import { ProcessRowCard } from '../molecules/ProcessRowCard';
 export interface ProcessHubViewProps {
   threads: readonly WorkspaceThread[];
   agencyRole?: AgencyRole;
+  approvalWorkflowMode?: ApprovalWorkflowMode;
   currentUserId?: string;
   teamMembers?: readonly AgencyMemberSummary[];
+  onQuickSealProcess?: (threadId: string) => void;
+  onExportProcessPdf?: (threadId: string) => void;
   onOpenProcess: (threadId: string) => void;
   onArchiveProcess: (threadId: string) => void;
   onNewThread: () => void;
@@ -28,11 +32,13 @@ const BOARD_COLUMNS: ReadonlyArray<{ status: 'needs_input' | 'processing' | 'in_
 ];
 
 export function ProcessHubView({
-  threads, agencyRole = 'OWNER', currentUserId, teamMembers = [], onOpenProcess, onArchiveProcess, onNewThread, onClose,
+  threads, agencyRole = 'OWNER', approvalWorkflowMode = 'agent_decides', currentUserId, teamMembers = [],
+  onQuickSealProcess, onExportProcessPdf, onOpenProcess, onArchiveProcess, onNewThread, onClose,
 }: ProcessHubViewProps) {
   const [viewMode, setViewMode] = useState<'table' | 'board'>('table');
   const [scopeFilter, setScopeFilter] = useState<ProcessScopeFilter>(agencyRole === 'ANALYST' ? 'mine' : 'agency');
   const [statusFilter, setStatusFilter] = useState<OperationalStatus | 'all'>(agencyRole === 'REVIEWER' ? 'in_review' : 'all');
+  const [myQueueOnly, setMyQueueOnly] = useState(false);
   const [kindFilter, setKindFilter] = useState<ProcessKind | 'all'>('all');
   const [clientFilter, setClientFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
@@ -60,10 +66,14 @@ export function ProcessHubView({
     [threads],
   );
 
-  const filtered = useMemo(
-    () => filterThreadsForProcessHub(threads, { status: statusFilter, kind: kindFilter, clientRef: clientFilter, query, includeArchived, scope: scopeFilter, currentUserId }),
-    [clientFilter, currentUserId, includeArchived, kindFilter, query, scopeFilter, statusFilter, threads],
-  );
+  const myQueueThreads = useMemo(() => computeMyQueueThreads(threads, { role: agencyRole, currentUserId }), [agencyRole, currentUserId, threads]);
+  const myQueueIds = useMemo(() => new Set(myQueueThreads.map((t) => t.id)), [myQueueThreads]);
+  const canSeal = canSealDossier(agencyRole, approvalWorkflowMode);
+
+  const filtered = useMemo(() => {
+    const base = filterThreadsForProcessHub(threads, { status: statusFilter, kind: kindFilter, clientRef: clientFilter, query, includeArchived, scope: scopeFilter, currentUserId });
+    return myQueueOnly ? base.filter((t) => myQueueIds.has(t.id)) : base;
+  }, [clientFilter, currentUserId, includeArchived, kindFilter, myQueueIds, myQueueOnly, query, scopeFilter, statusFilter, threads]);
 
   const toggleStatusFilter = (status: OperationalStatus) => setStatusFilter((curr) => (curr === status ? 'all' : status));
 
@@ -91,7 +101,7 @@ export function ProcessHubView({
           </button>
           <button type="button" onClick={onClose} className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle px-2.5 py-1 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover">
             <X className="h-3.5 w-3.5" aria-hidden="true" />
-            Volver al chat
+            Volver a la tarea
           </button>
         </div>
       </div>
@@ -103,6 +113,8 @@ export function ProcessHubView({
           kindFilter={kindFilter} onChangeKind={setKindFilter} clientRefs={clientRefs} clientFilter={clientFilter}
           onChangeClient={setClientFilter} includeArchived={includeArchived} onChangeArchived={setIncludeArchived}
           showScopeBar={teamMembers.length > 0 || agencyRole === 'ANALYST'}
+          myQueueOnly={myQueueOnly} myQueueCount={myQueueThreads.length}
+          onToggleMyQueue={() => setMyQueueOnly((prev) => { if (!prev) setStatusFilter('all'); return !prev; })}
         />
 
         {filtered.length === 0 ? (
@@ -113,7 +125,7 @@ export function ProcessHubView({
           <div className="space-y-2">
             {filtered.map((thread) => (
               <ProcessRowCard
-                key={thread.id} thread={thread}
+                key={thread.id} thread={thread} canSeal={canSeal} onQuickSeal={onQuickSealProcess} onExportPdf={onExportProcessPdf}
                 assigneeName={thread.assignedToUserId ? memberNameById.get(thread.assignedToUserId) ?? null : null}
                 onOpen={onOpenProcess} onArchive={onArchiveProcess}
               />
@@ -134,7 +146,7 @@ export function ProcessHubView({
                   ) : (
                     items.map((thread) => (
                       <ProcessRowCard
-                        key={thread.id} compact thread={thread}
+                        key={thread.id} compact thread={thread} canSeal={canSeal} onQuickSeal={onQuickSealProcess} onExportPdf={onExportProcessPdf}
                         assigneeName={thread.assignedToUserId ? memberNameById.get(thread.assignedToUserId) ?? null : null}
                         onOpen={onOpenProcess} onArchive={onArchiveProcess}
                       />

@@ -5,6 +5,7 @@ import type { UserProfileSettings } from '@tariffos/shared-types';
 import { BrokerSignaturePad } from './BrokerSignaturePad';
 
 const ROLE_OPTIONS = [
+  'Capacitado Aduanero',
   'Agente de Aduanas',
   'Analista de Comercio Exterior',
   'Importador / Consignatario',

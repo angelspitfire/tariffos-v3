@@ -11,6 +11,8 @@ interface UseWorkspaceThreadActionsParams {
   ws: ReturnType<typeof useWorkspaceState>;
   role: AgencyRole;
   activeMessages: readonly WorkspaceMessage[];
+  clientRef?: string | null;
+  onChangeClientRef?: (nextValue: string | null) => void;
   readOnlyReason: string | null;
   showCanvasFor: (messageId: string | null, tab: CanvasTabType) => void;
   sendToAgent: (prompt: string) => void;
@@ -24,7 +26,7 @@ function verdictHsCode(message: WorkspaceMessage): string | undefined {
 
 /** Inline thread actions (seal from thread, export, SKU, follow-ups) for the workspace shell. */
 export function useWorkspaceThreadActions({
-  ws, role, activeMessages, readOnlyReason, showCanvasFor, sendToAgent, handleExportPdf,
+  ws, role, activeMessages, clientRef, onChangeClientRef, readOnlyReason, showCanvasFor, sendToAgent, handleExportPdf,
 }: UseWorkspaceThreadActionsParams) {
   const seal = useSealAndExport({
     profile: ws.profile,
@@ -46,6 +48,8 @@ export function useWorkspaceThreadActions({
     onClassify: sendToAgent,
     resolveSealState: (hsCode) => resolveDossierSealState(activeMessages, hsCode, ws.profile.approvalWorkflowMode),
     canSeal: !readOnlyReason && canSealDossier(role, ws.profile.approvalWorkflowMode),
+    clientRef,
+    onChangeClientRef,
     onSealAndExport: (_msg, hsCode) => (readOnlyReason ? ws.pushToast(readOnlyReason, 'info') : seal.sealAndExport(hsCode)),
     onRequestReview: (msg) => showCanvasFor(msg.id, 'dossier'),
   });

@@ -25,6 +25,8 @@ export interface InlineCardActions {
   onSendFollowUp?: (prompt: string) => void;
   resolveSealState?: (hsCode: string) => DossierSealState | undefined;
   canSeal?: boolean;
+  clientRef?: string | null;
+  onChangeClientRef?: (nextValue: string | null) => void;
   onSealAndExport?: (msg: WorkspaceMessage, hsCode: string) => void;
   onRequestReview?: (msg: WorkspaceMessage) => void;
 }
@@ -51,6 +53,8 @@ export function ThreadInlineCards({
                 verdict={comp}
                 sealState={actions.resolveSealState?.(comp.hsCode)}
                 canSeal={actions.canSeal}
+                clientRef={actions.clientRef}
+                onChangeClientRef={actions.onChangeClientRef}
                 onSealAndExport={sealAndExport ? () => sealAndExport(message, comp.hsCode) : undefined}
                 onRequestReview={() => actions.onRequestReview?.(message)}
                 onOpenDossier={() => actions.onOpenCanvasTab(message, 'dossier')}

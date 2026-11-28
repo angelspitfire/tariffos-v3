@@ -12,6 +12,8 @@ interface VerdictCardProps {
   verdict: A2UIVerdictComponent;
   sealState?: DossierSealState;
   canSeal?: boolean;
+  clientRef?: string | null;
+  onChangeClientRef?: (nextValue: string | null) => void;
   onSealAndExport?: () => void;
   onRequestReview?: () => void;
   onOpenDossier?: () => void;
@@ -28,6 +30,8 @@ export function VerdictCard({
   verdict,
   sealState,
   canSeal,
+  clientRef,
+  onChangeClientRef,
   onSealAndExport,
   onRequestReview,
   onOpenDossier,
@@ -128,6 +132,8 @@ export function VerdictCard({
           hsCode={verdict.hsCode}
           sealState={sealState}
           canSeal={canSeal ?? true}
+          clientRef={clientRef}
+          onChangeClientRef={onChangeClientRef}
           onSealAndExport={onSealAndExport}
           onRequestReview={onRequestReview}
           onOpenCalculator={onOpenCalculator}

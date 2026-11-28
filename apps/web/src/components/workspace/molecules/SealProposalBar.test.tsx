@@ -27,8 +27,27 @@ describe('SealProposalBar', () => {
     render(<SealProposalBar hsCode={HS} canSeal={false} onRequestReview={onRequestReview} />);
 
     expect(screen.queryByRole('button', { name: /Sellar y exportar/i })).not.toBeInTheDocument();
+    expect(screen.getByText(/Capacitado Aduanero/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Enviar a revisión/i }));
     expect(onRequestReview).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows tagging cliente/ref inline directly inside the verdict proposal bar', async () => {
+    const user = userEvent.setup();
+    const onChangeClientRef = vi.fn();
+    const { rerender } = render(
+      <SealProposalBar hsCode={HS} canSeal clientRef={null} onChangeClientRef={onChangeClientRef} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Cliente o referencia en la propuesta' }));
+    const input = screen.getByLabelText(/Cliente o referencia del despacho/i);
+    await user.type(input, 'Importadora Andes · BL-901{Enter}');
+    expect(onChangeClientRef).toHaveBeenCalledWith('Importadora Andes · BL-901');
+
+    rerender(
+      <SealProposalBar hsCode={HS} canSeal clientRef="Importadora Andes · BL-901" onChangeClientRef={onChangeClientRef} />,
+    );
+    expect(screen.getByRole('button', { name: /Cliente o referencia en la propuesta/i })).toHaveTextContent('Importadora Andes · BL-901');
   });
 
   it('renders the seal certification and a quiet PDF download once approved', async () => {

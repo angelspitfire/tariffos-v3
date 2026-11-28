@@ -8,13 +8,18 @@ import type {
   AgencyMemberSummary,
   ProcessActivityEvent,
 } from '@tariffos/shared-types';
-import type { WorkspaceThread } from '@/lib/workspace/types';
+import { DEFAULT_USER_PROFILE, type WorkspaceThread } from '@/lib/workspace/types';
 import { ProcessPresenceBadge } from '../atoms/ProcessPresenceBadge';
 import { DossierApprovalBar } from '../molecules/DossierApprovalBar';
 import { ProcessActivityStrip } from '../molecules/ProcessActivityStrip';
 import { SettingsTeamTab } from '../molecules/SettingsTeamTab';
+import { SidebarAccountFooter } from '../molecules/SidebarAccountFooter';
 import { WorkspaceMessageBubble } from '../molecules/WorkspaceMessageBubble';
 import { ProcessHubView } from '../organisms/ProcessHubView';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 const TEAM_MEMBERS: AgencyMemberSummary[] = [
   { userId: 'u-ana', email: 'ana@agencia.ve', fullName: 'Ana Pérez', role: 'ANALYST' },
@@ -130,7 +135,7 @@ describe('Fase B Team Collaboration UI', () => {
 
     expect(screen.queryByRole('button', { name: /Aprobar y sellar/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Enviar a revisión/i }));
-    await user.selectOptions(screen.getByLabelText(/Asignar revisor/i), 'u-carlos');
+    await user.selectOptions(screen.getByLabelText(/Asignar capacitado aduanero/i), 'u-carlos');
     await user.type(screen.getByPlaceholderText(/Nota de cumplimiento/i), 'Confirmar presión nominal');
     await user.click(screen.getByRole('button', { name: /Confirmar revisión/i }));
 
@@ -206,5 +211,59 @@ describe('Fase B Team Collaboration UI', () => {
 
     await user.click(screen.getByRole('button', { name: /Revocar invitación a jorge@agencia\.ve/i }));
     expect(onRevoke).toHaveBeenCalledWith('inv-1');
+  });
+
+  it('lets REVIEWER (Capacitado Aduanero) seal and configure approval policy while locking policy for ANALYST', async () => {
+    const user = userEvent.setup();
+    const onChangeWorkflowMode = vi.fn();
+
+    const { rerender } = render(
+      <DossierApprovalBar
+        dossier={SAMPLE_DOSSIER}
+        workflowMode="always_review"
+        agencyRole="REVIEWER"
+        teamMembers={TEAM_MEMBERS}
+        onApprove={vi.fn()}
+        onChangeWorkflowMode={onChangeWorkflowMode}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /Aprobar y sellar/i })).toBeInTheDocument();
+    const policySelect = screen.getByLabelText(/Política de sellado/i);
+    await user.selectOptions(policySelect, 'direct_seal');
+    expect(onChangeWorkflowMode).toHaveBeenCalledWith('direct_seal');
+
+    rerender(
+      <div>
+        <DossierApprovalBar
+          dossier={SAMPLE_DOSSIER}
+          workflowMode="always_review"
+          agencyRole="ANALYST"
+          teamMembers={TEAM_MEMBERS}
+          onApprove={vi.fn()}
+          onChangeWorkflowMode={onChangeWorkflowMode}
+        />
+        <SidebarAccountFooter
+          profile={DEFAULT_USER_PROFILE}
+          plan={{
+            planId: 'pilot',
+            planName: 'Piloto Operativo',
+            quotaUsed: 1,
+            quotaLimit: 250,
+            usagePct: 1,
+            isTrial: false,
+            isPilot: true,
+            nearLimit: false,
+            exhausted: false,
+          }}
+          agencyRole="ANALYST"
+          onChangeApprovalMode={vi.fn()}
+        />
+      </div>,
+    );
+
+    expect(screen.queryByLabelText(/Política de sellado/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Cuenta y ajustes/i }));
+    expect(screen.getByText(/Capacitado \/ Dueño/i)).toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ApprovalWorkflowMode } from './a2ui-canvas.js';
 import {
   AGENCY_ROLES,
+  canConfigureApprovalPolicy,
   canManageAgencyTeam,
   canSealDossier,
   normalizeAgencyRole,
@@ -41,6 +42,12 @@ describe('process-hub collaboration roles and permissions', () => {
     expect(canManageAgencyTeam('OWNER')).toBe(true);
     expect(canManageAgencyTeam('REVIEWER')).toBe(false);
     expect(canManageAgencyTeam('ANALYST')).toBe(false);
+  });
+
+  it('allows OWNER and Capacitado Aduanero (REVIEWER) to configure approval policy, blocking ANALYST', () => {
+    expect(canConfigureApprovalPolicy('OWNER')).toBe(true);
+    expect(canConfigureApprovalPolicy('REVIEWER')).toBe(true);
+    expect(canConfigureApprovalPolicy('ANALYST')).toBe(false);
   });
 
   it('validates ProcessActivityEventSchema payloads', () => {

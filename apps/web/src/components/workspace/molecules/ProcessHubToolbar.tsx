@@ -16,6 +16,9 @@ export interface ProcessHubToolbarProps {
   includeArchived: boolean;
   onChangeArchived: (checked: boolean) => void;
   showScopeBar?: boolean;
+  myQueueOnly?: boolean;
+  myQueueCount?: number;
+  onToggleMyQueue?: () => void;
 }
 
 const SCOPES: ReadonlyArray<{ id: ProcessScopeFilter; label: string }> = [
@@ -26,27 +29,47 @@ const SCOPES: ReadonlyArray<{ id: ProcessScopeFilter; label: string }> = [
 
 export function ProcessHubToolbar({
   scopeFilter, onChangeScope, query, onChangeQuery, kindFilter, onChangeKind,
-  clientRefs, clientFilter, onChangeClient, includeArchived, onChangeArchived, showScopeBar = true,
+  clientRefs, clientFilter, onChangeClient, includeArchived, onChangeArchived,
+  showScopeBar = true, myQueueOnly = false, myQueueCount = 0, onToggleMyQueue,
 }: ProcessHubToolbarProps) {
   return (
     <div className="space-y-2.5">
-      {showScopeBar ? (
-        <div role="group" aria-label="Alcance de procesos" className="inline-flex flex-wrap gap-1 rounded-full border border-border-subtle bg-surface-muted/50 p-0.5">
-          {SCOPES.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-pressed={scopeFilter === s.id}
-              onClick={() => onChangeScope(s.id)}
-              className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                scopeFilter === s.id ? 'bg-surface-panel text-ink-primary shadow-2xs' : 'text-ink-muted hover:text-ink-primary'
-              }`}
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {onToggleMyQueue ? (
+          <button
+            type="button"
+            aria-pressed={myQueueOnly}
+            onClick={onToggleMyQueue}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+              myQueueOnly
+                ? 'border-accent-brand bg-accent-brand text-white'
+                : 'border-accent-border bg-accent-soft/60 text-accent-ink hover:bg-accent-soft'
+            }`}
+          >
+            <span>Mi cola</span>
+            <span className={`rounded-full px-1.5 font-mono text-[10px] tabular-nums ${myQueueOnly ? 'bg-white/20 text-white' : 'bg-surface-panel text-accent-ink'}`}>
+              {myQueueCount}
+            </span>
+          </button>
+        ) : null}
+        {showScopeBar ? (
+          <div role="group" aria-label="Alcance de procesos" className="inline-flex flex-wrap gap-1 rounded-full border border-border-subtle bg-surface-muted/50 p-0.5">
+            {SCOPES.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={scopeFilter === s.id}
+                onClick={() => onChangeScope(s.id)}
+                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                  scopeFilter === s.id ? 'bg-surface-panel text-ink-primary shadow-2xs' : 'text-ink-muted hover:text-ink-primary'
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-52 flex-1">

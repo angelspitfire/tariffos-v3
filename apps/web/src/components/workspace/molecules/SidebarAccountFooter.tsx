@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CreditCard, LogOut, Settings, Sparkles } from 'lucide-react';
-import type { ApprovalWorkflowMode, UserProfileSettings } from '@tariffos/shared-types';
+import { canConfigureApprovalPolicy, type AgencyRole, type ApprovalWorkflowMode, type UserProfileSettings } from '@tariffos/shared-types';
 import { clearMockSession } from '@/lib/funnel/funnel-storage';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
@@ -14,6 +14,7 @@ import { getInitials } from '@/lib/workspace/thread-meta';
 export interface SidebarAccountFooterProps {
   profile: UserProfileSettings;
   plan: WorkspacePlanStatus;
+  agencyRole?: AgencyRole;
   onChangeApprovalMode: (mode: ApprovalWorkflowMode) => void;
   onOpenSettings?: () => void;
 }
@@ -31,10 +32,7 @@ function usageBarTone(plan: WorkspacePlanStatus): string {
 }
 
 export function SidebarAccountFooter({
-  profile,
-  plan,
-  onChangeApprovalMode,
-  onOpenSettings,
+  profile, plan, agencyRole = 'OWNER', onChangeApprovalMode, onOpenSettings,
 }: SidebarAccountFooterProps) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -57,18 +55,8 @@ export function SidebarAccountFooter({
 
   const handleSignOut = async () => {
     setSigningOut(true);
-    try {
-      clearMockSession();
-      if (isCloudModeEnabled()) {
-        await createSupabaseBrowserClient().auth.signOut();
-      }
-    } catch {
-      // Proceed to login screen even if client signOut hits a transient failure.
-    } finally {
-      setMenuOpen(false);
-      setSigningOut(false);
-      router.push('/login');
-    }
+    try { clearMockSession(); if (isCloudModeEnabled()) await createSupabaseBrowserClient().auth.signOut(); } catch { /* ignore */ }
+    setMenuOpen(false); setSigningOut(false); router.push('/login');
   };
 
   return (
@@ -152,20 +140,25 @@ export function SidebarAccountFooter({
             </Link>
           </section>
 
-          <label className="block space-y-1">
-            <span className="block text-[11px] font-medium text-ink-secondary">Política de sellado</span>
-            <select
-              value={profile.approvalWorkflowMode}
-              onChange={(e) => onChangeApprovalMode(e.target.value as ApprovalWorkflowMode)}
-              className="w-full rounded-field border border-border-subtle bg-surface-input px-2 py-1.5 text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
-            >
-              {APPROVAL_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value} className="bg-surface-panel text-ink-primary">
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          {canConfigureApprovalPolicy(agencyRole) ? (
+            <label className="block space-y-1">
+              <span className="block text-[11px] font-medium text-ink-secondary">Política de sellado</span>
+              <select
+                value={profile.approvalWorkflowMode}
+                onChange={(e) => onChangeApprovalMode(e.target.value as ApprovalWorkflowMode)}
+                className="w-full rounded-field border border-border-subtle bg-surface-input px-2 py-1.5 text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+              >
+                {APPROVAL_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value} className="bg-surface-panel text-ink-primary">{opt.label}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <div className="rounded-field border border-border-hairline bg-surface-muted/50 px-2.5 py-1.5 text-[11px] text-ink-muted">
+              <span className="font-medium text-ink-secondary">Política de sellado: </span>
+              {APPROVAL_OPTIONS.find((o) => o.value === profile.approvalWorkflowMode)?.label} · Capacitado / Dueño
+            </div>
+          )}
 
           <div className="space-y-0.5 border-t border-border-hairline pt-2">
             {onOpenSettings ? (

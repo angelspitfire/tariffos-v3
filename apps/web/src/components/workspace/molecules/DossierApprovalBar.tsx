@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { AlertCircle, CheckCircle2, ClipboardCheck, ShieldCheck } from 'lucide-react';
 import {
+  canConfigureApprovalPolicy,
   canSealDossier,
   type A2UIDossierComponent,
   type AgencyMemberSummary,
@@ -85,11 +86,9 @@ export function DossierApprovalBar({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill variant={status} />
-          {onChangeWorkflowMode ? (
+          {onChangeWorkflowMode && canConfigureApprovalPolicy(agencyRole) ? (
             <select
-              aria-label="Política de sellado"
-              name="workflowMode"
-              value={workflowMode}
+              aria-label="Política de sellado" name="workflowMode" value={workflowMode}
               onChange={(e) => onChangeWorkflowMode(e.target.value as ApprovalWorkflowMode)}
               className="cursor-pointer rounded-full border border-border-subtle bg-surface-panel px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary transition-colors hover:border-accent-brand hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
             >
@@ -98,7 +97,7 @@ export function DossierApprovalBar({
               ))}
             </select>
           ) : (
-            <span className="text-[11px] text-ink-muted">{MODE_LABELS[workflowMode]}</span>
+            <span title="Política controlada por el Capacitado Aduanero o Dueño" className="text-[11px] text-ink-muted">{MODE_LABELS[workflowMode]}</span>
           )}
         </div>
 
@@ -167,12 +166,12 @@ export function DossierApprovalBar({
         <form onSubmit={handleReviewSubmit} className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-border-hairline pt-2.5">
           {teamMembers.length > 0 ? (
             <select
-              aria-label="Asignar revisor"
+              aria-label="Asignar capacitado aduanero"
               value={reviewerId}
               onChange={(e) => setReviewerId(e.target.value)}
               className="rounded-lg border border-border-subtle bg-surface-panel px-2.5 py-1.5 text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
             >
-              <option value="">Cola técnica de la agencia</option>
+              <option value="">Cola de capacitados aduaneros</option>
               {teamMembers.filter((m) => m.role !== 'ANALYST' || m.userId === assignedToUserId).map((m) => (
                 <option key={m.userId} value={m.userId}>{m.fullName}</option>
               ))}

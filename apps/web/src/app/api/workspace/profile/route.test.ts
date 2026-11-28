@@ -152,4 +152,63 @@ describe('/api/workspace/profile', () => {
       }),
     );
   });
+
+  it('allows REVIEWER (Capacitado Aduanero) to update approvalWorkflowMode while restricting ANALYST to personal fields', async () => {
+    const payload = {
+      fullName: 'Lucía Valdivia',
+      email: 'lucia@tariffos.ve',
+      role: 'Capacitado Aduanero',
+      companyName: 'Aduanas Venezuela',
+      brokerLicense: 'REV-12',
+      themePreference: 'light',
+      defaultJurisdictionId: 've-seniat',
+      defaultIncoterm: 'FOB',
+      preferredCurrency: 'USD',
+      detailLevel: 'standard',
+      approvalWorkflowMode: 'direct_seal',
+      autoOpenCanvas: true,
+      updatedAt: '2026-11-28T10:00:00Z',
+    };
+
+    vi.clearAllMocks();
+    mocks.resolveCloudTenantContext.mockResolvedValueOnce({
+      ok: true,
+      context: { userId: 'u-2', userEmail: 'lucia@tariffos.ve', tenantId: 't-1', role: 'REVIEWER' },
+    });
+    const reviewerRes = await PUT(
+      new Request('http://localhost/api/workspace/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }),
+    );
+    expect(reviewerRes.status).toBe(200);
+    const reviewerCall = mocks.upsert.mock.calls[0]?.[0] as {
+      update: Record<string, unknown>;
+      create: Record<string, unknown>;
+    };
+    expect(reviewerCall.update.approvalWorkflowMode).toBe('direct_seal');
+    expect(reviewerCall.create.approvalWorkflowMode).toBe('direct_seal');
+
+    vi.clearAllMocks();
+    mocks.resolveCloudTenantContext.mockResolvedValueOnce({
+      ok: true,
+      context: { userId: 'u-3', userEmail: 'ana@tariffos.ve', tenantId: 't-1', role: 'ANALYST' },
+    });
+    const analystRes = await PUT(
+      new Request('http://localhost/api/workspace/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      }),
+    );
+    expect(analystRes.status).toBe(200);
+    const analystCall = mocks.upsert.mock.calls[0]?.[0] as {
+      update: Record<string, unknown>;
+      create: Record<string, unknown>;
+    };
+    expect(analystCall.update.fullName).toBe('Lucía Valdivia');
+    expect('approvalWorkflowMode' in analystCall.update).toBe(false);
+    expect(analystCall.create.approvalWorkflowMode).toBe('agent_decides');
+  });
 });

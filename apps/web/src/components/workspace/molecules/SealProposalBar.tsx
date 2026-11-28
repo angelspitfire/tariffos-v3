@@ -5,11 +5,14 @@ import { Calculator, FileDown, MoreHorizontal, Send, ShieldCheck } from 'lucide-
 import type { DossierSealState } from '@/lib/workspace/seal-state';
 import { SealStamp } from '../atoms/SealStamp';
 import { StatusPill } from '../atoms/StatusPill';
+import { ClientRefInlineChip } from './ClientRefInlineChip';
 
 export interface SealProposalBarProps {
   hsCode: string;
   sealState?: DossierSealState;
   canSeal: boolean;
+  clientRef?: string | null;
+  onChangeClientRef?: (nextValue: string | null) => void;
   onSealAndExport?: () => void;
   onRequestReview?: () => void;
   onOpenCalculator?: () => void;
@@ -25,7 +28,8 @@ const SECONDARY = `inline-flex cursor-pointer items-center gap-1.5 rounded-full 
 const QUIET = `inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS}`;
 
 export function SealProposalBar({
-  hsCode, sealState, canSeal, onSealAndExport, onRequestReview, onOpenCalculator, onOpenDossier, onSaveSku, onOpenRgi, onExportPdf,
+  hsCode, sealState, canSeal, clientRef, onChangeClientRef, onSealAndExport, onRequestReview,
+  onOpenCalculator, onOpenDossier, onSaveSku, onOpenRgi, onExportPdf,
 }: SealProposalBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -83,7 +87,10 @@ export function SealProposalBar({
     return (
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SealStamp hsCode={hsCode} approvedAt={sealState?.approvedAt} approvedBy={sealState?.approvedBy} brokerLicense={sealState?.brokerLicense} animate={justSealed} />
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onChangeClientRef ? (
+            <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} alwaysVisible emptyLabel="¿Para qué cliente?" ariaLabel="Cliente o referencia en la propuesta" />
+          ) : null}
           <button type="button" onClick={onExportPdf} className={QUIET}>
             <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
             Descargar PDF
@@ -96,9 +103,14 @@ export function SealProposalBar({
 
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
-        {status === 'in_review' ? <StatusPill variant="in_review" /> : null}
-        <span>{canSeal ? '¿Sello este dictamen?' : 'Este dictamen necesita la revisión de un revisor antes del sello.'}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+        <div className="flex flex-wrap items-center gap-2">
+          {status === 'in_review' ? <StatusPill variant="in_review" /> : null}
+          <span>{canSeal ? '¿Sello este dictamen?' : 'Este dictamen requiere el sello de un Capacitado Aduanero habilitado.'}</span>
+        </div>
+        {onChangeClientRef ? (
+          <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} alwaysVisible emptyLabel="¿Para qué cliente?" ariaLabel="Cliente o referencia en la propuesta" />
+        ) : null}
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {canSeal ? (

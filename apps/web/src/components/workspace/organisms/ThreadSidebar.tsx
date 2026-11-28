@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react';
 import { BookmarkCheck, Layers, PanelLeftClose, Plus, X } from 'lucide-react';
-import type { ApprovalWorkflowMode, UserProfileSettings } from '@tariffos/shared-types';
+import type { AgencyRole, ApprovalWorkflowMode, UserProfileSettings } from '@tariffos/shared-types';
 import { BrandMark } from '@/components/funnel/atoms/BrandMark';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
 import type { WorkspacePlanStatus } from '@/lib/workspace/plan-status';
@@ -22,6 +22,7 @@ export interface ThreadSidebarProps {
   threadsLoading?: boolean;
   activeThreadId: string | null;
   liveTaskByThreadId?: ReadonlyMap<string, UnifiedLiveTask>;
+  agencyRole?: AgencyRole;
   profile: UserProfileSettings;
   plan: WorkspacePlanStatus;
   skuCount: number;
@@ -41,8 +42,8 @@ const NAV_BTN =
   'flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-left text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
 export function ThreadSidebar({
-  open, drawer = false, threads, threadsLoading = false, activeThreadId, liveTaskByThreadId, profile, plan, skuCount,
-  dashboardActive, onToggle, onNewThread, onSelectThread, onDeleteThread, onOpenDashboard,
+  open, drawer = false, threads, threadsLoading = false, activeThreadId, liveTaskByThreadId, agencyRole = 'OWNER',
+  profile, plan, skuCount, dashboardActive, onToggle, onNewThread, onSelectThread, onDeleteThread, onOpenDashboard,
   onOpenSkuCatalog, onOpenSettings, onChangeApprovalMode, onSearchRemote,
 }: ThreadSidebarProps) {
   const sidebarGroups = useMemo(() => groupThreadsForSidebar(threads), [threads]);
@@ -144,6 +145,7 @@ export function ThreadSidebar({
       <SidebarAccountFooter
         profile={profile}
         plan={plan}
+        agencyRole={agencyRole}
         onChangeApprovalMode={onChangeApprovalMode}
         onOpenSettings={onOpenSettings}
       />

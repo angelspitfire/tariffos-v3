@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { canConfigureApprovalPolicy } from '@tariffos/shared-types';
 import { readSelectedPlan } from '@/lib/funnel/funnel-storage';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
@@ -92,6 +93,7 @@ export function WorkspaceSplitShell() {
   usePendingQueryAutorun({ cloudMode: isCloudModeEnabled(), usageLoaded: cloudUsageLoaded, readOnlyReason, onRunQuery: (q) => void sendToAgent(q) });
   const { inlineActions, signature } = useWorkspaceThreadActions({
     ws, role: team.role, activeMessages: visibleActiveThread?.messages ?? [], readOnlyReason: showDemoFallback ? (readOnlyReason ?? null) : null,
+    clientRef: visibleActiveThread?.clientRef ?? null, onChangeClientRef: visibleActiveThread && !showDemoFallback ? (val) => ws.updateThreadClientRef(visibleActiveThread.id, val) : undefined,
     showCanvasFor: canvasCtrl.showCanvasFor, sendToAgent: (prompt) => void sendToAgent(prompt), handleExportPdf: (comps) => handleExportPdf([...(comps ?? canvasCtrl.activeComponents)]),
   });
 
@@ -120,7 +122,7 @@ export function WorkspaceSplitShell() {
       {!layout.canvasFullscreen ? (
         <WorkspaceSidebarSlot
           desktopOpen={layout.sidebarOpen} mobileOpen={layout.mobileDrawerOpen} threads={visibleThreads} threadsLoading={ws.threadsLoading} activeThreadId={visibleActiveThread?.id ?? ws.activeThreadId}
-          liveTaskByThreadId={taskBridge.liveTaskByThreadId} profile={ws.profile} plan={plan} skuCount={ws.skuPrecedents.length} dashboardActive={layout.analyticsOpen}
+          liveTaskByThreadId={taskBridge.liveTaskByThreadId} agencyRole={team.role} profile={ws.profile} plan={plan} skuCount={ws.skuPrecedents.length} dashboardActive={layout.analyticsOpen}
           onToggleDesktop={() => layout.setSidebarOpen((p) => !p)} onCloseMobile={() => layout.setMobileDrawerOpen(false)}
           onNewThread={onNewThread} onSelectThread={onSelectThread} onDeleteThread={(id) => { taskBridge.removeSlotForThread(id); ws.deleteThread(id); }}
           onOpenDashboard={() => layout.setAnalyticsOpen((p) => !p)} onOpenSkuCatalog={() => layout.setSkuModalOpen(true)}
@@ -137,7 +139,12 @@ export function WorkspaceSplitShell() {
             onToggleTheme={layout.handleToggleTheme} onToggleCanvas={() => undefined} onOpenFilesPanel={() => layout.setFilesPanelOpen(true)} onNewThread={onNewThread}
           />
           <main id="workspace-main" className="min-h-0 min-w-0 flex-1">
-            <ProcessHubView threads={ws.threads} agencyRole={team.role} currentUserId={team.currentUser?.userId} teamMembers={team.members} onOpenProcess={onSelectThread} onArchiveProcess={ws.archiveThread} onNewThread={onNewThread} onClose={() => layout.setAnalyticsOpen(false)} />
+            <ProcessHubView
+              threads={ws.threads} agencyRole={team.role} approvalWorkflowMode={ws.profile.approvalWorkflowMode} currentUserId={team.currentUser?.userId} teamMembers={team.members}
+              onQuickSealProcess={(id) => ws.approveThreadById(id, team.role)}
+              onExportProcessPdf={(id) => { const m = [...(ws.threads.find((x) => x.id === id)?.messages ?? [])].reverse().find((x) => x.envelope?.canvasComponents.some((c) => c.type === 'dossier')); if (m?.envelope) handleExportPdf(m.envelope.canvasComponents); }}
+              onOpenProcess={onSelectThread} onArchiveProcess={ws.archiveThread} onNewThread={onNewThread} onClose={() => layout.setAnalyticsOpen(false)}
+            />
           </main>
         </div>
       ) : (
@@ -167,7 +174,7 @@ export function WorkspaceSplitShell() {
                 artifacts={threadArtifacts} activeArtifactId={canvasCtrl.activeMessageId ?? ws.selectedCanvasMsgId} canvasArtifacts={canvasCtrl.canvasArtifacts} openTabs={canvasCtrl.openTabs} activeArtifactKey={canvasCtrl.activeArtifact?.key ?? null} activePending={canvasCtrl.activePending} unseenArtifactKeys={canvasCtrl.unseenKeys}
                 onSelectArtifactTab={canvasCtrl.selectTab} onCloseArtifactTab={canvasCtrl.closeTab} onOpenArtifactFromDrawer={canvasCtrl.openFromApp} canvasFullscreen={layout.canvasFullscreen} mobileVisible={layout.mobilePane === 'canvas'}
                 chatWidthPct={layout.chatWidthPct} onStartResize={layout.handleStartResize} onResizeKeyDown={layout.handleResizeKeyDown} onSelectTab={ws.setActiveTab} onApproveDossier={() => ws.approveActiveDossier(team.role)}
-                onRequestDossierReview={ws.requestDossierReview} onChangeWorkflowMode={ws.setApprovalWorkflowMode} agencyRole={team.role} teamMembers={team.members} assignedToUserId={visibleActiveThread?.assignedToUserId ?? null} processEvents={visibleActiveThread?.processEvents}
+                onRequestDossierReview={ws.requestDossierReview} onChangeWorkflowMode={canConfigureApprovalPolicy(team.role) ? ws.setApprovalWorkflowMode : undefined} agencyRole={team.role} teamMembers={team.members} assignedToUserId={visibleActiveThread?.assignedToUserId ?? null} processEvents={visibleActiveThread?.processEvents}
                 onReevaluateSpecs={(specs) => void sendToAgent(`Reevaluar dictamen con ficha actualizada: ${specs.map((s) => `${s.key}: ${s.value}`).join('; ')}`)}
                 onSaveSku={() => ws.saveSkuFromMessage()} onSaveSignature={(p) => ws.updateProfile({ fullName: p.fullName, brokerLicense: p.brokerLicense, brokerSignatureDataUrl: p.signatureDataUrl })}
                 onExportPdf={() => handleExportPdf([...canvasCtrl.activeComponents])} onConfirmBatchItem={ws.confirmBatchItem} onSelectArtifact={ws.setSelectedCanvasMsgId} onToggleFullscreen={() => layout.setCanvasFullscreen((p) => !p)} onCloseCanvas={closeCanvas}

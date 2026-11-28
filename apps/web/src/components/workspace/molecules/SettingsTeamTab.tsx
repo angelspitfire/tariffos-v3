@@ -19,7 +19,7 @@ export interface SettingsTeamTabProps {
 
 const ROLE_OPTIONS: ReadonlyArray<{ value: AgencyRole; label: string }> = [
   { value: 'ANALYST', label: 'Analista' },
-  { value: 'REVIEWER', label: 'Revisor / Agente' },
+  { value: 'REVIEWER', label: 'Capacitado Aduanero' },
   { value: 'OWNER', label: 'Dueño' },
 ];
 

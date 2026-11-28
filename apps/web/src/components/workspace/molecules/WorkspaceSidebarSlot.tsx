@@ -1,6 +1,6 @@
 'use client';
 
-import type { ApprovalWorkflowMode, UserProfileSettings } from '@tariffos/shared-types';
+import type { AgencyRole, ApprovalWorkflowMode, UserProfileSettings } from '@tariffos/shared-types';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
 import type { WorkspacePlanStatus } from '@/lib/workspace/plan-status';
 import type { WorkspaceThread } from '@/lib/workspace/types';
@@ -13,6 +13,7 @@ export interface WorkspaceSidebarSlotProps {
   threadsLoading?: boolean;
   activeThreadId: string | null;
   liveTaskByThreadId?: ReadonlyMap<string, UnifiedLiveTask>;
+  agencyRole?: AgencyRole;
   profile: UserProfileSettings;
   plan: WorkspacePlanStatus;
   skuCount: number;

@@ -6,9 +6,14 @@ import { Pencil, Tag, X } from 'lucide-react';
 export interface ClientRefInlineChipProps {
   value?: string | null;
   onSave: (nextValue: string | null) => void;
+  alwaysVisible?: boolean;
+  emptyLabel?: string;
+  ariaLabel?: string;
 }
 
-export function ClientRefInlineChip({ value, onSave }: ClientRefInlineChipProps) {
+export function ClientRefInlineChip({
+  value, onSave, alwaysVisible = false, emptyLabel = '+ Cliente / Ref', ariaLabel = 'Etiquetar cliente o referencia',
+}: ClientRefInlineChipProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value ?? '');
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -75,11 +80,11 @@ export function ClientRefInlineChip({ value, onSave }: ClientRefInlineChipProps)
     <button
       type="button"
       onClick={() => setEditing(true)}
-      aria-label={value ? `Etiquetar cliente o referencia: ${value}` : 'Etiquetar cliente o referencia'}
-      className="hidden max-w-44 cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-muted/60 px-2.5 py-1 text-[11px] text-ink-secondary transition-colors hover:border-accent-brand hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none sm:inline-flex"
+      aria-label={value ? `${ariaLabel}: ${value}` : ariaLabel}
+      className={`${alwaysVisible ? 'inline-flex' : 'hidden sm:inline-flex'} max-w-48 cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-muted/60 px-2.5 py-1 text-[11px] text-ink-secondary transition-colors hover:border-accent-brand hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none`}
     >
       <Tag className="h-3 w-3 shrink-0 text-ink-muted" aria-hidden="true" />
-      <span className="truncate font-medium">{value || '+ Cliente / Ref'}</span>
+      <span className="truncate font-medium">{value || emptyLabel}</span>
       <Pencil className="h-2.5 w-2.5 shrink-0 opacity-60" aria-hidden="true" />
     </button>
   );

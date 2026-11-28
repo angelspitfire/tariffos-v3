@@ -1,7 +1,8 @@
 'use client';
 
-import { Archive, ArrowUpRight, Tag, UserCheck } from 'lucide-react';
-import type { OperationalStatus, ProcessKind } from '@tariffos/shared-types';
+import { Archive, ArrowUpRight, FileDown, ShieldCheck, Tag, UserCheck } from 'lucide-react';
+import type { OperationalStatus } from '@tariffos/shared-types';
+import { resolveTaskIntentBadge, threadHasDossier } from '@/lib/workspace/task-intent';
 import { deriveThreadProcessSnapshot, formatRelativeThreadTime } from '@/lib/workspace/thread-process-meta';
 import type { WorkspaceThread } from '@/lib/workspace/types';
 import { CopyHsButton } from '../atoms/CopyHsButton';
@@ -11,17 +12,12 @@ export interface ProcessRowCardProps {
   thread: WorkspaceThread;
   compact?: boolean;
   assigneeName?: string | null;
+  canSeal?: boolean;
+  onQuickSeal?: (threadId: string) => void;
+  onExportPdf?: (threadId: string) => void;
   onOpen: (threadId: string) => void;
   onArchive: (threadId: string) => void;
 }
-
-const KIND_LABELS: Record<ProcessKind, string> = {
-  quick_lookup: 'Consulta',
-  single_ruling: 'Dictamen',
-  invoice_batch: 'Lote',
-  oga_escalation: 'OGA / Revisión',
-  cif_simulation: 'Cálculo CIF',
-};
 
 const STATUS_DOT: Record<OperationalStatus, { label: string; cls: string }> = {
   needs_input: { label: 'Requiere dato', cls: 'bg-rose-500' },
@@ -31,14 +27,22 @@ const STATUS_DOT: Record<OperationalStatus, { label: string; cls: string }> = {
   archived: { label: 'Archivado', cls: 'bg-ink-subtle' },
 };
 
-export function ProcessRowCard({ thread, compact = false, assigneeName, onOpen, onArchive }: ProcessRowCardProps) {
+const ACTION_BTN =
+  'inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-border-subtle px-2 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
+
+export function ProcessRowCard({
+  thread, compact = false, assigneeName, canSeal = false, onQuickSeal, onExportPdf, onOpen, onArchive,
+}: ProcessRowCardProps) {
   const snap = deriveThreadProcessSnapshot(thread);
   const dot = STATUS_DOT[snap.operationalStatus];
+  const intent = resolveTaskIntentBadge(thread);
   const kindLabel =
     snap.processKind === 'invoice_batch' && snap.itemProgress
       ? `Lote ${snap.itemProgress.completed}/${snap.itemProgress.total}`
-      : KIND_LABELS[snap.processKind];
+      : intent.label;
   const hsCopyable = snap.primaryHsCode && /^\d{4}\./.test(snap.primaryHsCode) ? snap.primaryHsCode : null;
+  const hasDossier = threadHasDossier(thread);
+  const canSealRow = Boolean(canSeal && onQuickSeal && hasDossier && snap.operationalStatus !== 'approved' && snap.operationalStatus !== 'archived');
 
   return (
     <article className={`rounded-card border border-border-subtle bg-surface-panel transition-colors hover:border-border-strong ${compact ? 'p-3' : 'flex flex-wrap items-center justify-between gap-3 px-4 py-3'}`}>
@@ -80,8 +84,20 @@ export function ProcessRowCard({ thread, compact = false, assigneeName, onOpen, 
       <div className={`flex items-center gap-1.5 ${compact ? 'mt-2.5 justify-between border-t border-border-hairline pt-2' : 'shrink-0'}`}>
         <span className="font-mono text-[11px] text-ink-subtle tabular-nums">{formatRelativeThreadTime(thread.updatedAt)}</span>
         <div className="flex items-center gap-1">
+          {canSealRow ? (
+            <button type="button" onClick={() => onQuickSeal?.(thread.id)} aria-label={`Sellar dictamen ${thread.title}`} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-accent-border bg-accent-soft px-2 text-[11px] font-semibold text-accent-ink transition-colors hover:bg-accent-soft/80 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+              Sellar
+            </button>
+          ) : null}
+          {hasDossier && onExportPdf && snap.operationalStatus !== 'archived' ? (
+            <button type="button" onClick={() => onExportPdf(thread.id)} aria-label={`Exportar PDF ${thread.title}`} className={ACTION_BTN} title="Descargar PDF">
+              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">PDF</span>
+            </button>
+          ) : null}
           {snap.operationalStatus !== 'archived' ? (
-            <button type="button" onClick={() => onArchive(thread.id)} aria-label={`Archivar proceso ${thread.title}`} className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-border-subtle text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
+            <button type="button" onClick={() => onArchive(thread.id)} aria-label={`Archivar proceso ${thread.title}`} className={`${ACTION_BTN} w-7 justify-center px-0`}>
               <Archive className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : null}

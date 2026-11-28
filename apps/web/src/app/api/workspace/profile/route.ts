@@ -1,5 +1,10 @@
 import { prisma } from '@tariffos/database';
-import { UserProfileSettingsSchema, type UserProfileSettings } from '@tariffos/shared-types';
+import {
+  UserProfileSettingsSchema,
+  canConfigureApprovalPolicy,
+  normalizeAgencyRole,
+  type UserProfileSettings,
+} from '@tariffos/shared-types';
 import { isPlatformAdminRole, normalizePlatformRole } from '@/lib/admin/permissions';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import {
@@ -97,11 +102,11 @@ export async function PUT(request: Request): Promise<Response> {
     }
   }
 
-  const data = {
+  const canEditPolicy = canConfigureApprovalPolicy(normalizeAgencyRole(auth.context.role));
+  const baseData = {
     fullName: p.fullName,
     companyName: p.companyName,
     brokerLicense: p.brokerLicense,
-    approvalWorkflowMode: p.approvalWorkflowMode,
     defaultIncoterm: p.defaultIncoterm,
     preferredCurrency: p.preferredCurrency,
     detailLevel: p.detailLevel,
@@ -111,8 +116,12 @@ export async function PUT(request: Request): Promise<Response> {
 
   await prisma.userProfile.upsert({
     where: { id: auth.context.userId },
-    update: data,
-    create: { id: auth.context.userId, ...data },
+    update: canEditPolicy ? { ...baseData, approvalWorkflowMode: p.approvalWorkflowMode } : baseData,
+    create: {
+      id: auth.context.userId,
+      ...baseData,
+      approvalWorkflowMode: canEditPolicy ? p.approvalWorkflowMode : DEFAULT_USER_PROFILE.approvalWorkflowMode,
+    },
   });
 
   return Response.json({ ok: true });
