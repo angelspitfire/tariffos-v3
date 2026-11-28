@@ -87,10 +87,12 @@ export {
 } from './lib/pipeline/types.js';
 export {
   defaultProvider,
+  hasConfiguredDecisionProvider,
   type ComplianceChoiceAnswer,
   type ComplianceChoicePrompt,
   type DecisionProvider,
 } from './lib/decision/provider.js';
+export { openrouterDecisionProvider } from './lib/decision/openrouter-adapter.js';
 export { typesafeProvider } from './lib/decision/typesafe-adapter.js';
 export {
   classifyThreadIntent,

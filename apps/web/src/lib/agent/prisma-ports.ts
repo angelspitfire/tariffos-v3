@@ -5,6 +5,7 @@ import {
   defaultProvider,
   fetchWebSpecsFromEnv,
   fuseHybridTariffCandidates,
+  hasConfiguredDecisionProvider,
   runRgiWithLlm,
   type LegalNoteRecord,
   type PipelinePorts,
@@ -69,7 +70,7 @@ export function createPrismaPipelinePorts(runtimeLlm?: RgiLlmRuntimeOverride): P
   const candidateCache = new Map<string, Promise<TariffCandidateRecord[]>>();
 
   return {
-    decisionProvider: process.env.TYPESAFE_API_KEY ? defaultProvider() : undefined,
+    decisionProvider: hasConfiguredDecisionProvider() ? defaultProvider() : undefined,
     fetchWebSpecs: fetchWebSpecsFromEnv,
 
     findSkuPrecedent: (tenantId, skuOrDesc) =>

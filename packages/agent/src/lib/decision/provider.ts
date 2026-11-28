@@ -1,3 +1,4 @@
+import { openrouterDecisionProvider } from './openrouter-adapter.js';
 import { typesafeProvider } from './typesafe-adapter.js';
 
 export interface ComplianceChoicePrompt {
@@ -16,7 +17,23 @@ export interface DecisionProvider {
   readonly classifyChoice: (input: ComplianceChoicePrompt) => Promise<ComplianceChoiceAnswer>;
 }
 
-/** Default hosted System One decision provider. */
+function prefersTypesafe(): boolean {
+  return process.env.DECISION_PROVIDER?.trim().toLowerCase() === 'typesafe';
+}
+
+/** Returns true when either OpenRouter Jev or TypeSafe Jev has credentials for the active mode. */
+export function hasConfiguredDecisionProvider(): boolean {
+  const hasOpenRouter = Boolean(process.env.OPENROUTER_API_KEY?.trim());
+  const hasTypesafe = Boolean(process.env.TYPESAFE_API_KEY?.trim());
+  if (prefersTypesafe()) return hasTypesafe;
+  return hasOpenRouter || hasTypesafe;
+}
+
+/** Default hosted System One decision provider (OpenRouter Jev by default, or TypeSafe when configured). */
 export function defaultProvider(): DecisionProvider {
+  const hasOpenRouter = Boolean(process.env.OPENROUTER_API_KEY?.trim());
+  const hasTypesafe = Boolean(process.env.TYPESAFE_API_KEY?.trim());
+  if (prefersTypesafe() && hasTypesafe) return typesafeProvider();
+  if (hasOpenRouter) return openrouterDecisionProvider();
   return typesafeProvider();
 }
