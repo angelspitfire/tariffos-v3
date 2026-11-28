@@ -3,7 +3,9 @@ import type {
   A2UIDossierComponent,
   UserProfileSettings,
 } from '@tariffos/shared-types';
+import { drawSealStamp } from './pdf-seal-stamp';
 import type { PdfDocumentBuilder } from './pdf-writer';
+import { formatSealDate } from './seal-format';
 
 export function drawDossierHeaderMeta(
   doc: PdfDocumentBuilder,
@@ -108,6 +110,17 @@ export function drawDossierAuditAndSignatureFooter(
     `Credencial / Registro: ${profile.brokerLicense || 'Pendiente de registro'}`,
     { size: 9.5 },
   );
+
+  if (dossier.reviewStatus === 'approved') {
+    doc.addGap(4);
+    drawSealStamp(doc, {
+      hsCode: dossier.hsCode,
+      date: formatSealDate(dossier.approvalMeta?.updatedAt),
+      approvedBy: dossier.approvalMeta?.approvedBy ?? profile.fullName,
+      brokerLicense: dossier.approvalMeta?.brokerLicense ?? profile.brokerLicense,
+      jurisdiction: 'SENIAT',
+    });
+  }
 
   const traceParts = [
     `Expediente: ${dossier.id}`,

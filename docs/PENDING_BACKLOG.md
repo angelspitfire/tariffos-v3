@@ -66,6 +66,12 @@
   - [x] **Fase A (`2026-11-28` · `a533f6c`..`26752d6`):** `ProcessKind`/`OperationalStatus` en `@tariffos/shared-types`, motor híbrido `classifyThreadIntent` en `@tariffos/agent`, migración aditiva RLS en `ClassificationSession`, API paginada/detalle/patch (`/api/workspace/threads` + `/[id]`), preservación de caché en `DualWritePersistence`, `ProcessHubView` (`Tabla` ↔ `Tablero` + KPIs + `ClientRefInlineChip`) reemplazando a `AnalyticsWorkspaceView` y sidebar Inbox-Zero (`En curso` + `Consultas rápidas` 48h).
   - [x] **Fase B (`2026-11-28 · pendiente commit`):** roles `OWNER / REVIEWER / ANALYST` en `Membership`, API CRUD de equipo (`/api/workspace/team`) con guardia de último `OWNER`, guardia RBAC de sellado en backend y UI (`canSealDossier`), asignación de revisor en 1 clic (`DossierApprovalBar`), atribución por autor (`authorName`) en mensajes de usuario compartidos, presencia blanda Supabase Realtime (`useProcessPresence` + `ProcessPresenceBadge`), bitácora del proceso (`ProcessActivityStrip`) y pestaña `Equipo` sobre `Invitation`.
 
+- [ ] **P1-7 · Integración incremental de elementos agénticos (inspiración Nod) sin cambiar la identidad de TariffOS**
+  - [x] **1A Sello distintivo (`2026-11-28`):** tokens `--seal-ink` (violeta tampón, revertible a azul en 1 línea de `tokens.css`), átomo `SealStamp` (`full` / `mini` + animación `tos-stamp`), integración en `StatusPill`, `ProcessRowCard`, `DossierApprovalBar` y bloque vectorial violeta en PDF (`pdf-seal-stamp.ts`).
+  - [ ] **1B Sellar y exportar desde el hilo:** `SealProposalBar` en `VerdictCard` (`Sellar y exportar` 1-clic aplicando firma guardada directamente).
+  - [ ] **Fase 2:** `Nueva tarea` (etiquetada automáticamente por intención), `Cliente/Ref` inline en la propuesta, política de aprobación solo `OWNER`, `Mi cola (N)` por rol y acciones directas en Procesos.
+  - [ ] **Fase 3:** pasos visibles del agente, pills de contexto usado, pantalla inicial con cola operativa y ritmo del hilo.
+
 ---
 
 ## P2 — Corpus Normativo, Evaluación de Calidad y Lanzamiento

@@ -1,10 +1,7 @@
-const PAGE_WIDTH = 612;
-const PAGE_HEIGHT = 792;
-const MARGIN_X = 48;
-const TOP_Y = 742;
-const BOTTOM_Y = 56;
-const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2;
+import { BOTTOM_Y, CONTENT_WIDTH, MARGIN_X, PAGE_HEIGHT, PAGE_WIDTH, TOP_Y } from './pdf-layout';
+import { wrapPdfText } from './pdf-text-wrap';
 
+export { wrapPdfText };
 export type PdfFontKey = 'F1' | 'F2' | 'F3';
 
 const WIN_ANSI_MAP: Record<number, number> = {
@@ -33,7 +30,7 @@ function encodeWinAnsiByte(code: number): number {
   return WIN_ANSI_MAP[code] ?? 0x3f;
 }
 
-function escapePdfLiteral(text: string): string {
+export function escapePdfLiteral(text: string): string {
   let out = '';
   for (let i = 0; i < text.length; i += 1) {
     const byte = encodeWinAnsiByte(text.charCodeAt(i));
@@ -44,33 +41,6 @@ function escapePdfLiteral(text: string): string {
     }
   }
   return out;
-}
-
-export function wrapPdfText(text: string, fontSize: number, maxWidth = CONTENT_WIDTH): string[] {
-  const approxCharWidth = fontSize * 0.51;
-  const maxChars = Math.max(12, Math.floor(maxWidth / approxCharWidth));
-  const paragraphs = text.replace(/\r/g, '').split('\n');
-  const lines: string[] = [];
-
-  for (const para of paragraphs) {
-    const words = para.trim().split(/\s+/).filter(Boolean);
-    if (words.length === 0) {
-      lines.push('');
-      continue;
-    }
-    let current = '';
-    for (const word of words) {
-      const candidate = current ? `${current} ${word}` : word;
-      if (candidate.length <= maxChars) {
-        current = candidate;
-      } else {
-        if (current) lines.push(current);
-        current = word.length > maxChars ? `${word.slice(0, maxChars - 1)}-` : word;
-      }
-    }
-    if (current) lines.push(current);
-  }
-  return lines;
 }
 
 export class PdfDocumentBuilder {
@@ -107,6 +77,12 @@ export class PdfDocumentBuilder {
       `0.82 0.85 0.89 RG 0.6 w ${MARGIN_X} ${this.cursorY} m ${PAGE_WIDTH - MARGIN_X} ${this.cursorY} l S`,
     );
     this.cursorY -= 12;
+  }
+
+  drawBlock(height: number, build: (x: number, topY: number) => string[]): void {
+    this.ensureSpace(height);
+    this.currentCommands.push(...build(MARGIN_X, this.cursorY));
+    this.cursorY -= height;
   }
 
   drawSectionTitle(title: string): void {

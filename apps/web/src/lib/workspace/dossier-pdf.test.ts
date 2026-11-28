@@ -174,4 +174,29 @@ describe('dossier-pdf', () => {
     expect(text).toContain('v2');
     expect(text).toContain('e3b0c44298fc1c14');
   });
+
+  it('draws the violet SENIAT rubber seal stamp in the PDF only for approved dossiers', () => {
+    const sealedDossier: A2UIDossierComponent = {
+      ...sampleDossier,
+      reviewStatus: 'approved',
+      approvalMeta: {
+        status: 'approved',
+        updatedAt: '2026-11-28T12:00:00.000Z',
+        approvedBy: 'María José Pérez',
+        brokerLicense: 'SENIAT-AG-1420',
+      },
+    };
+    const approvedText = decodeLatin1(buildDossierPdfBytes(sealedDossier, sampleProfile, sampleCalculator));
+    expect(approvedText).toContain('SELLADO - SENIAT');
+    expect(approvedText).toContain('0.357 0.247 0.659 RG');
+    expect(approvedText).toContain('28/11/2026');
+
+    const draftDossier: A2UIDossierComponent = {
+      ...sampleDossier,
+      reviewStatus: 'draft_ai',
+    };
+    const draftText = decodeLatin1(buildDossierPdfBytes(draftDossier, sampleProfile, sampleCalculator));
+    expect(draftText).not.toContain('SELLADO - SENIAT');
+    expect(draftText).not.toContain('0.357 0.247 0.659 RG');
+  });
 });
