@@ -83,7 +83,7 @@ describe('Global (/) + Venezuela (/ve) Landings & Privacy Page', () => {
     expect(screen.getAllByRole('link', { name: /Venezuela/i }).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('renders Venezuela (/ve) landing with Decreto 4.944, RL 1-21 / COMEX, pre-SIDUNEA scope, and country=VE onboarding link', () => {
+  it('renders Venezuela (/ve) landing with Decreto 4.944 / 5.198, RL 1-21 / COMEX, pre-SIDUNEA scope, single skip-link, and no Mexicanismos or DB jargon', () => {
     const veConfig = getCountryLandingBySlug('ve');
     expect(veConfig).not.toBeNull();
     expect(getCountryLandingBySlug('unknown')).toBeNull();
@@ -91,8 +91,12 @@ describe('Global (/) + Venezuela (/ve) Landings & Privacy Page', () => {
     render(<LandingPageTemplate config={veConfig!} />);
 
     expect(screen.getAllByText(/Decreto 4\.944/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/5\.198/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/previa a SIDUNEA/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/Trazabilidad Documental Versionada/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Registro SENIAT/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText(/patente/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Row-Level Security/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Ir al contenido/i })).not.toBeInTheDocument();
   });
 
   it('shows dismissible Mode B GeoIP 1-click banner on Global landing when visitor IP is VE', async () => {

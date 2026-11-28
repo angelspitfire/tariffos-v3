@@ -39,8 +39,8 @@ export const LOOP_STAGES: readonly LoopStage[] = [
   },
   {
     id: 'hitl',
-    labelTop: 'VALIDA',
-    labelBottom: 'VALIDACIÓN',
+    labelTop: 'DETECTA',
+    labelBottom: 'VACÍOS TÉCNICOS',
     x: 560,
     y: 174,
     dotX: 590,
@@ -51,7 +51,7 @@ export const LOOP_STAGES: readonly LoopStage[] = [
   {
     id: 'rgi',
     labelTop: 'APLICA',
-    labelBottom: 'MOTOR RGI',
+    labelBottom: 'MOTOR RGI 1–6',
     x: 640,
     y: 174,
     dotX: 610,
@@ -62,7 +62,7 @@ export const LOOP_STAGES: readonly LoopStage[] = [
   {
     id: 'dictamen',
     labelTop: 'EMITE',
-    labelBottom: 'DICTAMEN PDF',
+    labelBottom: 'DICTAMEN Y SÁBANA',
     x: 858,
     y: 174,
     dotX: 890,

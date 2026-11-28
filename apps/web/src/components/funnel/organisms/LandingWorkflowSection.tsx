@@ -21,7 +21,7 @@ const WORKFLOW_PANELS = [
     title: 'Emite dictamen y guarda en tu catálogo',
     detail:
       'Exporta el dictamen técnico PDF firmado, revisa impuestos y reutiliza el precedente en tu catálogo SKU.',
-    items: ['Dictamen PDF firmado', 'Cálculo CIF e impuestos', 'Patente y firma', 'Catálogo SKU', 'Manifiesto Excel'],
+    items: ['Dictamen PDF firmado', 'Cálculo CIF e impuestos', 'Registro SENIAT y firma', 'Catálogo SKU', 'Sábana Pre-SIDUNEA'],
   },
 ] as const;
 

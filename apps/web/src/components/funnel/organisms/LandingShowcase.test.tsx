@@ -26,9 +26,11 @@ describe('LandingLoopHero', () => {
     render(<LandingLoopHero />);
 
     expect(screen.getByText('INGESTA')).toBeInTheDocument();
-    expect(screen.getByText('VALIDACIÓN')).toBeInTheDocument();
-    expect(screen.getByText('MOTOR RGI')).toBeInTheDocument();
-    expect(screen.getByText('DICTAMEN PDF')).toBeInTheDocument();
+    expect(screen.getByText('DETECTA')).toBeInTheDocument();
+    expect(screen.getByText('VACÍOS TÉCNICOS')).toBeInTheDocument();
+    expect(screen.getByText('MOTOR RGI 1–6')).toBeInTheDocument();
+    expect(screen.getByText('DICTAMEN Y SÁBANA')).toBeInTheDocument();
+    expect(screen.queryByText('VALIDACIÓN')).not.toBeInTheDocument();
 
     const toggleBtn = screen.getByRole('button', { name: /Pausar ciclo animado/i });
     await user.click(toggleBtn);

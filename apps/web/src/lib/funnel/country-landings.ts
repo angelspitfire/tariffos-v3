@@ -74,42 +74,42 @@ export const VE_LANDING_CONFIG: LandingEditionConfig = {
   canonicalPath: '/ve',
   editionLabel: 'Venezuela',
   normativeBadge:
-    'Arancel NCM 10 Dígitos · Decreto 4.944 y Reformas Vigentes · VE-SENIAT',
+    'Arancel NCM 10 Dígitos · Decreto 4.944 y Reforma 5.198 · Operativa VE-SENIAT',
   heroHeading: 'Clasificación arancelaria auditable con respaldo RGI para Venezuela',
   heroSubtitle:
-    'Automatiza la clasificación merceológica NCM, la validación de Regímenes Legales (RL 1–21 y COMEX) y la Trazabilidad Documental Versionada previa a SIDUNEA.',
+    'Automatiza la clasificación merceológica a 10 dígitos, valida Regímenes Legales (RL 1–21, COMEX y exoneraciones vigentes) y genera la sábana técnica auditable previa a SIDUNEA.',
   demoHeading: 'Validación normativa en minutos, antes de declarar en SIDUNEA',
   demoSubheading:
-    'Evita retenciones en reconocimiento y discrepancias de Unidad Física, Ex.AEC o Regímenes Legales',
+    'Evita retenciones en reconocimiento, multas ancladas al TCMMV (BCV) y discrepancias de Unidad Física, Ex.AEC o Regímenes Legales',
   onboardingHref: '/onboarding?plan=pilot&cycle=monthly&country=VE',
   footerTag: 'RGI 1 a 6 · VE-SENIAT',
-  seoTitle: 'TariffOS Venezuela — Clasificación Arancelaria Decreto 4.944, RL 1–21 y RGI',
+  seoTitle: 'TariffOS Venezuela — Clasificación Arancelaria NCM 10 Dígitos (Decreto 4.944 / 5.198 y RGI)',
   seoDescription:
-    'Clasificación merceológica NCM a 10 dígitos verificada contra el Decreto 4.944 y sus reformas vigentes, Ex.AEC, Unidad Física Art. 37, Decreto 5.197 (COMEX RL 9) y dictámenes PDF firmables.',
+    'Clasificación merceológica auditable a 10 dígitos para agencias de aduanas e importadores en Venezuela. Valida RGI 1–6, Regímenes Legales 1–21, COMEX y Unidad Física antes de declarar en SIDUNEA.',
   faqItems: [
     {
       q: '¿Con qué versión del Arancel de Aduanas de Venezuela opera TariffOS?',
-      a: 'Operamos sobre los más de 12.000 códigos NCM nacionales de 10 dígitos del Decreto N° 4.944 y sus reformas consolidadas vigentes, incluyendo alícuotas efectivas Ex.AEC, condición BK/BIT, Unidad Física oficial (Columna 7 Art. 37) y Regímenes Legales 1 al 21.',
+      a: 'Operamos sobre los más de 12.000 códigos NCM nacionales a 10 dígitos del Decreto N° 4.944, su reforma en el Decreto N° 5.198 y demás modificaciones publicadas en Gaceta Oficial, validando alícuotas efectivas Ex.AEC, condición BK/BIT, Unidad Física oficial (Columna 7, Art. 37) y Regímenes Legales del 1 al 21.',
     },
     {
-      q: '¿Valida exoneraciones vigentes (Decreto N° 5.197) y requisito de Permiso COMEX?',
-      a: 'Sí. Al detectar códigos incluidos en regímenes de exoneración sujetos a Certificado COMEX (Régimen Legal 9), TariffOS muestra la alícuota ordinaria, advierte el requisito obligatorio de RL 9 y alerta preventivamente sobre la fecha de vencimiento según registro de la DUA.',
+      q: '¿Valida decretos de exoneración vigentes y el requisito de Permiso COMEX?',
+      a: 'Sí. Cuando una subpartida se encuentra listada en los decretos de exoneración vigentes (como el Decreto N° 5.197 o sus prórrogas y reformas aplicables) sujeta a Certificado de No Producción Nacional / COMEX (Régimen Legal 9), TariffOS muestra la alícuota ordinaria de respaldo, advierte la obligatoriedad del RL 9 y alerta sobre la vigencia aplicable al registro de la DUA.',
     },
     {
-      q: '¿Quién asume la responsabilidad legal del dictamen previo a SIDUNEA?',
-      a: 'TariffOS genera Trazabilidad Documental Versionada con cita expresa de RGI 1 a 6, Notas de Sección/Capítulo y hash SHA-256 del documento fuente. El Agente de Aduanas revisa, aprueba y suscribe el dictamen final con su patente SENIAT.',
+      q: '¿Quién asume la responsabilidad técnica y legal antes de declarar en SIDUNEA?',
+      a: 'TariffOS actúa como copiloto pericial: construye un expediente con Trazabilidad Documental Versionada, cita expresa de RGI 1 a 6, Notas Legales de Sección/Capítulo y huella digital inalterable (SHA-256) del documento fuente. Conforme a la Ley Orgánica de Aduanas, el Agente de Aduanas revisa, aprueba y suscribe el dictamen final bajo su criterio y Registro SENIAT.',
     },
     {
-      q: '¿Qué pasa si la factura comercial viene escaneada o incompleta?',
-      a: 'Ejecutamos extracción automática de PDFs escaneados con detección de vacíos técnicos: si el documento no especifica material, composición o principio de funcionamiento, el sistema no adivina el código; estrecha la partida y detalla qué consultar al proveedor.',
+      q: '¿Qué ocurre si la factura comercial llega escaneada, borrosa o con descripciones genéricas?',
+      a: 'El motor extrae datos de PDFs escaneados y fotografías, pero nunca inventa ni adivina una partida cuando faltan criterios determinantes. Si la factura solo dice "repuesto industrial" sin indicar material constitutivo o función, TariffOS acota las partidas candidatas y genera la lista exacta de preguntas técnicas para solicitar al proveedor o importador antes de declarar.',
     },
     {
-      q: '¿Cómo protegen la confidencialidad de nuestras facturas CIF y proveedores?',
-      a: 'Cada agencia e importador opera en un espacio aislado con Row-Level Security (RLS), buckets privados con URLs firmadas temporales y política estricta de no entrenamiento de modelos públicos con tus documentos.',
+      q: '¿Cómo garantizan el secreto comercial de nuestras facturas CIF, clientes y proveedores?',
+      a: 'Cada agencia opera en un entorno privado y lógicamente aislado: ningún otro usuario puede consultar tu catálogo SKU ni tus documentos. Tus archivos viajan y se almacenan con cifrado de grado bancario, los enlaces de descarga expiran automáticamente en minutos y mantenemos una prohibición estricta de usar tus expedientes para entrenar modelos de IA de terceros.',
     },
     {
-      q: '¿Qué métodos de pago aceptan en Venezuela para el Piloto Operativo ($150)?',
-      a: 'El Piloto Operativo ($150 pago único, 250 clasificaciones 100% acreditables al Plan Agencia de $300/mes) puede pagarse vía Zelle, Transferencia USD/EUR, Binance Pay o Pago Móvil a tasa BCV, con activación en menos de 24 horas hábiles.',
+      q: '¿Qué métodos de pago aceptan en Venezuela y cuánto tarda la activación?',
+      a: 'Aceptamos Zelle, Transferencia internacional (USD/EUR), Binance Pay (USDT) y Pago Móvil / Transferencia nacional a tasa oficial BCV. El Piloto Operativo ($150 pago único, con 250 clasificaciones sin vencimiento y 100% acreditables durante los primeros 30 días) se activa en menos de 24 horas hábiles junto con tu sesión de configuración inicial.',
     },
   ],
 };
