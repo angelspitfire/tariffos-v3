@@ -8,6 +8,9 @@ export interface HeroSampleCase {
   readonly merchandise: string;
   readonly hsCode: string;
   readonly hsDescription: string;
+  readonly unitOfMeasure: string;
+  readonly conditionLabel: string;
+  readonly legalRegime: string;
   readonly badges: readonly string[];
   readonly taxes: readonly { label: string; value: string; pct: number }[];
   readonly hitlNote: string;
@@ -26,13 +29,16 @@ export const HERO_SAMPLE_CASES: readonly HeroSampleCase[] = [
       'Bomba centrífuga sumergible trifásica 2 HP, cuerpo de acero inoxidable AISI 304, caudal 120 L/min, para pozo profundo.',
     hsCode: '8413.70.10.00',
     hsDescription: 'Las demás bombas centrífugas: electrobombas sumergibles.',
-    badges: ['RGI 1', 'RGI 6', 'Decreto 4.944'],
+    unitOfMeasure: 'u (Unidad)',
+    conditionLabel: 'BK · Ex.AEC 0A',
+    legalRegime: 'RL 9 · COMEX',
+    badges: ['RGI 1', 'RGI 6', 'Decreto 4.944 / 5.198'],
     taxes: [
-      { label: 'Ad Valorem', value: '12%', pct: 60 },
+      { label: 'Ad Valorem', value: '14%', pct: 70 },
       { label: 'IVA', value: '16%', pct: 80 },
-      { label: 'Tasa Aduanal', value: '1%', pct: 18 },
+      { label: 'Tasa Servicio', value: '1%', pct: 18 },
     ],
-    hitlNote: '7/7 atributos técnicos verificados sin brechas críticas.',
+    hitlNote: '7/7 atributos técnicos verificados; alerta de RL 9 (COMEX) y condición BK.',
     latency: '2.4 s',
   },
   {
@@ -43,17 +49,20 @@ export const HERO_SAMPLE_CASES: readonly HeroSampleCase[] = [
     jurisdiction: 'VE-SENIAT',
     confidence: 98,
     merchandise:
-      'Computador portátil Dell Latitude, procesador Intel Core i7, 16 GB RAM, unidad SSD 512 GB, pantalla 14 pulgadas.',
-    hsCode: '8471.30.00.00',
+      'Computador portátil Dell Latitude, procesador Intel Core i7, 16 GB RAM, unidad SSD 512 GB, pantalla 14 pulgadas sin sintonizador TV.',
+    hsCode: '8471.30.19.90',
     hsDescription:
-      'Máquinas automáticas para tratamiento de datos, portátiles, de peso inferior o igual a 10 kg.',
-    badges: ['RGI 1', 'Nota Legal 6 Cap. 84', 'Decreto 4.944'],
+      'Máquinas automáticas para tratamiento de datos, portátiles (≤ 10 kg), sin sintonizador de señal de TV.',
+    unitOfMeasure: 'u (Unidad)',
+    conditionLabel: 'BIT · Ex.AEC 0A',
+    legalRegime: 'Sin restricción',
+    badges: ['RGI 1', 'Nota Legal 6 Cap. 84', 'Decreto 4.944 / 5.198'],
     taxes: [
-      { label: 'Ad Valorem', value: '0%', pct: 12 },
+      { label: 'Ad Valorem', value: '16%', pct: 80 },
       { label: 'IVA', value: '16%', pct: 80 },
-      { label: 'Tasa Aduanal', value: '1%', pct: 18 },
+      { label: 'Tasa Servicio', value: '1%', pct: 18 },
     ],
-    hitlNote: '6/6 atributos técnicos verificados (peso, CPU y uso).',
+    hitlNote: '6/6 atributos verificados (peso, área de pantalla, BIT y Ex.AEC 0A).',
     latency: '1.9 s',
   },
   {
@@ -65,15 +74,18 @@ export const HERO_SAMPLE_CASES: readonly HeroSampleCase[] = [
     confidence: 95,
     merchandise:
       'Aceite de oliva virgen extra obtenido por presión en frío, acidez menor a 0,8%, envasado en botella de vidrio de 1 L.',
-    hsCode: '1509.20.00.00',
-    hsDescription: 'Aceite de oliva virgen extra, sin modificar químicamente.',
-    badges: ['RGI 1', 'RGI 6', 'Régimen Legal 3'],
+    hsCode: '1509.20.00.10',
+    hsDescription: 'Aceite de oliva virgen extra en envases con capacidad inferior o igual a 5 L.',
+    unitOfMeasure: 'kg (Kilogramo)',
+    conditionLabel: 'Ordinario',
+    legalRegime: 'RL 5, 12, 20 · SACS / SENCAMER',
+    badges: ['RGI 1', 'RGI 6', 'Decreto 4.944 / 5.198'],
     taxes: [
-      { label: 'Ad Valorem', value: '20%', pct: 95 },
+      { label: 'Ad Valorem', value: '10%', pct: 50 },
       { label: 'IVA', value: '16%', pct: 80 },
-      { label: 'Tasa Aduanal', value: '1%', pct: 18 },
+      { label: 'Tasa Servicio', value: '1%', pct: 18 },
     ],
-    hitlNote: '5/5 atributos verificados (acidez, extracción y envase).',
+    hitlNote: '5/5 atributos verificados; exige RL 5 (origen), RL 12 (SACS) y RL 20 (SENCAMER).',
     latency: '2.1 s',
   },
 ] as const;

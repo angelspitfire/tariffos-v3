@@ -46,22 +46,36 @@ describe('LandingHero', () => {
     ).toHaveAttribute('href', '#contacto');
   });
 
-  it('renders live A2UI 10-digit VE NCM preview verdict', () => {
+  it('renders live A2UI 10-digit VE NCM preview verdicts aligned with Consolidado 2026 (Decreto 4.944 / 5.198)', async () => {
+    const user = userEvent.setup();
     render(<LandingHero requiresAuth={false} />);
+
     expect(screen.getByText('8413.70.10.00')).toBeInTheDocument();
-    expect(screen.getByText(/Decreto 4\.944/i)).toBeInTheDocument();
+    expect(screen.getByText('14%')).toBeInTheDocument();
+    expect(screen.getByText(/UF: u \(Unidad\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Condición: BK/i)).toBeInTheDocument();
+    expect(screen.getByText(/RL 9 · COMEX/i)).toBeInTheDocument();
+    expect(screen.getByText(/Decreto 4\.944 \/ 5\.198/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Laptop Dell Latitude i7/i }));
+    expect(await screen.findByText('8471.30.19.90')).toBeInTheDocument();
+    expect(screen.getByText(/Condición: BIT/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Aceite de oliva 1L/i }));
+    expect(await screen.findByText('1509.20.00.10')).toBeInTheDocument();
+    expect(screen.getByText('10%')).toBeInTheDocument();
+    expect(screen.getByText(/RL 5, 12, 20/i)).toBeInTheDocument();
   });
 
-  it('displays B2B pilot/agencia microcopy and sample PDF download link without free trial claims', () => {
+  it('displays B2B pilot/agencia microcopy and prominent sample PDF download link without free trial claims', () => {
     render(<LandingHero requiresAuth={false} />);
     expect(
       screen.getByRole('heading', { level: 1, name: /Clasificación arancelaria auditable con respaldo RGI/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Piloto Operativo \$150/i)).toBeInTheDocument();
-    expect(screen.getByText(/Plan Agencia desde \$300\/mes/i)).toBeInTheDocument();
-    expect(screen.getByText(/Enterprise a medida/i)).toBeInTheDocument();
+    expect(screen.getByText(/merceología venezolana/i)).toBeInTheDocument();
+    expect(screen.getByText(/100% acreditable al Plan Agencia/i)).toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: /Descargar Dictamen PDF de ejemplo/i }),
+      screen.getAllByRole('link', { name: /Dictamen PDF de ejemplo/i })[0],
     ).toHaveAttribute('href', '/samples/dictamen-ejemplo-tariffos.pdf');
   });
 });

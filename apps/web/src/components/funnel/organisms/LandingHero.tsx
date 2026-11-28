@@ -128,11 +128,9 @@ export function LandingHero({
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-ink-muted">
-              <span>Piloto Operativo $150 (250 clasif. acreditables)</span>
+              <span>Diseñado junto a especialistas en merceología venezolana</span>
               <span aria-hidden="true" className="hidden sm:inline-block h-3 w-px bg-border-strong" />
-              <span>Plan Agencia desde $300/mes</span>
-              <span aria-hidden="true" className="hidden sm:inline-block h-3 w-px bg-border-strong" />
-              <span>Enterprise a medida</span>
+              <span>Piloto Operativo $150 · 100% acreditable al Plan Agencia</span>
             </div>
           </div>
         </div>

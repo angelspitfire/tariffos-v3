@@ -139,6 +139,17 @@ export function LandingHeroPreview({
                   {activeCase.hsCode}
                 </div>
                 <p className="text-sm text-ink-secondary">{activeCase.hsDescription}</p>
+                <div className="flex flex-wrap gap-1.5 pt-1 text-[11px] font-mono">
+                  <span className="px-2.5 py-1 rounded-lg bg-surface-muted border border-border-subtle text-ink-primary">
+                    UF: {activeCase.unitOfMeasure}
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-surface-muted border border-border-subtle text-ink-primary">
+                    Condición: {activeCase.conditionLabel}
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-accent-soft border border-accent-border text-accent-ink font-semibold">
+                    {activeCase.legalRegime}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -218,8 +229,15 @@ export function LandingHeroPreview({
                     Dictamen técnico PDF auditable
                   </div>
                   <p className="text-ink-muted mt-0.5">
-                    Listo para sellar con patente y firma gráfica.
+                    Listo para suscribir con Registro SENIAT, RIF y firma del Agente de Aduanas.
                   </p>
+                  <a
+                    href="/samples/dictamen-ejemplo-tariffos.pdf"
+                    download="Dictamen-TariffOS-EXP-2026-0842.pdf"
+                    className="inline-flex items-center gap-1 mt-1.5 text-xs font-semibold text-accent-ink hover:underline underline-offset-4"
+                  >
+                    Ver Dictamen PDF de ejemplo
+                  </a>
                 </div>
               </div>
             </div>

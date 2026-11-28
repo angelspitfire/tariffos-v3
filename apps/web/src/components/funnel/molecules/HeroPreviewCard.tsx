@@ -49,7 +49,7 @@ export function HeroPreviewCard() {
             <div className="flex flex-wrap gap-1.5">
               <FunnelBadge variant="accent">RGI 1</FunnelBadge>
               <FunnelBadge variant="accent">RGI 6</FunnelBadge>
-              <FunnelBadge variant="neutral">Decreto 4.944</FunnelBadge>
+              <FunnelBadge variant="neutral">Decreto 4.944 / 5.198</FunnelBadge>
             </div>
           </div>
 
@@ -67,7 +67,7 @@ export function HeroPreviewCard() {
           <div className="grid grid-cols-3 gap-2 pt-2 border-t border-accent-border/60 font-mono tabular-nums">
             <div className="p-2 rounded-lg bg-surface-panel border border-border-hairline">
               <div className="text-[10px] text-ink-muted font-sans">Ad Valorem</div>
-              <div className="text-sm font-bold text-ink-primary">12%</div>
+              <div className="text-sm font-bold text-ink-primary">14%</div>
             </div>
             <div className="p-2 rounded-lg bg-surface-panel border border-border-hairline">
               <div className="text-[10px] text-ink-muted font-sans">IVA</div>
@@ -100,7 +100,7 @@ export function HeroPreviewCard() {
                 Dictamen PDF firmado listo
               </div>
               <p className="text-ink-muted mt-0.5">
-                Incluye base legal, cálculo CIF y patente del agente.
+                Incluye base legal, cálculo CIF y Registro SENIAT del agente.
               </p>
             </div>
           </div>
