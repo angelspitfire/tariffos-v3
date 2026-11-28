@@ -58,10 +58,7 @@ export function ProcessRowCard({
           )}
           <span className="rounded-md bg-surface-subtle px-1.5 py-0.5 font-medium text-ink-muted">{kindLabel}</span>
           {hsCopyable ? (
-            <span className="inline-flex items-center gap-1 font-mono font-semibold text-accent-ink tabular-nums" translate="no">
-              {hsCopyable}
-              <CopyHsButton hsCode={hsCopyable} />
-            </span>
+            <CopyHsButton hsCode={hsCopyable} size="sm" className="text-accent-ink" />
           ) : snap.primaryHsCode ? (
             <span className="font-mono font-semibold text-accent-ink tabular-nums">{snap.primaryHsCode}</span>
           ) : null}

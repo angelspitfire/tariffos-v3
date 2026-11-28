@@ -4,13 +4,16 @@ import { useMemo } from 'react';
 import { MessagePrimitive, type ThreadMessage, useAuiState } from '@assistant-ui/react';
 import { AlertCircle, FileText, Loader2 } from 'lucide-react';
 import type { ApprovalWorkflowMode } from '@tariffos/shared-types';
+import { extractContextSources } from '@/lib/workspace/context-sources';
 import { applyApprovalPolicyToEnvelope } from '@/lib/workspace/dossier-approval-policy';
 import { parseEveUserDisplay } from '@/lib/workspace/eve-attachments';
 import { extractMessagePlainText, toWorkspaceMessageFromEve } from '@/lib/workspace/eve-message-mapper';
+import { extractToolActivityItems, formatTurnError } from '@/lib/workspace/eve-turn-helpers';
+import { ContextSourcePills } from '../atoms/ContextSourcePills';
 import { MarkdownProse } from '../atoms/MarkdownProse';
 import { ThreadInlineCards, type InlineCardActions } from '../organisms/ThreadInlineCards';
 import { FollowUpChips } from './FollowUpChips';
-import { ToolActivityList, type ToolActivityItem } from './ToolActivityList';
+import { ToolActivityList } from './ToolActivityList';
 
 export interface EveMessageItemProps {
   message: ThreadMessage;
@@ -18,25 +21,6 @@ export interface EveMessageItemProps {
   approvalWorkflowMode: ApprovalWorkflowMode;
   inlineActions: InlineCardActions;
   authorName?: string;
-}
-
-function readPreliminaryPhase(result: unknown): string | undefined {
-  if (!result || typeof result !== 'object') return undefined;
-  const phase = (result as { phase?: unknown }).phase;
-  return typeof phase === 'string' && phase.trim() ? phase.trim() : undefined;
-}
-
-function formatTurnError(error: unknown): string {
-  const raw =
-    typeof error === 'string'
-      ? error
-      : error && typeof error === 'object' && 'message' in error
-        ? String((error as { message?: unknown }).message ?? '')
-        : '';
-  if (/insufficient credits/i.test(raw)) {
-    return 'Créditos insuficientes en el proveedor LLM configurado. Cambia el proveedor o recarga créditos.';
-  }
-  return raw.trim() || 'El agente no pudo completar la respuesta.';
 }
 
 export function EveMessageItem({
@@ -51,24 +35,7 @@ export function EveMessageItem({
     : '';
   const text = extractMessagePlainText(message.content);
 
-  const toolItems = useMemo<ToolActivityItem[]>(() => {
-    const items: ToolActivityItem[] = [];
-    for (let idx = 0; idx < message.content.length; idx += 1) {
-      const part = message.content[idx];
-      if (part.type !== 'tool-call') continue;
-      const isPreliminary = Boolean('isPreliminary' in part && part.isPreliminary);
-      const hasResult = 'result' in part && part.result !== undefined;
-      items.push({
-        toolCallId: part.toolCallId ?? `tc-${idx}`,
-        toolName: part.toolName,
-        args: part.args,
-        completed: hasResult && !isPreliminary,
-        isError: Boolean('isError' in part && part.isError),
-        preliminaryPhase: isPreliminary ? readPreliminaryPhase(part.result) : undefined,
-      });
-    }
-    return items;
-  }, [message.content]);
+  const toolItems = useMemo(() => extractToolActivityItems(message.content), [message.content]);
 
   const mappedAssistant = useMemo(() => {
     if (message.role !== 'assistant') return null;
@@ -84,6 +51,13 @@ export function EveMessageItem({
     const msgs = s.thread.messages;
     return msgs[msgs.length - 1]?.id === message.id;
   });
+  const contextSources = useMemo(
+    () =>
+      message.role === 'assistant' && !isRunning
+        ? extractContextSources({ toolItems, envelope: mappedAssistant?.envelope, jurisdictionId })
+        : [],
+    [isRunning, jurisdictionId, mappedAssistant?.envelope, message.role, toolItems],
+  );
 
   if (message.role === 'user') {
     const { displayText, attachmentNames } = parseEveUserDisplay(text);
@@ -140,7 +114,7 @@ export function EveMessageItem({
       : null;
 
   return (
-    <MessagePrimitive.Root className="mx-auto flex w-full max-w-2xl items-start gap-3">
+    <MessagePrimitive.Root className={`mx-auto flex w-full max-w-2xl items-start gap-3 ${!isRunning ? 'tos-rise' : ''}`}>
       <div
         aria-hidden="true"
         className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-inverted text-xs font-semibold text-ink-on-inverted"
@@ -179,10 +153,15 @@ export function EveMessageItem({
           </div>
         ) : null}
 
-        {visibleText ? <MarkdownProse text={visibleText} /> : null}
+        {visibleText ? (
+          <div className="max-w-[65ch]">
+            <MarkdownProse text={visibleText} />
+          </div>
+        ) : null}
         {mappedAssistant ? (
           <ThreadInlineCards message={mappedAssistant} actions={inlineActions} />
         ) : null}
+        <ContextSourcePills sources={contextSources} />
         {isLastSettledAssistant && mappedAssistant && inlineActions.onSendFollowUp ? (
           <FollowUpChips
             message={{ ...mappedAssistant, text: visibleText }}

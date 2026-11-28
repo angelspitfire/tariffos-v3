@@ -1,8 +1,10 @@
 'use client';
 
 import { FileText } from 'lucide-react';
+import { extractContextSources } from '@/lib/workspace/context-sources';
 import { parseEveUserDisplay } from '@/lib/workspace/eve-attachments';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
+import { ContextSourcePills } from '../atoms/ContextSourcePills';
 import { MarkdownProse } from '../atoms/MarkdownProse';
 import { ThreadInlineCards, type InlineCardActions } from '../organisms/ThreadInlineCards';
 
@@ -65,8 +67,13 @@ export function WorkspaceMessageBubble({
     );
   }
 
+  const contextSources = extractContextSources({
+    envelope: message.envelope ?? null,
+    jurisdictionId: message.jurisdictionId,
+  });
+
   return (
-    <div className="mx-auto flex w-full max-w-2xl items-start gap-3">
+    <div className="tos-rise mx-auto flex w-full max-w-2xl items-start gap-3">
       <div
         aria-hidden="true"
         className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-inverted text-xs font-semibold text-ink-on-inverted"
@@ -80,8 +87,13 @@ export function WorkspaceMessageBubble({
             <span className="font-mono text-[11px] text-ink-subtle tabular-nums">{timestamp}</span>
           ) : null}
         </div>
-        {message.text ? <MarkdownProse text={message.text} /> : null}
+        {message.text ? (
+          <div className="max-w-[65ch]">
+            <MarkdownProse text={message.text} />
+          </div>
+        ) : null}
         <ThreadInlineCards message={message} actions={inlineActions} />
+        <ContextSourcePills sources={contextSources} />
       </div>
     </div>
   );

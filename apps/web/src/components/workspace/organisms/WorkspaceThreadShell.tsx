@@ -6,6 +6,7 @@ import { ArrowDown, FilePlus2 } from 'lucide-react';
 import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
 import type { SampleBatchDocument, SampleMerchandise } from '@/lib/workspace/jurisdictions';
 import type { WorkspaceAttachment } from '@/lib/workspace/types';
+import type { EmptyStateQueueConfig } from '../molecules/EmptyStateQueueStrip';
 import { WorkspaceEmptyState } from '../molecules/WorkspaceEmptyState';
 import { WorkspaceReadOnlyBar } from '../molecules/WorkspaceReadOnlyBar';
 import { WorkspaceComposer } from './WorkspaceComposer';
@@ -19,6 +20,7 @@ export interface WorkspaceThreadShellProps {
   readOnlyReason?: string | null;
   hasExternalMessages?: boolean;
   batchBanner?: ReactNode;
+  emptyQueue?: EmptyStateQueueConfig;
   onTriggerBatchUpload?: () => void;
   onAddFiles: (files: FileList) => void;
   onRemoveAttachment: (id: string) => void;
@@ -37,6 +39,7 @@ export function WorkspaceThreadShell({
   readOnlyReason = null,
   hasExternalMessages = false,
   batchBanner = null,
+  emptyQueue,
   onTriggerBatchUpload,
   onAddFiles,
   onRemoveAttachment,
@@ -104,10 +107,11 @@ export function WorkspaceThreadShell({
           </div>
         ) : null}
 
-        <ThreadPrimitive.Viewport className="flex min-w-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto px-4 py-6 sm:px-6">
+        <ThreadPrimitive.Viewport className="flex min-w-0 flex-1 flex-col gap-7 overflow-x-hidden overflow-y-auto px-4 pt-6 pb-10 sm:px-6">
           {!hasExternalMessages ? (
             <AuiIf condition={(s) => s.thread.isEmpty}>
               <WorkspaceEmptyState
+                emptyQueue={emptyQueue}
                 onFocusComposer={handleClassifyCardClick}
                 onTriggerUpload={openFilePicker}
                 onTriggerBatchUpload={onTriggerBatchUpload}
@@ -123,7 +127,7 @@ export function WorkspaceThreadShell({
         <div className="relative shrink-0 bg-surface-app px-4 pt-2 pb-4 sm:px-6">
           <ThreadPrimitive.ScrollToBottom
             aria-label="Ir al último mensaje"
-            className="absolute -top-9 left-1/2 z-20 inline-flex h-8 w-8 -translate-x-1/2 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-surface-panel text-ink-secondary shadow-md transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:pointer-events-none disabled:opacity-0"
+            className="absolute right-6 -top-10 z-20 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-surface-panel text-ink-secondary shadow-md transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:pointer-events-none disabled:opacity-0 sm:right-8"
           >
             <ArrowDown className="h-4 w-4" aria-hidden="true" />
           </ThreadPrimitive.ScrollToBottom>

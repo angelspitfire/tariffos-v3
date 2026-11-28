@@ -5,6 +5,7 @@ import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
 import type { LiveRuntimeReport, TaskSlot } from '@/lib/workspace/active-task-pool';
 import type { SampleBatchDocument, SampleMerchandise } from '@/lib/workspace/jurisdictions';
 import type { WorkspaceAttachment, WorkspaceMessage, WorkspaceThread } from '@/lib/workspace/types';
+import type { EmptyStateQueueConfig } from './EmptyStateQueueStrip';
 import { EveThreadSurface } from '../organisms/EveThreadSurface';
 import type { InlineCardActions } from '../organisms/ThreadInlineCards';
 
@@ -27,6 +28,7 @@ export interface WorkspaceThreadSlotProps {
   inlineActions: InlineCardActions;
   readOnlyReason: string | null;
   batchBanner?: ReactNode;
+  emptyQueue?: EmptyStateQueueConfig;
   onTriggerBatchUpload?: () => void;
   onAddFiles: (files: FileList) => void;
   onRemoveAttachment: (id: string) => void;
@@ -45,7 +47,7 @@ export interface WorkspaceThreadSlotProps {
 export function WorkspaceThreadSlot({
   slots, activeSlotKey, threadsById, overrideMessages, overrideEveSessionId,
   jurisdictionId, countryCode, skuPrecedents, pendingAttachments, profile, inlineActions,
-  readOnlyReason, batchBanner = null, onTriggerBatchUpload, onAddFiles, onRemoveAttachment,
+  readOnlyReason, batchBanner = null, emptyQueue, onTriggerBatchUpload, onAddFiles, onRemoveAttachment,
   onConsumeAttachments, onRunSample, onRunBatchSample, onUpdateProfile, onSessionIdDiscovered,
   onSyncChatMessages, onRuntimeStatus, onRegisterAgentSend, onNotifyWarning,
 }: WorkspaceThreadSlotProps) {
@@ -82,6 +84,7 @@ export function WorkspaceThreadSlot({
               inlineActions={inlineActions}
               readOnlyReason={readOnlyReason}
               batchBanner={isActive ? batchBanner : null}
+              emptyQueue={isActive ? emptyQueue : undefined}
               onTriggerBatchUpload={onTriggerBatchUpload}
               onAddFiles={onAddFiles}
               onRemoveAttachment={onRemoveAttachment}

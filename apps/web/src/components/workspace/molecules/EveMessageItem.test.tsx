@@ -170,4 +170,51 @@ describe('EveMessageItem status handling', () => {
     fireEvent.click(chip);
     expect(onClassify).toHaveBeenCalledWith(expect.stringMatching(/Clasifica el equipo principal/i));
   });
+
+  it('renders ContextSourcePills on settled classification turn showing tariff and legal notes', () => {
+    render(
+      <RenderSingleMessage
+        message={{
+          id: 'a-src-1',
+          role: 'assistant',
+          createdAt: new Date('2026-11-28T12:00:00.000Z'),
+          status: { type: 'complete', reason: 'stop' },
+          content: [
+            {
+              type: 'tool-call',
+              toolCallId: 'tc-1',
+              toolName: 'classify_item',
+              args: { description: 'Inversor solar 5 kW' },
+              result: {
+                envelope: {
+                  assistantMessage: 'Clasificado en 8504.40.90.00.',
+                  classificationStatus: 'classified',
+                  inlineComponents: [],
+                  canvasComponents: [
+                    {
+                      type: 'dossier',
+                      id: 'd-1',
+                      title: 'Dictamen',
+                      hsCode: '8504.40.90.00',
+                      officialDescription: 'Convertidores estáticos',
+                      jurisdictionName: 'Venezuela',
+                      rgiSteps: [],
+                      legalNotes: ['Nota 2 Sección XVI'],
+                      technicalSpecs: [],
+                      permits: [],
+                    },
+                  ],
+                },
+              },
+            },
+            { type: 'text', text: 'Clasificado en 8504.40.90.00.' },
+          ],
+        }}
+      />,
+    );
+
+    const pills = screen.getByLabelText('Contexto y fuentes consultadas');
+    expect(pills).toHaveTextContent('Arancel VE 2026');
+    expect(pills).toHaveTextContent('Notas legales (1)');
+  });
 });

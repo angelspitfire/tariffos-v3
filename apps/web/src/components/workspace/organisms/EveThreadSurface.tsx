@@ -10,6 +10,7 @@ import type { PendingCanvasArtifact } from '@/lib/workspace/canvas-streaming';
 import { buildEvePayloadWithAttachments } from '@/lib/workspace/eve-attachments';
 import type { SampleBatchDocument, SampleMerchandise } from '@/lib/workspace/jurisdictions';
 import type { WorkspaceAttachment, WorkspaceMessage } from '@/lib/workspace/types';
+import type { EmptyStateQueueConfig } from '../molecules/EmptyStateQueueStrip';
 import { EveExternalMessages } from '../molecules/EveExternalMessages';
 import { EveMessageItem } from '../molecules/EveMessageItem';
 import { EveRuntimeObserver } from '../molecules/EveRuntimeObserver';
@@ -40,6 +41,7 @@ export interface EveThreadSurfaceProps {
   inlineActions: InlineCardActions;
   readOnlyReason?: string | null;
   batchBanner?: ReactNode;
+  emptyQueue?: EmptyStateQueueConfig;
   onTriggerBatchUpload?: () => void;
   onAddFiles: (files: FileList) => void;
   onRemoveAttachment: (id: string) => void;
@@ -59,7 +61,7 @@ export interface EveThreadSurfaceProps {
 export function EveThreadSurface({
   eveSessionId = null, jurisdictionId, countryCode = 'VE', approvalWorkflowMode, defaultIncoterm = 'FOB',
   deepMode = false, persistedMessages = [], skuPrecedents, pendingAttachments, profile, inlineActions,
-  readOnlyReason = null, batchBanner = null, onTriggerBatchUpload, onAddFiles, onRemoveAttachment,
+  readOnlyReason = null, batchBanner = null, emptyQueue, onTriggerBatchUpload, onAddFiles, onRemoveAttachment,
   onConsumeAttachments, onRunSample, onRunBatchSample, onUpdateProfile, onSessionIdDiscovered,
   onSyncMessages, onEnvelopeDiscovered, onStreamingActivity, onRuntimeStatus, onRegisterSend, onErrorToast,
 }: EveThreadSurfaceProps) {
@@ -145,6 +147,7 @@ export function EveThreadSurface({
         readOnlyReason={readOnlyReason}
         hasExternalMessages={persistedMessages.length > 0}
         batchBanner={batchBanner}
+        emptyQueue={emptyQueue}
         onTriggerBatchUpload={onTriggerBatchUpload}
         onAddFiles={onAddFiles}
         onRemoveAttachment={onRemoveAttachment}

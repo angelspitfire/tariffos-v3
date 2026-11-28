@@ -8,8 +8,10 @@ import {
   type SampleBatchDocument,
   type SampleMerchandise,
 } from '@/lib/workspace/jurisdictions';
+import { EmptyStateQueueStrip, type EmptyStateQueueConfig } from './EmptyStateQueueStrip';
 
 export interface WorkspaceEmptyStateProps {
+  emptyQueue?: EmptyStateQueueConfig;
   onFocusComposer: () => void;
   onTriggerUpload: () => void;
   onTriggerBatchUpload?: () => void;
@@ -24,6 +26,7 @@ const QUICK_CHIP =
   'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-panel px-3 py-1 text-xs text-ink-secondary transition-colors hover:border-accent-brand hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
 export function WorkspaceEmptyState({
+  emptyQueue,
   onFocusComposer,
   onTriggerUpload,
   onTriggerBatchUpload,
@@ -93,6 +96,8 @@ export function WorkspaceEmptyState({
           </button>
         ) : null}
       </div>
+
+      {emptyQueue ? <EmptyStateQueueStrip {...emptyQueue} /> : null}
 
       <div className="space-y-2.5 pt-1 text-center">
         <div className="text-xs font-medium text-ink-muted">Pruebas rápidas en 1 clic</div>
