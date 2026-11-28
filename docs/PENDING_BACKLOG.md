@@ -68,7 +68,7 @@
 
 - [ ] **P1-7 · Integración incremental de elementos agénticos (inspiración Nod) sin cambiar la identidad de TariffOS**
   - [x] **1A Sello distintivo (`2026-11-28`):** tokens `--seal-ink` alineados al azul de marca (estilo landing), átomo `SealStamp` de certificación limpia (`full` / `mini` + fundido `tos-stamp`), integración en `StatusPill`, `ProcessRowCard`, `DossierApprovalBar` y bloque de certificación azul en PDF (`pdf-seal-stamp.ts`).
-  - [ ] **1B Sellar y exportar desde el hilo:** `SealProposalBar` en `VerdictCard` (`Sellar y exportar` 1-clic aplicando firma guardada directamente).
+  - [x] **1B Sellar y exportar desde el hilo (`2026-11-28`):** `SealProposalBar` en `VerdictCard` (`Sellar y exportar` 1-clic aplicando firma guardada con `useSealAndExport` + modal único `SignatureQuickModal`), `resolveDossierSealState`, targeted `approveActiveDossier`, alineación azul en `ProcessKpiStrip` / `DossierApprovalBar` y E2E [seal-from-thread.spec.ts](file:///Users/afernandez/projects/tariffos-v3/apps/web/e2e/seal-from-thread.spec.ts).
   - [ ] **Fase 2:** `Nueva tarea` (etiquetada automáticamente por intención), `Cliente/Ref` inline en la propuesta, política de aprobación solo `OWNER`, `Mi cola (N)` por rol y acciones directas en Procesos.
   - [ ] **Fase 3:** pasos visibles del agente, pills de contexto usado, pantalla inicial con cola operativa y ritmo del hilo.
 
