@@ -4,7 +4,7 @@ const DEFAULT_LOCAL_EVE_ORIGIN = 'http://127.0.0.1:2000';
 
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR?.trim() || '.next',
-  serverExternalPackages: ['pdfjs-dist'],
+  serverExternalPackages: ['pdfjs-dist', '@flags-sdk/vercel', '@vercel/flags-core'],
   async rewrites() {
     // When running `pnpm dev` + `pnpm dev:eve` without `vercel dev --local`,
     // proxy same-origin /eve/* requests to the local Eve server so browser cookies
