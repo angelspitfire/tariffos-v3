@@ -11,6 +11,7 @@ import {
   type DossierReviewStatus,
 } from '@tariffos/shared-types';
 import { resolveInitialDossierReview } from '@/lib/workspace/dossier-approval-policy';
+import { SealStamp } from '../atoms/SealStamp';
 import { StatusPill } from '../atoms/StatusPill';
 
 export interface DossierApprovalBarProps {
@@ -73,10 +74,10 @@ export function DossierApprovalBar({
 
   const surfaceClass = embedded
     ? status === 'approved'
-      ? 'border-l-2 border-l-emerald-500/80 bg-emerald-500/[0.04] px-5 py-3.5'
+      ? 'border-l-2 border-l-seal-ink bg-seal-ink-soft px-5 py-3.5'
       : 'border-l-2 border-l-amber-500/80 bg-amber-500/[0.04] px-5 py-3.5'
     : status === 'approved'
-      ? 'rounded-card border border-border-subtle border-l-2 border-l-emerald-500/80 bg-emerald-500/[0.04] p-3.5 shadow-xs'
+      ? 'rounded-card border border-border-subtle border-l-2 border-l-seal-ink bg-seal-ink-soft p-3.5 shadow-xs'
       : 'rounded-card border border-border-subtle border-l-2 border-l-amber-500/80 bg-amber-500/[0.04] p-3.5 shadow-xs';
 
   return (
@@ -99,11 +100,6 @@ export function DossierApprovalBar({
           ) : (
             <span className="text-[11px] text-ink-muted">{MODE_LABELS[workflowMode]}</span>
           )}
-          {resolved.approvalMeta?.approvedBy && status === 'approved' ? (
-            <span className="text-[11px] text-emerald-700 dark:text-emerald-300">
-              · {resolved.approvalMeta.approvedBy}{resolved.approvalMeta.brokerLicense ? ` (${resolved.approvalMeta.brokerLicense})` : ''}
-            </span>
-          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -153,9 +149,17 @@ export function DossierApprovalBar({
       ) : null}
 
       {status === 'approved' ? (
-        <div className="mt-2 flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300">
-          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          <span>Dictamen sellado y listo para declaración aduanera o exportación PDF.</span>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-seal-ink">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>Dictamen sellado y listo para declaración aduanera o exportación PDF.</span>
+          </div>
+          <SealStamp
+            hsCode={dossier.hsCode}
+            approvedAt={resolved.approvalMeta?.updatedAt}
+            approvedBy={resolved.approvalMeta?.approvedBy}
+            brokerLicense={resolved.approvalMeta?.brokerLicense}
+          />
         </div>
       ) : null}
 

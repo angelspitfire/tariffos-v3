@@ -5,6 +5,7 @@ import type { OperationalStatus, ProcessKind } from '@tariffos/shared-types';
 import { deriveThreadProcessSnapshot, formatRelativeThreadTime } from '@/lib/workspace/thread-process-meta';
 import type { WorkspaceThread } from '@/lib/workspace/types';
 import { CopyHsButton } from '../atoms/CopyHsButton';
+import { SealStamp } from '../atoms/SealStamp';
 
 export interface ProcessRowCardProps {
   thread: WorkspaceThread;
@@ -26,7 +27,7 @@ const STATUS_DOT: Record<OperationalStatus, { label: string; cls: string }> = {
   needs_input: { label: 'Requiere dato', cls: 'bg-rose-500' },
   processing: { label: 'En curso', cls: 'bg-sky-500' },
   in_review: { label: 'Por aprobar', cls: 'bg-amber-500' },
-  approved: { label: 'Sellado', cls: 'bg-emerald-500' },
+  approved: { label: 'Sellado', cls: 'bg-seal-ink' },
   archived: { label: 'Archivado', cls: 'bg-ink-subtle' },
 };
 
@@ -43,10 +44,14 @@ export function ProcessRowCard({ thread, compact = false, assigneeName, onOpen, 
     <article className={`rounded-card border border-border-subtle bg-surface-panel transition-colors hover:border-border-strong ${compact ? 'p-3' : 'flex flex-wrap items-center justify-between gap-3 px-4 py-3'}`}>
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
-          <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
-            <span className={`h-2 w-2 rounded-full ${dot.cls}`} aria-hidden="true" />
-            {dot.label}
-          </span>
+          {snap.operationalStatus === 'approved' ? (
+            <SealStamp variant="mini" hsCode={snap.primaryHsCode ?? ''} />
+          ) : (
+            <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
+              <span className={`h-2 w-2 rounded-full ${dot.cls}`} aria-hidden="true" />
+              {dot.label}
+            </span>
+          )}
           <span className="rounded-md bg-surface-subtle px-1.5 py-0.5 font-medium text-ink-muted">{kindLabel}</span>
           {hsCopyable ? (
             <span className="inline-flex items-center gap-1 font-mono font-semibold text-accent-ink tabular-nums" translate="no">

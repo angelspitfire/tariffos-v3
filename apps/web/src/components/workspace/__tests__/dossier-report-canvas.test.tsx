@@ -244,4 +244,38 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     expect(screen.getByLabelText(/Valor Factura/i)).toBeInTheDocument();
     expect(screen.getByTestId('kpi-cif-value')).toBeInTheDocument();
   });
+
+  it('renders SealStamp with agent identity and date inside DossierApprovalBar when approved', () => {
+    const sealedDossier: A2UIDossierComponent = {
+      ...compressorDossier,
+      reviewStatus: 'approved',
+      approvalMeta: {
+        status: 'approved',
+        updatedAt: '2026-11-28T10:00:00.000Z',
+        approvedBy: 'Carlos Méndez',
+        brokerLicense: 'SENIAT-420',
+      },
+    };
+
+    render(
+      <WorkspaceCanvasPane
+        components={[sealedDossier]}
+        activeTab="dossier"
+        jurisdiction={getJurisdictionById('ve-seniat')}
+        profile={sampleProfile}
+        onSelectTab={vi.fn()}
+        onApproveDossier={vi.fn()}
+        onRequestDossierReview={vi.fn()}
+        onSaveSku={vi.fn()}
+        onSaveSignature={vi.fn()}
+        onExportPdf={vi.fn()}
+        onConfirmBatchItem={vi.fn()}
+      />,
+    );
+
+    const stamp = screen.getByRole('img', { name: /Dictamen sellado por Carlos Méndez el 28\/11\/2026/i });
+    expect(stamp).toBeInTheDocument();
+    expect(stamp).toHaveTextContent('SELLADO · SENIAT');
+    expect(stamp).toHaveTextContent('Lic. SENIAT-420');
+  });
 });

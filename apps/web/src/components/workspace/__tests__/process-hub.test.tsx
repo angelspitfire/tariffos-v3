@@ -79,6 +79,7 @@ describe('ProcessHubView & ClientRefInlineChip (Plan Fase A)', () => {
     expect(screen.queryByText(/Régimen Legal 12/i)).not.toBeInTheDocument();
     expect(screen.getByText('Concentrado aromático bebidas')).toBeInTheDocument();
     expect(screen.getByText('Factura repuestos #404')).toBeInTheDocument();
+    expect(screen.getByLabelText('Sellado')).toHaveTextContent('SELLADO');
 
     // Clicking KPI "Por aprobar" narrows down to only in_review items
     await user.click(screen.getByRole('button', { name: /Por aprobar/i }));

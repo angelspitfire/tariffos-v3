@@ -27,7 +27,7 @@ const PILL_STYLES: Record<WorkspacePillVariant, { defaultLabel: string; tone: st
   },
   approved: {
     defaultLabel: 'Aprobado y sellado',
-    tone: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+    tone: 'bg-seal-ink-soft text-seal-ink border-seal-ink-border',
   },
   classified: {
     defaultLabel: 'Clasificado',
