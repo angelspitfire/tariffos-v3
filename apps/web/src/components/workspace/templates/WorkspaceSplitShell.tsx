@@ -7,7 +7,6 @@ import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { extractThreadArtifacts } from '@/lib/workspace/artifact-versions';
 import { createReadOnlyDemoThread } from '@/lib/workspace/demo-readonly-thread';
 import { exportWorkspaceDossierPdf } from '@/lib/workspace/dossier-pdf';
-import { buildWorkspaceInlineActions } from '@/lib/workspace/inline-actions';
 import { JURISDICTIONS } from '@/lib/workspace/jurisdictions';
 import { computePlanStatus, mergeCloudUsageIntoPlanStatus, resolveWorkspaceReadOnlyReason } from '@/lib/workspace/plan-status';
 import { useAgencyTeam } from '@/lib/workspace/use-agency-team';
@@ -18,6 +17,7 @@ import { useProcessPresence } from '@/lib/workspace/use-process-presence';
 import { useWorkspaceShortcuts } from '@/lib/workspace/use-workspace-shortcuts';
 import { useWorkspaceShellLayout } from '@/lib/workspace/use-split-layout';
 import { useWorkspaceState } from '@/lib/workspace/use-workspace-state';
+import { useWorkspaceThreadActions } from '@/lib/workspace/use-workspace-thread-actions';
 import { useWorkspaceUrlSync } from '@/lib/workspace/use-workspace-url-sync';
 import { ProcessHubView } from '../organisms/ProcessHubView';
 import { WorkspaceHeader48 } from '../organisms/WorkspaceHeader48';
@@ -78,11 +78,9 @@ export function WorkspaceSplitShell() {
   };
   usePendingQueryAutorun({ cloudMode: isCloudModeEnabled(), usageLoaded: cloudUsageLoaded, readOnlyReason, onRunQuery: (q) => void sendToAgent(q) });
 
-  const inlineActions = buildWorkspaceInlineActions({
-    onSelectCanvasMessage: showCanvasFor,
-    onExportPdf: (msg) => { showCanvasFor(msg.id, 'dossier'); handleExportPdf(msg.envelope?.canvasComponents ?? visibleCanvasComponents); },
-    onSaveSku: (msg) => ws.saveSkuFromMessage(msg),
-    onClassify: (prompt) => void sendToAgent(prompt),
+  const { inlineActions, signature } = useWorkspaceThreadActions({
+    ws, role: team.role, activeMessages: visibleActiveThread?.messages ?? [], readOnlyReason: showDemoFallback ? (readOnlyReason ?? null) : null,
+    showCanvasFor, sendToAgent: (prompt) => void sendToAgent(prompt), handleExportPdf: (comps) => handleExportPdf([...(comps ?? visibleCanvasComponents)]),
   });
 
   const goToChat = () => { layout.setAnalyticsOpen(false); layout.setMobilePane('chat'); };
@@ -189,7 +187,7 @@ export function WorkspaceSplitShell() {
         </main>
       )}
 
-      <WorkspaceModalsSlot skuModalOpen={layout.skuModalOpen} filesPanelOpen={layout.filesPanelOpen} settingsModalOpen={layout.settingsModalOpen} skuPrecedents={ws.skuPrecedents} jurisdictionId={ws.jurisdiction.id} jurisdictions={JURISDICTIONS} messages={visibleActiveThread?.messages ?? []} pendingAttachments={ws.pendingAttachments} profile={ws.profile} plan={plan} threads={ws.threads} agencyRole={team.role} team={team} onCloseSku={() => layout.setSkuModalOpen(false)} onSaveSku={ws.saveSku} onDeleteSku={ws.deleteSku} onCloseFiles={() => layout.setFilesPanelOpen(false)} onCloseSettings={() => layout.setSettingsModalOpen(false)} onSaveSettings={ws.updateProfile} onClassify={(prompt) => void sendToAgent(prompt)} onClearLocalData={() => void ws.clearLocalData()} onToast={ws.pushToast} />
+      <WorkspaceModalsSlot skuModalOpen={layout.skuModalOpen} filesPanelOpen={layout.filesPanelOpen} settingsModalOpen={layout.settingsModalOpen} skuPrecedents={ws.skuPrecedents} jurisdictionId={ws.jurisdiction.id} jurisdictions={JURISDICTIONS} messages={visibleActiveThread?.messages ?? []} pendingAttachments={ws.pendingAttachments} profile={ws.profile} plan={plan} threads={ws.threads} agencyRole={team.role} team={team} signaturePendingHsCode={signature.pendingHsCode} onSaveSignatureAndSeal={signature.save} onCancelSignature={signature.cancel} onCloseSku={() => layout.setSkuModalOpen(false)} onSaveSku={ws.saveSku} onDeleteSku={ws.deleteSku} onCloseFiles={() => layout.setFilesPanelOpen(false)} onCloseSettings={() => layout.setSettingsModalOpen(false)} onSaveSettings={ws.updateProfile} onClassify={(prompt) => void sendToAgent(prompt)} onClearLocalData={() => void ws.clearLocalData()} onToast={ws.pushToast} />
 
       <WorkspaceToastBanner toast={ws.toast} />
     </div>

@@ -6,6 +6,7 @@ import type {
   CanvasTabType,
 } from '@tariffos/shared-types';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
+import type { DossierSealState } from '@/lib/workspace/seal-state';
 import { DisambiguationCard } from '../molecules/DisambiguationCard';
 import { DocumentSummaryCard } from '../molecules/DocumentSummaryCard';
 import { LegalNoticeCard } from '../molecules/LegalNoticeCard';
@@ -22,6 +23,10 @@ export interface InlineCardActions {
   onSubmitQuestionnaire: (answers: Record<string, string>) => void;
   onSelectDisambiguation: (opt: A2UIDisambiguationOption) => void;
   onSendFollowUp?: (prompt: string) => void;
+  resolveSealState?: (hsCode: string) => DossierSealState | undefined;
+  canSeal?: boolean;
+  onSealAndExport?: (msg: WorkspaceMessage, hsCode: string) => void;
+  onRequestReview?: (msg: WorkspaceMessage) => void;
 }
 
 export function ThreadInlineCards({
@@ -38,11 +43,16 @@ export function ThreadInlineCards({
     <div className="mt-3 space-y-3">
       {envelope.inlineComponents.map((comp) => {
         switch (comp.type) {
-          case 'verdict':
+          case 'verdict': {
+            const sealAndExport = actions.onSealAndExport;
             return (
               <VerdictCard
                 key={comp.id}
                 verdict={comp}
+                sealState={actions.resolveSealState?.(comp.hsCode)}
+                canSeal={actions.canSeal}
+                onSealAndExport={sealAndExport ? () => sealAndExport(message, comp.hsCode) : undefined}
+                onRequestReview={() => actions.onRequestReview?.(message)}
                 onOpenDossier={() => actions.onOpenCanvasTab(message, 'dossier')}
                 onOpenCalculator={() => actions.onOpenCanvasTab(message, 'calculator')}
                 onExportPdf={() => actions.onExportPdf(message)}
@@ -50,6 +60,7 @@ export function ThreadInlineCards({
                 onOpenRgi={() => actions.onOpenCanvasTab(message, 'rgi_comparator')}
               />
             );
+          }
           case 'merceological_sheet':
             return (
               <MerceologicalSheetCard

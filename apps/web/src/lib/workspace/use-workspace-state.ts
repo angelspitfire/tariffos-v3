@@ -157,7 +157,10 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
     return targetId;
   }, [ensureActiveThreadId, persistThread]);
 
-  const actorName = options?.currentUser?.fullName || profile.fullName;
+  const actorName =
+    options?.currentUser?.userId && options.currentUser.userId !== 'local-owner' && options.currentUser.fullName
+      ? options.currentUser.fullName
+      : profile.fullName || options?.currentUser?.fullName || 'Operador';
   const syncChatMessages = useCallback((synced: readonly WorkspaceMessage[], latestCanvasMsgId: string | null): string => {
     const targetId = ensureActiveThreadId();
     const existing = threadsRef.current.find((t) => t.id === targetId) ?? null;

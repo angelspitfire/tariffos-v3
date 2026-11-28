@@ -22,7 +22,7 @@ const CARDS: ReadonlyArray<{
   { status: 'needs_input', label: 'Requiere dato', dotClass: 'bg-rose-500', countClass: 'text-rose-600 dark:text-rose-400' },
   { status: 'processing', label: 'En curso', dotClass: 'bg-sky-500', countClass: 'text-ink-primary' },
   { status: 'in_review', label: 'Por aprobar', dotClass: 'bg-amber-500', countClass: 'text-amber-600 dark:text-amber-400' },
-  { status: 'approved', label: 'Sellados', dotClass: 'bg-emerald-500', countClass: 'text-emerald-600 dark:text-emerald-400' },
+  { status: 'approved', label: 'Sellados', dotClass: 'bg-accent-brand', countClass: 'text-accent-ink' },
 ];
 
 export function ProcessKpiStrip({ counts, activeStatus, onToggleStatus }: ProcessKpiStripProps) {

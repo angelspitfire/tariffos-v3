@@ -11,6 +11,10 @@ interface BuildInlineActionsParams {
   onExportPdf: (message: WorkspaceMessage) => void;
   onSaveSku: (message: WorkspaceMessage) => void;
   onClassify: (prompt: string) => void;
+  resolveSealState?: InlineCardActions['resolveSealState'];
+  canSeal?: boolean;
+  onSealAndExport?: InlineCardActions['onSealAndExport'];
+  onRequestReview?: InlineCardActions['onRequestReview'];
 }
 
 export function buildWorkspaceInlineActions({
@@ -18,11 +22,19 @@ export function buildWorkspaceInlineActions({
   onExportPdf,
   onSaveSku,
   onClassify,
+  resolveSealState,
+  canSeal,
+  onSealAndExport,
+  onRequestReview,
 }: BuildInlineActionsParams): InlineCardActions {
   return {
     onOpenCanvasTab: (msg, tab) => onSelectCanvasMessage(msg.id, tab),
     onExportPdf: (msg) => onExportPdf(msg),
     onSaveSku,
+    resolveSealState,
+    canSeal,
+    onSealAndExport,
+    onRequestReview,
     onSubmitSheet: (sheet: A2UIMerceologicalSheet) => {
       const summary = sheet.attributes
         .filter((a) => a.value.trim())

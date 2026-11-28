@@ -1,20 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import {
-  BookmarkPlus,
-  Calculator,
-  FileDown,
-  FileText,
-  GitBranch,
-} from 'lucide-react';
 import type { A2UIVerdictComponent } from '@tariffos/shared-types';
+import type { DossierSealState } from '@/lib/workspace/seal-state';
 import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
 import { CopyHsButton } from '../atoms/CopyHsButton';
+import { SealProposalBar } from './SealProposalBar';
 import { VerdictExecutiveSummary } from './VerdictExecutiveSummary';
 
 interface VerdictCardProps {
   verdict: A2UIVerdictComponent;
+  sealState?: DossierSealState;
+  canSeal?: boolean;
+  onSealAndExport?: () => void;
+  onRequestReview?: () => void;
   onOpenDossier?: () => void;
   onOpenCalculator?: () => void;
   onExportPdf?: () => void;
@@ -27,6 +26,10 @@ const FOCUS_RING =
 
 export function VerdictCard({
   verdict,
+  sealState,
+  canSeal,
+  onSealAndExport,
+  onRequestReview,
   onOpenDossier,
   onOpenCalculator,
   onExportPdf,
@@ -34,6 +37,7 @@ export function VerdictCard({
   onOpenRgi,
 }: VerdictCardProps) {
   const [descExpanded, setDescExpanded] = useState(false);
+  const isSealed = sealState?.status === 'approved';
   const summaryPoints = verdict.executiveSummary ?? [];
   const isLongDesc = verdict.description.length > 210;
   const uniqueRgiBadges = Array.from(
@@ -44,8 +48,8 @@ export function VerdictCard({
     <section className="@container tos-rise rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-3.5 shadow-card sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-[var(--color-success)]">
-            Clasificación sugerida
+          <span className={`font-semibold ${isSealed ? 'text-seal-ink' : 'text-[var(--color-success)]'}`}>
+            {isSealed ? 'Clasificación sellada' : 'Clasificación sugerida'}
           </span>
           <ConfidenceBadge label={verdict.confidenceLabel} />
           {uniqueRgiBadges.map((rgi, idx) => (
@@ -119,47 +123,19 @@ export function VerdictCard({
 
       <VerdictExecutiveSummary hsCode={verdict.hsCode} points={summaryPoints} />
 
-      <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-border-hairline pt-3">
-        <button
-          type="button"
-          onClick={onOpenDossier}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-field bg-surface-inverted px-3.5 py-2 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover whitespace-nowrap ${FOCUS_RING}`}
-        >
-          <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-          Ver Dossier
-        </button>
-        <button
-          type="button"
-          onClick={onOpenCalculator}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-field border border-border-subtle bg-surface-muted px-3 py-2 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover whitespace-nowrap ${FOCUS_RING}`}
-        >
-          <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
-          Calcular CIF
-        </button>
-        <button
-          type="button"
-          onClick={onExportPdf}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-field px-2.5 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary whitespace-nowrap ${FOCUS_RING}`}
-        >
-          <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-          Exportar PDF
-        </button>
-        <button
-          type="button"
-          onClick={onSaveSku}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-field px-2.5 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary whitespace-nowrap ${FOCUS_RING}`}
-        >
-          <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
-          Guardar SKU
-        </button>
-        <button
-          type="button"
-          onClick={onOpenRgi}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-field px-2.5 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary whitespace-nowrap ${FOCUS_RING}`}
-        >
-          <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
-          Camino RGI
-        </button>
+      <div className="mt-4 border-t border-border-hairline pt-3">
+        <SealProposalBar
+          hsCode={verdict.hsCode}
+          sealState={sealState}
+          canSeal={canSeal ?? true}
+          onSealAndExport={onSealAndExport}
+          onRequestReview={onRequestReview}
+          onOpenCalculator={onOpenCalculator}
+          onOpenDossier={onOpenDossier}
+          onSaveSku={onSaveSku}
+          onOpenRgi={onOpenRgi}
+          onExportPdf={onExportPdf}
+        />
       </div>
     </section>
   );

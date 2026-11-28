@@ -53,10 +53,13 @@ describe('Inline A2UI cards', () => {
     const onExportPdf = vi.fn();
     const onSaveSku = vi.fn();
     const onOpenRgi = vi.fn();
+    const onSealAndExport = vi.fn();
 
     render(
       <VerdictCard
         verdict={sampleVerdict}
+        canSeal
+        onSealAndExport={onSealAndExport}
         onOpenDossier={onOpenDossier}
         onOpenCalculator={onOpenCalculator}
         onExportPdf={onExportPdf}
@@ -82,16 +85,20 @@ describe('Inline A2UI cards', () => {
     expect(writeText).toHaveBeenCalledWith('8504.40.90.00');
     expect(screen.getByText(/Copiado/i)).toBeInTheDocument();
 
-    // Direct actions
-    await user.click(screen.getByRole('button', { name: /Ver Dossier/i }));
+    // Proposal bar: one primary seal action, one secondary, rest in overflow
+    await user.click(screen.getByRole('button', { name: /Sellar y exportar/i }));
     await user.click(screen.getByRole('button', { name: /Calcular CIF/i }));
-    await user.click(screen.getByRole('button', { name: /Exportar PDF/i }));
-    await user.click(screen.getByRole('button', { name: /Guardar SKU/i }));
-    await user.click(screen.getByRole('button', { name: /Camino RGI/i }));
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    await user.click(screen.getByRole('menuitem', { name: /Ver expediente/i }));
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    await user.click(screen.getByRole('menuitem', { name: /Guardar SKU/i }));
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    await user.click(screen.getByRole('menuitem', { name: /Camino RGI/i }));
 
+    expect(onSealAndExport).toHaveBeenCalledTimes(1);
     expect(onOpenDossier).toHaveBeenCalledTimes(1);
     expect(onOpenCalculator).toHaveBeenCalledTimes(1);
-    expect(onExportPdf).toHaveBeenCalledTimes(1);
+    expect(onExportPdf).not.toHaveBeenCalled();
     expect(onSaveSku).toHaveBeenCalledTimes(1);
     expect(onOpenRgi).toHaveBeenCalledTimes(1);
   });
@@ -333,30 +340,24 @@ describe('Inline A2UI cards', () => {
     }
   });
 
-  it('VerdictCard applies unified rounded-field radius with one primary CTA, one secondary tonal, and three quiet tertiary actions', () => {
-    render(<VerdictCard verdict={sampleVerdict} />);
+  it('VerdictCard shows a single brand-blue primary action and switches to "Clasificación sellada" once approved', () => {
+    const { rerender } = render(<VerdictCard verdict={sampleVerdict} canSeal />);
 
-    const dossierBtn = screen.getByRole('button', { name: /Ver Dossier/i });
-    const cifBtn = screen.getByRole('button', { name: /Calcular CIF/i });
-    const pdfBtn = screen.getByRole('button', { name: /Exportar PDF/i });
-    const skuBtn = screen.getByRole('button', { name: /Guardar SKU/i });
-    const rgiBtn = screen.getByRole('button', { name: /Camino RGI/i });
+    const primary = screen.getByRole('button', { name: /Sellar y exportar/i });
+    expect(primary.className).toContain('bg-accent-brand');
+    expect(screen.queryByRole('button', { name: /Ver Dossier/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Exportar PDF/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Clasificación sugerida')).toBeInTheDocument();
 
-    for (const btn of [dossierBtn, cifBtn, pdfBtn, skuBtn, rgiBtn]) {
-      expect(btn.className).toContain('rounded-field');
-      expect(btn.className).not.toContain('rounded-full');
-    }
-
-    expect(dossierBtn.className).toContain('bg-surface-inverted');
-    expect(dossierBtn.className).toContain('text-ink-on-inverted');
-    expect(cifBtn.className).toContain('bg-surface-muted');
-    expect(cifBtn.className).toContain('border-border-subtle');
-
-    for (const quietBtn of [pdfBtn, skuBtn, rgiBtn]) {
-      expect(quietBtn.className).not.toContain('bg-accent-brand');
-      expect(quietBtn.className).not.toContain('bg-surface-inverted');
-      expect(quietBtn.className).toContain('text-ink-secondary');
-    }
+    rerender(
+      <VerdictCard
+        verdict={sampleVerdict}
+        canSeal
+        sealState={{ status: 'approved', approvedBy: 'Ana', approvedAt: '2026-11-28T12:00:00.000Z' }}
+      />,
+    );
+    expect(screen.getByText('Clasificación sellada')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Dictamen sellado por Ana/i })).toBeInTheDocument();
   });
 
   it('inline HITL and notice cards expose semantic <h3> headings', () => {

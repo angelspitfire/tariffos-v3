@@ -11,8 +11,11 @@ import type {
   WorkspaceToast,
 } from '@/lib/workspace/types';
 import { ChatFilesPanel } from '../organisms/ChatFilesPanel';
+import { SignatureQuickModal } from '../organisms/SignatureQuickModal';
 import { SkuCatalogModal } from '../organisms/SkuCatalogModal';
 import { WorkspaceSettingsModal } from '../organisms/WorkspaceSettingsModal';
+
+type SignaturePayload = { fullName: string; brokerLicense: string; signatureDataUrl: string };
 
 export interface WorkspaceModalsSlotProps {
   skuModalOpen: boolean;
@@ -28,6 +31,9 @@ export interface WorkspaceModalsSlotProps {
   threads: readonly WorkspaceThread[];
   agencyRole?: AgencyRole;
   team?: AgencyTeamState;
+  signaturePendingHsCode?: string | null;
+  onSaveSignatureAndSeal?: (payload: SignaturePayload) => void;
+  onCancelSignature?: () => void;
   onCloseSku: () => void;
   onSaveSku: (precedent: SkuPrecedent) => void;
   onDeleteSku: (id: string) => void;
@@ -54,6 +60,9 @@ export function WorkspaceModalsSlot({
   threads,
   agencyRole,
   team,
+  signaturePendingHsCode,
+  onSaveSignatureAndSeal,
+  onCancelSignature,
   onCloseSku,
   onSaveSku,
   onDeleteSku,
@@ -120,6 +129,17 @@ export function WorkspaceModalsSlot({
         }}
         onClearLocalData={onClearLocalData}
       />
+
+      {onSaveSignatureAndSeal ? (
+        <SignatureQuickModal
+          key={signaturePendingHsCode ?? 'closed'}
+          open={Boolean(signaturePendingHsCode)}
+          defaultName={profile.fullName}
+          defaultLicense={profile.brokerLicense}
+          onClose={() => onCancelSignature?.()}
+          onSaveAndExport={onSaveSignatureAndSeal}
+        />
+      ) : null}
     </>
   );
 }
