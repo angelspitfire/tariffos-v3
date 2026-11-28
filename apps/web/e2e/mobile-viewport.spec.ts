@@ -31,7 +31,7 @@ test.describe('Mobile Viewport Layout & Pane Tabs (390x844)', () => {
     );
     expect(overflowDiff).toBeLessThanOrEqual(1);
 
-    await mobileTabs.getByRole('button', { name: /Chat/i }).click();
+    await mobileTabs.getByRole('button', { name: /Tarea/i }).click();
     await expect(promptBox).toBeVisible();
   });
 });
