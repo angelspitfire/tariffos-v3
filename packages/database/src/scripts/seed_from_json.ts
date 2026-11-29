@@ -1,4 +1,4 @@
-import { PrismaClient } from '../generated/client';
+import { Prisma, PrismaClient } from '../generated/client';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as dotenv from 'dotenv';
@@ -115,12 +115,25 @@ async function main() {
   const existingCodes = new Set(existingTariffs.map(t => t.hsCode));
   console.log(`Encontrados ${existingCodes.size} códigos existentes en la base de datos.`);
 
-  const toCreate: any[] = [];
-  const toUpdate: any[] = [];
+  const toCreate: Array<{
+    countryCode: string;
+    hsCode: string;
+    description: string;
+    adValorem: number;
+    iva: number;
+    customsFee: number;
+    legalNotes: string | null;
+    requirements: Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput;
+    isBK: boolean;
+    isBIT: boolean;
+    isActive: boolean;
+    isDerogated: boolean;
+  }> = [];
+  const toUpdate: typeof toCreate = [];
 
   for (const item of data) {
     if (!item.hsCode) continue;
-    const cleanHsCode = item.hsCode.replace(/[\.\s]/g, '');
+    const cleanHsCode = item.hsCode.replace(/[.\s]/g, '');
     const parsedRequirements = parseRegimenLegal(item.regimenLegal);
     
     const record = {
@@ -131,7 +144,10 @@ async function main() {
       iva: item.iva,
       customsFee: item.customsFee || 1.0,
       legalNotes: item.legalNotes || null,
-      requirements: parsedRequirements.length > 0 ? (parsedRequirements as any) : null,
+      requirements:
+        parsedRequirements.length > 0
+          ? (parsedRequirements as unknown as Prisma.InputJsonValue)
+          : Prisma.DbNull,
       isBK: item.isBK === true,
       isBIT: item.isBIT === true,
       isActive: true,
@@ -161,8 +177,8 @@ async function main() {
       });
       insertedCount += chunk.length;
       console.log(`Insertados ${insertedCount}/${toCreate.length} nuevos registros...`);
-    } catch (e: any) {
-      console.error(`Error en bloque de creación: ${e.message}`);
+    } catch (e: unknown) {
+      console.error(`Error en bloque de creación: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 
@@ -188,8 +204,8 @@ async function main() {
         }
       });
       updatedCount++;
-    } catch (e: any) {
-      console.warn(`Error actualizando ${item.hsCode}: ${e.message}`);
+    } catch (e: unknown) {
+      console.warn(`Error actualizando ${item.hsCode}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
 

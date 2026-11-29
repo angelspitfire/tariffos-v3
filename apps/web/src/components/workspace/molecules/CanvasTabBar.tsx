@@ -65,6 +65,7 @@ export function CanvasTabBar({
 
       <div
         role="tablist"
+        tabIndex={0}
         aria-label="Pestañas del Canvas"
         onKeyDown={(e) => {
           if (openTabs.length < 2) return;

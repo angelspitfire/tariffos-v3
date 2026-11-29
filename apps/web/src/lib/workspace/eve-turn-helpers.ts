@@ -41,8 +41,8 @@ export function formatTurnError(error: unknown): string {
   const raw =
     typeof error === 'string'
       ? error
-      : error && typeof error === 'object' && 'message' in error
-        ? String((error as { message?: unknown }).message ?? '')
+      : error && typeof error === 'object' && 'message' in error && typeof (error as { message?: unknown }).message === 'string'
+        ? (error as { message: string }).message
         : '';
   if (/insufficient credits/i.test(raw)) {
     return 'Créditos insuficientes en el proveedor LLM configurado. Cambia el proveedor o recarga créditos.';

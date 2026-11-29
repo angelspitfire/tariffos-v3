@@ -32,7 +32,8 @@ export interface RecordedCall {
 /** Programmable responses. Each entry may be a value or a function of the input. */
 export interface FakeResponses {
   text?: string | ((prompt: string) => string);
-  json?: unknown | ((prompt: string) => unknown);
+  /** Value or function `(prompt: string) => unknown`. */
+  json?: unknown;
   embedding?: number[] | ((text: string) => number[]);
 }
 

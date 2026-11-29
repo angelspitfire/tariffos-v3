@@ -11,7 +11,9 @@ export default defineTool({
   label: {
     start: ({ hsCode }) => `Verificando código HS ${hsCode}…`,
     complete: ({ hsCode }, output) =>
-      output.verified ? `Subpartida ${hsCode} verificada` : `Subpartida ${hsCode} no encontrada`,
+      (output as { verified?: boolean } | null)?.verified
+        ? `Subpartida ${hsCode} verificada`
+        : `Subpartida ${hsCode} no encontrada`,
   },
   async execute({ countryCode, hsCode }) {
     const { createPrismaPipelinePorts } = await import('../../apps/web/src/lib/agent/prisma-ports');

@@ -36,6 +36,7 @@ export function LandingShowcaseCarousel() {
                 <button
                   key={card.id}
                   type="button"
+                  aria-label={card.title}
                   onClick={() => setActiveIndex(idx)}
                   className={`group text-left rounded-[24px] p-6 sm:p-7 border cursor-pointer flex flex-col justify-between gap-6 tos-card-lift ${
                     isFocused

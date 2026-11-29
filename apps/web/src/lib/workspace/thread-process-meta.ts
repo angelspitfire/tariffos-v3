@@ -32,7 +32,7 @@ export interface SidebarGroupedThreads {
 export interface ProcessHubFilters {
   status?: OperationalStatus | 'all';
   kind?: ProcessKind | 'all';
-  clientRef?: string | 'all';
+  clientRef?: string;
   query?: string;
   includeArchived?: boolean;
   scope?: ProcessScopeFilter;

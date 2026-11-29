@@ -40,6 +40,7 @@ export function ConsolidatedTabStrip({
     <div className="no-print flex h-12 min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-panel px-3">
       <div
         role="tablist"
+        tabIndex={0}
         aria-label="Vistas del panel Canvas"
         onKeyDown={(e) => {
           if (tabs.length < 2) return;

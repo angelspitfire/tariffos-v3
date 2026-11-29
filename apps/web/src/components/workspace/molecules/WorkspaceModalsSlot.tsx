@@ -100,7 +100,7 @@ export function WorkspaceModalsSlot({
       />
 
       <WorkspaceSettingsModal
-        key={settingsModalOpen ? 'open' : 'closed'}
+        key={settingsModalOpen ? 'settings-open' : 'settings-closed'}
         open={settingsModalOpen}
         profile={profile}
         jurisdictions={jurisdictions}
@@ -132,7 +132,7 @@ export function WorkspaceModalsSlot({
 
       {onSaveSignatureAndSeal ? (
         <SignatureQuickModal
-          key={signaturePendingHsCode ?? 'closed'}
+          key={signaturePendingHsCode ? `signature-${signaturePendingHsCode}` : 'signature-closed'}
           open={Boolean(signaturePendingHsCode)}
           defaultName={profile.fullName}
           defaultLicense={profile.brokerLicense}

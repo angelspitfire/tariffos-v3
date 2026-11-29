@@ -58,7 +58,7 @@ async function main(): Promise<void> {
   gzip.on('end', () => out.end());
   const payload = rows.length > 0 ? `${rows.map((r) => JSON.stringify(r)).join('\n')}\n` : '';
   gzip.end(payload);
-  await new Promise<void>((resolve, reject) => {
+  await new Promise<void>((resolve, _reject) => {
     out.on('finish', resolve);
   });
   if (failed) throw failed;

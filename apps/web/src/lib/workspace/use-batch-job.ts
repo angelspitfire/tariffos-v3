@@ -31,7 +31,9 @@ export function useBatchJob(params: {
   pushToast: (title: string, variant?: WorkspaceToast['variant']) => void;
 }) {
   const [activeJob, setActiveJob] = useState<ActiveBatchJob | null>(null);
-  const [submittingFileName, setSubmittingFileName] = useState<string | null>(null);
+  const [submittingJob, setSubmittingJob] = useState<{ fileName: string; startedAt: number } | null>(
+    null,
+  );
   const completedFilingRef = useRef<string | null>(null);
   const paramsRef = useRef(params);
   paramsRef.current = params;
@@ -109,7 +111,7 @@ export function useBatchJob(params: {
   }, [activeJob, cloudEnabled, finalizeCompletedBatch, realtime.connectionStatus]);
 
   const startBatchUpload = useCallback(async (file: File) => {
-    setSubmittingFileName(file.name);
+    setSubmittingJob({ fileName: file.name, startedAt: Date.now() });
     try {
       const res = await submitBatchFile({
         file,
@@ -149,7 +151,7 @@ export function useBatchJob(params: {
       const msg = err instanceof Error ? err.message : 'Error al subir el lote.';
       paramsRef.current.pushToast(msg, 'warning');
     } finally {
-      setSubmittingFileName(null);
+      setSubmittingJob(null);
     }
   }, []);
 
@@ -160,9 +162,9 @@ export function useBatchJob(params: {
         connectionStatus: realtime.connectionStatus,
         progress: latestProgress,
       }
-    : submittingFileName
+    : submittingJob
       ? {
-          fileName: submittingFileName,
+          fileName: submittingJob.fileName,
           totalItems: 0,
           connectionStatus: 'polling',
           progress: {
@@ -172,21 +174,21 @@ export function useBatchJob(params: {
             completedItems: 0,
             totalItems: 0,
             progressPct: 40,
-            ts: Date.now(),
+            ts: submittingJob.startedAt,
           },
         }
       : null;
 
   return {
     activeJob,
-    isSubmitting: Boolean(submittingFileName),
+    isSubmitting: Boolean(submittingJob),
     latestProgress,
     connectionStatus: realtime.connectionStatus,
     bannerState,
     startBatchUpload,
     dismissJob: () => {
       setActiveJob(null);
-      setSubmittingFileName(null);
+      setSubmittingJob(null);
     },
   };
 }

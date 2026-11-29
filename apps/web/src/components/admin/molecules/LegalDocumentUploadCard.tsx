@@ -95,7 +95,7 @@ export function LegalDocumentUploadCard({ countryCode, onUpload }: LegalDocument
           <div>
             <label htmlFor="ing-path" className="block text-[11px] text-ink-muted mb-1">Ruta jerárquica</label>
             <input id="ing-path" list="ve-path-presets" value={hierarchyPath} onChange={(e) => setHierarchyPath(e.target.value)} required className={`${INPUT_CLS} font-mono`} />
-            <datalist id="ve-path-presets">{VE_PATH_PRESETS.map((p) => <option key={p} value={p} />)}</datalist>
+            <datalist id="ve-path-presets">{VE_PATH_PRESETS.map((p) => <option key={p} value={p}>{p}</option>)}</datalist>
           </div>
           <div>
             <label htmlFor="ing-format" className="block text-[11px] text-ink-muted mb-1">Formato</label>

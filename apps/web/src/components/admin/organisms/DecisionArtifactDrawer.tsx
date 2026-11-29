@@ -36,10 +36,13 @@ export function DecisionArtifactDrawer({
     let active = true;
     setLoading(true);
     setShowRaw(false);
-    fetch(`/api/admin/ai-quality/${artifactId}`)
+    void fetch(`/api/admin/ai-quality/${artifactId}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { artifact?: AdminAiQualityArtifactDetail } | null) => {
         if (active) setDetail(json?.artifact ?? null);
+      })
+      .catch(() => {
+        if (active) setDetail(null);
       })
       .finally(() => {
         if (active) setLoading(false);

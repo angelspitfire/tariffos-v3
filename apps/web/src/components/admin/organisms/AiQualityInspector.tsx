@@ -94,6 +94,7 @@ export function AiQualityInspector() {
               <button
                 key={item.id}
                 type="button"
+                aria-label={`${item.hsCode} ${item.query}`}
                 onClick={() => setSelectedId(item.id)}
                 className="w-full text-left p-3.5 hover:bg-surface-hover transition-colors flex flex-wrap items-center justify-between gap-2"
               >

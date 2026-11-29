@@ -10,8 +10,12 @@ export default defineTool({
   }),
   label: {
     start: ({ query }) => `Consultando arancel oficial: ${query.slice(0, 36)}`,
-    complete: (_input, output) =>
-      `Arancel consultado (${output.candidates.length} candidatas)`,
+    complete: (_input, output) => {
+      const count = Array.isArray((output as { candidates?: unknown[] } | null)?.candidates)
+        ? (output as { candidates: unknown[] }).candidates.length
+        : 0;
+      return `Arancel consultado (${count} candidatas)`;
+    },
   },
   async execute({ countryCode, query }) {
     const { createPrismaPipelinePorts } = await import('../../apps/web/src/lib/agent/prisma-ports');

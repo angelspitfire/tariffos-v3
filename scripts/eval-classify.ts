@@ -7,12 +7,11 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import * as dotenv from 'dotenv';
 import type { EvalCaseResult, GoldenCase } from '@tariffos/agent';
 
 const envPath = path.resolve(process.cwd(), '.env.local');
 if (fs.existsSync(envPath)) {
-  dotenv.config({ path: envPath });
+  process.loadEnvFile?.(envPath);
 }
 
 interface CliFlags {

@@ -5,7 +5,10 @@ import * as dotenv from 'dotenv';
 // Load environment variables from apps/web/.env
 dotenv.config({ path: path.join(process.cwd(), '../../apps/web/.env') });
 
-let prisma: any;
+import type { Prisma, PrismaClient } from '../generated/client/index.js';
+import { Prisma as PrismaNamespace } from '../generated/client/index.js';
+
+let prisma: PrismaClient;
 
 interface PortableTariff {
   country: string;
@@ -45,9 +48,16 @@ interface PortableProduct {
   tariffs: PortableTariff[];
 }
 
-function parseRegimenLegal(regimes: any[]): any[] {
+interface RegimenRequirement {
+  regulatoryEntity: string;
+  permitType: string;
+  mandatoryForClearance: boolean;
+  friendlyExplanation: string;
+}
+
+function parseRegimenLegal(regimes: PortableTariff['regimes']): RegimenRequirement[] {
   if (!regimes || regimes.length === 0) return [];
-  const requirements: any[] = [];
+  const requirements: RegimenRequirement[] = [];
   const uniqueRegimenNumbers = Array.from(new Set(regimes.map(r => parseInt(r.code, 10)).filter(num => !isNaN(num))));
 
   for (const num of uniqueRegimenNumbers) {
@@ -163,18 +173,45 @@ async function main() {
   });
   console.log(`Deleted ${deletedExemptions.count} old LegalKnowledgeParent records.`);
 
-  const tariffsToInsert: any[] = [];
-  const exemptionsToInsert: any[] = [];
+  const tariffsToInsert: Array<{
+    countryCode: string;
+    hsCode: string;
+    description: string;
+    adValorem: number;
+    iva: number;
+    customsFee: number;
+    legalNotes: string | null;
+    requirements: Prisma.InputJsonValue | Prisma.NullableJsonNullValueInput;
+    isBK: boolean;
+    isBIT: boolean;
+    isActive: boolean;
+    isDerogated: boolean;
+    validFromDate: Date;
+  }> = [];
+  const exemptionsToInsert: Array<{
+    countryCode: string;
+    legalType: 'EXEMPTION';
+    hierarchyPath: string;
+    content: string;
+    officialDocumentNumber: string;
+    decreeNumber: string;
+    validFromDate: Date;
+    validToDate: null;
+    isDerogated: boolean;
+    status: 'PUBLISHED';
+  }> = [];
 
   for (const chap of manifest.chapters) {
     const chapPath = path.join(portableDir, chap.file);
-    const chapData = JSON.parse(fs.readFileSync(chapPath, 'utf8'));
+    const chapData = JSON.parse(fs.readFileSync(chapPath, 'utf8')) as {
+      products: PortableProduct[];
+    };
 
     for (const prod of chapData.products) {
       for (const tariff of prod.tariffs) {
         if (tariff.country !== 'VE') continue;
 
-        const cleanHsCode = tariff.code.replace(/[\.\s]/g, '');
+        const cleanHsCode = tariff.code.replace(/[.\s]/g, '');
         const isBK = tariff.baseDuty.type === 'bk';
         const isBIT = tariff.baseDuty.type === 'bit';
 
@@ -185,7 +222,7 @@ async function main() {
         }
 
         // Calculate iva
-        const ivaTax = tariff.taxes.find((t: any) => t.code === 'IVA');
+        const ivaTax = tariff.taxes.find((t) => t.code === 'IVA');
         const iva = ivaTax ? ivaTax.rate : 16.0;
 
         const requirements = parseRegimenLegal(tariff.regimes);
@@ -199,7 +236,10 @@ async function main() {
           iva,
           customsFee: 1.0,
           legalNotes: legalNotes || null,
-          requirements: requirements.length > 0 ? requirements : null,
+          requirements:
+            requirements.length > 0
+              ? (requirements as unknown as Prisma.InputJsonValue)
+              : PrismaNamespace.DbNull,
           isBK,
           isBIT,
           isActive: true,

@@ -59,9 +59,10 @@ export async function parseMultipartBatch(request: Request): Promise<ParsedBatch
       { status: 400 },
     );
   }
-  const countryRaw = String(formData.get('countryCode') ?? 'VE').trim().toUpperCase();
+  const rawCountry = formData.get('countryCode');
+  const countryRaw = (typeof rawCountry === 'string' ? rawCountry : 'VE').trim().toUpperCase();
   const countryCode = countryRaw.length === 2 ? countryRaw : 'VE';
-  const deepMode = String(formData.get('deepMode') ?? 'false') === 'true';
+  const deepMode = formData.get('deepMode') === 'true';
   const filingRaw = formData.get('filingId');
   const filingId = typeof filingRaw === 'string' && filingRaw.trim() ? filingRaw.trim() : undefined;
 
