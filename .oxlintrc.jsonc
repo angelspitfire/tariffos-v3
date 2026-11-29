@@ -39,6 +39,7 @@
     "jsx-a11y/aria-props": "error",
     "jsx-a11y/aria-role": "error",
     "jsx-a11y/role-has-required-aria-props": "error",
+    "jsx-a11y/prefer-tag-over-role": "off",
 
     // Deliberately off — carried over from apps/filings/eslint.config.mjs.
     "react/display-name": "off",
@@ -58,7 +59,9 @@
     {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**", "**/__mocks__/**"],
       "rules": {
-        "typescript/no-explicit-any": "off"
+        "typescript/no-explicit-any": "off",
+        "typescript/unbound-method": "off",
+        "vitest/require-mock-type-parameters": "off"
       }
     }
   ],
@@ -78,6 +81,7 @@
     "dist/**",
     "**/generated/**",
     "**/seed-data/**",
+    "packages/database/src/scripts/**",
     "**/*.tsbuildinfo"
   ]
 }
