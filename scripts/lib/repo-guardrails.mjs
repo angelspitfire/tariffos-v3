@@ -16,6 +16,7 @@ const FORBIDDEN_ARTIFACT_PATTERNS = [
 const TS_ONLY_SOURCE_PREFIX = /^(?:apps\/[^/]+\/src\/|packages\/[^/]+\/src\/|agent\/)/;
 const JS_EXT_RE = /\.(?:js|jsx|mjs|cjs)$/i;
 const RAW_DIALOG_RE = /\b(?:role=["']dialog["']|aria-modal\b)/;
+const MACHINE_LOCAL_PATH_RE = /(?:['"`](?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)|\.gemini\/antigravity\/brain\/)/;
 
 /**
  * Validates tracked and changed repository paths against two hard rules:
@@ -159,4 +160,31 @@ export function runArchitecturalUiGuardrails(rootDir) {
     ...checkForbiddenRawDialogs(dialogEntries),
     ...checkDuplicateCssTokens(tokensPath, tokensCss),
   ];
+}
+
+/**
+ * Rejects hardcoded machine-local user paths (/Users/..., /home/..., C:\Users\...)
+ * and agent brain artifact paths (.gemini/antigravity/brain/...) in code and E2E specs.
+ *
+ * @param {Array<{ file: string, content: string }>} entries
+ * @returns {Array<{ level: 'error', code: 'hardcoded_local_path', file: string, message: string }>}
+ */
+export function checkMachineLocalPaths(entries) {
+  const issues = [];
+  for (const entry of entries) {
+    const file = entry.file.replaceAll('\\', '/');
+    const lines = entry.content.split('\n');
+    for (let idx = 0; idx < lines.length; idx += 1) {
+      const line = lines[idx] ?? '';
+      if (MACHINE_LOCAL_PATH_RE.test(line)) {
+        issues.push({
+          level: 'error',
+          code: 'hardcoded_local_path',
+          file,
+          message: `${file}:${idx + 1}: hardcoded machine-local or brain artifact path is forbidden (use testInfo.outputPath() or repo-relative paths)`,
+        });
+      }
+    }
+  }
+  return issues;
 }

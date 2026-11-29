@@ -2,7 +2,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { isDbRelatedPath } from './lib/db-guardrails.mjs';
-import { checkRepoHygiene, runArchitecturalUiGuardrails } from './lib/repo-guardrails.mjs';
+import { checkMachineLocalPaths, checkRepoHygiene, runArchitecturalUiGuardrails } from './lib/repo-guardrails.mjs';
 import { verifyWorkspacePackageOutputs } from './lib/workspace-build-guardrail.mjs';
 
 const QUICK = process.argv.includes('--quick');
@@ -119,10 +119,18 @@ if (changedDbFiles.length > 0) {
   }
 }
 
-// 3c. Repo hygiene guardrail (TS-only source files + no tracked .eve/.next/dist artifacts)
-console.log('\n==> 3c/5 Repo hygiene (TypeScript-only source & no tracked artifacts)');
+// 3c. Repo hygiene guardrail (TS-only source files + no tracked .eve/.next/dist artifacts + no hardcoded local paths)
+console.log('\n==> 3c/5 Repo hygiene (TypeScript-only source, no tracked artifacts, no hardcoded local paths)');
 const hygieneTargets = [...new Set([...getGitTrackedFiles(), ...allChangedFiles])];
-const hygieneIssues = checkRepoHygiene(hygieneTargets);
+const localPathTargets = hygieneTargets
+  .filter(
+    (f) =>
+      existsSync(f) &&
+      /^(?:apps|packages|agent)\/.*\.(?:ts|tsx|mts|cts)$/.test(f) &&
+      !f.includes('/generated/'),
+  )
+  .map((f) => ({ file: f, content: readFileSync(f, 'utf8') }));
+const hygieneIssues = [...checkRepoHygiene(hygieneTargets), ...checkMachineLocalPaths(localPathTargets)];
 if (hygieneIssues.length > 0) {
   for (const issue of hygieneIssues.slice(0, 20)) {
     console.error(`   FAIL [${issue.code}]: ${issue.message}`);
@@ -132,7 +140,7 @@ if (hygieneIssues.length > 0) {
   }
   failed = true;
 } else {
-  console.log(`   OK: ${hygieneTargets.length} tracked/changed files verified (0 JS source files, 0 tracked artifacts)`);
+  console.log(`   OK: ${hygieneTargets.length} tracked/changed files verified (0 JS source files, 0 tracked artifacts, 0 hardcoded local paths)`);
 }
 
 // 3d. Architectural UI guardrails (single dialog shell + non-duplicate CSS tokens)

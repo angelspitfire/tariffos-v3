@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import {
   checkDuplicateCssTokens,
   checkForbiddenRawDialogs,
+  checkMachineLocalPaths,
   checkRepoHygiene,
 } from '../../../../../scripts/lib/repo-guardrails.mjs';
 
@@ -75,5 +76,40 @@ describe('repo-guardrails', () => {
     expect(issues).toHaveLength(1);
     expect(issues[0]?.code).toBe('duplicate_css_token');
     expect(issues[0]?.message).toContain('--surface-app');
+  });
+
+  it('rejects hardcoded machine-local or brain artifact paths in source and E2E tests', () => {
+    const ok = checkMachineLocalPaths([
+      {
+        file: 'apps/web/e2e/canvas-streaming.spec.ts',
+        content: "await page.screenshot({ path: testInfo.outputPath('shot.png') });",
+      },
+      {
+        file: 'apps/web/src/lib/api.ts',
+        content: "const url = 'https://example.com/Users/profile';",
+      },
+    ]);
+    expect(ok).toEqual([]);
+
+    const macPath = ['/', 'Users', '/alice/project/shot.png'].join('');
+    const linuxPath = ['/', 'home', '/runner/work/shot.png'].join('');
+    const brainPath = ['.', 'gemini', '/antigravity/brain/1234/shot.png'].join('');
+
+    const bad = checkMachineLocalPaths([
+      {
+        file: 'apps/web/e2e/bad-mac.spec.ts',
+        content: `const DIR = '${macPath}';`,
+      },
+      {
+        file: 'apps/web/e2e/bad-linux.spec.ts',
+        content: `const DIR = "${linuxPath}";`,
+      },
+      {
+        file: 'apps/web/e2e/bad-brain.spec.ts',
+        content: `const DIR = \`/tmp/${brainPath}\`;`,
+      },
+    ]);
+    expect(bad).toHaveLength(3);
+    expect(bad.every((i) => i.code === 'hardcoded_local_path')).toBe(true);
   });
 });
