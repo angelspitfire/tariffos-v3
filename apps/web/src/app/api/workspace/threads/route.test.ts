@@ -23,8 +23,8 @@ vi.mock('@tariffos/agent', () => ({
   defaultProvider: mocks.defaultProvider,
 }));
 
-vi.mock('@tariffos/database', () => ({
-  prisma: {
+vi.mock('@tariffos/database', () => {
+  const mockPrisma = {
     classificationSession: {
       findMany: mocks.findMany,
       findUnique: mocks.findUnique,
@@ -32,8 +32,16 @@ vi.mock('@tariffos/database', () => ({
       groupBy: mocks.groupBy,
     },
     $transaction: mocks.transaction,
-  },
-}));
+    $tenantTransaction: mocks.transaction,
+  };
+  return {
+    prisma: mockPrisma,
+    db: {
+      forTenant: () => mockPrisma,
+      forSystem: () => mockPrisma,
+    },
+  };
+});
 
 import { DELETE, GET, PUT } from './route';
 

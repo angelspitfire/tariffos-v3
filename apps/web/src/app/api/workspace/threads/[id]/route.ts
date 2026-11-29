@@ -1,4 +1,4 @@
-import { prisma } from '@tariffos/database';
+import { db } from '@tariffos/database';
 import {
   ApprovalWorkflowModeSchema,
   canSealDossier,
@@ -34,7 +34,7 @@ export async function GET(
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
   const { id } = await context.params;
-  const session = await prisma.classificationSession.findUnique({
+  const session = await db.forSystem().classificationSession.findUnique({
     where: { id },
     include: { messages: { orderBy: { createdAt: 'asc' } } },
   });
@@ -67,10 +67,11 @@ export async function PATCH(
     return Response.json({ error: 'Validation failed', issues: parsed.error.issues }, { status: 400 });
   }
 
+  const tenantDb = db.forTenant(auth.context.tenantId);
   const patch = parsed.data;
   if (patch.operationalStatus === 'approved') {
     const role = normalizeAgencyRole(auth.context.role);
-    const tenant = await prisma.tenant.findUnique({
+    const tenant = await tenantDb.tenant.findUnique({
       where: { id: auth.context.tenantId },
       select: { approvalWorkflowMode: true },
     });
@@ -86,7 +87,7 @@ export async function PATCH(
     }
   }
 
-  const existing = await prisma.classificationSession.findUnique({
+  const existing = await db.forSystem().classificationSession.findUnique({
     where: { id },
     select: { id: true, tenantId: true, description: true },
   });
@@ -121,7 +122,7 @@ export async function PATCH(
       })
     : undefined;
 
-  const updated = await prisma.classificationSession.update({
+  const updated = await tenantDb.classificationSession.update({
     where: { id },
     data: {
       ...(patch.title !== undefined ? { title: patch.title } : {}),

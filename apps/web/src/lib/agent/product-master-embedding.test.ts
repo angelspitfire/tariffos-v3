@@ -12,9 +12,13 @@ vi.mock('@tariffos/database', () => ({
       values,
     }),
   },
-  prisma: {
-    $queryRaw: mocks.queryRaw,
-    $executeRaw: mocks.executeRaw,
+  db: {
+    forTenant: () => ({
+      $tenantQueryRaw: mocks.queryRaw,
+    }),
+    forSystem: () => ({
+      $executeRaw: mocks.executeRaw,
+    }),
   },
 }));
 

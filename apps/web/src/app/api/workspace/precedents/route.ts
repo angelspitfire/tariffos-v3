@@ -1,4 +1,4 @@
-import { prisma } from '@tariffos/database';
+import { db } from '@tariffos/database';
 import { SkuPrecedentSchema, type SkuPrecedent } from '@tariffos/shared-types';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import { saveProductMasterEmbedding } from '@/lib/agent/product-master-embedding';
@@ -56,7 +56,7 @@ export async function GET(): Promise<Response> {
   const auth = await resolveCloudTenantContext();
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
-  const rows = await prisma.productMaster.findMany({
+  const rows = await db.forTenant(auth.context.tenantId).productMaster.findMany({
     where: { tenantId: auth.context.tenantId },
     orderBy: { updatedAt: 'desc' },
     take: 200,
@@ -101,7 +101,7 @@ export async function PUT(request: Request): Promise<Response> {
     usageCount: p.usageCount,
   };
 
-  const saved = await prisma.productMaster.upsert({
+  const saved = await db.forTenant(tenantId).productMaster.upsert({
     where: { tenantId_description: { tenantId, description: p.description } },
     update: {
       hsCode: p.hsCode,
@@ -121,7 +121,7 @@ export async function PUT(request: Request): Promise<Response> {
     select: { id: true },
   });
 
-  await saveProductMasterEmbedding(saved.id, p.description);
+  await saveProductMasterEmbedding(saved.id, p.description, tenantId);
 
   return Response.json({ ok: true, id: saved.id });
 }
@@ -133,7 +133,7 @@ export async function DELETE(request: Request): Promise<Response> {
   const id = new URL(request.url).searchParams.get('id')?.trim();
   if (!id) return Response.json({ error: 'Missing id parameter' }, { status: 400 });
 
-  await prisma.productMaster.deleteMany({
+  await db.forTenant(auth.context.tenantId).productMaster.deleteMany({
     where: { id, tenantId: auth.context.tenantId },
   });
   return Response.json({ ok: true });

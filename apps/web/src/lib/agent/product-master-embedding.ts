@@ -1,4 +1,4 @@
-import { Prisma, prisma } from '@tariffos/database';
+import { Prisma, db } from '@tariffos/database';
 import type { SkuPrecedentRecord } from '@tariffos/agent';
 import { embedQueryVectorWithAiClient, type QueryEmbeddingFn } from './query-embedding';
 
@@ -33,7 +33,8 @@ export async function searchProductMasterSemantic(
 
   const vecLiteral = `[${vec.join(',')}]`;
   try {
-    const rows = await prisma.$queryRaw<SemanticProductRow[]>(Prisma.sql`
+    const tenantDb = db.forTenant(tenantId);
+    const rows = await tenantDb.$tenantQueryRaw<SemanticProductRow[]>(Prisma.sql`
       SELECT "hsCode",
              "description",
              "confidence",
@@ -66,17 +67,23 @@ export async function searchProductMasterSemantic(
 export async function saveProductMasterEmbedding(
   productId: string,
   description: string,
+  tenantId?: string,
 ): Promise<void> {
   const vec = await embedProductMasterText(description, 'passage');
   if (!vec) return;
 
   const vecLiteral = `[${vec.join(',')}]`;
   try {
-    await prisma.$executeRaw(Prisma.sql`
+    const sql = Prisma.sql`
       UPDATE "ProductMaster"
       SET "embedding" = ${vecLiteral}::vector(768)
       WHERE "id" = ${productId}
-    `);
+    `;
+    if (tenantId) {
+      await db.forTenant(tenantId).$tenantQueryRaw(sql);
+    } else {
+      await db.forSystem().$executeRaw(sql);
+    }
   } catch {
     // Non-blocking: Tier 0 exact lookup still works without vector
   }

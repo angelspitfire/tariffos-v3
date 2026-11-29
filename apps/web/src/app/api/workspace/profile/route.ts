@@ -1,4 +1,4 @@
-import { prisma } from '@tariffos/database';
+import { db } from '@tariffos/database';
 import {
   UserProfileSettingsSchema,
   canConfigureApprovalPolicy,
@@ -66,8 +66,8 @@ export async function GET(): Promise<Response> {
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
   const [row, tenant] = await Promise.all([
-    prisma.userProfile.findUnique({ where: { id: auth.context.userId } }),
-    prisma.tenant.findUnique({
+    db.forSystem().userProfile.findUnique({ where: { id: auth.context.userId } }),
+    db.forTenant(auth.context.tenantId).tenant.findUnique({
       where: { id: auth.context.tenantId },
       select: { approvalWorkflowMode: true },
     }),
@@ -126,13 +126,13 @@ export async function PUT(request: Request): Promise<Response> {
   };
 
   if (canEditPolicy) {
-    await prisma.tenant.updateMany({
+    await db.forTenant(auth.context.tenantId).tenant.updateMany({
       where: { id: auth.context.tenantId },
       data: { approvalWorkflowMode: p.approvalWorkflowMode },
     });
   }
 
-  await prisma.userProfile.upsert({
+  await db.forSystem().userProfile.upsert({
     where: { id: auth.context.userId },
     update: canEditPolicy ? { ...baseData, approvalWorkflowMode: p.approvalWorkflowMode } : baseData,
     create: {

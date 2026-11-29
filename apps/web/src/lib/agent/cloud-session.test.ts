@@ -19,20 +19,27 @@ vi.mock('@/lib/admin/super-admin', () => ({
   isSuperAdminUser: mocks.isSuperAdminUser,
 }));
 
-vi.mock('@tariffos/database', () => ({
-  prisma: {
+vi.mock('@tariffos/database', () => {
+  const mockPrisma = {
     membership: { findFirst: mocks.membershipFindFirst },
     decisionArtifact: {
       count: mocks.decisionArtifactCount,
       create: mocks.decisionArtifactCreate,
     },
     country: { findUnique: mocks.countryFindUnique },
-  },
-  billingService: {
-    checkBillingLimit: mocks.checkBillingLimit,
-  },
-  provisionInternalAdminWorkspace: mocks.provisionInternalAdminWorkspace,
-}));
+  };
+  return {
+    prisma: mockPrisma,
+    db: {
+      forTenant: () => mockPrisma,
+      forSystem: () => mockPrisma,
+    },
+    billingService: {
+      checkBillingLimit: mocks.checkBillingLimit,
+    },
+    provisionInternalAdminWorkspace: mocks.provisionInternalAdminWorkspace,
+  };
+});
 
 import {
   checkTenantQuota,

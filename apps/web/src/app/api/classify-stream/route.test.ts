@@ -27,16 +27,10 @@ vi.mock('@/lib/supabase/server', () => ({
   getAuthenticatedUser: mocks.getAuthenticatedUser,
 }));
 
-vi.mock('@tariffos/database', () => ({
-  Prisma: {
-    sql: vi.fn(() => ({})),
-  },
-  billingService: {
-    checkBillingLimit: mocks.checkBillingLimit,
-    incrementUsage: mocks.incrementUsage,
-  },
-  prisma: {
+vi.mock('@tariffos/database', () => {
+  const mockPrisma = {
     $queryRaw: vi.fn().mockResolvedValue([]),
+    $tenantQueryRaw: vi.fn().mockResolvedValue([]),
     membership: { findFirst: mocks.membershipFindFirst },
     decisionArtifact: { create: mocks.decisionArtifactCreate },
     productMaster: { findFirst: vi.fn().mockResolvedValue(null) },
@@ -44,8 +38,22 @@ vi.mock('@tariffos/database', () => ({
     nationalTariff: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue(null) },
     legalKnowledgeChunk: { findMany: vi.fn().mockResolvedValue([]) },
     hsPermitRequirement: { findMany: vi.fn().mockResolvedValue([]) },
-  },
-}));
+  };
+  return {
+    Prisma: {
+      sql: vi.fn(() => ({})),
+    },
+    billingService: {
+      checkBillingLimit: mocks.checkBillingLimit,
+      incrementUsage: mocks.incrementUsage,
+    },
+    prisma: mockPrisma,
+    db: {
+      forTenant: () => mockPrisma,
+      forSystem: () => mockPrisma,
+    },
+  };
+});
 
 import { POST } from './route';
 

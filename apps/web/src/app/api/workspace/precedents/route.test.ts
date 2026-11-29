@@ -16,15 +16,22 @@ vi.mock('@/lib/agent/product-master-embedding', () => ({
   saveProductMasterEmbedding: mocks.saveProductMasterEmbedding,
 }));
 
-vi.mock('@tariffos/database', () => ({
-  prisma: {
+vi.mock('@tariffos/database', () => {
+  const mockPrisma = {
     productMaster: {
       findMany: mocks.findMany,
       upsert: mocks.upsert,
       deleteMany: mocks.deleteMany,
     },
-  },
-}));
+  };
+  return {
+    prisma: mockPrisma,
+    db: {
+      forTenant: () => mockPrisma,
+      forSystem: () => mockPrisma,
+    },
+  };
+});
 
 import { DELETE, GET, PUT } from './route';
 
@@ -81,7 +88,7 @@ describe('/api/workspace/precedents', () => {
     );
     expect(putRes.status).toBe(200);
     expect(mocks.upsert).toHaveBeenCalledTimes(1);
-    expect(mocks.saveProductMasterEmbedding).toHaveBeenCalledWith('pm-1', 'MacBook Pro 14 M3');
+    expect(mocks.saveProductMasterEmbedding).toHaveBeenCalledWith('pm-1', 'MacBook Pro 14 M3', 't-1');
 
     const delRes = await DELETE(new Request('http://localhost/api/workspace/precedents?id=pm-1', { method: 'DELETE' }));
     expect(delRes.status).toBe(200);

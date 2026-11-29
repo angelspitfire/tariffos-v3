@@ -19,8 +19,8 @@ vi.mock('@/lib/workspace/signature-storage', () => ({
   downloadBrokerSignatureAsDataUrl: mocks.downloadBrokerSignatureAsDataUrl,
 }));
 
-vi.mock('@tariffos/database', () => ({
-  prisma: {
+vi.mock('@tariffos/database', () => {
+  const mockPrisma = {
     userProfile: {
       findUnique: mocks.findUnique,
       upsert: mocks.upsert,
@@ -29,8 +29,15 @@ vi.mock('@tariffos/database', () => ({
       findUnique: mocks.tenantFindUnique,
       updateMany: mocks.tenantUpdateMany,
     },
-  },
-}));
+  };
+  return {
+    prisma: mockPrisma,
+    db: {
+      forTenant: () => mockPrisma,
+      forSystem: () => mockPrisma,
+    },
+  };
+});
 
 import { GET, PUT } from './route';
 

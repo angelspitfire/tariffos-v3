@@ -1,5 +1,5 @@
 import { mapBatchToA2UIEnvelope, type BatchPipelineResult } from '@tariffos/agent';
-import { prisma } from '@tariffos/database';
+import { db } from '@tariffos/database';
 import {
   ClassificationLinePayloadSchema,
   type ClassificationLinePayload,
@@ -49,7 +49,7 @@ export async function GET(
   }
 
   const { filingId } = await context.params;
-  const filing = await prisma.filing.findFirst({
+  const filing = await db.forTenant(auth.context.tenantId).filing.findFirst({
     where: { id: filingId, tenantId: auth.context.tenantId },
     select: {
       id: true,

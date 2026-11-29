@@ -1,5 +1,5 @@
 import { classifyThreadIntent, defaultProvider } from '@tariffos/agent';
-import { prisma, type Prisma } from '@tariffos/database';
+import { db, type Prisma } from '@tariffos/database';
 import {
   ProcessKindSchema,
   type ProcessKind,
@@ -23,6 +23,7 @@ export async function GET(request: Request): Promise<Response> {
   const auth = await resolveCloudTenantContext();
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
+  const tenantDb = db.forTenant(auth.context.tenantId);
   const params = new URL(request.url).searchParams;
   if (params.get('view') === 'summary') {
     const { where, limit, cursor } = buildSummaryQuerySpec(
@@ -31,13 +32,13 @@ export async function GET(request: Request): Promise<Response> {
       auth.context.userId,
     );
     const [rows, grouped] = await Promise.all([
-      prisma.classificationSession.findMany({
+      tenantDb.classificationSession.findMany({
         where,
         orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
         take: limit + 1,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       }),
-      prisma.classificationSession.groupBy({
+      tenantDb.classificationSession.groupBy({
         by: ['operationalStatus'],
         where: { tenantId: auth.context.tenantId, processKind: { not: 'quick_lookup' } },
         _count: { _all: true },
@@ -63,7 +64,7 @@ export async function GET(request: Request): Promise<Response> {
     });
   }
 
-  const sessions = await prisma.classificationSession.findMany({
+  const sessions = await tenantDb.classificationSession.findMany({
     where: { tenantId: auth.context.tenantId },
     include: { messages: { orderBy: { createdAt: 'asc' } } },
     orderBy: { updatedAt: 'desc' },
@@ -93,7 +94,7 @@ export async function PUT(request: Request): Promise<Response> {
 
   const thread = parsed.data;
   const tenantId = auth.context.tenantId;
-  const existing = await prisma.classificationSession.findUnique({
+  const existing = await db.forSystem().classificationSession.findUnique({
     where: { id: thread.id },
     select: { tenantId: true, processKind: true, clientRef: true, description: true },
   });
@@ -133,7 +134,7 @@ export async function PUT(request: Request): Promise<Response> {
     thread.itemProgress !== undefined ? thread.itemProgress : derivedProgress
   ) as Prisma.InputJsonValue | undefined;
 
-  await prisma.$transaction(async (tx) => {
+  await db.forTenant(tenantId).$tenantTransaction(async (tx) => {
     await tx.classificationSession.upsert({
       where: { id: thread.id },
       update: {
@@ -187,7 +188,7 @@ export async function DELETE(request: Request): Promise<Response> {
   const id = new URL(request.url).searchParams.get('id')?.trim();
   if (!id) return Response.json({ error: 'Missing id parameter' }, { status: 400 });
 
-  await prisma.classificationSession.deleteMany({
+  await db.forTenant(auth.context.tenantId).classificationSession.deleteMany({
     where: { id, tenantId: auth.context.tenantId },
   });
   return Response.json({ ok: true });

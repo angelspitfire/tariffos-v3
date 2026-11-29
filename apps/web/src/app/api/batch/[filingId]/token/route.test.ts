@@ -11,11 +11,18 @@ vi.mock('@/lib/agent/cloud-session', () => ({
   resolveCloudTenantContext: mocks.resolveCloudTenantContext,
 }));
 
-vi.mock('@tariffos/database', () => ({
-  prisma: {
+vi.mock('@tariffos/database', () => {
+  const mockPrisma = {
     filing: { findFirst: mocks.filingFindFirst },
-  },
-}));
+  };
+  return {
+    prisma: mockPrisma,
+    db: {
+      forTenant: () => mockPrisma,
+      forSystem: () => mockPrisma,
+    },
+  };
+});
 
 vi.mock('inngest/react', () => ({
   getClientSubscriptionToken: mocks.getClientSubscriptionToken,

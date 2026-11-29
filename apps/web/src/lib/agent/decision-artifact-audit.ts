@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { billingService, prisma } from '@tariffos/database';
+import { billingService, db } from '@tariffos/database';
 import type { AuditArtifactMeta, ClassificationLinePayload } from '@tariffos/shared-types';
 import { estimateTokenCostUsd } from '../admin/llm-pricing';
 
@@ -28,11 +28,13 @@ export async function persistClassificationOutcome(
   let auditMeta: AuditArtifactMeta | undefined;
 
   try {
-    const artifactDelegate = prisma.decisionArtifact as typeof prisma.decisionArtifact & {
+    const tenantDb = db.forTenant(tenantId);
+    const systemDb = db.forSystem();
+    const artifactDelegate = tenantDb.decisionArtifact as typeof tenantDb.decisionArtifact & {
       count?: (args: { where: { classificationId: string } }) => Promise<number>;
     };
     const countryDelegate = (
-      prisma as unknown as {
+      systemDb as unknown as {
         country?: {
           findUnique?: (args: {
             where: { code: string };
@@ -57,7 +59,7 @@ export async function persistClassificationOutcome(
     const version = priorCount + 1;
     const datasetVersion = countryRow?.datasetVersion ?? undefined;
 
-    const created = await prisma.decisionArtifact.create({
+    const created = await tenantDb.decisionArtifact.create({
       data: {
         classificationId,
         tenantId,

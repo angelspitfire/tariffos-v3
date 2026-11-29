@@ -3,7 +3,7 @@ import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import { batchChannel } from '@/lib/inngest/channels';
 import { inngest } from '@/lib/inngest/client';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
-import { prisma } from '@tariffos/database';
+import { db } from '@tariffos/database';
 
 export async function POST(
   _request: Request,
@@ -22,7 +22,7 @@ export async function POST(
   }
 
   const { filingId } = await context.params;
-  const ownedFiling = await prisma.filing.findFirst({
+  const ownedFiling = await db.forTenant(auth.context.tenantId).filing.findFirst({
     where: { id: filingId, tenantId: auth.context.tenantId },
     select: { id: true },
   });

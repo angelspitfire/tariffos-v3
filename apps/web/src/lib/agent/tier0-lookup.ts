@@ -1,4 +1,4 @@
-import { prisma } from '@tariffos/database';
+import { db } from '@tariffos/database';
 import type { SkuPrecedentRecord } from '@tariffos/agent';
 import { searchProductMasterSemantic } from './product-master-embedding';
 import type { QueryEmbeddingFn } from './query-embedding';
@@ -16,7 +16,8 @@ export async function findTenantSkuPrecedent(
   const trimmed = skuOrDesc.trim();
   if (!trimmed) return null;
 
-  const rules = await prisma.customClassificationRule.findMany({
+  const tenantDb = db.forTenant(tenantId);
+  const rules = await tenantDb.customClassificationRule.findMany({
     where: {
       isActive: true,
       tenantId: { in: [tenantId, 'GLOBAL'] },
@@ -35,7 +36,7 @@ export async function findTenantSkuPrecedent(
     };
   }
 
-  const product = await prisma.productMaster.findFirst({
+  const product = await tenantDb.productMaster.findFirst({
     where: {
       tenantId,
       OR: [

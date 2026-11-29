@@ -53,18 +53,25 @@ vi.mock('@/lib/supabase/server', () => ({
   getAuthenticatedUser: mocks.getAuthenticatedUser,
 }));
 
-vi.mock('@tariffos/database', () => ({
-  billingService: {
-    checkBillingLimit: mocks.checkBillingLimit,
-  },
-  prisma: {
+vi.mock('@tariffos/database', () => {
+  const mockPrisma = {
     membership: { findFirst: mocks.membershipFindFirst },
     filing: {
       findUnique: mocks.filingFindUnique,
       upsert: mocks.filingUpsert,
     },
-  },
-}));
+  };
+  return {
+    billingService: {
+      checkBillingLimit: mocks.checkBillingLimit,
+    },
+    prisma: mockPrisma,
+    db: {
+      forTenant: () => mockPrisma,
+      forSystem: () => mockPrisma,
+    },
+  };
+});
 
 import { POST } from './route';
 

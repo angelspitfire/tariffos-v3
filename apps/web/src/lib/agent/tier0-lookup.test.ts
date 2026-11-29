@@ -7,9 +7,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@tariffos/database', () => ({
-  prisma: {
-    customClassificationRule: { findMany: mocks.customRuleFindMany },
-    productMaster: { findFirst: mocks.productMasterFindFirst },
+  db: {
+    forTenant: () => ({
+      customClassificationRule: { findMany: mocks.customRuleFindMany },
+      productMaster: { findFirst: mocks.productMasterFindFirst },
+    }),
   },
 }));
 

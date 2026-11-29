@@ -4,7 +4,7 @@ import {
   mapBatchToA2UIEnvelope,
   type BatchPipelineResult,
 } from '@tariffos/agent';
-import { prisma } from '@tariffos/database';
+import { db } from '@tariffos/database';
 import {
   checkTenantQuota,
   formatQuotaErrorResponse,
@@ -90,8 +90,9 @@ export async function POST(request: Request): Promise<Response> {
       );
     }
 
-    if (payload.filingId && typeof prisma.filing.findUnique === 'function') {
-      const existing = await prisma.filing.findUnique({
+    const systemDb = db.forSystem();
+    if (payload.filingId && typeof systemDb.filing.findUnique === 'function') {
+      const existing = await systemDb.filing.findUnique({
         where: { id: filingId },
         select: { tenantId: true },
       });
@@ -100,7 +101,7 @@ export async function POST(request: Request): Promise<Response> {
       }
     }
 
-    await prisma.filing.upsert({
+    await db.forTenant(cloudTenantId).filing.upsert({
       where: { id: filingId },
       update: {},
       create: {

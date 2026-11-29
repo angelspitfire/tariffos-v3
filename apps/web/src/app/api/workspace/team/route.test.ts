@@ -15,8 +15,8 @@ vi.mock('@/lib/agent/cloud-session', () => ({
   resolveCloudTenantContext: mocks.resolveCloudTenantContext,
 }));
 
-vi.mock('@tariffos/database', () => ({
-  prisma: {
+vi.mock('@tariffos/database', () => {
+  const mockPrisma = {
     membership: {
       findMany: mocks.memberFindMany,
       findUnique: mocks.memberFindUnique,
@@ -28,8 +28,15 @@ vi.mock('@tariffos/database', () => ({
       upsert: mocks.invUpsert,
       updateMany: mocks.invUpdateMany,
     },
-  },
-}));
+  };
+  return {
+    prisma: mockPrisma,
+    db: {
+      forTenant: () => mockPrisma,
+      forSystem: () => mockPrisma,
+    },
+  };
+});
 
 import { DELETE, GET, PATCH, POST } from './route';
 

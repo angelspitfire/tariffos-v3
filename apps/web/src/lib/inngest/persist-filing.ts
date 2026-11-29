@@ -1,5 +1,5 @@
 import { AUTO_APPROVE_CONFIDENCE_THRESHOLD } from '@tariffos/agent';
-import { billingService, prisma } from '@tariffos/database';
+import { billingService, db } from '@tariffos/database';
 import type { ClassificationLinePayload } from '@tariffos/shared-types';
 
 /** Maps a classification line outcome into DB FilingLine status. */
@@ -21,9 +21,10 @@ export async function persistFilingLinesAndUsage(params: {
   const { filingId, tenantId, lines } = params;
   if (!process.env.DATABASE_URL) return { persisted: 0 };
 
+  const tenantDb = db.forTenant(tenantId);
   for (let i = 0; i < lines.length; i += 1) {
     const line = lines[i];
-    await prisma.filingLine.upsert({
+    await tenantDb.filingLine.upsert({
       where: { filingId_lineNumber: { filingId, lineNumber: i + 1 } },
       update: {
         description: line.product,
@@ -73,7 +74,7 @@ export async function persistFilingLinesAndUsage(params: {
     }
   }
 
-  await prisma.filing.updateMany({
+  await tenantDb.filing.updateMany({
     where: { id: filingId, tenantId },
     data: { status: 'Completed' },
   });
