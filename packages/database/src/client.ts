@@ -68,7 +68,9 @@ export function initializePrisma(): PrismaClient {
 
   const url = process.env.DATABASE_URL;
   if (!url) {
-    console.warn('⚠️ [Prisma] DATABASE_URL is not set. Reads return empty; writes throw.');
+    if (!process.env.VITEST && process.env.NODE_ENV !== 'test') {
+      console.warn('⚠️ [Prisma] DATABASE_URL is not set. Reads return empty; writes throw.');
+    }
     return createDisabledPrismaProxy();
   }
 
