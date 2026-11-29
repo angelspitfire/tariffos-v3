@@ -183,11 +183,10 @@ describe('Phase D.3 End-to-End Smoke Gate', () => {
 
     render(<BatchManifestTriageView manifest={manifest} />);
     const pendingBefore = manifest.items.filter((i) => i.status === 'needs_review').length;
-    if (pendingBefore > 0) {
-      await user.click(screen.getByRole('button', { name: /Iniciar Triage rápido/i }));
-      await user.click(screen.getByRole('button', { name: /Confirmar ítem/i }));
-      expect(screen.getByTestId('batch-inspector-header')).toBeInTheDocument();
-    }
+    expect(pendingBefore).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: /Iniciar Triage rápido/i }));
+    await user.click(screen.getByRole('button', { name: /Confirmar ítem/i }));
+    expect(screen.getByTestId('batch-inspector-header')).toBeInTheDocument();
   });
 
   it('5) LoginCard clear/reset flow + upload-url gates for batch invoices and payment receipts', async () => {

@@ -51,11 +51,10 @@ describe('Eve swap-ready model resolver', () => {
       modelId: DEFAULT_ANTHROPIC_MODEL,
     });
     const model = resolveEveModel();
-    expect(typeof model).toBe('object');
-    if (typeof model !== 'string') {
-      expect(model.modelId).toBe(DEFAULT_ANTHROPIC_MODEL);
-      expect(model.provider.toLowerCase()).toContain('anthropic');
-    }
+    expect(model).toMatchObject({
+      modelId: DEFAULT_ANTHROPIC_MODEL,
+      provider: expect.stringMatching(/anthropic/i),
+    });
   });
 
   it('resolves provider-prefixed OpenAI and Anthropic specs from EVE_MODEL', () => {
@@ -65,19 +64,17 @@ describe('Eve swap-ready model resolver', () => {
       modelId: 'gpt-4.1',
     });
     const openaiModel = resolveEveModel();
-    expect(typeof openaiModel).toBe('object');
-    if (typeof openaiModel !== 'string') {
-      expect(openaiModel.modelId).toBe('gpt-4.1');
-      expect(openaiModel.provider.toLowerCase()).toContain('openai');
-    }
+    expect(openaiModel).toMatchObject({
+      modelId: 'gpt-4.1',
+      provider: expect.stringMatching(/openai/i),
+    });
 
     process.env.EVE_MODEL = 'anthropic:claude-opus-4';
     const anthropicModel = resolveEveModel();
-    expect(typeof anthropicModel).toBe('object');
-    if (typeof anthropicModel !== 'string') {
-      expect(anthropicModel.modelId).toBe('claude-opus-4');
-      expect(anthropicModel.provider.toLowerCase()).toContain('anthropic');
-    }
+    expect(anthropicModel).toMatchObject({
+      modelId: 'claude-opus-4',
+      provider: expect.stringMatching(/anthropic/i),
+    });
   });
 
   it('treats bare model names as Anthropic and slash-qualified IDs as Vercel AI Gateway strings', () => {
@@ -106,11 +103,10 @@ describe('Eve swap-ready model resolver', () => {
       modelId: 'nvidia/nemotron-3.5-super-vl',
     });
     const openrouterModel = resolveEveModel();
-    expect(typeof openrouterModel).toBe('object');
-    if (typeof openrouterModel !== 'string') {
-      expect(openrouterModel.modelId).toBe('nvidia/nemotron-3.5-super-vl');
-      expect(openrouterModel.provider.toLowerCase()).toContain('openrouter');
-    }
+    expect(openrouterModel).toMatchObject({
+      modelId: 'nvidia/nemotron-3.5-super-vl',
+      provider: expect.stringMatching(/openrouter/i),
+    });
 
     process.env.EVE_MODEL = 'nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b';
     expect(parseEveModelSpec()).toEqual({
@@ -118,11 +114,10 @@ describe('Eve swap-ready model resolver', () => {
       modelId: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
     });
     const nvidiaModel = resolveEveModel();
-    expect(typeof nvidiaModel).toBe('object');
-    if (typeof nvidiaModel !== 'string') {
-      expect(nvidiaModel.modelId).toBe('nvidia/nemotron-3.5-super-vl-120b-a12b');
-      expect(nvidiaModel.provider.toLowerCase()).toContain('nvidia');
-    }
+    expect(nvidiaModel).toMatchObject({
+      modelId: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      provider: expect.stringMatching(/nvidia/i),
+    });
   });
 
   it('throws a clear error on unsupported provider prefixes', () => {
@@ -134,18 +129,16 @@ describe('Eve swap-ready model resolver', () => {
     vi.stubEnv('LLM_BASE_URL', 'http://127.0.0.1:11434/v1');
 
     const googleModel = resolveEveModel('google:gemini-2.5-flash');
-    expect(typeof googleModel).toBe('object');
-    if (typeof googleModel !== 'string') {
-      expect(googleModel.modelId).toBe('gemini-2.5-flash');
-      expect(googleModel.provider.toLowerCase()).toContain('google');
-    }
+    expect(googleModel).toMatchObject({
+      modelId: 'gemini-2.5-flash',
+      provider: expect.stringMatching(/google/i),
+    });
 
     const compatModel = resolveEveModel('openai-compatible:qwen3:8b');
-    expect(typeof compatModel).toBe('object');
-    if (typeof compatModel !== 'string') {
-      expect(compatModel.modelId).toBe('qwen3:8b');
-      expect(compatModel.provider.toLowerCase()).toContain('openai-compatible');
-    }
+    expect(compatModel).toMatchObject({
+      modelId: 'qwen3:8b',
+      provider: expect.stringMatching(/openai-compatible/i),
+    });
     vi.unstubAllEnvs();
   });
 });
@@ -196,22 +189,20 @@ describe('Eve SystemSetting ai.runtime_config override', () => {
       model: 'gemini-2.5-flash',
       baseUrl: null,
     });
-    expect(typeof overridden).toBe('object');
-    if (typeof overridden !== 'string') {
-      expect(overridden.modelId).toBe('gemini-2.5-flash');
-      expect(overridden.provider.toLowerCase()).toContain('google');
-    }
+    expect(overridden).toMatchObject({
+      modelId: 'gemini-2.5-flash',
+      provider: expect.stringMatching(/google/i),
+    });
 
     const fallback = resolveEveModelFromOverride({
       provider: 'openrouter',
       model: 'openai/gpt-4o-mini',
       baseUrl: null,
     });
-    expect(typeof fallback).toBe('object');
-    if (typeof fallback !== 'string') {
-      expect(fallback.modelId).toBe('nvidia/nemotron-3.5-super-vl-120b-a12b');
-      expect(fallback.provider.toLowerCase()).toContain('nvidia');
-    }
+    expect(fallback).toMatchObject({
+      modelId: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      provider: expect.stringMatching(/nvidia/i),
+    });
   });
 });
 

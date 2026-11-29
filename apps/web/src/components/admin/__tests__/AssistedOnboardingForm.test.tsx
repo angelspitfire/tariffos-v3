@@ -139,7 +139,7 @@ describe('AssistedOnboardingForm', () => {
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
-    const postBody = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body ?? '{}'));
+    const postBody = JSON.parse((fetchMock.mock.calls[1]?.[1]?.body as string | undefined) ?? '{}');
     expect(postBody.planId).toBe('plan-uuid-pilot');
   });
 });

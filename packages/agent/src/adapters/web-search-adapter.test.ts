@@ -52,8 +52,8 @@ describe('createWebSpecsFetcher', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('https://google.serper.dev/search');
-    expect((init?.headers as Record<string, string>)['X-API-KEY']).toBe('serper-key-1');
-    expect(JSON.parse(String(init?.body))).toEqual({ q: 'MacBook Pro 14', num: 2 });
+    expect((init?.headers as Record<string, string> | undefined)?.['X-API-KEY']).toBe('serper-key-1');
+    expect(JSON.parse(init?.body as string)).toEqual({ q: 'MacBook Pro 14', num: 2 });
     expect(result).toBe('- Spec 1: Laptop 14 inch 1.55 kg\n- Spec 2: Aluminum unibody chassis');
   });
 
@@ -74,7 +74,7 @@ describe('createWebSpecsFetcher', () => {
     const result = await fetcher('Motor BLDC 24V');
     expect(result).toBe('- Datasheet: 24V DC brushless motor 150W');
     const [, init] = okFetch.mock.calls[0]!;
-    expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer ctx-key-1');
+    expect((init?.headers as Record<string, string> | undefined)?.Authorization).toBe('Bearer ctx-key-1');
 
     const failFetch = vi.fn(async () => new Response('Server error', { status: 500 }));
     await expect(createWebSpecsFetcher(failFetch as unknown as typeof fetch)('Motor')).resolves.toBeNull();

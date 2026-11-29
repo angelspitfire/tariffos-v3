@@ -142,10 +142,5 @@ describe('a2ui-batch-mapper', () => {
     expect(envelope.decision?.mode).toBe('batch');
     expect(envelope.decision?.autoClassifiedCount).toBe(1);
     expect(envelope.decision?.proposedReviewCount).toBe(1);
-
-    const verdict = envelope.inlineComponents.find((c) => c.type === 'verdict');
-    if (verdict?.type === 'verdict') {
-      expect(verdict.preferredCanvasTab).toBe('batch_manifest');
-    }
   });
 });

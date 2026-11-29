@@ -30,6 +30,7 @@ function ResizerHarness() {
       <span data-testid="pct">{Math.round(layout.chatWidthPct)}</span>
       <div
         role="separator"
+        aria-label="Ajustar ancho"
         aria-orientation="vertical"
         aria-valuenow={Math.round(layout.chatWidthPct)}
         tabIndex={0}

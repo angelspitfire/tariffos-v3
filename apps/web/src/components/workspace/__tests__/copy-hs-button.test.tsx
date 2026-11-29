@@ -18,7 +18,7 @@ describe('CopyHsButton', () => {
     const onParentClick = vi.fn();
 
     render(
-      <div onClick={onParentClick}>
+      <div role="button" tabIndex={0} onClick={onParentClick} onKeyDown={() => {}}>
         <CopyHsButton hsCode="8504.40.90.00" />
       </div>,
     );

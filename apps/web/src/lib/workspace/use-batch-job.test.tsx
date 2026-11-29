@@ -180,9 +180,6 @@ describe('useBatchJob', () => {
 
     const emittedMsg = onBatchCompleted.mock.calls[0]?.[0] as { envelope: A2UIEnvelope };
     const dossier = emittedMsg.envelope.canvasComponents[0];
-    expect(dossier?.type).toBe('dossier');
-    if (dossier?.type === 'dossier') {
-      expect(dossier.reviewStatus).toBe('in_review');
-    }
+    expect(dossier).toMatchObject({ type: 'dossier', reviewStatus: 'in_review' });
   });
 });

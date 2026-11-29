@@ -21,7 +21,7 @@ describe('E2E Account Isolation Guards', () => {
   it('builds deterministic e2e emails from run IDs and rejects unsafe IDs', () => {
     expect(buildE2EEmail('12345')).toBe('e2e.run-12345@tariffos.internal');
     expect(sanitizeRunId('PR #42 / Attempt 1')).toBe('pr-42-attempt-1');
-    expect(() => buildE2EEmail('')).toThrow();
-    expect(() => sanitizeRunId('---')).toThrow();
+    expect(() => buildE2EEmail('')).toThrow(/./);
+    expect(() => sanitizeRunId('---')).toThrow(/./);
   });
 });

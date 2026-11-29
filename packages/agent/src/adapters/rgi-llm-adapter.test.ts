@@ -195,6 +195,6 @@ describe('createRgiLlmRunner', () => {
         rgiSteps: [],
         flags: 'invalid',
       }),
-    ).toThrow();
+    ).toThrow(/./);
   });
 });

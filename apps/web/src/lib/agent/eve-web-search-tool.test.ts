@@ -6,7 +6,7 @@ import {
 
 describe('Eve web_search tool (Vercel Parallel Fast)', () => {
   it('validates input query and default limit', () => {
-    expect(() => WebSearchInputSchema.parse({ query: 'a' })).toThrow();
+    expect(() => WebSearchInputSchema.parse({ query: 'a' })).toThrow(/./);
     expect(WebSearchInputSchema.parse({ query: 'MacBook Pro 14 M3' })).toEqual({
       query: 'MacBook Pro 14 M3',
       limit: 5,

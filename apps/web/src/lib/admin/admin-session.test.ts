@@ -40,8 +40,7 @@ describe('resolvePlatformAdminContext', () => {
   it('returns deterministic super_admin context in offline mode', async () => {
     process.env.NEXT_PUBLIC_CLOUD_MODE = 'false';
     const res = await resolvePlatformAdminContext('plans:manage');
-    expect(res.ok).toBe(true);
-    if (res.ok) expect(res.context.role).toBe('super_admin');
+    expect(res).toMatchObject({ ok: true, context: { role: 'super_admin' } });
   });
 
   it('returns 401 in cloud mode when unauthenticated', async () => {
@@ -63,8 +62,7 @@ describe('resolvePlatformAdminContext', () => {
     mocks.userProfileFindUnique.mockResolvedValue({ role: 'user' });
 
     const billingRes = await resolvePlatformAdminContext('billing:approve');
-    expect(billingRes.ok).toBe(true);
-    if (billingRes.ok) expect(billingRes.context.role).toBe('ops_billing');
+    expect(billingRes).toMatchObject({ ok: true, context: { role: 'ops_billing' } });
     expect(mocks.platformAdminFindUnique).toHaveBeenCalledWith({
       where: { email: 'ops@tariffos.app' },
       select: { role: true, isActive: true },
@@ -130,8 +128,7 @@ describe('resolvePlatformAdminContext', () => {
     mocks.userProfileFindUnique.mockResolvedValue({ role: 'user' });
 
     const res = await resolvePlatformAdminContext('plans:manage');
-    expect(res.ok).toBe(true);
-    if (res.ok) expect(res.context.role).toBe('super_admin');
+    expect(res).toMatchObject({ ok: true, context: { role: 'super_admin' } });
   });
 
   it('resolves super_admin from explicit authenticatedUser override without reading request cookies', async () => {

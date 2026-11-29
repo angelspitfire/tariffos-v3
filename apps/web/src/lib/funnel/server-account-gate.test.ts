@@ -406,20 +406,20 @@ describe('server-account-gate (payment & onboarding bypass)', () => {
                 expect(targetPathname).not.toBe(`/${route}`);
 
                 const nextRoute = routes.find((r) => `/${r}` === targetPathname);
-                if (nextRoute) {
-                  const hop2 = decideFunnelGateRedirect({
-                    route: nextRoute,
-                    isAuthenticated,
-                    isPlatformAdmin: actor.isPlatformAdmin,
-                    isSuperAdmin: actor.isSuperAdmin,
-                    allowPreview,
-                    membership,
-                    hasFunnelPlanParam: target.includes('plan='),
-                    plan: target.includes('plan=') ? 'pro' : null,
-                    cycle: target.includes('plan=') ? 'monthly' : null,
-                  });
-                  expect(hop2).toBeNull();
-                }
+                const hop2 = nextRoute
+                  ? decideFunnelGateRedirect({
+                      route: nextRoute,
+                      isAuthenticated,
+                      isPlatformAdmin: actor.isPlatformAdmin,
+                      isSuperAdmin: actor.isSuperAdmin,
+                      allowPreview,
+                      membership,
+                      hasFunnelPlanParam: target.includes('plan='),
+                      plan: target.includes('plan=') ? 'pro' : null,
+                      cycle: target.includes('plan=') ? 'monthly' : null,
+                    })
+                  : null;
+                expect(hop2).toBeNull();
               }
             }
           }

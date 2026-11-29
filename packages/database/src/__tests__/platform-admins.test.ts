@@ -6,6 +6,8 @@ import {
   revokePlatformAdmin,
 } from '../platform-admins';
 
+type TestPlatformAdminClient = Parameters<typeof grantPlatformAdmin>[0];
+
 describe('platform-admins service', () => {
   it('normalizes and validates admin emails', () => {
     expect(normalizeAdminEmail('  Angel.Fernandez@Gmail.com ')).toBe('angel.fernandez@gmail.com');
@@ -30,7 +32,7 @@ describe('platform-admins service', () => {
         update: vi.fn<() => Promise<unknown>>(),
       },
       adminAuditLog: { create: auditCreateMock },
-    };
+    } as unknown as TestPlatformAdminClient;
 
     const res = await grantPlatformAdmin(client, {
       email: 'OPS@TariffOS.app',
@@ -77,7 +79,7 @@ describe('platform-admins service', () => {
         update: updateMock,
       },
       adminAuditLog: { create: auditCreateMock },
-    };
+    } as unknown as TestPlatformAdminClient;
 
     const res = await revokePlatformAdmin(client, {
       email: 'ops@tariffos.app',
@@ -127,7 +129,7 @@ describe('platform-admins service', () => {
       membership: { findMany: membershipFindManyMock },
       userProfile: { updateMany: profileUpdateManyMock },
       adminAuditLog: { create: vi.fn<() => Promise<unknown>>() },
-    };
+    } as unknown as TestPlatformAdminClient;
 
     await grantPlatformAdmin(client, {
       email: 'ops@tariffos.app',
@@ -164,7 +166,7 @@ describe('platform-admins service', () => {
         update: vi.fn<() => Promise<unknown>>(),
       },
       adminAuditLog: { create: vi.fn<() => Promise<unknown>>() },
-    };
+    } as unknown as TestPlatformAdminClient;
 
     expect(await findActivePlatformAdminByEmail(client, 'Admin@TariffOS.app')).toEqual({
       role: 'super_admin',

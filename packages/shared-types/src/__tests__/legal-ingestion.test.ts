@@ -20,7 +20,7 @@ describe('legal-ingestion contracts', () => {
     expect(LegalDocumentTypeSchema.parse('TARIFF_SCHEDULE')).toBe('TARIFF_SCHEDULE');
     expect(LegalDocumentStatusSchema.parse('DRAFT')).toBe('DRAFT');
     expect(IngestionSourceFormatSchema.parse('tariff_csv')).toBe('tariff_csv');
-    expect(() => IngestionSourceFormatSchema.parse('docx')).toThrow();
+    expect(() => IngestionSourceFormatSchema.parse('docx')).toThrow(/./);
   });
 
   it('validates CountryConfigInputSchema and checks codeGrouping digit sum', () => {
@@ -42,7 +42,7 @@ describe('legal-ingestion contracts', () => {
         nomenclatureDigits: 10,
         codeGrouping: '4.2.2',
       }),
-    ).toThrow();
+    ).toThrow(/./);
 
     expect(() =>
       CountryConfigInputSchema.parse({
@@ -52,7 +52,7 @@ describe('legal-ingestion contracts', () => {
         nomenclatureDigits: 10,
         codeGrouping: '4.2.2.2',
       }),
-    ).toThrow();
+    ).toThrow(/./);
   });
 
   it('defaults LegalDocumentUploadInputSchema to VE and requires content or storageKey', () => {
@@ -85,7 +85,7 @@ describe('legal-ingestion contracts', () => {
         sourceFormat: 'txt',
         validFromDate: '2024-04-25',
       }),
-    ).toThrow();
+    ).toThrow(/./);
   });
 
   it('validates summary, signed upload, diff, and publish schemas', () => {

@@ -70,14 +70,15 @@ describe('validateJson', () => {
   });
 
   it('reports the offending path in the issues', () => {
+    let caught: unknown;
     try {
       validateJson('{"name":42}', schema);
-      expect.unreachable('validateJson should have thrown');
     } catch (err) {
-      expect(err).toBeInstanceOf(SchemaViolationError);
-      const issues = (err as SchemaViolationError).issues;
-      expect(issues.length).toBeGreaterThan(0);
-      expect(issues.join(' ')).toContain('name');
+      caught = err;
     }
+    expect(caught).toBeInstanceOf(SchemaViolationError);
+    const issues = (caught as SchemaViolationError).issues;
+    expect(issues.length).toBeGreaterThan(0);
+    expect(issues.join(' ')).toContain('name');
   });
 });

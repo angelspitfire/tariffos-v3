@@ -46,7 +46,7 @@ describe('classifyStream (cloud contract)', () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    const sent = JSON.parse(String(init.body)) as Record<string, unknown>;
+    const sent = JSON.parse(init.body as string) as Record<string, unknown>;
     expect(sent).toMatchObject({
       query: 'MacBook Pro 14 M3',
       jurisdictionId: 've-seniat',

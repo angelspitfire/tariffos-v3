@@ -138,9 +138,9 @@ describe('batch-client', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/batch/upload-url');
     expect(fetchMock.mock.calls[1]?.[0]).toBe('https://storage.example/put-scan');
-    expect((fetchMock.mock.calls[1]?.[1] as RequestInit).method).toBe('PUT');
+    expect((fetchMock.mock.calls[1]?.[1] as RequestInit | undefined)?.method).toBe('PUT');
     expect(fetchMock.mock.calls[2]?.[0]).toBe('/api/batch');
-    expect(JSON.parse(String((fetchMock.mock.calls[2]?.[1] as RequestInit).body))).toEqual({
+    expect(JSON.parse((fetchMock.mock.calls[2]?.[1] as RequestInit | undefined)?.body as string)).toEqual({
       storageKey: 'tenant-ve/123-scan.pdf',
       fileName: 'scan-pesado.pdf',
       countryCode: 'VE',

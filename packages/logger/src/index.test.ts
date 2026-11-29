@@ -3,8 +3,8 @@ import { Logger, logger, serializeError } from './index.js';
 
 let out: string[] = [];
 let err: string[] = [];
-const realLog = process.stdout.write;
-const realErr = process.stderr.write;
+const realLog = process.stdout.write.bind(process.stdout);
+const realErr = process.stderr.write.bind(process.stderr);
 
 beforeEach(() => {
   out = [];
