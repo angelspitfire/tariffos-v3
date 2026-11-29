@@ -1,9 +1,6 @@
 import { mockClassifyStreamRoute, mockExchangeRatesRoute } from './fixtures/sse-mocks';
 import { expect, test } from './fixtures/strict-page';
 
-const SCREENSHOT_DIR =
-  '/Users/afernandez/.gemini/antigravity/brain/4debd387-a011-4862-b5a2-9d1669b6a71c/phase2_review';
-
 test.describe('Workspace Fase 2 — Reduced Operational Friction', () => {
   test('tags Cliente/Ref inline from VerdictCard, surfaces intent badges, and seals directly in Process Hub', async ({
     page,
@@ -32,7 +29,7 @@ test.describe('Workspace Fase 2 — Reduced Operational Friction', () => {
 
     const headerChip = page.getByRole('button', { name: /Etiquetar cliente o referencia/i });
     await expect(headerChip).toContainText('Importadora Andes · BL-901');
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/p2-inline-client-proposal.png` });
+    await page.screenshot({ path: testInfo.outputPath('p2-inline-client-proposal.png') });
 
     await page.getByRole('button', { name: /Procesos/i }).click();
     await expect(page.getByRole('heading', { name: 'Centro de Procesos' })).toBeVisible();
@@ -46,10 +43,10 @@ test.describe('Workspace Fase 2 — Reduced Operational Friction', () => {
     const rowSealBtn = row.getByRole('button', { name: /Sellar dictamen/i });
     await expect(rowSealBtn).toBeVisible();
     await expect(row.getByRole('button', { name: /Exportar PDF/i })).toBeVisible();
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/p2-process-hub-actions.png` });
+    await page.screenshot({ path: testInfo.outputPath('p2-process-hub-actions.png') });
 
     await rowSealBtn.click();
     await expect(row.getByLabel('Sellado')).toBeVisible();
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/p2-process-hub-sealed-inline.png` });
+    await page.screenshot({ path: testInfo.outputPath('p2-process-hub-sealed-inline.png') });
   });
 });

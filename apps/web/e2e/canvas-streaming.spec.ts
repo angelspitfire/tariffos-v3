@@ -1,10 +1,6 @@
-import path from 'node:path';
 import { buildEndCommit, buildStartCommit, installControllableEveStream } from './fixtures/controllable-eve-stream';
 import { buildZeroCifEnvelope, mockExchangeRatesRoute } from './fixtures/sse-mocks';
 import { expect, test } from './fixtures/strict-page';
-
-const ARTIFACT_DIR =
-  '/Users/afernandez/.gemini/antigravity/brain/4debd387-a011-4862-b5a2-9d1669b6a71c/canvas_c2_review';
 
 test.describe('Living Canvas in Streaming (C2)', () => {
   test('streams live Canvas skeleton, respects non-Canvas tools, and alerts in both autoOpenCanvas modes', async ({
@@ -46,7 +42,7 @@ test.describe('Living Canvas in Streaming (C2)', () => {
       });
     });
     await expect(page.getByRole('heading', { name: 'Aplicando RGI 1→6 y notas legales…' })).toBeVisible();
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'c2-streaming-skeleton.png') });
+    await page.screenshot({ path: testInfo.outputPath('c2-streaming-skeleton.png') });
 
     await page.evaluate(
       (commit) => { window.__eveCtrl!.push('eve-c2-1', commit); window.__eveCtrl!.end('eve-c2-1'); },
@@ -57,7 +53,7 @@ test.describe('Living Canvas in Streaming (C2)', () => {
     await expect(page.getByText('Los demás convertidores estáticos')).toBeVisible();
     await expect(tablist.getByRole('tab', { name: /Tributos CIF/i })).toBeVisible();
     await expect(page.getByText('Dictamen listo en el Canvas.')).toBeVisible();
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'c2-streaming-settled.png') });
+    await page.screenshot({ path: testInfo.outputPath('c2-streaming-settled.png') });
 
     // Scenario B: Non-Canvas tool (get_bcv_rate) must NOT open Canvas
     await page.getByRole('button', { name: /Nueva tarea/i }).click();
@@ -101,7 +97,7 @@ test.describe('Living Canvas in Streaming (C2)', () => {
 
     await expect(tablist).not.toBeVisible();
     await expect(page.getByRole('button', { name: 'Mostrar panel Canvas (generando…)' })).toBeVisible();
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'c2-autoopen-off-generating.png') });
+    await page.screenshot({ path: testInfo.outputPath('c2-autoopen-off-generating.png') });
 
     await page.evaluate(
       (commit) => { window.__eveCtrl!.push('eve-c2-3', commit); window.__eveCtrl!.end('eve-c2-3'); },
@@ -113,7 +109,7 @@ test.describe('Living Canvas in Streaming (C2)', () => {
     await expect(page.getByText('Dictamen listo en el Canvas.')).toBeVisible();
     const openToastBtn = page.locator('[data-workspace-toast="true"]').getByRole('button', { name: 'Abrir' });
     await expect(openToastBtn).toBeVisible();
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'c2-autoopen-off-ready.png') });
+    await page.screenshot({ path: testInfo.outputPath('c2-autoopen-off-ready.png') });
 
     await openToastBtn.click();
     await expect(tablist.getByRole('tab', { name: /Dictamen/i })).toBeVisible();

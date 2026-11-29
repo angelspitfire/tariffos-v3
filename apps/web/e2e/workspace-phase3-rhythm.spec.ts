@@ -2,9 +2,6 @@ import { buildEndCommit, buildStartCommit, installControllableEveStream } from '
 import { buildZeroCifEnvelope, mockExchangeRatesRoute } from './fixtures/sse-mocks';
 import { expect, test } from './fixtures/strict-page';
 
-const SCREENSHOT_DIR =
-  '/Users/afernandez/.gemini/antigravity/brain/4debd387-a011-4862-b5a2-9d1669b6a71c/phase3_review';
-
 test.describe('Workspace Fase 3 — Agent Steps, Context Pills & Empty Operational Queue', () => {
   test('surfaces operational queue on empty home, multi-step live agent progress, and context pills', async ({
     page,
@@ -69,7 +66,7 @@ test.describe('Workspace Fase 3 — Agent Steps, Context Pills & Empty Operation
     await expect(queue).toContainText('Concentrado aromático bebidas');
     await expect(queue).toContainText('Bomba sumergible acero inox');
     await expect(queue.getByRole('button', { name: /Ver todo en Procesos/i })).toBeVisible();
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/p3-empty-operational-queue.png` });
+    await page.screenshot({ path: testInfo.outputPath('p3-empty-operational-queue.png') });
 
     const envelope = buildZeroCifEnvelope();
     const promptBox = page.getByLabel(/Consulta arancelaria o descripción de mercancía/i);
@@ -106,7 +103,7 @@ test.describe('Workspace Fase 3 — Agent Steps, Context Pills & Empty Operation
     await expect(stepper).toBeVisible();
     await expect(stepper).toContainText('Arancel consultado');
     await expect(stepper).toContainText('Aplicando RGI 1→6 y notas legales…');
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/p3-live-agent-steps.png` });
+    await page.screenshot({ path: testInfo.outputPath('p3-live-agent-steps.png') });
 
     await page.evaluate(
       (commit) => {
@@ -127,6 +124,6 @@ test.describe('Workspace Fase 3 — Agent Steps, Context Pills & Empty Operation
     const historyList = page.getByRole('list', { name: /Historial de pasos del agente/i });
     await expect(historyList).toContainText('Arancel consultado');
     await expect(historyList).toContainText('Clasificación completada');
-    await page.screenshot({ path: `${SCREENSHOT_DIR}/p3-settled-context-pills.png` });
+    await page.screenshot({ path: testInfo.outputPath('p3-settled-context-pills.png') });
   });
 });

@@ -1,10 +1,6 @@
-import path from 'node:path';
 import { buildEndCommit, buildStartCommit, installControllableEveStream } from './fixtures/controllable-eve-stream';
 import { buildZeroCifEnvelope, mockExchangeRatesRoute } from './fixtures/sse-mocks';
 import { expect, test } from './fixtures/strict-page';
-
-const ARTIFACT_DIR =
-  '/Users/afernandez/.gemini/antigravity/brain/4debd387-a011-4862-b5a2-9d1669b6a71c/canvas_c3_review';
 
 test.describe('Background Live Tasks (C3)', () => {
   test('keeps running Eve task alive when opening a new task, shows sidebar/header live status, and alerts with Abrir', async ({
@@ -50,13 +46,13 @@ test.describe('Background Live Tasks (C3)', () => {
     const headerPill = page.getByRole('button', { name: '1 tarea en ejecución' });
     await expect(headerPill).toBeVisible();
     await expect(promptBox).toHaveValue('');
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'c3-background-running.png') });
+    await page.screenshot({ path: testInfo.outputPath('c3-background-running.png') });
 
     // 3. Open header background pill popover and dismiss via Escape
     await headerPill.click();
     const menu = page.getByRole('menu', { name: /Tareas activas en segundo plano/i });
     await expect(menu.getByText('Aplicando RGI 1→6…')).toBeVisible();
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'c3-header-pill-open.png') });
+    await page.screenshot({ path: testInfo.outputPath('c3-header-pill-open.png') });
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
 
@@ -92,11 +88,11 @@ test.describe('Background Live Tasks (C3)', () => {
     await expect(page.getByText('La tasa oficial del BCV hoy es Bs. 926,35 por USD.')).toBeVisible();
     const toast = page.locator('[data-workspace-toast="true"]');
     await expect(toast.getByText(/Dictamen listo en/i)).toBeVisible();
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'c3-background-completed-toast.png') });
+    await page.screenshot({ path: testInfo.outputPath('c3-background-completed-toast.png') });
 
     // 6. Click Abrir to jump to completed Task 1 DossierView
     await toast.getByRole('button', { name: 'Abrir' }).click();
     await expect(page.getByText('Los demás convertidores estáticos')).toBeVisible();
-    await page.screenshot({ path: path.join(ARTIFACT_DIR, 'c3-background-opened-result.png') });
+    await page.screenshot({ path: testInfo.outputPath('c3-background-opened-result.png') });
   });
 });
