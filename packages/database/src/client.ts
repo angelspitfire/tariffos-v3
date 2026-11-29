@@ -1,6 +1,15 @@
 import { PrismaClient } from './generated/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
+import { createTenantClientWithBase, type TenantDbClient } from './tenant-extension';
+
+export { createTenantClientWithBase, type TenantDbClient } from './tenant-extension';
+export {
+  GLOBAL_MODELS,
+  isGlobalModel,
+  isTenantScopedModel,
+  TENANT_SCOPED_MODELS,
+} from './tenant-models';
 
 interface PrismaGlobals {
   prisma: PrismaClient | undefined;
@@ -75,7 +84,13 @@ export function initializePrisma(): PrismaClient {
   }
 
   try {
-    const pool = new pg.Pool({ connectionString: url });
+    const maxPool = Number(process.env.PG_POOL_MAX ?? (process.env.VERCEL ? 5 : 10));
+    const pool = new pg.Pool({
+      connectionString: url,
+      max: Number.isFinite(maxPool) && maxPool > 0 ? maxPool : 10,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+    });
     const adapter = new PrismaPg(pool);
     const client = new (PrismaClient as unknown as new (opts: Record<string, unknown>) => PrismaClient)({
       adapter,
@@ -98,16 +113,23 @@ export function initializePrisma(): PrismaClient {
   }
 }
 
+/**
+ * @deprecated Use `db.forTenant(tenantId)` for tenant-scoped queries or `db.forSystem()` for system/global queries.
+ */
 export const prisma = initializePrisma();
 
-/**
- * Returns the shared pooled Prisma client.
- * Tenant isolation is enforced by explicit `tenantId` predicates at the query
- * boundary rather than allocating unbounded per-tenant `pg.Pool` instances.
- */
-export function getTenantClient(_tenantId: string): PrismaClient {
-  return prisma;
+/** Explicit tenant vs. system database factories for defense-in-depth RLS. */
+export const db = {
+  /** Tenant-scoped client enforcing ORM `tenantId` predicates + Postgres RLS. */
+  forTenant: (tenantId: string): TenantDbClient => createTenantClientWithBase(prisma, tenantId),
+  /** Restricted system client for global catalogs, migrations, BCV sync, and auth webhooks. */
+  forSystem: (): PrismaClient => prisma,
+};
+
+/** Returns a tenant-isolated Prisma client (delegates to `db.forTenant`). */
+export function getTenantClient(tenantId: string): TenantDbClient {
+  return db.forTenant(tenantId);
 }
 
 export const getPrismaClient = getTenantClient;
-export const getUnscopedSystemPrisma = (): PrismaClient => prisma;
+export const getUnscopedSystemPrisma = (): PrismaClient => db.forSystem();
