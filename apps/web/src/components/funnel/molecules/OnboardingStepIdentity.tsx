@@ -61,7 +61,7 @@ export function OnboardingStepIdentity({
           <option value="Auditor de Cumplimiento">Auditor de Cumplimiento</option>
         </FunnelSelect>
         <FunnelInput
-          label="Patente aduanal (opcional)"
+          label="Registro SENIAT (opcional)"
           placeholder="Ej. SENIAT-AA-1042"
           value={brokerLicense}
           onChange={(e) => onChangeBrokerLicense(e.target.value)}

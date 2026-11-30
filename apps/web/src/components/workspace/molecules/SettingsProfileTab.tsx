@@ -119,12 +119,12 @@ export function SettingsProfileTab({ draft, onChange }: SettingsProfileTabProps)
           />
         </label>
         <label className="space-y-1 sm:col-span-2">
-          <span className="block text-xs font-medium text-ink-secondary">Patente o Registro Aduanal</span>
+          <span className="block text-xs font-medium text-ink-secondary">Registro SENIAT / Credencial Aduanera</span>
           <input
             type="text"
             value={draft.brokerLicense}
             onChange={(e) => onChange({ brokerLicense: e.target.value })}
-            placeholder="Ej. Patente SENIAT #4821"
+            placeholder="Ej. Registro SENIAT N° 4821"
             className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 font-mono text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
           />
         </label>

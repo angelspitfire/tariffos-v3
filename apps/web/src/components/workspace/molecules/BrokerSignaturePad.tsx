@@ -184,7 +184,7 @@ export function BrokerSignaturePad({
         <div className="flex items-center justify-between gap-2 border-t border-border-subtle bg-surface-muted px-3 py-1.5 text-[11px] text-ink-muted">
           <span className="truncate font-medium text-ink-primary">{signerName?.trim() || 'Agente Aduanal'}</span>
           <span className="shrink-0 font-mono tabular-nums">
-            {brokerLicense?.trim() ? `Reg. ${brokerLicense.trim()}` : 'Sin patente'}
+            {brokerLicense?.trim() ? `Reg. ${brokerLicense.trim()}` : 'Sin registro'}
           </span>
         </div>
       </div>

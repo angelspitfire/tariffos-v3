@@ -20,7 +20,7 @@ export function PlanActivationHeader({
           <div>
             <h1 className="text-base sm:text-lg font-bold text-ink-primary">Activar plan comercial</h1>
             <p className="text-xs text-ink-muted">
-              Facturación manual asistida: selecciona tu plan, realiza el pago y reporta la referencia.
+              Activación corporativa asistida en menos de 24 h hábiles: selecciona tu plan, realiza el pago y reporta la referencia.
             </p>
           </div>
         </div>

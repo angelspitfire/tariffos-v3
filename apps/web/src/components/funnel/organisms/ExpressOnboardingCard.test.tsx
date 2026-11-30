@@ -131,7 +131,7 @@ describe('ExpressOnboardingCard', () => {
 
     expect(screen.getByLabelText(/Nombre completo/i)).toHaveValue('Elena Torres');
     await user.selectOptions(screen.getByLabelText(/Rol operativo/i), 'Auditor de Cumplimiento');
-    await user.type(screen.getByLabelText(/Patente aduanal/i), 'SENIAT-AA-9001');
+    await user.type(screen.getByLabelText(/Registro SENIAT/i), 'SENIAT-AA-9001');
     await user.type(screen.getByLabelText(/RIF \/ Tax ID/i), 'J-29881122-0');
     await user.type(screen.getByLabelText(/Empresa o agencia/i), 'Torres Aduanas');
     await user.click(screen.getByRole('button', { name: /Preferencias operativas/i }));
