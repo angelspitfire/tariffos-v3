@@ -8,7 +8,7 @@ import {
 
 export { FIGURE_EIGHT_PATH, LOOP_STAGES, type LandingLoopSvgProps, type LoopStage } from './LandingLoopStages';
 
-/** Proposal 1: Frosted Haforis |-| pillars flanking the infinity loop. */
+/** Haforis Hero Loop: monumental frosted H and S (Harmonized System) flanking the 36px infinity loop. */
 export function LandingLoopSvg(props: LandingLoopSvgProps) {
   return (
     <svg
@@ -18,28 +18,26 @@ export function LandingLoopSvg(props: LandingLoopSvgProps) {
       className="relative z-10 w-full h-auto overflow-visible"
     >
       <LandingLoopDefs idPrefix="haforis" />
-      <rect
-        data-pillar="haforis"
-        x="104"
-        y="76"
-        width="36"
-        height="208"
-        rx="14"
-        className="fill-white/90 dark:fill-white/[0.11] stroke-black/[0.04] dark:stroke-white/[0.08]"
-        strokeWidth="1"
+      <text
+        x="108"
+        y="274"
+        textAnchor="middle"
+        className="fill-white/90 dark:fill-white/[0.11] font-sans font-semibold tracking-[-0.04em]"
+        style={{ fontSize: '285px' }}
         aria-hidden="true"
-      />
-      <rect
-        data-pillar="haforis"
-        x="1060"
-        y="76"
-        width="36"
-        height="208"
-        rx="14"
-        className="fill-white/90 dark:fill-white/[0.11] stroke-black/[0.04] dark:stroke-white/[0.08]"
-        strokeWidth="1"
+      >
+        H
+      </text>
+      <text
+        x="1092"
+        y="274"
+        textAnchor="middle"
+        className="fill-white/90 dark:fill-white/[0.11] font-sans font-semibold tracking-[-0.04em]"
+        style={{ fontSize: '285px' }}
         aria-hidden="true"
-      />
+      >
+        S
+      </text>
       <FrostedInfinityTrack idPrefix="haforis" {...props} />
     </svg>
   );

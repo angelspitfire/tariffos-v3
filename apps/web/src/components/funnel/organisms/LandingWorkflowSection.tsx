@@ -1,3 +1,8 @@
+'use client';
+
+import { useCometPathLoop } from '../hooks/use-comet-path-loop';
+import { LandingNeuralGraphSvg, NEURAL_STAGES } from '../molecules/LandingNeuralGraphSvg';
+
 const WORKFLOW_PANELS = [
   {
     step: '01',
@@ -26,6 +31,16 @@ const WORKFLOW_PANELS = [
 ] as const;
 
 export function LandingWorkflowSection() {
+  const {
+    containerRef,
+    pathRef,
+    trailRef,
+    glowRef,
+    dotRef,
+    activeStageIndex,
+    jumpToStage,
+  } = useCometPathLoop(NEURAL_STAGES, 0.075, 0);
+
   return (
     <section id="como-funciona" className="py-20 sm:py-28">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
@@ -36,6 +51,20 @@ export function LandingWorkflowSection() {
           <p className="font-mono text-xs sm:text-sm text-ink-secondary">
             Un solo espacio de trabajo conectado a toda tu operación aduanera
           </p>
+        </div>
+
+        <div
+          ref={containerRef}
+          className="rounded-[24px] border border-border-subtle bg-surface-panel/70 backdrop-blur-sm px-4 py-5 sm:px-8 sm:py-6"
+        >
+          <LandingNeuralGraphSvg
+            pathRef={pathRef}
+            trailRef={trailRef}
+            glowRef={glowRef}
+            dotRef={dotRef}
+            activeStageIndex={activeStageIndex}
+            onJumpToStage={jumpToStage}
+          />
         </div>
 
         <ol className="relative space-y-5">

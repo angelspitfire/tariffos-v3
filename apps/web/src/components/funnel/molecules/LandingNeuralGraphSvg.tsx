@@ -16,7 +16,7 @@ const NEURAL_COMET_PATH =
   'C 610 264, 560 180, 440 264 ' +
   'C 320 264, 290 180, 180 180 Z';
 
-const NEURAL_STAGES: readonly LoopStage[] = [
+export const NEURAL_STAGES: readonly LoopStage[] = [
   {
     id: 'expediente',
     labelTop: 'INGESTA',
