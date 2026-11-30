@@ -1,0 +1,151 @@
+'use client';
+
+import type { RefObject } from 'react';
+
+export interface LoopStage {
+  readonly id: string;
+  readonly labelTop: string;
+  readonly labelBottom: string;
+  readonly x: number;
+  readonly y: number;
+  readonly dotX: number;
+  readonly dotY: number;
+  readonly peak: number;
+  readonly align: 'start' | 'end';
+}
+
+export interface LandingLoopSvgProps {
+  pathRef: RefObject<SVGPathElement | null>;
+  trailRef: RefObject<SVGPathElement | null>;
+  glowRef: RefObject<SVGCircleElement | null>;
+  dotRef: RefObject<SVGCircleElement | null>;
+  activeStageIndex: number;
+  onJumpToStage: (idx: number) => void;
+}
+
+export const FIGURE_EIGHT_PATH =
+  'M 600 180 ' +
+  'C 645 92, 710 55, 765 55 ' +
+  'C 835 55, 890 110, 890 180 ' +
+  'C 890 250, 835 305, 765 305 ' +
+  'C 710 305, 645 268, 600 180 ' +
+  'C 555 92, 490 55, 435 55 ' +
+  'C 365 55, 310 110, 310 180 ' +
+  'C 310 250, 365 305, 435 305 ' +
+  'C 490 305, 555 268, 600 180 Z';
+
+export const LOOP_STAGES: readonly LoopStage[] = [
+  {
+    id: 'expediente',
+    labelTop: 'INGESTA',
+    labelBottom: 'EXPEDIENTE',
+    x: 342,
+    y: 174,
+    dotX: 310,
+    dotY: 180,
+    peak: 0.75,
+    align: 'start',
+  },
+  {
+    id: 'hitl',
+    labelTop: 'DETECTA',
+    labelBottom: 'VACÍOS TÉCNICOS',
+    x: 560,
+    y: 174,
+    dotX: 590,
+    dotY: 180,
+    peak: 0.0,
+    align: 'end',
+  },
+  {
+    id: 'rgi',
+    labelTop: 'APLICA',
+    labelBottom: 'MOTOR RGI 1–6',
+    x: 640,
+    y: 174,
+    dotX: 610,
+    dotY: 180,
+    peak: 0.5,
+    align: 'start',
+  },
+  {
+    id: 'dictamen',
+    labelTop: 'EMITE',
+    labelBottom: 'DICTAMEN Y SÁBANA',
+    x: 858,
+    y: 174,
+    dotX: 890,
+    dotY: 180,
+    peak: 0.25,
+    align: 'end',
+  },
+] as const;
+
+export function LandingLoopDefs({ idPrefix }: { idPrefix: string }) {
+  return (
+    <defs>
+      <linearGradient id={`${idPrefix}-comet`} x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stopColor="var(--accent-brand)" stopOpacity="0" />
+        <stop offset="45%" stopColor="#38bdf8" stopOpacity="0.85" />
+        <stop offset="100%" stopColor="var(--accent-brand)" stopOpacity="1" />
+      </linearGradient>
+      <radialGradient id={`${idPrefix}-dot-glow`}>
+        <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.65" />
+        <stop offset="55%" stopColor="var(--accent-brand)" stopOpacity="0.22" />
+        <stop offset="100%" stopColor="var(--accent-brand)" stopOpacity="0" />
+      </radialGradient>
+      <filter id={`${idPrefix}-blur`} x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="5" />
+      </filter>
+    </defs>
+  );
+}
+
+export function LandingLoopStageNodes({
+  stages = LOOP_STAGES,
+  activeStageIndex,
+  onJumpToStage,
+}: {
+  stages?: readonly LoopStage[];
+  activeStageIndex: number;
+  onJumpToStage: (idx: number) => void;
+}) {
+  return (
+    <>
+      {stages.map((stage, idx) => {
+        const isActive = idx === activeStageIndex;
+        return (
+          <g key={stage.id} onClick={() => onJumpToStage(idx)} className="cursor-pointer">
+            <circle
+              cx={stage.dotX}
+              cy={stage.dotY}
+              r={isActive ? 4 : 2.5}
+              className={
+                isActive
+                  ? 'fill-accent-brand transition-all duration-200'
+                  : 'fill-ink-muted/60 transition-all duration-200'
+              }
+            />
+            <text
+              x={stage.x}
+              y={stage.y}
+              textAnchor={stage.align}
+              className={`font-mono text-[12px] tracking-[0.05em] transition-opacity duration-200 ${
+                isActive
+                  ? 'fill-ink-primary font-semibold opacity-100'
+                  : 'fill-ink-secondary opacity-50 hover:opacity-80'
+              }`}
+            >
+              <tspan x={stage.x} dy="0">
+                {stage.labelTop}
+              </tspan>
+              <tspan x={stage.x} dy="15">
+                {stage.labelBottom}
+              </tspan>
+            </text>
+          </g>
+        );
+      })}
+    </>
+  );
+}

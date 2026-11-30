@@ -3,7 +3,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
+import { LandingContainerFlowSvg } from '../molecules/LandingContainerFlowSvg';
+import { LandingDocSearchSvg } from '../molecules/LandingDocSearchSvg';
 import { LOOP_STAGES, LandingLoopSvg } from '../molecules/LandingLoopSvg';
+
+type LoopVariant = 'pillars' | 'search' | 'containers';
+
+const VARIANT_OPTIONS: readonly { id: LoopVariant; label: string }[] = [
+  { id: 'pillars', label: 'Isotipo |-|' },
+  { id: 'search', label: 'Lupa y documentos' },
+  { id: 'containers', label: 'Contenedores' },
+];
 
 function circularDistance(a: number, b: number): number {
   const diff = Math.abs(a - b) % 1;
@@ -18,6 +28,7 @@ export function LandingLoopHero() {
   const dotRef = useRef<SVGCircleElement>(null);
 
   const prefersReducedMotion = useReducedMotion();
+  const [variant, setVariant] = useState<LoopVariant>('pillars');
   const [isPaused, setIsPaused] = useState<boolean>(() => Boolean(prefersReducedMotion));
   const [activeStageIndex, setActiveStageIndex] = useState<number>(1);
 
@@ -105,7 +116,7 @@ export function LandingLoopHero() {
       cancelAnimationFrame(rafId);
       io?.disconnect();
     };
-  }, []);
+  }, [variant]);
 
   const jumpToStage = (idx: number) => {
     setIsPaused(true);
@@ -146,16 +157,61 @@ export function LandingLoopHero() {
         className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 mx-auto w-[68%] h-[72%] rounded-full blur-3xl opacity-55 dark:opacity-35 bg-[radial-gradient(ellipse_at_40%_45%,rgba(56,189,248,0.28),transparent_60%),radial-gradient(ellipse_at_62%_55%,rgba(37,99,235,0.28),transparent_60%)]"
       />
 
-      <LandingLoopSvg
-        pathRef={pathRef}
-        trailRef={trailRef}
-        glowRef={glowRef}
-        dotRef={dotRef}
-        activeStageIndex={activeStageIndex}
-        onJumpToStage={jumpToStage}
-      />
+      {variant === 'pillars' ? (
+        <LandingLoopSvg
+          pathRef={pathRef}
+          trailRef={trailRef}
+          glowRef={glowRef}
+          dotRef={dotRef}
+          activeStageIndex={activeStageIndex}
+          onJumpToStage={jumpToStage}
+        />
+      ) : variant === 'search' ? (
+        <LandingDocSearchSvg
+          pathRef={pathRef}
+          trailRef={trailRef}
+          glowRef={glowRef}
+          dotRef={dotRef}
+          activeStageIndex={activeStageIndex}
+          onJumpToStage={jumpToStage}
+        />
+      ) : (
+        <LandingContainerFlowSvg
+          pathRef={pathRef}
+          trailRef={trailRef}
+          glowRef={glowRef}
+          dotRef={dotRef}
+          activeStageIndex={activeStageIndex}
+          onJumpToStage={jumpToStage}
+        />
+      )}
 
-      <div className="flex justify-center mt-2">
+      <div className="flex flex-wrap items-center justify-center gap-2 mt-2">
+        <div
+          role="group"
+          aria-label="Concepto visual del ciclo"
+          className="inline-flex items-center gap-1 p-1 rounded-full bg-white/55 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08] backdrop-blur-sm"
+        >
+          {VARIANT_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                setVariant(opt.id);
+                setIsPaused(false);
+              }}
+              aria-pressed={variant === opt.id}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-mono transition-colors cursor-pointer ${
+                variant === opt.id
+                  ? 'bg-ink-primary text-surface-panel font-semibold'
+                  : 'text-ink-muted hover:text-ink-primary'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
         <button
           type="button"
           data-loop-toggle=""

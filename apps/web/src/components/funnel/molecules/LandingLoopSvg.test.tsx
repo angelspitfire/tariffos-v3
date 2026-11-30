@@ -1,27 +1,55 @@
 import { createRef } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { LandingLoopHero } from '../organisms/LandingLoopHero';
+import { LandingContainerFlowSvg } from './LandingContainerFlowSvg';
+import { LandingDocSearchSvg } from './LandingDocSearchSvg';
 import { LandingLoopSvg } from './LandingLoopSvg';
 
-describe('LandingLoopSvg', () => {
-  it('renders H and S (Harmonized System) flanking the infinity loop with Haforis label', () => {
-    render(
-      <LandingLoopSvg
-        pathRef={createRef()}
-        trailRef={createRef()}
-        glowRef={createRef()}
-        dotRef={createRef()}
-        activeStageIndex={0}
-        onJumpToStage={vi.fn()}
-      />,
-    );
+describe('Landing loop animation variants', () => {
+  const baseProps = () => ({
+    pathRef: createRef<SVGPathElement>(),
+    trailRef: createRef<SVGPathElement>(),
+    glowRef: createRef<SVGCircleElement>(),
+    dotRef: createRef<SVGCircleElement>(),
+    activeStageIndex: 0,
+    onJumpToStage: vi.fn(),
+  });
 
-    const svg = screen.getByRole('img', {
-      name: /Ciclo continuo de Haforis/i,
-    });
+  it('renders LandingLoopSvg with Haforis pillars flanking the infinity loop', () => {
+    render(<LandingLoopSvg {...baseProps()} />);
+
+    const svg = screen.getByRole('img', { name: /Ciclo continuo de Haforis/i });
     expect(svg).toBeInTheDocument();
-    expect(svg).toHaveTextContent('H');
-    expect(svg).toHaveTextContent('S');
-    expect(svg.querySelector('text[aria-hidden="true"]')?.textContent?.trim()).toBe('H');
+    expect(svg.querySelectorAll('[data-pillar="haforis"]')).toHaveLength(2);
+    expect(svg.querySelector('text[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('renders LandingDocSearchSvg with document cards and magnifying glass', () => {
+    render(<LandingDocSearchSvg {...baseProps()} />);
+
+    const svg = screen.getByRole('img', { name: /Búsqueda documental de Haforis/i });
+    expect(svg).toBeInTheDocument();
+    expect(svg.querySelector('[data-lens="haforis-search"]')).not.toBeNull();
+  });
+
+  it('renders LandingContainerFlowSvg with stylized containers along the flow', () => {
+    render(<LandingContainerFlowSvg {...baseProps()} />);
+
+    const svg = screen.getByRole('img', { name: /Flujo de contenedores de Haforis/i });
+    expect(svg).toBeInTheDocument();
+    expect(svg.querySelectorAll('[data-container="haforis"]')).toHaveLength(3);
+  });
+
+  it('allows switching between all 3 animation concepts in LandingLoopHero', () => {
+    render(<LandingLoopHero />);
+
+    expect(screen.getByRole('img', { name: /Ciclo continuo de Haforis/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lupa y documentos' }));
+    expect(screen.getByRole('img', { name: /Búsqueda documental de Haforis/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Contenedores' }));
+    expect(screen.getByRole('img', { name: /Flujo de contenedores de Haforis/i })).toBeInTheDocument();
   });
 });
