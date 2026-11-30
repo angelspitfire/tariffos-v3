@@ -4,6 +4,7 @@ import {
   webSearchProvider,
   webSearchTimeoutMs,
   type WebSearchKind,
+  type WebSearchProviderOverride,
 } from '@tariffos/env';
 import {
   formatSearchExcerpts,
@@ -100,18 +101,12 @@ function normalizeHttpItems(
   return normalized;
 }
 
-/**
- * Creates a fail-closed structured web search client honoring `WEB_SEARCH_PROVIDER`
- * (`parallel`, `serper`, or `context`) via `@tariffos/env`.
- */
+/** Fail-closed web search client honoring `WEB_SEARCH_PROVIDER` or runtime override. */
 export function createWebSearchClient(
   fetchImpl: typeof fetch = fetch,
   parallelSearch: ParallelSearchFn = searchParallelFast,
-): (query: string, options?: { limit?: number; timeoutMs?: number }) => Promise<WebSearchResponse> {
-  return async (
-    query: string,
-    options?: { limit?: number; timeoutMs?: number },
-  ): Promise<WebSearchResponse> => {
+): (query: string, options?: { limit?: number; timeoutMs?: number; providerOverride?: WebSearchProviderOverride }) => Promise<WebSearchResponse> {
+  return async (query, options): Promise<WebSearchResponse> => {
     const trimmedQuery = query.trim();
     if (!trimmedQuery) {
       return { query, provider: 'none', results: [], formattedSummary: null };
@@ -119,7 +114,7 @@ export function createWebSearchClient(
 
     let provider: ReturnType<typeof webSearchProvider>;
     try {
-      provider = webSearchProvider();
+      provider = webSearchProvider(options?.providerOverride);
     } catch {
       return { query: trimmedQuery, provider: 'none', results: [], formattedSummary: null };
     }
@@ -183,12 +178,11 @@ export function createWebSearchClient(
 export function createWebSpecsFetcher(
   fetchImpl: typeof fetch = fetch,
   parallelSearch: ParallelSearchFn = searchParallelFast,
+  providerOverride?: WebSearchProviderOverride,
 ): (query: string) => Promise<string | null> {
   const search = createWebSearchClient(fetchImpl, parallelSearch);
-  return async (query: string): Promise<string | null> => {
-    const res = await search(query);
-    return res.formattedSummary;
-  };
+  return async (query: string): Promise<string | null> =>
+    (await search(query, { providerOverride })).formattedSummary;
 }
 
 /** Env-configured structured web search helper shared across pipeline and Eve tools. */

@@ -91,6 +91,7 @@ export {
   type ComplianceChoiceAnswer,
   type ComplianceChoicePrompt,
   type DecisionProvider,
+  type DecisionProviderMode,
 } from './lib/decision/provider.js';
 export { openrouterDecisionProvider } from './lib/decision/openrouter-adapter.js';
 export { typesafeProvider } from './lib/decision/typesafe-adapter.js';
@@ -118,7 +119,7 @@ export {
   type LlmProvider,
   type LlmProviderAvailability,
 } from '@tariffos/ai-client';
-export { rgiModel } from '@tariffos/env';
+export { rgiModel, type WebSearchProviderOverride } from '@tariffos/env';
 export {
   createRgiLlmRunner,
   runRgiWithLlm,

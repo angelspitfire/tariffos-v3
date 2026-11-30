@@ -184,4 +184,5 @@ export {
   webSearchTimeoutMs,
   type WebSearchKind,
   type WebSearchProviderConfig,
+  type WebSearchProviderOverride,
 } from './web-search.js';

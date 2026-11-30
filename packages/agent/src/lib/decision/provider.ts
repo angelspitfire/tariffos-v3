@@ -17,23 +17,34 @@ export interface DecisionProvider {
   readonly classifyChoice: (input: ComplianceChoicePrompt) => Promise<ComplianceChoiceAnswer>;
 }
 
-function prefersTypesafe(): boolean {
-  return process.env.DECISION_PROVIDER?.trim().toLowerCase() === 'typesafe';
+export type DecisionProviderMode = 'auto' | 'openrouter' | 'typesafe';
+
+function resolvePreferredMode(override?: DecisionProviderMode): DecisionProviderMode {
+  if (override === 'openrouter' || override === 'typesafe') return override;
+  const envMode = process.env.DECISION_PROVIDER?.trim().toLowerCase();
+  if (envMode === 'typesafe') return 'typesafe';
+  if (envMode === 'openrouter') return 'openrouter';
+  return 'auto';
 }
 
 /** Returns true when either OpenRouter Jev or TypeSafe Jev has credentials for the active mode. */
-export function hasConfiguredDecisionProvider(): boolean {
+export function hasConfiguredDecisionProvider(override?: DecisionProviderMode): boolean {
   const hasOpenRouter = Boolean(process.env.OPENROUTER_API_KEY?.trim());
   const hasTypesafe = Boolean(process.env.TYPESAFE_API_KEY?.trim());
-  if (prefersTypesafe()) return hasTypesafe;
+  const mode = resolvePreferredMode(override);
+  if (mode === 'typesafe') return hasTypesafe;
+  if (mode === 'openrouter') return hasOpenRouter;
   return hasOpenRouter || hasTypesafe;
 }
 
 /** Default hosted System One decision provider (OpenRouter Jev by default, or TypeSafe when configured). */
-export function defaultProvider(): DecisionProvider {
+export function defaultProvider(override?: DecisionProviderMode): DecisionProvider {
   const hasOpenRouter = Boolean(process.env.OPENROUTER_API_KEY?.trim());
   const hasTypesafe = Boolean(process.env.TYPESAFE_API_KEY?.trim());
-  if (prefersTypesafe() && hasTypesafe) return typesafeProvider();
+  const mode = resolvePreferredMode(override);
+  if (mode === 'typesafe' && hasTypesafe) return typesafeProvider();
+  if (mode === 'openrouter' && hasOpenRouter) return openrouterDecisionProvider();
+  if (mode === 'typesafe') return typesafeProvider();
   if (hasOpenRouter) return openrouterDecisionProvider();
   return typesafeProvider();
 }

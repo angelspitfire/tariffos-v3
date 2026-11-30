@@ -125,6 +125,26 @@ describe('webSearchProvider', () => {
     stubEnv({ WEB_SEARCH_PROVIDER: 'mystery' });
     expect(() => webSearchProvider()).toThrow(/WEB_SEARCH_PROVIDER/);
   });
+
+  it('supports explicit runtime override (off, provider kind, or auto)', () => {
+    stubEnv({
+      WEB_SEARCH_PROVIDER: 'serper',
+      WEB_SEARCH_SERPER_API_KEY: 'serper-key',
+      WEB_SEARCH_CONTEXT_API_KEY: 'context-key',
+    });
+
+    expect(webSearchProvider('off')).toBeNull();
+    expect(webSearchProvider('context')).toEqual({
+      kind: 'context',
+      baseUrl: 'https://api.context.dev/v1/web/search',
+      apiKey: 'context-key',
+    });
+    expect(webSearchProvider('auto')).toEqual({
+      kind: 'serper',
+      baseUrl: 'https://google.serper.dev/search',
+      apiKey: 'serper-key',
+    });
+  });
 });
 
 describe('webSearchLimit', () => {

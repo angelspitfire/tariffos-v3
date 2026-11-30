@@ -18,6 +18,7 @@
  */
 
 export type WebSearchKind = 'parallel' | 'serper' | 'context';
+export type WebSearchProviderOverride = WebSearchKind | 'off' | 'auto';
 
 export interface WebSearchProviderConfig {
   kind: WebSearchKind;
@@ -84,8 +85,11 @@ function resolveKind(raw: string): WebSearchKind {
  * The engine selected for this deployment, or `null` when
  * `WEB_SEARCH_PROVIDER` is unset (callers run un-grounded, explicitly).
  */
-export function webSearchProvider(): WebSearchProviderConfig | null {
-  const raw = read('WEB_SEARCH_PROVIDER');
+export function webSearchProvider(
+  override?: WebSearchProviderOverride,
+): WebSearchProviderConfig | null {
+  if (override === 'off') return null;
+  const raw = override && override !== 'auto' ? override : read('WEB_SEARCH_PROVIDER');
   if (!raw) return null;
 
   const kind = resolveKind(raw);
