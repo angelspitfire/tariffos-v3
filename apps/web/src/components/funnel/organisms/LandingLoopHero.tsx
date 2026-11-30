@@ -4,13 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { LandingBracketLoopSvg } from '../molecules/LandingBracketLoopSvg';
+import { LandingHarmonicSearchSvg } from '../molecules/LandingHarmonicSearchSvg';
 import { LOOP_STAGES, LandingLoopSvg } from '../molecules/LandingLoopSvg';
 import { LandingPureLoopSvg } from '../molecules/LandingPureLoopSvg';
 import { LandingStitchLoopSvg } from '../molecules/LandingStitchLoopSvg';
 
-type LoopVariant = 'stitch' | 'pillars' | 'pure' | 'brackets';
+type LoopVariant = 'harmonic' | 'stitch' | 'pillars' | 'pure' | 'brackets';
 
 const VARIANT_OPTIONS: readonly { id: LoopVariant; label: string }[] = [
+  { id: 'harmonic', label: 'Búsqueda SA' },
   { id: 'stitch', label: 'Stitch |-|' },
   { id: 'pillars', label: 'Isotipo |-|' },
   { id: 'pure', label: 'Solo infinito' },
@@ -30,7 +32,7 @@ export function LandingLoopHero() {
   const dotRef = useRef<SVGCircleElement>(null);
 
   const prefersReducedMotion = useReducedMotion();
-  const [variant, setVariant] = useState<LoopVariant>('stitch');
+  const [variant, setVariant] = useState<LoopVariant>('harmonic');
   const [isPaused, setIsPaused] = useState<boolean>(() => Boolean(prefersReducedMotion));
   const [activeStageIndex, setActiveStageIndex] = useState<number>(1);
 
@@ -159,7 +161,16 @@ export function LandingLoopHero() {
         className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 mx-auto w-[68%] h-[72%] rounded-full blur-3xl opacity-55 dark:opacity-35 bg-[radial-gradient(ellipse_at_40%_45%,rgba(56,189,248,0.28),transparent_60%),radial-gradient(ellipse_at_62%_55%,rgba(37,99,235,0.28),transparent_60%)]"
       />
 
-      {variant === 'stitch' ? (
+      {variant === 'harmonic' ? (
+        <LandingHarmonicSearchSvg
+          pathRef={pathRef}
+          trailRef={trailRef}
+          glowRef={glowRef}
+          dotRef={dotRef}
+          activeStageIndex={activeStageIndex}
+          onJumpToStage={jumpToStage}
+        />
+      ) : variant === 'stitch' ? (
         <LandingStitchLoopSvg
           pathRef={pathRef}
           trailRef={trailRef}

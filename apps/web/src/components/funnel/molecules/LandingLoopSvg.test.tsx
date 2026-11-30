@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LandingLoopHero } from '../organisms/LandingLoopHero';
 import { LandingBracketLoopSvg } from './LandingBracketLoopSvg';
+import { LandingHarmonicSearchSvg } from './LandingHarmonicSearchSvg';
 import { LandingLoopSvg } from './LandingLoopSvg';
 import { LandingPureLoopSvg } from './LandingPureLoopSvg';
 import { LandingStitchLoopSvg } from './LandingStitchLoopSvg';
@@ -52,9 +53,21 @@ describe('Landing frosted infinity loop proposals', () => {
     expect(svg).toHaveTextContent('EMISIÓN');
   });
 
+  it('renders LandingHarmonicSearchSvg with abstract HS convergence arcs and focal ring', () => {
+    render(<LandingHarmonicSearchSvg {...baseProps()} />);
+
+    const svg = screen.getByRole('img', { name: /Búsqueda armónica de Haforis/i });
+    expect(svg).toBeInTheDocument();
+    expect(svg.querySelectorAll('[data-hs-branch]')).toHaveLength(2);
+    expect(svg.querySelector('[data-focal="haforis-search"]')).not.toBeNull();
+  });
+
   it('allows switching between all frosted infinity proposals in LandingLoopHero', () => {
     render(<LandingLoopHero />);
 
+    expect(screen.getByRole('img', { name: /Búsqueda armónica de Haforis/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stitch |-|' }));
     expect(screen.getByRole('img', { name: /Ciclo Stitch de Haforis/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Isotipo |-|' }));
