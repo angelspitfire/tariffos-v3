@@ -5,11 +5,13 @@ import { Pause, Play } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { LandingContainerFlowSvg } from '../molecules/LandingContainerFlowSvg';
 import { LandingDocSearchSvg } from '../molecules/LandingDocSearchSvg';
+import { LandingHaforisHybridSvg } from '../molecules/LandingHaforisHybridSvg';
 import { LOOP_STAGES, LandingLoopSvg } from '../molecules/LandingLoopSvg';
 
-type LoopVariant = 'pillars' | 'search' | 'containers';
+type LoopVariant = 'hybrid' | 'pillars' | 'search' | 'containers';
 
 const VARIANT_OPTIONS: readonly { id: LoopVariant; label: string }[] = [
+  { id: 'hybrid', label: 'Infinito + Lupa' },
   { id: 'pillars', label: 'Isotipo |-|' },
   { id: 'search', label: 'Lupa y documentos' },
   { id: 'containers', label: 'Contenedores' },
@@ -28,7 +30,7 @@ export function LandingLoopHero() {
   const dotRef = useRef<SVGCircleElement>(null);
 
   const prefersReducedMotion = useReducedMotion();
-  const [variant, setVariant] = useState<LoopVariant>('pillars');
+  const [variant, setVariant] = useState<LoopVariant>('hybrid');
   const [isPaused, setIsPaused] = useState<boolean>(() => Boolean(prefersReducedMotion));
   const [activeStageIndex, setActiveStageIndex] = useState<number>(1);
 
@@ -157,7 +159,16 @@ export function LandingLoopHero() {
         className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 mx-auto w-[68%] h-[72%] rounded-full blur-3xl opacity-55 dark:opacity-35 bg-[radial-gradient(ellipse_at_40%_45%,rgba(56,189,248,0.28),transparent_60%),radial-gradient(ellipse_at_62%_55%,rgba(37,99,235,0.28),transparent_60%)]"
       />
 
-      {variant === 'pillars' ? (
+      {variant === 'hybrid' ? (
+        <LandingHaforisHybridSvg
+          pathRef={pathRef}
+          trailRef={trailRef}
+          glowRef={glowRef}
+          dotRef={dotRef}
+          activeStageIndex={activeStageIndex}
+          onJumpToStage={jumpToStage}
+        />
+      ) : variant === 'pillars' ? (
         <LandingLoopSvg
           pathRef={pathRef}
           trailRef={trailRef}
