@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ArrowRight, Moon, Sun } from 'lucide-react';
 import { readMockSession } from '@/lib/funnel/funnel-storage';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
-import { BrandMark } from '../atoms/BrandMark';
+import { BrandWordmark } from '@/components/workspace/atoms/BrandWordmark';
 import { CountryEditionSwitcher } from '../molecules/CountryEditionSwitcher';
 
 export interface PublicMarketingShellProps {
@@ -55,7 +55,11 @@ export function PublicMarketingShell({
               : 'max-w-[1380px] bg-surface-panel border border-border-subtle'
           }`}
         >
-          <BrandMark badgeText={activeEditionSlug === 've' ? 'RGI 1–6 · VE' : 'RGI 1–6'} />
+          <BrandWordmark
+            href="/"
+            badgeText={activeEditionSlug === 've' ? 'RGI 1–6 · VE' : 'RGI 1–6'}
+            ariaLabel="Haforis, ir al inicio"
+          />
 
           <nav
             aria-label="Navegación principal"
