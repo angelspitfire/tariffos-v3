@@ -3,14 +3,17 @@ import { calculateDeterministicDuties } from './duties.js';
 import { deduplicateInvoiceItems } from './dedup.js';
 import { expandSiblingsForRgi, filterLegalNotesByChapter, retrieveHybridCandidates } from './hybrid-retrieval.js';
 import { applyInsufficientSpecGuard } from './insufficient-spec-guard.js';
+import { buildMerceologicalSheet } from './merceological-hitl.js';
 import {
+  UNVERIFIED_CONFIDENCE_CAP,
   appendAuditUnresolved, buildProhibitedPayload, buildTier0Payload, buildTier1Payload,
-  canUseTier1FastPath, hasRichAttachedSpecs, isShortDescription, mergeTariffFlags, projectToLine,
+  canUseTier1FastPath, filterAlternativesToVerifiedPool, hasRichAttachedSpecs, isShortDescription,
+  mergeTariffFlags, projectToLine,
 } from './orchestrator-helpers.js';
 import { runCompliancePreGate } from './pre-gate.js';
 import { auditTariffAgainstOfficialSchedule } from './tariff-validator.js';
 import {
-  DEFAULT_MAX_WEB_GROUNDING_STANDARD, HIGH_CONFIDENCE_THRESHOLD,
+  DEFAULT_MAX_WEB_GROUNDING_STANDARD,
   type BatchPipelineResult, type InvoiceItemInput, type PipelinePorts, type PipelineRunOptions,
 } from './types.js';
 
@@ -94,11 +97,28 @@ async function classifyUniqueItem(
     deepMode: Boolean(options.deepMode),
     countryCode: options.countryCode,
   });
-  const rgi = applyInsufficientSpecGuard(item, rawRgi, rgiCandidates, webContext);
+  let rgi = applyInsufficientSpecGuard(item, rawRgi, rgiCandidates, webContext);
 
   options.onProgress?.({ stage: 'verifying_tariff', label: 'Verificando código en Arancel Oficial y tributos', progressPct: 90 });
-  const verified = await ports.verifyHsCode(options.countryCode, rgi.hsCode);
-  const audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
+  let verified = await ports.verifyHsCode(options.countryCode, rgi.hsCode);
+  let audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
+
+  if ((!verified || !audit.codeDigitsMatch) && rgiCandidates.length > 0) {
+    const allowedCodes = rgiCandidates.slice(0, 12).map((c) => c.hsCode).join(', ');
+    const retryRaw = await ports.runRgiReasoning({
+      item,
+      candidates: rgiCandidates,
+      notes,
+      webContext,
+      deepMode: Boolean(options.deepMode),
+      countryCode: options.countryCode,
+      correctionFeedback: `El código propuesto "${rgi.hsCode}" no existe en el arancel oficial vigente (${options.countryCode}). Selecciona hsCode estrictamente de esta lista verificada: [${allowedCodes}].`,
+    });
+    rgi = applyInsufficientSpecGuard(item, retryRaw, rgiCandidates, webContext);
+    verified = await ports.verifyHsCode(options.countryCode, rgi.hsCode);
+    audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
+  }
+
   const fallbackRecord = verified ?? {
     hsCode: rgi.hsCode,
     description: 'Unverified HS code — manual tariff check required',
@@ -108,15 +128,31 @@ async function classifyUniqueItem(
   };
 
   const formattedHsCode = formatHsCode(fallbackRecord.hsCode);
-  const flags = mergeTariffFlags(rgi.flags, fallbackRecord, audit, {
+  const isVerified = Boolean(verified && audit.codeDigitsMatch);
+  const baseFlags = mergeTariffFlags(rgi.flags, fallbackRecord, audit, {
     countryCode: options.countryCode,
     originCountry: item.originCountry,
   });
+  const flags = isVerified
+    ? baseFlags
+    : [
+        ...baseFlags,
+        {
+          type: 'warn' as const,
+          title: 'Código no verificado en Arancel Oficial',
+          text: `El código ${formattedHsCode} no fue encontrado en la tabla oficial vigente (${options.countryCode}). Requiere selección manual antes de declarar.`,
+        },
+      ];
   const unresolved = appendAuditUnresolved(rgi.unresolved, formattedHsCode, audit);
-  const isVerified = Boolean(verified && audit.codeDigitsMatch);
   const confidencePct = isVerified
     ? rgi.confidencePct
-    : Math.min(rgi.confidencePct, HIGH_CONFIDENCE_THRESHOLD - 1);
+    : Math.min(rgi.confidencePct, UNVERIFIED_CONFIDENCE_CAP);
+  const filteredAlternatives = filterAlternativesToVerifiedPool(rgi.alternatives, rgiCandidates);
+  const merceologicalSheet = buildMerceologicalSheet({
+    description: item.description,
+    ...(rgi.merceologicalAttributes ? { attributesOverride: rgi.merceologicalAttributes } : {}),
+    webSearchTriggered: Boolean(webContext),
+  });
 
   return {
     lineId: item.lineId,
@@ -124,11 +160,11 @@ async function classifyUniqueItem(
     hsCode: formattedHsCode,
     officialDescription: fallbackRecord.description,
     originCountry: item.originCountry,
-    confidenceLevel: isVerified ? rgi.confidenceLevel : 'Medio',
+    confidenceLevel: isVerified ? rgi.confidenceLevel : 'Bajo',
     confidencePct,
     confidenceReason: rgi.confidenceReason,
     rgiSteps: rgi.rgiSteps,
-    alternatives: rgi.alternatives.map((alt) => ({ ...alt, code: formatHsCode(alt.code) })),
+    alternatives: filteredAlternatives.map((alt) => ({ ...alt, code: formatHsCode(alt.code) })),
     rejected: rgi.rejected.map((rej) => ({ ...rej, code: formatHsCode(rej.code) })),
     flags,
     unresolved,
@@ -136,6 +172,7 @@ async function classifyUniqueItem(
     tierUsed: 'tier2_rgi',
     verifiedAgainstDb: isVerified,
     modelUsed: rgi.modelUsed,
+    merceologicalSheet,
     ...(rgi.tokenUsage ? { tokenUsage: rgi.tokenUsage } : {}),
   };
 }

@@ -63,6 +63,29 @@ if (!runStep('1/5 TypeScript (tsc --noEmit)', 'pnpm', ['-r', '--if-present', 'ty
   failed = true;
 }
 
+if (
+  !runStep('1b/5 TypeScript (agent & scripts)', 'pnpm', [
+    '--dir',
+    'apps/web',
+    'exec',
+    'tsc',
+    '--noEmit',
+    '-p',
+    '../../agent/tsconfig.json',
+  ]) ||
+  !runStep('1b/5 TypeScript (scripts)', 'pnpm', [
+    '--dir',
+    'apps/web',
+    'exec',
+    'tsc',
+    '--noEmit',
+    '-p',
+    '../../scripts/tsconfig.json',
+  ])
+) {
+  failed = true;
+}
+
 // 2. Oxlint (--type-aware --type-check) on clean workspaces + changed files in packages/database
 const OXLINT_CLEAN_DIRS = [
   'apps/web/src',

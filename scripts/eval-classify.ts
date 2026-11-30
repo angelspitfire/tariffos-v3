@@ -4,18 +4,24 @@
  * Usage:
  *   pnpm eval:classify --retrieval-only
  *   pnpm eval:classify --full --limit 10
+ *   pnpm eval:classify --full --json
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { EvalCaseResult, GoldenCase } from '@tariffos/agent';
+import { logProgress, printVisualReport, type ClarifySummaryReport, type EvalReportPayload } from './eval/report';
+import { writeEvalReportFiles } from './eval/export-report';
 
 const envPath = path.resolve(process.cwd(), '.env.local');
 if (fs.existsSync(envPath)) {
   process.loadEnvFile?.(envPath);
 }
 
+const FULL_CHUNK_SIZE = 3;
+
 interface CliFlags {
   retrievalOnly: boolean;
+  jsonOutput: boolean;
   limit?: number;
   countryCode: string;
   datasetPath: string;
@@ -23,6 +29,7 @@ interface CliFlags {
 
 function parseFlags(argv: string[]): CliFlags {
   const retrievalOnly = argv.includes('--retrieval-only') || !argv.includes('--full');
+  const jsonOutput = argv.includes('--json');
   const limitIdx = argv.indexOf('--limit');
   const limitVal = limitIdx >= 0 ? Number.parseInt(argv[limitIdx + 1] ?? '', 10) : Number.NaN;
   const countryIdx = argv.indexOf('--country');
@@ -32,6 +39,7 @@ function parseFlags(argv: string[]): CliFlags {
     (datasetIdx >= 0 ? argv[datasetIdx + 1] : undefined) || 'scripts/eval/ve-golden-set.json';
   return {
     retrievalOnly,
+    jsonOutput,
     limit: Number.isFinite(limitVal) && limitVal > 0 ? limitVal : undefined,
     countryCode,
     datasetPath,
@@ -53,56 +61,159 @@ async function main(): Promise<void> {
 
   const flags = parseFlags(process.argv.slice(2));
   const cases = loadGoldenSet(flags.datasetPath, flags.limit);
+  const classifyCases = cases.filter(
+    (c): c is GoldenCase & { expectedHs10: string } =>
+      c.expectedBehavior !== 'clarify' && typeof c.expectedHs10 === 'string' && c.expectedHs10.length > 0,
+  );
+  const clarifyCases = cases.filter((c) => c.expectedBehavior === 'clarify');
   const ports = createPrismaPipelinePorts();
   const results: EvalCaseResult[] = [];
+  const retrievedById = new Map<string, string[]>();
 
-  for (const item of cases) {
+  for (let idx = 0; idx < classifyCases.length; idx += 1) {
+    const item = classifyCases[idx]!;
     const t0 = performance.now();
     const retrieved = await ports.searchTariffCandidates(flags.countryCode, item.query);
-    let predictedHs: string | null = retrieved[0]?.hsCode ?? null;
+    const codes = retrieved.map((c) => c.hsCode);
+    const ms = Math.round(performance.now() - t0);
+    retrievedById.set(item.id, codes);
+    if (flags.retrievalOnly) {
+      logProgress(idx + 1, classifyCases.length, item.id, `-> ${codes[0] ?? 'none'} (${ms}ms)`);
+      results.push({
+        id: item.id,
+        query: item.query,
+        expectedHs10: item.expectedHs10,
+        acceptableHs10: item.acceptableHs10,
+        predictedHs: codes[0] ?? null,
+        retrievedHsCodes: codes,
+        latencyMs: ms,
+      });
+    } else {
+      logProgress(idx + 1, classifyCases.length, 'retrieval', `${item.id} (${ms}ms)`);
+    }
+  }
 
-    if (!flags.retrievalOnly) {
+  let verifiedPct = 100;
+  if (!flags.retrievalOnly && classifyCases.length > 0) {
+    let verifiedTotal = 0;
+    for (let i = 0; i < classifyCases.length; i += FULL_CHUNK_SIZE) {
+      const chunk = classifyCases.slice(i, i + FULL_CHUNK_SIZE);
+      const t0 = performance.now();
       const batch = await classifyInvoiceBatch(
-        [{ lineId: item.id, description: item.query, originCountry: 'CN', cifValue: 1000 }],
+        chunk.map((item) => ({
+          lineId: item.id,
+          description: item.query,
+          originCountry: 'CN',
+          cifValue: 1000,
+        })),
         ports,
         { tenantId: 'eval-tenant', countryCode: flags.countryCode, deepMode: false },
       );
-      predictedHs = batch.lines[0]?.hsCode ?? null;
+      const avgMs = Math.round((performance.now() - t0) / chunk.length);
+      verifiedTotal += batch.lines.filter((l) => l.verifiedAgainstDb).length;
+      const lineById = new Map(batch.lines.map((l) => [l.lineId, l]));
+      for (const item of chunk) {
+        const line = lineById.get(item.id);
+        results.push({
+          id: item.id,
+          query: item.query,
+          expectedHs10: item.expectedHs10,
+          acceptableHs10: item.acceptableHs10,
+          predictedHs: line?.hsCode ?? null,
+          retrievedHsCodes: retrievedById.get(item.id) ?? [],
+          latencyMs: avgMs,
+        });
+      }
+      logProgress(Math.min(i + chunk.length, classifyCases.length), classifyCases.length, 'RGI full', `chunk ${avgMs}ms/item`);
     }
+    verifiedPct = Number(((verifiedTotal / classifyCases.length) * 100).toFixed(1));
+  }
 
-    results.push({
-      id: item.id,
-      query: item.query,
-      expectedHs10: item.expectedHs10,
-      predictedHs,
-      retrievedHsCodes: retrieved.map((c) => c.hsCode),
-      latencyMs: Math.round(performance.now() - t0),
-    });
+  const clarifyResults: Array<{
+    id: string;
+    hsCode: string;
+    verifiedAgainstDb: boolean;
+    clarifiedOrLowConf: boolean;
+    alternativesCount: number;
+  }> = [];
+
+  if (!flags.retrievalOnly && clarifyCases.length > 0) {
+    for (let i = 0; i < clarifyCases.length; i += 3) {
+      const chunk = clarifyCases.slice(i, i + 3);
+      const batch = await classifyInvoiceBatch(
+        chunk.map((item) => ({
+          lineId: item.id,
+          description: item.query,
+          originCountry: 'CN',
+          cifValue: 1000,
+        })),
+        ports,
+        { tenantId: 'eval-tenant', countryCode: flags.countryCode, deepMode: false },
+      );
+      logProgress(Math.min(i + chunk.length, clarifyCases.length), clarifyCases.length, 'clarify', 'chunk');
+      for (const line of batch.lines) {
+        clarifyResults.push({
+          id: line.lineId,
+          hsCode: line.hsCode,
+          verifiedAgainstDb: line.verifiedAgainstDb,
+          clarifiedOrLowConf:
+            line.confidencePct < 75 || line.confidenceLevel !== 'Alto' || line.unresolved.length > 0,
+          alternativesCount: line.alternatives.length,
+        });
+      }
+    }
   }
 
   const summary = summarizeEvalResults(results);
-  const misses = results
-    .filter(
-      (r) =>
-        !r.retrievedHsCodes
-          .slice(0, 10)
-          .some((c) => c.replace(/\./g, '').startsWith(r.expectedHs10.replace(/\./g, '').slice(0, 6))),
-    )
-    .map((r) => ({ id: r.id, query: r.query, expected: r.expectedHs10, topHit: r.predictedHs }));
+  const blockById = new Map(classifyCases.map((c) => [c.id, c.block ?? 'default']));
+  const byBlock: Record<string, ReturnType<typeof summarizeEvalResults>> = {};
+  for (const blockName of new Set(blockById.values())) {
+    byBlock[blockName] = summarizeEvalResults(results.filter((r) => blockById.get(r.id) === blockName));
+  }
 
-  console.log(
-    JSON.stringify(
-      {
-        mode: flags.retrievalOnly ? 'retrieval-only' : 'full-pipeline',
-        countryCode: flags.countryCode,
-        summary,
-        missCount: misses.length,
-        sampleMisses: misses.slice(0, 8),
-      },
-      null,
-      2,
-    ),
-  );
+  const misses = results
+    .filter((r) => {
+      const targets = [r.expectedHs10, ...(r.acceptableHs10 ?? [])];
+      return flags.retrievalOnly
+        ? !r.retrievedHsCodes
+            .slice(0, 10)
+            .some((c) => targets.some((t) => c.replace(/\./g, '').startsWith(t.replace(/\./g, '').slice(0, 6))))
+        : !targets.some((t) => (r.predictedHs ?? '').replace(/\./g, '') === t.replace(/\./g, ''));
+    })
+    .map((r) => ({ id: r.id, block: blockById.get(r.id) ?? 'default', query: r.query.slice(0, 65), expected: r.expectedHs10, got: r.predictedHs }));
+
+  const clarifySummary: ClarifySummaryReport | undefined =
+    clarifyResults.length > 0
+      ? {
+          total: clarifyResults.length,
+          clarifiedOrLowConfPct: Number(((clarifyResults.filter((r) => r.clarifiedOrLowConf).length / clarifyResults.length) * 100).toFixed(1)),
+          verifiedAgainstDbPct: Number(((clarifyResults.filter((r) => r.verifiedAgainstDb).length / clarifyResults.length) * 100).toFixed(1)),
+          avgAlternatives: Number((clarifyResults.reduce((acc, r) => acc + r.alternativesCount, 0) / clarifyResults.length).toFixed(1)),
+          overconfidentCases: clarifyResults.filter((r) => !r.clarifiedOrLowConf).map((r) => r.id),
+          unverifiedCases: clarifyResults.filter((r) => !r.verifiedAgainstDb).map((r) => ({ id: r.id, hsCode: r.hsCode })),
+        }
+      : undefined;
+
+  const payload: EvalReportPayload = {
+    mode: flags.retrievalOnly ? 'retrieval-only' : 'full-pipeline',
+    countryCode: flags.countryCode,
+    totalCasesInFile: cases.length,
+    evaluatedClassifyCases: classifyCases.length,
+    evaluatedClarifyCases: clarifyResults.length,
+    summary,
+    ...(flags.retrievalOnly ? {} : { verifiedAgainstDbPct: verifiedPct, byBlock }),
+    ...(clarifySummary ? { clarifySummary } : {}),
+    missCount: misses.length,
+    sampleMisses: misses.slice(0, 15),
+  };
+
+  if (flags.jsonOutput) {
+    console.log(JSON.stringify(payload, null, 2));
+  } else {
+    const { mdPath, htmlPath } = writeEvalReportFiles(payload);
+    printVisualReport(payload);
+    console.log(`Reportes guardados:\n  - Markdown: ${mdPath}\n  - HTML:     ${htmlPath}\n`);
+  }
 }
 
 main().catch((err: unknown) => {

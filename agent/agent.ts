@@ -48,9 +48,9 @@ export default defineAgent({
     const override = shouldUseLocalEnvModel()
       ? null
       : await ctx.memo(
-          ['ai.runtime_config', ctx.turn?.id ?? null],
-          readSystemLlmRuntimeOverride,
-        );
+        ['ai.runtime_config', ctx.turn?.id ?? null],
+        readSystemLlmRuntimeOverride,
+      );
     return {
       model: resolveEveModelFromOverride(override),
       modelContextWindowTokens: DEFAULT_CONTEXT_WINDOW_TOKENS,

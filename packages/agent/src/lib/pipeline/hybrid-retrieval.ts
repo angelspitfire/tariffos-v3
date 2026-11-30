@@ -3,6 +3,9 @@ import type { LegalNoteRecord, PipelinePorts, TariffCandidateRecord } from './ty
 
 export const RRF_K = 60;
 export const DEFAULT_HYBRID_LIMIT = 12;
+export const MIN_VECTOR_SIMILARITY = 0.3;
+export const MAX_FUSED_SCORE = 0.84;
+const EXACT_MATCH_SCORE_THRESHOLD = 0.92;
 
 export interface HybridFusionOptions {
   k?: number;
@@ -55,9 +58,17 @@ export function fuseHybridTariffCandidates(
   const lexicalWeight = options.lexicalWeight ?? 1;
   const limit = options.limit ?? DEFAULT_HYBRID_LIMIT;
 
+  const filteredVector =
+    lexicalCandidates.length > 0
+      ? vectorCandidates.filter(
+          (candidate) =>
+            typeof candidate.score !== 'number' || candidate.score >= MIN_VECTOR_SIMILARITY,
+        )
+      : vectorCandidates;
+
   const byKey = new Map<string, FusedEntry>();
 
-  vectorCandidates.forEach((candidate, rank) => {
+  filteredVector.forEach((candidate, rank) => {
     const key = digits(candidate.hsCode) || candidate.hsCode.trim();
     if (!key) return;
     const contrib = vectorWeight / (k + rank + 1);
@@ -87,10 +98,19 @@ export function fuseHybridTariffCandidates(
   return Array.from(byKey.values())
     .sort((a, b) => b.rrfScore - a.rrfScore)
     .slice(0, limit)
-    .map((entry) => ({
-      ...entry.record,
-      score: maxPossible > 0 ? Number((entry.rrfScore / maxPossible).toFixed(4)) : 0,
-    }));
+    .map((entry) => {
+      const normalized = maxPossible > 0 ? entry.rrfScore / maxPossible : 0;
+      const preserveExact =
+        typeof entry.record.score === 'number' &&
+        entry.record.score >= EXACT_MATCH_SCORE_THRESHOLD;
+      const cappedScore = preserveExact
+        ? entry.record.score
+        : Math.min(MAX_FUSED_SCORE, normalized);
+      return {
+        ...entry.record,
+        score: Number((cappedScore ?? 0).toFixed(4)),
+      };
+    });
 }
 
 function extractNoteChapter(note: LegalNoteRecord): string | null {

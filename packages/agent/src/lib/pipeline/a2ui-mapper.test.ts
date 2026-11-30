@@ -228,4 +228,30 @@ describe('mapPayloadToA2UIEnvelope', () => {
     const verdict = envelope.inlineComponents.find((c) => c.type === 'verdict');
     expect(verdict?.type === 'verdict' && verdict.rgiApplied).toEqual(['RGI 1', 'RGI 6']);
   });
+
+  it('propagates payload.merceologicalSheet onto A2UIEnvelope when options.merceologicalSheet is omitted', () => {
+    const payload = makeClassifiedPayload({
+      merceologicalSheet: {
+        id: 'sheet-from-payload',
+        productName: 'MacBook Pro 14 M5 Max',
+        summary: 'Laptop',
+        attributes: [],
+        missingCriticalKeys: [],
+        missingCriticalLabels: [],
+        webSearchTriggered: false,
+        webSearchReason: 'Extraído con Super VL',
+        confidenceBreakdown: {
+          baseScore: 88,
+          penaltyPoints: 0,
+          finalScore: 88,
+          level: 'Alto',
+          penalties: [],
+        },
+        updatedAt: '2026-11-30T00:00:00.000Z',
+      },
+    });
+
+    const envelope = mapPayloadToA2UIEnvelope(payload);
+    expect(envelope.merceologicalSheet?.id).toBe('sheet-from-payload');
+  });
 });

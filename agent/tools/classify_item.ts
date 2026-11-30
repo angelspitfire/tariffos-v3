@@ -116,6 +116,7 @@ export default defineTool({
       value: {
         status: output.envelope.classificationStatus,
         hsCode: verdict?.hsCode ?? output.line.hsCode,
+        verifiedAgainstDb: output.line.verifiedAgainstDb,
         description: verdict?.description ?? output.line.officialDescription,
         confidencePct: output.line.confidencePct,
         confidenceLabel: verdict?.confidenceLabel ?? output.line.confidenceLevel,

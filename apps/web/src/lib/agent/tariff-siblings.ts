@@ -5,7 +5,7 @@ const DEFAULT_AD_VALOREM = 0;
 const DEFAULT_IVA = 16;
 const DEFAULT_UNIT = 'u';
 const MAX_PREFIXES = 3;
-const DEFAULT_MAX_RESULTS = 16;
+const DEFAULT_MAX_RESULTS = 24;
 
 function formatDotted10(hsCode: string): string {
   const digits = hsCode.replace(/[^0-9]/g, '');
@@ -41,13 +41,16 @@ export async function fetchSiblingSubheadings(
   ).slice(0, MAX_PREFIXES);
 
   if (prefixes6.length === 0) return [];
+  const topHeading4 = prefixes6[0]?.slice(0, 4);
+  const queryPrefixes =
+    topHeading4 && topHeading4.length === 4 ? [...prefixes6, topHeading4] : prefixes6;
 
   const leafRows = await prisma.nationalTariff.findMany({
     where: {
       countryCode,
       isActive: true,
       isDerogated: false,
-      OR: prefixes6.map((prefix) => ({ hsCode: { startsWith: prefix } })),
+      OR: queryPrefixes.map((prefix) => ({ hsCode: { startsWith: prefix } })),
     },
     select: {
       hsCode: true,
@@ -60,11 +63,21 @@ export async function fetchSiblingSubheadings(
       isBIT: true,
     },
     orderBy: { hsCode: 'asc' },
+    take: maxResults * 4,
   });
 
-  const leaves = leafRows
-    .filter((row) => row.hsCode.replace(/[^0-9]/g, '').length === 10)
-    .slice(0, maxResults);
+  const allLeaves = leafRows.filter((row) => row.hsCode.replace(/[^0-9]/g, '').length === 10);
+  const directSet = new Set(prefixes6);
+  const directLeaves = allLeaves.filter((row) => directSet.has(row.hsCode.slice(0, 6)));
+  const headingSiblings: typeof allLeaves = [];
+  const seenSub6 = new Set(directLeaves.map((r) => r.hsCode.slice(0, 6)));
+  for (const row of allLeaves) {
+    const sub6 = row.hsCode.slice(0, 6);
+    if (seenSub6.has(sub6)) continue;
+    seenSub6.add(sub6);
+    headingSiblings.push(row);
+  }
+  const leaves = [...directLeaves, ...headingSiblings].slice(0, maxResults);
   if (leaves.length === 0) return [];
 
   const ancestorCodes = collectAncestorCodes(leaves.map((l) => l.hsCode));

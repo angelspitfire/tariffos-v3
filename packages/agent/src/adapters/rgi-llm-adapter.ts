@@ -2,6 +2,7 @@ import { getLlmProvider, type Attachment, type LlmProvider } from '@tariffos/ai-
 import { rgiModel } from '@tariffos/env';
 import { z } from 'zod';
 import {
+  AttributeProvenanceSchema,
   ClassificationAlternativeSchema,
   ComplianceFlagSchema,
   RejectedAlternativeSchema,
@@ -18,6 +19,31 @@ import type {
 const defaultEmptyArray = <T extends z.ZodTypeAny>(itemSchema: T) =>
   z.array(itemSchema).nullish().transform((val) => val ?? []);
 
+const MerceologicalEntrySchema = z.object({
+  value: z.string().nullish().transform((v) => v ?? ''),
+  provenance: AttributeProvenanceSchema.nullish()
+    .catch('inferred')
+    .transform((v) => v ?? 'inferred'),
+});
+
+const MerceologicalAttributesSchema = z
+  .object({
+    naturaleza_materia: MerceologicalEntrySchema.nullish(),
+    composicion: MerceologicalEntrySchema.nullish(),
+    funcion_uso: MerceologicalEntrySchema.nullish(),
+    principio_funcionamiento: MerceologicalEntrySchema.nullish(),
+    estado_elaboracion: MerceologicalEntrySchema.nullish(),
+    presentacion: MerceologicalEntrySchema.nullish(),
+    especificaciones_tecnicas: MerceologicalEntrySchema.nullish(),
+  })
+  .transform((obj) => {
+    const out: Record<string, { value: string; provenance: z.infer<typeof AttributeProvenanceSchema> }> = {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (v && v.value.trim().length > 0) out[k] = { value: v.value.trim(), provenance: v.provenance };
+    }
+    return out;
+  });
+
 export const RgiResponseSchema = z.object({
   hsCode: z.string(),
   confidenceLevel: z.enum(['Alto', 'Medio', 'Bajo']),
@@ -28,14 +54,15 @@ export const RgiResponseSchema = z.object({
   rejected: defaultEmptyArray(RejectedAlternativeSchema),
   flags: defaultEmptyArray(ComplianceFlagSchema),
   unresolved: defaultEmptyArray(UnresolvedItemSchema),
+  merceologicalAttributes: MerceologicalAttributesSchema.nullish().transform((v) => v ?? undefined),
 });
 
 const RGI_TIMEOUT_MS = 90_000;
 const MAX_INLINE_IMAGES = 2;
 const IMAGE_DATA_URL_PATTERN = /^data:(image\/(?:png|jpeg|jpg|webp));base64,[A-Za-z0-9+/=]+$/i;
-export const MAX_OUTPUT_TOKENS_STANDARD = 1_500;
+export const MAX_OUTPUT_TOKENS_STANDARD = 2_000;
 export const MAX_OUTPUT_TOKENS_DEEP = 3_500;
-export const MAX_CANDIDATES_FOR_LLM = 16;
+export const MAX_CANDIDATES_FOR_LLM = 36;
 export const MAX_NOTES_CHARS_STANDARD = 8_000;
 export const MAX_NOTES_CHARS_DEEP = 16_000;
 
@@ -89,8 +116,13 @@ function buildRgiSystemPrompt(countryCode = 'VE'): string {
 
   return `You are a senior international customs brokerage partner specializing in tariff classification for ${jurisdictionContext}, applying strict WCO General Rules of Interpretation (RGI 1 through 6) in order.
 Rules:
-1. Never invent tariff codes or legal notes; choose ONLY from the verified candidates and legal notes provided when available. If an official note is missing, record "Unknown — requerido del arancel oficial" in unresolved.
-2. Apply RGI 1 (heading terms & section/chapter notes, especially exclusionary notes such as Section XVI Note 1(g) and Note 2 for parts of general use) first. Use RGI 3(b)/3(c) for retail sets/assortments when RGI 1+2 cannot resolve. Always finish at the national subheading via RGI 6, citing the exact rule and legal note per step.
+1. Never invent tariff codes or legal notes. When candidates are provided, you MUST select hsCode verbatim from candidates[].hsCode (and choose alternatives/rejected from candidates[] when present); never synthesize or extrapolate a code from memory. If an official note is missing, record "Unknown — requerido del arancel oficial" in unresolved.
+2. Apply RGI 1 (heading terms & section/chapter notes, which legally prevail over titles and NESA) first. Apply these operational checks before selecting the 10-digit code:
+   - Parts 3-step tree (Tech 20): (1) Is it a part of general use (Section XV Note 2: screws, bolts, springs, pipes/fittings)? -> classify by its own material; (2) Does it have its own specific heading (e.g., pumps, valves, bearings, motors)? -> classify there; (3) Only if exclusive/principal to a machine -> machine's parts heading.
+   - Lex Specialis & Exclusions (Tech 15/18): Specific named/functional headings prevail over generic material headings (RGI 3a); verify exclusion notes ("no comprende...") before confirming.
+   - Kits & Functional Units (Tech 07/24): Retail assortments fulfilling a specific need classify by the essential-character component (RGI 3b); interconnected machines performing one defined function follow Section XVI Note 4.
+   - Numeric thresholds & units (Tech 26): Convert units (HP->kW, cm3, inches->cm2/mm, net weight per package) and strictly verify <=, >, and "sin exceder de" limits across RGI 6 sibling subheadings down to the 10-digit national code.
+   - Process, Composition & Environment (Tech 06/12/14/22/27/28): Check manufacturing state (knit vs. woven, hot vs. cold rolled, raw vs. finished), predominant weight in mixtures/textiles (100% total), retail/dosed vs. bulk packaging, physical operating principle, and domestic vs. industrial duty rating.
 3. Explicitly list plausible alternatives (with whyApply and whyNot) AND rejected headings with the exact rule/note that excludes them.
 4. Hard compliance limits:
    - Never conclude antidumping or safeguard scope as final; emit a "warn" flag ("Salvaguardias / AD") and add the check to unresolved.
@@ -108,8 +140,19 @@ Rules:
   "alternatives": [{ "code": "xxxx.xx.xx.xx", "desc": "text", "confLevel": "alto"|"medio"|"bajo", "confPct": 0..100, "whyApply": "text", "whyNot": "text" }],
   "rejected": [{ "code": "xxxx.xx.xx.xx", "reason": "text", "rule": "RGI/Note" }],
   "flags": [{ "type": "warn"|"info"|"blocking", "title": "text", "text": "text" }],
-  "unresolved": [{ "item": "text", "source": "text", "resolved": false }]
-}`;
+  "unresolved": [{ "item": "text", "source": "text", "resolved": false }],
+  "merceologicalAttributes": {
+    "naturaleza_materia": { "value": "material or ''", "provenance": "user_input"|"web_search"|"inferred"|"missing" },
+    "composicion": { "value": "composition or ''", "provenance": "user_input"|"web_search"|"inferred"|"missing" },
+    "funcion_uso": { "value": "main function/use or ''", "provenance": "user_input"|"web_search"|"inferred"|"missing" },
+    "principio_funcionamiento": { "value": "operating principle or ''", "provenance": "user_input"|"web_search"|"inferred"|"missing" },
+    "estado_elaboracion": { "value": "state/finish or ''", "provenance": "user_input"|"web_search"|"inferred"|"missing" },
+    "presentacion": { "value": "packaging/presentation or ''", "provenance": "user_input"|"web_search"|"inferred"|"missing" },
+    "especificaciones_tecnicas": { "value": "measurable specs or ''", "provenance": "user_input"|"web_search"|"inferred"|"missing" }
+  }
+}
+8. Always include and populate merceologicalAttributes with all 7 keys using facts from item/webContext ('user_input' if explicit, 'web_search' if from webContext, 'inferred' if deduced, or '' with 'missing' if absent).
+9. Chapter 98 (98.xx) is strictly reserved for special customs regimes (diplomatic, baggage/menaje, postal/courier, donations). NEVER classify ordinary commercial imports into 98.xx unless the item explicitly states such a special regime.`;
 }
 
 export interface RgiLlmRuntimeOverride {
@@ -126,6 +169,7 @@ export interface RgiLlmInput {
   webContext?: string;
   deepMode: boolean;
   countryCode?: string;
+  correctionFeedback?: string;
 }
 
 /**
@@ -159,6 +203,7 @@ export function createRgiLlmRunner(runtimeLlm?: RgiLlmRuntimeOverride) {
         candidates: budgetedCandidates,
         legalNotes: budgetedNotes,
         deepMode: input.deepMode,
+        ...(input.correctionFeedback ? { correctionFeedback: input.correctionFeedback } : {}),
       })}`,
       RgiResponseSchema,
       {

@@ -37,7 +37,10 @@ export function applyInsufficientSpecGuard(
     return rgi;
   }
 
-  const sheet = buildMerceologicalSheet({ description: item.description });
+  const sheet = buildMerceologicalSheet({
+    description: item.description,
+    ...(rgi.merceologicalAttributes ? { attributesOverride: rgi.merceologicalAttributes } : {}),
+  });
   const criticalFilled = sheet.attributes.filter(
     (a) => a.critical && a.provenance !== 'missing' && a.value.trim().length > 0,
   );

@@ -19,7 +19,44 @@ const STOP_AND_NOISE_WORDS = new Set([
   'peso', 'pulgadas', 'pulgada', 'cm', 'mm', 'kg', 'litros', 'litro', 'metros',
   'metro', 'unidad', 'unidades', 'nuevo', 'nueva', 'nuevos', 'usado', 'usada',
   'marca', 'modelo', 'color', 'tipo', 'serie', 'talla', 'tamano', 'medida',
+  'supplier', 'vendor', 'proforma', 'new', 'with', 'for', 'the', 'and',
 ]);
+
+const EN_TO_ES_TARIFF_TERMS: Record<string, string[]> = {
+  tire: ['neumatico', 'caucho'],
+  tires: ['neumatico', 'caucho'],
+  car: ['automovil', 'turismo'],
+  passenger: ['turismo', 'personas'],
+  watch: ['reloj', 'pulsera'],
+  smartwatch: ['reloj', 'pulsera'],
+  smartphone: ['telefono', 'inteligente'],
+  phone: ['telefono'],
+  pump: ['bomba'],
+  submersible: ['sumergible'],
+  water: ['agua'],
+  valve: ['valvula'],
+  ball: ['esferica', 'bola'],
+  bolt: ['perno'],
+  bolts: ['perno'],
+  nut: ['tuerca'],
+  nuts: ['tuerca'],
+  hex: ['hexagonal'],
+  stainless: ['inoxidable'],
+  steel: ['acero'],
+  cotton: ['algodon'],
+  pants: ['pantalon'],
+  jeans: ['pantalon'],
+  woven: ['tejido', 'plano'],
+  filter: ['filtro', 'filtrar'],
+  oil: ['lubricante', 'aceite'],
+  engine: ['motor'],
+  bearing: ['rodamiento'],
+  hose: ['manguera'],
+  screw: ['tornillo'],
+};
+
+const SUPPLIER_HS_TRAP_REGEX =
+  /\b(?:supplier|vendor|proforma|cliente|referencia|ref)\s*(?:hs|code|codigo)?\s*[:#-]?\s*\d{4}(?:\.\d{2}(?:\.\d{2}(?:\.\d{2})?)?|\d{2,6})?/gi;
 
 interface FtsGroupRow {
   grp6: string;
@@ -36,7 +73,15 @@ export function extractSearchTerms(query: string): string[] {
   const seen = new Set<string>();
   for (const token of tokens) {
     if (token.length < 3 || /^\d+$/.test(token) || STOP_AND_NOISE_WORDS.has(token)) continue;
-    seen.add(token);
+    const mapped = EN_TO_ES_TARIFF_TERMS[token];
+    if (mapped) {
+      for (const esTerm of mapped) {
+        seen.add(esTerm);
+        if (seen.size >= MAX_QUERY_TERMS) break;
+      }
+    } else {
+      seen.add(token);
+    }
     if (seen.size >= MAX_QUERY_TERMS) break;
   }
   return Array.from(seen);
@@ -48,10 +93,24 @@ export function buildSpanishOrTsQuery(query: string): string | null {
 }
 
 export function extractHsPrefixHint(query: string): string | null {
-  const match = query.match(/\b(\d{4}(?:\.\d{2}(?:\.\d{2}(?:\.\d{2})?)?|\d{2,6})?)\b/);
+  const cleaned = query.replace(SUPPLIER_HS_TRAP_REGEX, ' ');
+  const match = cleaned.match(/\b(\d{4}(?:\.\d{2}(?:\.\d{2}(?:\.\d{2})?)?|\d{2,6})?)\b/);
   if (!match?.[1]) return null;
   const compact = match[1].replace(/\./g, '');
   return compact.length >= 4 && compact.length <= 10 ? compact : null;
+}
+
+function countDirectTermHits(description: string, terms: string[]): number {
+  if (terms.length === 0) return 0;
+  const normalized = description
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  let hits = 0;
+  for (const term of terms) {
+    if (normalized.includes(term)) hits += 1;
+  }
+  return hits;
 }
 
 function collectAncestorPrefixes(codes: string[]): string[] {
@@ -98,6 +157,19 @@ export async function searchTariffCandidatesFts(
           JOIN terms ON to_tsvector('spanish', translate(nt."description", 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN'))
                         @@ plainto_tsquery('spanish', terms.term)
           WHERE nt."countryCode" = ${countryCode}
+            AND nt."isActive" = true
+            AND nt."isDerogated" = false
+          UNION
+          SELECT nt."hsCode",
+                 left(nt."hsCode", 6) AS grp6,
+                 terms.term
+          FROM "TariffNodeEmbedding" e
+          JOIN "NationalTariff" nt
+            ON nt."countryCode" = e."countryCode"
+           AND nt."hsCode" = e."hsCode"
+          JOIN terms ON to_tsvector('spanish', translate(e."document", 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN'))
+                        @@ plainto_tsquery('spanish', terms.term)
+          WHERE e."countryCode" = ${countryCode}
             AND nt."isActive" = true
             AND nt."isDerogated" = false
         ),
@@ -152,7 +224,7 @@ export async function searchTariffCandidatesFts(
       OR: expansionPrefixes.map((prefix) => ({ hsCode: { startsWith: prefix } })),
     },
     orderBy: { hsCode: 'asc' },
-    take: limit * 5,
+    take: limit * 10,
   });
 
   const leafRows = leaves.filter((row) => row.hsCode.replace(/[^0-9]/g, '').length === 10);
@@ -167,7 +239,13 @@ export async function searchTariffCandidatesFts(
     return { prefix: hsCode.slice(0, 6), idx: expansionPrefixes.length };
   };
 
+  const directHitsByCode = new Map(
+    deduped.map((row) => [row.hsCode, countDirectTermHits(row.description, terms)]),
+  );
+
   deduped.sort((a, b) => {
+    const directDiff = (directHitsByCode.get(b.hsCode) ?? 0) - (directHitsByCode.get(a.hsCode) ?? 0);
+    if (directDiff !== 0) return directDiff;
     const ra = matchPrefix(a.hsCode).idx;
     const rb = matchPrefix(b.hsCode).idx;
     if (ra !== rb) return ra - rb;

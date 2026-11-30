@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   budgetLegalNotes,
   createRgiLlmRunner,
+  MAX_CANDIDATES_FOR_LLM,
   MAX_OUTPUT_TOKENS_DEEP,
   MAX_OUTPUT_TOKENS_STANDARD,
   RgiResponseSchema,
@@ -196,5 +197,48 @@ describe('createRgiLlmRunner', () => {
         flags: 'invalid',
       }),
     ).toThrow(/./);
+  });
+
+  it('preserves expanded sibling candidates (>= 28) and forwards closed-world correctionFeedback', async () => {
+    expect(MAX_CANDIDATES_FOR_LLM).toBeGreaterThanOrEqual(28);
+    mockGenerateJson.mockResolvedValueOnce(sampleResponse);
+
+    const runner = createRgiLlmRunner({ provider: 'nvidia', model: 'nvidia/nemotron-3.5-super-vl-120b-a12b' });
+    await runner({
+      item: { lineId: '6', description: 'Laptop 14', originCountry: 'CN', cifValue: 800 },
+      candidates: [
+        {
+          hsCode: '8471.30.90.90',
+          description: 'Las demás portátiles',
+          adValoremRate: 16,
+          ivaRate: 16,
+          unit: 'u',
+        },
+      ],
+      notes: [],
+      deepMode: false,
+      correctionFeedback: 'El código 8471.30.99.99 no existe en el arancel oficial.',
+    });
+
+    const sentPrompt = mockGenerateJson.mock.calls[0]?.[0] as string;
+    expect(sentPrompt).toContain('8471.30.99.99 no existe');
+    expect(sentPrompt).toContain('MUST select hsCode verbatim');
+    expect(sentPrompt).toContain('merceologicalAttributes');
+    expect(sentPrompt).toContain('Parts 3-step tree');
+    expect(sentPrompt).toContain('Numeric thresholds');
+  });
+
+  it('parses optional merceologicalAttributes in RgiResponseSchema without breaking responses that omit it', () => {
+    const withAttrs = RgiResponseSchema.parse({
+      ...sampleResponse,
+      merceologicalAttributes: {
+        naturaleza_materia: { value: 'Aluminio y componentes electrónicos', provenance: 'user_input' },
+        funcion_uso: { value: 'Computadora portátil', provenance: 'user_input' },
+        principio_funcionamiento: { value: 'Electrónico digital con batería', provenance: 'inferred' },
+        especificaciones_tecnicas: { value: '14.2 pulgadas, 16GB RAM, 1.55 kg', provenance: 'user_input' },
+      },
+    });
+    expect(withAttrs.merceologicalAttributes?.funcion_uso?.value).toBe('Computadora portátil');
+    expect(withAttrs.merceologicalAttributes?.principio_funcionamiento?.provenance).toBe('inferred');
   });
 });

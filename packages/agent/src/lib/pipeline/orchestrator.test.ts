@@ -427,7 +427,78 @@ describe('classifyInvoiceBatch', () => {
 
     expect(result.lines[0]?.hsCode).toBe('8471.30.90.90');
     expect(result.lines[0]?.verifiedAgainstDb).toBe(false);
+    expect(result.lines[0]?.confidenceLevel).toBe('Bajo');
+    expect(result.lines[0]?.confidencePct).toBeLessThanOrEqual(35);
+    expect(result.lines[0]?.flags.some((f) => f.title.includes('no verificado'))).toBe(true);
     expect(result.lines[0]?.unresolved.some((u) => u.item.includes('8471.30.90.90'))).toBe(true);
+  });
+
+  it('retries RGI reasoning once with correction feedback when LLM invents an unverified code and snaps to verified retry', async () => {
+    const verifyHsCode = vi.fn(async (_cc: string, code: string) =>
+      code.replace(/\D/g, '') === '8471309090' ? LAPTOP_TARIFF : null,
+    );
+    const runRgiReasoning = vi
+      .fn()
+      .mockResolvedValueOnce({
+        hsCode: '8471.30.99.99',
+        confidenceLevel: 'Alto',
+        confidencePct: 92,
+        confidenceReason: 'Invented code',
+        rgiSteps: [],
+        alternatives: [
+          {
+            code: '8471.30.88.88',
+            desc: 'Invented alt',
+            confLevel: 'medio',
+            confPct: 50,
+            whyApply: 'test',
+            whyNot: 'test',
+          },
+        ],
+        rejected: [],
+        flags: [],
+        unresolved: [],
+        modelUsed: 'reasoning-model',
+      })
+      .mockResolvedValueOnce({
+        hsCode: '8471.30.90.90',
+        confidenceLevel: 'Alto',
+        confidencePct: 90,
+        confidenceReason: 'Corrected to official candidate 8471.30.90.90',
+        rgiSteps: [],
+        alternatives: [
+          {
+            code: '8471.30.88.88',
+            desc: 'Invented alt',
+            confLevel: 'medio',
+            confPct: 50,
+            whyApply: 'test',
+            whyNot: 'test',
+          },
+        ],
+        rejected: [],
+        flags: [],
+        unresolved: [],
+        modelUsed: 'reasoning-model',
+      });
+
+    const ports = createBasePorts({
+      searchTariffCandidates: vi.fn().mockResolvedValue([LAPTOP_TARIFF]),
+      verifyHsCode,
+      runRgiReasoning,
+    });
+
+    const result = await classifyInvoiceBatch(
+      [{ lineId: 'L-RETRY', description: 'Laptop computer 14 inch 16GB RAM', originCountry: 'CN', cifValue: 1000 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(runRgiReasoning).toHaveBeenCalledTimes(2);
+    expect(runRgiReasoning.mock.calls[1]?.[0]?.correctionFeedback).toContain('8471.30.99.99');
+    expect(result.lines[0]?.hsCode).toBe('8471.30.90.90');
+    expect(result.lines[0]?.verifiedAgainstDb).toBe(true);
+    expect(result.lines[0]?.alternatives).toEqual([]);
   });
 
   it('keeps tokenUsage only on representative line and strips it from duplicate clones', async () => {
@@ -496,5 +567,42 @@ describe('classifyInvoiceBatch', () => {
 
     expect(bothConcurrent).toBe(true);
     expect(fetchWebSpecs).not.toHaveBeenCalled();
+  });
+
+  it('builds deterministic merceologicalSheet on ClassificationLinePayload from RGI merceologicalAttributes', async () => {
+    const ports = createBasePorts({
+      runRgiReasoning: vi.fn().mockResolvedValue({
+        hsCode: '8471.30.90.90',
+        confidenceLevel: 'Alto',
+        confidencePct: 92,
+        confidenceReason: 'Laptop verificada',
+        rgiSteps: [],
+        alternatives: [],
+        rejected: [],
+        flags: [],
+        unresolved: [],
+        merceologicalAttributes: {
+          naturaleza_materia: { value: 'Aluminio y electrónica', provenance: 'user_input' },
+          funcion_uso: { value: 'Procesamiento automático de datos portátil', provenance: 'user_input' },
+          principio_funcionamiento: { value: 'Electrónico digital con batería', provenance: 'inferred' },
+          especificaciones_tecnicas: { value: '14.2", 16GB RAM, 1.55 kg', provenance: 'user_input' },
+        },
+        modelUsed: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      }),
+    });
+
+    const result = await classifyInvoiceBatch(
+      [{ lineId: 'L-MERC', description: 'MacBook Pro 14 M3', originCountry: 'CN', cifValue: 1500 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    const sheet = result.lines[0]?.merceologicalSheet;
+    expect(sheet).toBeDefined();
+    expect(sheet?.attributes.find((a) => a.key === 'funcion_uso')?.value).toBe(
+      'Procesamiento automático de datos portátil',
+    );
+    expect(sheet?.attributes.find((a) => a.key === 'principio_funcionamiento')?.provenance).toBe('inferred');
+    expect(sheet?.confidenceBreakdown.finalScore).toBeGreaterThan(50);
   });
 });

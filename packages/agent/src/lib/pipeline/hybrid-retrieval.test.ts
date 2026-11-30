@@ -54,7 +54,30 @@ describe('fuseHybridTariffCandidates', () => {
     expect(fused).toHaveLength(1);
     expect(fused[0]?.hsCode).toBe('8471.30.90.90');
     expect(fused[0]?.permits).toEqual(['CONATEL']);
-    expect(fused[0]?.score).toBe(1);
+    expect(fused[0]?.score).toBeLessThanOrEqual(0.84);
+  });
+
+  it('drops low-similarity vector noise (< 0.30) when lexical candidates exist and caps non-exact RRF scores', () => {
+    const noisyVectorHit: TariffCandidateRecord = {
+      hsCode: '3701.30.22.00',
+      description: 'Placas fotográficas planas',
+      adValoremRate: 14,
+      ivaRate: 16,
+      unit: 'u',
+      score: 0.1527,
+    };
+    const smartphoneFts: TariffCandidateRecord = {
+      hsCode: '8517.13.00.00',
+      description: 'Teléfonos inteligentes (smartphones)',
+      adValoremRate: 16,
+      ivaRate: 16,
+      unit: 'u',
+      score: 0.74,
+    };
+
+    const fused = fuseHybridTariffCandidates([noisyVectorHit], [smartphoneFts]);
+    expect(fused.map((c) => c.hsCode)).toEqual(['8517.13.00.00']);
+    expect(fused[0]?.score).toBeLessThanOrEqual(0.84);
   });
 
   it('preserves isBK, isBIT, and customsFeeRate when merging vector and lexical metadata', () => {

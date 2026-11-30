@@ -6,10 +6,11 @@ description: Use when classifying merchandise into Venezuela's 10-digit NCM cust
 
 Sigue este procedimiento cada vez que clasifiques una mercancía individual para importación en Venezuela (SA 6 dígitos + NCM 2 dígitos + Nacional 2 dígitos = `xxxx.xx.xx.xx`).
 
-## 1. Validación previa de datos técnicos (antes de clasificar)
-1. Evalúa si la descripción incluye los atributos determinantes de la subpartida (función principal, composición/material, potencia o voltaje, peso/dimensiones, estado/presentación, uso final o número CAS).
-2. Si el usuario da una marca/modelo comercial concreto sin ficha técnica (ej. *"MacBook Pro 14 M3"*, *"Apple Watch Series 9"*) y `webEnrichmentEnabled !== false`, consulta `web_search` primero para completar los datos verificables sin molestar al usuario.
-3. Si faltan datos técnicos críticos que cambian la subpartida y no pueden inferirse de forma confiable (ej. motor eléctrico sin potencia kW ni fases, tejido sin composición porcentual, químico sin CAS, producto ambiguo con 2+ capítulos posibles), invoca **`request_technical_clarification`**:
+## 1. Triaje documental y validación técnica previa (Téc. 01, 10, 25, 28)
+1. Identifica **qué es físicamente** (morfología) y **qué hace técnicamente** (función), evaluando composición/material, potencia/voltaje, peso/dimensiones, entorno de aplicación (**doméstico vs. industrial/comercial**), uso final o número CAS.
+2. **Cruce documental (Téc. 25):** si hay factura + ficha técnica o MSDS y existen discrepancias, alerta al usuario y toma la evidencia técnica del fabricante como fuente primaria.
+3. Si el usuario da una marca/modelo comercial concreto sin ficha técnica (ej. *"MacBook Pro 14 M3"*, *"Apple Watch Series 9"*) y `webEnrichmentEnabled !== false`, consulta `web_search` primero para completar los datos verificables sin molestar al usuario.
+4. Si la descripción es genérica (*"repuestos varios"*, *"químico industrial"*) o faltan datos técnicos críticos que cambian la subpartida (ej. motor eléctrico sin potencia kW ni fases, tejido plano vs. punto, químico sin CAS/MSDS, producto ambiguo con 2+ capítulos posibles), invoca **`request_technical_clarification`**:
    - Usa `mode: "questionnaire"` con opciones clicables (`fieldType: "select"`, hasta 5 opciones) cuando falten atributos específicos.
    - Usa `mode: "disambiguation"` cuando el producto pueda ser 2 o 3 cosas físicamente distintas.
    - Formula solo las preguntas estrictamente determinantes (máximo 3 campos).

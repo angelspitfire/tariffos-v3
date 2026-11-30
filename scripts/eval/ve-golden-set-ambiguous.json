@@ -1,0 +1,197 @@
+[
+  {
+    "id": "ve-amb-01",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Doble uso / multifunción",
+    "query": "Cámara digital compacta de 24 megapíxeles con grabación de video 4K 60fps y lente intercambiable",
+    "expectedHs4": "8525",
+    "expectedHs6": "8525.89",
+    "expectedHs10": null,
+    "plausibleHs10": ["8525.89.19.00", "8525.89.29.00"],
+    "missingCriticalParams": [
+      "duración máxima de grabación continua de video (>= 30 minutos)",
+      "función principal (cámara fotográfica vs videocámara)",
+      "si incluye objetivo o se presenta sin lente"
+    ],
+    "notes": "Pedir duración de grabación continua, función principal y si lleva objetivo; no fijar 10d a ciegas."
+  },
+  {
+    "id": "ve-amb-02",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Surtido vs. partida específica",
+    "query": "Conjunto de herramientas manuales en estuche rígido: destornilladores, llaves combinadas, alicate, martillo y linterna LED a pila",
+    "expectedHs4": "8206",
+    "expectedHs6": "8206.00",
+    "expectedHs10": null,
+    "plausibleHs10": ["8206.00.00.00", "8205.90.00.00"],
+    "missingCriticalParams": [
+      "valor relativo de la linterna LED (85.13) frente a las herramientas (82.02-82.05)",
+      "si están acondicionadas para la venta al por menor como surtido (RGI 3b)"
+    ],
+    "notes": "Evaluar si la linterna LED (85.13) entra en surtido (RGI 3b) o si aplica partida 82.06 (herramientas de 82.02–82.05)."
+  },
+  {
+    "id": "ve-amb-03",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Parte de máquina vs. uso general",
+    "query": "Eje de transmisión con rodamientos montados para máquina envasadora de líquidos",
+    "expectedHs4": "8483",
+    "expectedHs6": "8483.10",
+    "expectedHs10": null,
+    "plausibleHs10": ["8483.10.10.00", "8483.10.90.00", "8422.90.90.00"],
+    "missingCriticalParams": [
+      "si es árbol de transmisión de uso general (84.83) o parte exclusiva de envasadora (84.22)",
+      "tipo de eje (cigüeñal, árbol de levas, flexible o recto)"
+    ],
+    "notes": "Verificar Nota 1(f) Cap. 84 / Nota 2 Sec. XVI antes de decidir entre árbol de transmisión (84.83) y parte (84.22)."
+  },
+  {
+    "id": "ve-amb-04",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Material vs. función / preparación",
+    "query": "Perfil extruido de aluminio aleado de 6 metros de longitud con ranuras en T",
+    "expectedHs4": "7604",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": ["7604.21.00.00", "7604.29.20.00", "7610.90.00.00"],
+    "missingCriticalParams": [
+      "sección transversal (perfil hueco vs no hueco)",
+      "si está mecanizado/preparado para la construcción (76.10)"
+    ],
+    "notes": "Preguntar si es hueco o no hueco y si está preparado/mecanizado para construcción (76.10)."
+  },
+  {
+    "id": "ve-amb-05",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Frontera de capítulo",
+    "query": "Bebida energética carbonatada en lata de 355 ml con cafeína, taurina y vitaminas del complejo B",
+    "expectedHs4": "2202",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": ["2202.10.00.00", "2202.99.00.00", "2106.90.90.00"],
+    "missingCriticalParams": [
+      "contenido de azúcar o edulcorante y aromatización",
+      "si es agua aromatizada/azucarada (2202.10) o bebida no alcohólica a base de extractos/vitaminas (2202.99 / 21.06)"
+    ],
+    "notes": "Contrastar bebidas del Cap. 22 (azúcar/aromatización) frente a preparaciones de 21.06."
+  },
+  {
+    "id": "ve-amb-06",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Artículo incompleto / desmontado",
+    "query": "Bicicleta eléctrica plegable sin batería de litio ni cargador en caja de cartón",
+    "expectedHs4": "8711",
+    "expectedHs6": "8711.60",
+    "expectedHs10": null,
+    "plausibleHs10": ["8711.60.00.00"],
+    "missingCriticalParams": [
+      "potencia nominal del motor eléctrico (W)",
+      "si es de pedaleo asistido o propulsión autónoma",
+      "si conserva el carácter esencial de velocípedo eléctrico (RGI 2a)"
+    ],
+    "notes": "Aplicar RGI 2a (característica esencial incompleta) y pedir potencia del motor / pedaleo asistido."
+  },
+  {
+    "id": "ve-amb-07",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Carácter esencial en mezcla",
+    "query": "Mezcla en polvo a granel de 65% proteína de suero lácteo, 25% cacao en polvo y 10% maltodextrina",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": ["1806.90.00.00", "2106.10.00.00", "0404.90.00.00"],
+    "missingCriticalParams": [
+      "contenido exacto de cacao totalmente desgrasado vs con grasa",
+      "uso final (preparación alimenticia proteica vs preparación con cacao Cap. 18)"
+    ],
+    "notes": "Revisar Nota 2 Cap. 18 y composición/porcentajes antes de asignar 10 dígitos."
+  },
+  {
+    "id": "ve-amb-08",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Equipo multifunción / red",
+    "query": "Router Wi-Fi 6 de doble banda con módem integrado y 4 puertos LAN Gigabit Ethernet",
+    "expectedHs4": "8517",
+    "expectedHs6": "8517.62",
+    "expectedHs10": null,
+    "plausibleHs10": ["8517.62.41.00", "8517.62.49.00", "8517.62.77.00"],
+    "missingCriticalParams": [
+      "tipo de módem (ADSL, cable coaxial DOCSIS, fibra GPON o celular)",
+      "velocidad de transmisión y función principal (enrutador vs transceptor inalámbrico)"
+    ],
+    "notes": "Clarificar función de módem/conmutación y desdoblamiento exacto a 10 dígitos."
+  },
+  {
+    "id": "ve-amb-09",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Recubrimiento textil vs. plástico",
+    "query": "Chaqueta impermeable de tejido de poliéster recubierto visiblemente por ambas caras con poliuretano",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": ["6210.40.00.00", "6210.50.00.00", "3926.20.00.00"],
+    "missingCriticalParams": [
+      "si el recubrimiento plástico se aprecia a simple vista por ambas caras (Nota 2 Cap. 59 / Cap. 39)",
+      "género de la prenda (hombre/niño vs mujer/niña)"
+    ],
+    "notes": "Evaluar visibilidad/espesor del recubrimiento plástico y género de la prenda."
+  },
+  {
+    "id": "ve-amb-10",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Tipo de haz / máquina láser",
+    "query": "Cortadora láser de fibra óptica CNC de 1500W para corte y grabado de láminas metálicas",
+    "expectedHs4": "8456",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": ["8456.11.00.00", "8456.12.00.00"],
+    "missingCriticalParams": [
+      "tipo de haz (láser 8456.11 vs otro haz de luz/fotones 8456.12)",
+      "si opera por control numérico para metales o materiales diversos"
+    ],
+    "notes": "Confirmar tipo de fuente/haz (8456.11 láser vs 8456.12 otro haz de luz/fotones) y parámetros."
+  },
+  {
+    "id": "ve-amb-11",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Sustancia pura vs. preparación",
+    "query": "Ácido cítrico en sacos de 25 kg grado alimenticio",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": ["2918.14.00.00", "2106.90.90.00"],
+    "missingCriticalParams": [
+      "certificado de análisis (COA) / pureza química",
+      "si es compuesto de constitución química definida (Cap. 29) o mezcla con aditivos"
+    ],
+    "notes": "Verificar con ficha técnica/COA si es compuesto químicamente definido (Cap. 29) o mezcla formulada."
+  },
+  {
+    "id": "ve-amb-12",
+    "block": "D-ambiguous-cases",
+    "expectedBehavior": "clarify",
+    "ambiguityType": "Condición usada / reacondicionada",
+    "query": "Compresor de aire alternativo de pistón de 10 HP reacondicionado industrial",
+    "expectedHs4": "8414",
+    "expectedHs6": "8414.80",
+    "expectedHs10": null,
+    "plausibleHs10": ["8414.80.11.00", "8414.80.19.00", "8414.40.10.00"],
+    "missingCriticalParams": [
+      "si es montado sobre chasis remolcable (8414.40) o estacionario (8414.80)",
+      "caudal (m³/min o CFM) y presión de trabajo",
+      "régimen legal en VE por condición usada/reacondicionada"
+    ],
+    "notes": "Exigir caudal/presión/portabilidad y marcar alerta por condición reacondicionada/usada y régimen legal en VE."
+  }
+]

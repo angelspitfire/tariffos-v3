@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { A2UIMerceologicalSheetSchema } from './a2ui-merceology.js';
 
 export const RgiStepSchema = z.object({
   rule: z.string(),
@@ -91,6 +92,7 @@ export const ClassificationLinePayloadSchema = z.object({
   verifiedAgainstDb: z.boolean(),
   modelUsed: z.string(),
   auditMeta: AuditArtifactMetaSchema.optional(),
+  merceologicalSheet: A2UIMerceologicalSheetSchema.optional(),
   tokenUsage: z
     .object({
       inputTokens: z.number().int().nonnegative(),

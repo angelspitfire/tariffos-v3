@@ -54,6 +54,18 @@ describe('extractHsPrefixHint', () => {
     expect(extractHsPrefixHint('Verificar partida 8471.30.90.90 laptop')).toBe('8471309090');
     expect(extractHsPrefixHint('Partida 9102 reloj')).toBe('9102');
     expect(extractHsPrefixHint('MacBook Pro 14 pulgadas')).toBeNull();
+    expect(extractHsPrefixHint('APPLE WATCH (VENDOR HS: 9102.12.00)')).toBeNull();
+    expect(extractHsPrefixHint('SMARTPHONE 5G (PROFORMA HS: 8517.12.00)')).toBeNull();
+    expect(extractHsPrefixHint('OIL FILTER (SUPPLIER HS: 8421.99.00)')).toBeNull();
+  });
+
+  it('expands common English commercial invoice terms into Spanish tariff terms', () => {
+    const tireTerms = extractSearchTerms('NEW RADIAL CAR TIRE 205/55R16 PASSENGER');
+    expect(tireTerms).toContain('neumatico');
+    expect(tireTerms).toContain('automovil');
+
+    const watchTerms = extractSearchTerms('APPLE WATCH SERIES 9 SMARTWATCH');
+    expect(watchTerms).toContain('reloj');
   });
 });
 
@@ -112,5 +124,27 @@ describe('searchTariffCandidatesFts', () => {
     expect(results).toHaveLength(1);
     expect(results[0]?.hsCode).toBe('8471309090');
     expect(results[0]?.score).toBe(0.95);
+  });
+
+  it('balances leaves across top grp6 prefixes so an earlier group does not starve 851713', async () => {
+    mocks.queryRaw.mockResolvedValueOnce([
+      { grp6: '851714', distinct_terms: 2, node_matches: 6 },
+      { grp6: '851713', distinct_terms: 2, node_matches: 2 },
+    ]);
+
+    mocks.findMany
+      .mockResolvedValueOnce([
+        { hsCode: '8517130000', description: 'Teléfonos inteligentes 16BIT', adValorem: 16, iva: 16, legalNotes: null },
+        { hsCode: '8517141000', description: 'De radiotelefonía, analógicos', adValorem: 12, iva: 16, legalNotes: null },
+        { hsCode: '8517149000', description: 'Los demás', adValorem: 16, iva: 16, legalNotes: null },
+      ])
+      .mockResolvedValueOnce([
+        { hsCode: '8517', description: 'TELÉFONOS' },
+        { hsCode: '85171', description: 'Teléfonos, incluidos los teléfonos inteligentes y demás celulares' },
+      ]);
+
+    const results = await searchTariffCandidatesFts('VE', 'Teléfono celular inteligente smartphone 5G');
+    expect(results.some((r) => r.hsCode === '8517130000')).toBe(true);
+    expect(results[0]?.hsCode).toBe('8517130000');
   });
 });

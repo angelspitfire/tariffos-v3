@@ -151,7 +151,7 @@ describe('createPrismaPipelinePorts', () => {
 
     const results = await ports.searchTariffCandidates('VE', 'inversor solar híbrido 5kw');
     expect(results[0]?.hsCode).toBe('8504.40.90.00');
-    expect(results[0]?.score).toBe(1);
+    expect(results[0]?.score).toBe(0.84);
     expect(results).toHaveLength(2);
   });
 

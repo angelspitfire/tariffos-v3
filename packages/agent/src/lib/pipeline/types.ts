@@ -1,7 +1,9 @@
 import type {
   ActiveExemption,
+  AttributeProvenance,
   ClassificationLinePayload,
   ComplianceFlag,
+  MerceologicalAttributeKey,
   RgiStep,
   ClassificationAlternative,
   RejectedAlternative,
@@ -67,6 +69,9 @@ export interface RgiModelOutput {
   rejected: RejectedAlternative[];
   flags: ComplianceFlag[];
   unresolved: UnresolvedItem[];
+  merceologicalAttributes?: Partial<
+    Record<MerceologicalAttributeKey, { value: string; provenance: AttributeProvenance }>
+  >;
   modelUsed: string;
   tokenUsage?: {
     inputTokens: number;
@@ -93,6 +98,7 @@ export interface PipelinePorts {
     webContext?: string;
     deepMode: boolean;
     countryCode?: string;
+    correctionFeedback?: string;
   }) => Promise<RgiModelOutput>;
   fetchWebSpecs?: (query: string) => Promise<string | null>;
 }
