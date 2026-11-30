@@ -1,6 +1,7 @@
 import { prisma } from '@tariffos/database';
 import {
   chapterToSectionPath,
+  createQueryRewriter,
   createRgiLlmRunner,
   createWebSpecsFetcher,
   defaultProvider,
@@ -123,6 +124,8 @@ export function createPrismaPipelinePorts(
 
     expandSiblingSubheadings: (countryCode, prefixes) =>
       fetchSiblingSubheadings(countryCode, prefixes),
+
+    rewriteQueryForTariff: createQueryRewriter(runtimeLlm),
 
     async getLegalNotes(countryCode: string, hsPrefix: string): Promise<LegalNoteRecord[]> {
       const chapter = hsPrefix.replace(/[^0-9]/g, '').slice(0, 2);

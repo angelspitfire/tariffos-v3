@@ -79,12 +79,22 @@ export interface RgiModelOutput {
   };
 }
 
+export interface TariffQueryRewrite {
+  saDescription: string;
+  candidateHeadings4: string[];
+  saTerms: string[];
+}
+
 /** Hexagonal ports injected into the unified classification pipeline. */
 export interface PipelinePorts {
   decisionProvider?: DecisionProvider;
   findSkuPrecedent: (tenantId: string, skuOrDesc: string) => Promise<SkuPrecedentRecord | null>;
   searchTariffCandidates: (countryCode: string, query: string) => Promise<TariffCandidateRecord[]>;
   searchVectorCandidates?: (countryCode: string, query: string) => Promise<TariffCandidateRecord[]>;
+  rewriteQueryForTariff?: (input: {
+    description: string;
+    countryCode: string;
+  }) => Promise<TariffQueryRewrite | null>;
   expandSiblingSubheadings?: (
     countryCode: string,
     hsPrefixes: string[],

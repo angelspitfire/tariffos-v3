@@ -19,6 +19,7 @@ import {
 
 const DEFAULT_BATCH_CONCURRENCY = 5;
 const MAX_CANDIDATES_FOR_NOTES = 3;
+const REWRITE_SCORE_THRESHOLD = 0.72;
 
 export interface GroundingBudget {
   remaining: number;
@@ -66,7 +67,33 @@ async function classifyUniqueItem(
     }
   }
 
-  // 4. Optional Web Grounding (bounded in Standard mode, skipped when specs are already attached)
+  // 4. Optional SA Query Rewrite rescue when initial retrieval has low confidence (brands / English jargon)
+  let effectiveCandidates = candidates;
+  if (
+    ports.rewriteQueryForTariff &&
+    (candidates.length === 0 || (candidates[0]?.score ?? 0) < REWRITE_SCORE_THRESHOLD)
+  ) {
+    const rewritten = await ports.rewriteQueryForTariff({
+      description: item.description,
+      countryCode: options.countryCode,
+    });
+    if (rewritten) {
+      const headingHint = rewritten.candidateHeadings4[0] ?? '';
+      const rewrittenQuery = [headingHint, rewritten.saDescription, ...rewritten.saTerms]
+        .filter(Boolean)
+        .join(' ');
+      const rescued = await retrieveHybridCandidates(ports, options.countryCode, rewrittenQuery);
+      if (rescued.length > 0) {
+        const seenCodes = new Set(rescued.map((c) => c.hsCode.replace(/\D/g, '')));
+        effectiveCandidates = [
+          ...rescued,
+          ...candidates.filter((c) => !seenCodes.has(c.hsCode.replace(/\D/g, ''))),
+        ];
+      }
+    }
+  }
+
+  // 4b. Optional Web Grounding (bounded in Standard mode, skipped when specs are already attached)
   let webContext: string | undefined;
   const needsGrounding =
     Boolean(options.deepMode) ||
@@ -79,7 +106,7 @@ async function classifyUniqueItem(
 
   // 5. Tier 2: Expand sibling 6-digit subheadings, RGI 1 -> 6 Reasoning, Legal Notes & Audit
   options.onProgress?.({ stage: 'rgi_reasoning', label: 'Aplicando recorrido RGI 1 → 6', progressPct: 72 });
-  const rgiCandidates = await expandSiblingsForRgi(ports, options.countryCode, candidates);
+  const rgiCandidates = await expandSiblingsForRgi(ports, options.countryCode, effectiveCandidates);
 
   const topCandidates = rgiCandidates.slice(0, MAX_CANDIDATES_FOR_NOTES);
   const prefixes = [...new Set(topCandidates.map((c) => c.hsCode.slice(0, 4)))];

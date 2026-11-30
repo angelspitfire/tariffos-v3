@@ -2,6 +2,7 @@ export {
   classifyInvoiceBatch,
   type GroundingBudget,
 } from './lib/pipeline/orchestrator.js';
+export { createQueryRewriter } from './adapters/query-rewriter-adapter.js';
 export {
   calculateDeterministicDuties,
   calculateFullDuties,
@@ -78,6 +79,7 @@ export {
   MEDIUM_CONFIDENCE_THRESHOLD,
   type InvoiceItemInput,
   type TariffCandidateRecord,
+  type TariffQueryRewrite,
   type LegalNoteRecord,
   type SkuPrecedentRecord,
   type RgiModelOutput,

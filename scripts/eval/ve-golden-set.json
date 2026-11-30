@@ -359,7 +359,9 @@
     "expectedHs4": "1902",
     "expectedHs6": "1902.19",
     "expectedHs10": "1902.19.00.10",
-    "acceptableHs10": ["1902.19.00.90"],
+    "acceptableHs10": [
+      "1902.19.00.90"
+    ],
     "notes": "RGI 3b clásico (Notas Explicativas): el carácter esencial del surtido para preparar pasta lo da la pasta (1902.19)."
   },
   {
@@ -862,5 +864,1391 @@
     "expectedHs10": "8708.29.13.00",
     "acceptableHs10": [],
     "notes": "Bienes de Capital (isBK: true)."
+  },
+  {
+    "id": "ve-amb-01",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "dual-use-and-multifunction",
+    "expectedBehavior": "clarify",
+    "query": "Cámara digital compacta de 24 megapíxeles con grabación de video 4K 60fps y lente intercambiable",
+    "expectedHs4": "8525",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8525.89.19.00",
+      "8525.89.29.00"
+    ],
+    "missingCriticalParams": [
+      "duración máxima de grabación continua de video en una sola toma (>=30 min o 4K)",
+      "función principal declarada (fotografía fija vs captura de video/cámara de televisión)",
+      "si incluye objetivo/lente en la presentación en frontera"
+    ],
+    "notes": "Partida 85.25 (cámaras fotográficas digitales vs cámaras de televisión/video): la frontera histórica de grabación de video y el uso principal condicionan la subpartida y desdoblamiento NCM."
+  },
+  {
+    "id": "ve-amb-02",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "composite-vs-set",
+    "expectedBehavior": "clarify",
+    "query": "Conjunto de herramientas manuales en estuche rígido: destornilladores, llaves combinadas, alicate, martillo y linterna LED a pila",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8206.00.00.00",
+      "8205.90.00.00"
+    ],
+    "missingCriticalParams": [
+      "si las herramientas pertenecen a dos o más partidas distintas de 82.02 a 82.05",
+      "si la linterna LED (85.13) está acondicionada para la venta al por menor formando un surtido (RGI 3b) o altera la regla de partida 82.06"
+    ],
+    "notes": "Partida 82.06 exige herramientas de dos o más partidas de 82.02 a 82.05 acondicionadas en surtido; incluir linterna LED (85.13) pone a prueba RGI 3b vs 82.06."
+  },
+  {
+    "id": "ve-amb-03",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "part-vs-general-use",
+    "expectedBehavior": "clarify",
+    "query": "Eje de transmisión con rodamientos montados para máquina envasadora de líquidos",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8483.10.10.00",
+      "8483.10.90.00",
+      "8422.90.90.00"
+    ],
+    "missingCriticalParams": [
+      "si el eje es un árbol de transmisión de uso general de partida 84.83 (Nota 2 Sec. XVI / Nota 1(f) Cap. 84) o parte específica inseparable de 84.22",
+      "diámetro y tipo de acople/chavetero"
+    ],
+    "notes": "Nota 1(f) Cap. 84 y Nota 2 Sec. XVI: los árboles de transmisión y levas van a 84.83 salvo exclusión expresa."
+  },
+  {
+    "id": "ve-amb-04",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "material-vs-function",
+    "expectedBehavior": "clarify",
+    "query": "Perfil extruido de aluminio aleado de 6 metros de longitud con ranuras en T",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "7604.21.00.00",
+      "7604.29.20.00",
+      "7610.90.00.00"
+    ],
+    "missingCriticalParams": [
+      "si es hueco (7604.21) o macizo/sin hueco (7604.29)",
+      "si viene ya preparado/cortado/mecanizado para uso en construcción (76.10)"
+    ],
+    "notes": "Cap. 76 separa perfiles huecos vs no huecos y excluye estructuras/perfiles preparados para construcción (76.10)."
+  },
+  {
+    "id": "ve-amb-05",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "borderline-chapter",
+    "expectedBehavior": "clarify",
+    "query": "Bebida energética carbonatada en lata de 355 ml con cafeína, taurina y vitaminas del complejo B",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "2202.10.00.00",
+      "2202.99.00.00",
+      "2106.90.90.00"
+    ],
+    "missingCriticalParams": [
+      "si contiene azúcar o edulcorantes añadidos/aromatizada (2202.10 vs 2202.99)",
+      "concentración de ingredientes activos y si se presenta como preparación alimenticia de partida 21.06 o bebida del Cap. 22"
+    ],
+    "notes": "Frontera Cap. 22 (aguas/bebidas con azúcar o aromatizadas) vs Partida 21.06 (preparaciones alimenticias no expresadas ni comprendidas en otra parte)."
+  },
+  {
+    "id": "ve-amb-06",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "incomplete-or-unassembled",
+    "expectedBehavior": "clarify",
+    "query": "Bicicleta eléctrica plegable sin batería de litio ni cargador en caja de cartón",
+    "expectedHs4": "8711",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8711.60.00.00"
+    ],
+    "missingCriticalParams": [
+      "potencia nominal del motor eléctrico auxiliar (ej. <= 250W vs > 250W)",
+      "si el motor requiere pedaleo asistido o funciona de forma autónoma"
+    ],
+    "notes": "RGI 2a evalúa el artículo incompleto/desmontado que ya presenta las características esenciales del artículo completo (87.11)."
+  },
+  {
+    "id": "ve-amb-07",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "essential-character-blend",
+    "expectedBehavior": "clarify",
+    "query": "Mezcla en polvo a granel de 65% proteína de suero lácteo, 25% cacao en polvo y 10% maltodextrina",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "1806.90.00.00",
+      "2106.10.00.00",
+      "0404.90.00.00"
+    ],
+    "missingCriticalParams": [
+      "porcentaje exacto de cacao y si califica como preparación que contenga cacao de partida 18.06 (Nota 2 Cap. 18)",
+      "si es concentrado de proteínas y sustancias proteicas texturadas de 2106.10"
+    ],
+    "notes": "Nota 2 Cap. 18 y RGI 2b/3b: la presencia de cacao con azúcar/edulcorantes o ciertas proporciones dispara 18.06 frente a 2106.10."
+  },
+  {
+    "id": "ve-amb-08",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "functional-unit",
+    "expectedBehavior": "clarify",
+    "query": "Router Wi-Fi 6 de doble banda con módem integrado y 4 puertos LAN Gigabit Ethernet",
+    "expectedHs4": "8517",
+    "expectedHs6": "8517.62",
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8517.62.90.00",
+      "8517.62.29.00"
+    ],
+    "missingCriticalParams": [
+      "si incorpora función de módem DSL/cable/celular o actúa como aparato de transmisión/recepción/conmutación de datos (8517.62)",
+      "especificación técnica exacta de la subpartida NCM de 10 dígitos para routers/conmutadores"
+    ],
+    "notes": "Partida 85.17 (Nota 5 Cap. 85): aparatos para recepción, conversión y transmisión o regeneración de voz, imagen u otros datos."
+  },
+  {
+    "id": "ve-amb-09",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "textile-coating-rule",
+    "expectedBehavior": "clarify",
+    "query": "Chaqueta impermeable de tejido de poliéster recubierto visiblemente por ambas caras con poliuretano",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "6210.40.00.00",
+      "6210.50.00.00",
+      "3926.20.00.00"
+    ],
+    "missingCriticalParams": [
+      "si el recubrimiento plástico es visible a simple vista en el corte/sección y su espesor/comportamiento lo lleva a Cap. 39 (Nota 2(a) Cap. 59 / Nota 2(l) Sec. XI)",
+      "género (hombre/niño vs mujer/niña) si queda en partida 62.10"
+    ],
+    "notes": "Frontera clásica entre prendas confeccionadas con materias textiles impregnadas/recubiertas (62.10) y manufacturas de plástico (Cap. 39)."
+  },
+  {
+    "id": "ve-amb-10",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "dual-function-machine",
+    "expectedBehavior": "clarify",
+    "query": "Cortadora láser de fibra óptica CNC de 1500W para corte y grabado de láminas metálicas",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8456.11.00.00",
+      "8456.12.00.00"
+    ],
+    "missingCriticalParams": [
+      "si opera mediante láser (8456.11) o mediante otro haz de luz o de fotones (8456.12)",
+      "potencia y tipo de fuente láser"
+    ],
+    "notes": "Partida 84.56 (máquinas herramienta que trabajen por arranque de cualquier materia mediante láser u otros haces de luz/fotones): desdoblamiento exacto por tipo de haz."
+  },
+  {
+    "id": "ve-amb-11",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "chemical-purity-and-packaging",
+    "expectedBehavior": "clarify",
+    "query": "Ácido cítrico en sacos de 25 kg grado alimenticio",
+    "expectedHs4": "2918",
+    "expectedHs6": "2918.14",
+    "expectedHs10": "2918.14.00.00",
+    "plausibleHs10": [
+      "2918.14.00.00",
+      "2106.90.90.00"
+    ],
+    "missingCriticalParams": [
+      "si es ácido cítrico de constitución química definida (2918.14.00.00) o una mezcla/preparación formulada con aditivos",
+      "certificado de análisis / ficha técnica"
+    ],
+    "notes": "Nota 1 Cap. 29: los productos de constitución química aislados se clasifican en Cap. 29, pero mezclas o preparaciones salen de 29.18."
+  },
+  {
+    "id": "ve-amb-12",
+    "block": "D-ambiguous-cases",
+    "ambiguityType": "used-or-remanufactured-condition",
+    "expectedBehavior": "clarify",
+    "query": "Compresor de aire alternativo de pistón de 10 HP reacondicionado industrial",
+    "expectedHs4": "8414",
+    "expectedHs6": "8414.80",
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8414.80.19.00",
+      "8414.80.29.00"
+    ],
+    "missingCriticalParams": [
+      "si es fijo o portátil/móvil y presión/caudal nominal",
+      "condición física exacta (reacondicionado vs usado) y si aplica restricción de mercancía usada en Venezuela"
+    ],
+    "notes": "Partida 84.14 + revisión de condición usada/reacondicionada y régimen legal aplicable en Venezuela."
+  },
+  {
+    "id": "ve-brand-002",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Switch Cisco Catalyst C9200L-24P-4G-E 24 puertos PoE+ administrable rack",
+    "expectedHs4": "8517",
+    "expectedHs6": "8517.62",
+    "expectedHs10": "8517.62.39.00",
+    "acceptableHs10": [
+      "8517.62.90.00"
+    ],
+    "notes": "Conmutador (switch) para redes locales -> 8517.62."
+  },
+  {
+    "id": "ve-brand-003",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Punto de acceso Ubiquiti UniFi U6-Pro Wi-Fi 6 PoE",
+    "expectedHs4": "8517",
+    "expectedHs6": "8517.62",
+    "expectedHs10": "8517.62.77.00",
+    "acceptableHs10": [
+      "8517.62.79.00",
+      "8517.62.90.00"
+    ],
+    "notes": "Transceptor/punto de acceso inalámbrico de red local -> 8517.62."
+  },
+  {
+    "id": "ve-brand-005",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Rastreador Apple AirTag localizador Bluetooth UWB con pila CR2032",
+    "expectedHs4": "8526",
+    "expectedHs6": "8526.91",
+    "expectedHs10": "8526.91.00.00",
+    "acceptableHs10": [
+      "8531.80.00.00"
+    ],
+    "notes": "Aparato de radionavegación/localización -> 8526.91."
+  },
+  {
+    "id": "ve-brand-006",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Disco estado sólido Samsung 990 PRO 2TB NVMe M.2 PCIe 4.0",
+    "expectedHs4": "8523",
+    "expectedHs6": "8523.51",
+    "expectedHs10": "8523.51.90.00",
+    "acceptableHs10": [
+      "8523.51.10.00"
+    ],
+    "notes": "Dispositivo de almacenamiento permanente de datos a base de semiconductores (SSD) -> 8523.51."
+  },
+  {
+    "id": "ve-brand-007",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Tarjeta gráfica NVIDIA GeForce RTX 4070 Ti 12GB GDDR6X PCIe",
+    "expectedHs4": "8473",
+    "expectedHs6": "8473.30",
+    "expectedHs10": "8473.30.49.00",
+    "acceptableHs10": [
+      "8473.30.42.00",
+      "8471.80.00.00"
+    ],
+    "notes": "Tarjeta aceleradora gráfica para máquinas de 84.71 -> 8473.30."
+  },
+  {
+    "id": "ve-brand-008",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Tablet Apple iPad Air 11 pulgadas M2 256GB Wi-Fi sin telefonía celular",
+    "expectedHs4": "8471",
+    "expectedHs6": "8471.30",
+    "expectedHs10": "8471.30.12.90",
+    "acceptableHs10": [
+      "8471.30.11.90",
+      "8471.30.19.90"
+    ],
+    "notes": "Máquina automática para tratamiento de datos portátil sin función celular -> 8471.30."
+  },
+  {
+    "id": "ve-brand-009",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Teléfono móvil Samsung Galaxy S24 Ultra 5G 512GB desbloqueado",
+    "expectedHs4": "8517",
+    "expectedHs6": "8517.13",
+    "expectedHs10": "8517.13.00.00",
+    "acceptableHs10": [],
+    "notes": "Smartphone (Nota 5 Cap 85) -> 8517.13.00.00."
+  },
+  {
+    "id": "ve-brand-010",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Impresora multifuncional Epson EcoTank L3250 inyección de tinta Wi-Fi A4",
+    "expectedHs4": "8443",
+    "expectedHs6": "8443.31",
+    "expectedHs10": "8443.31.11.00",
+    "acceptableHs10": [
+      "8443.31.19.00"
+    ],
+    "notes": "Multifuncional por chorro de tinta apta para conectarse a red/PC -> 8443.31."
+  },
+  {
+    "id": "ve-brand-011",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Audífonos inalámbricos Apple AirPods Pro 2da generación Bluetooth con estuche MagSafe",
+    "expectedHs4": "8518",
+    "expectedHs6": "8518.30",
+    "expectedHs10": "8518.30.00.00",
+    "acceptableHs10": [],
+    "notes": "Auriculares, incluso combinados con micrófono -> 8518.30.00.00."
+  },
+  {
+    "id": "ve-brand-012",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Corneta portátil Bluetooth JBL Charge 5 resistente al agua 40W",
+    "expectedHs4": "8518",
+    "expectedHs6": "8518.21",
+    "expectedHs10": "8518.21.00.00",
+    "acceptableHs10": [
+      "8518.22.00.00"
+    ],
+    "notes": "Altavoz único montado en su caja -> 8518.21.00.00."
+  },
+  {
+    "id": "ve-brand-013",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Consola de videojuegos Sony PlayStation 5 Slim 1TB con control inalámbrico DualSense",
+    "expectedHs4": "9504",
+    "expectedHs6": "9504.50",
+    "expectedHs10": "9504.50.00.00",
+    "acceptableHs10": [],
+    "notes": "Videoconsolas y máquinas de videojuego -> 9504.50.00.00."
+  },
+  {
+    "id": "ve-brand-014",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Consola portátil Nintendo Switch OLED 64GB con Joy-Con",
+    "expectedHs4": "9504",
+    "expectedHs6": "9504.50",
+    "expectedHs10": "9504.50.00.00",
+    "acceptableHs10": [],
+    "notes": "Videoconsola portátil -> 9504.50.00.00."
+  },
+  {
+    "id": "ve-brand-015",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Cámara de acción GoPro HERO12 Black 5.3K sumergible con batería Enduro",
+    "expectedHs4": "8525",
+    "expectedHs6": "8525.89",
+    "expectedHs10": "8525.89.29.00",
+    "acceptableHs10": [
+      "8525.89.19.00"
+    ],
+    "notes": "Videocámara digital portátil con grabación interna -> 8525.89."
+  },
+  {
+    "id": "ve-brand-016",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Dron DJI Mini 4 Pro con cámara 4K HDR control remoto RC 2 peso 249g",
+    "expectedHs4": "8806",
+    "expectedHs6": "8806.21",
+    "expectedHs10": "8806.21.00.00",
+    "acceptableHs10": [
+      "8806.22.00.00"
+    ],
+    "notes": "Aeronave no tripulada (UAV) peso máximo al despegue <= 250g -> 8806.21.00.00."
+  },
+  {
+    "id": "ve-brand-019",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Cámara de seguridad IP Hikvision DS-2CD2143G2-I domo PoE 4MP infrarroja",
+    "expectedHs4": "8525",
+    "expectedHs6": "8525.89",
+    "expectedHs10": "8525.89.19.00",
+    "acceptableHs10": [
+      "8525.89.11.00"
+    ],
+    "notes": "Cámara de televisión/CCTV IP para videovigilancia -> 8525.89."
+  },
+  {
+    "id": "ve-brand-021",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Inversor híbrido Growatt SPF 5000 ES 5kW 48V CC a 230V CA monofásico",
+    "expectedHs4": "8504",
+    "expectedHs6": "8504.40",
+    "expectedHs10": "8504.40.90.00",
+    "acceptableHs10": [],
+    "notes": "Convertidor estático CC/CA -> 8504.40.90.00."
+  },
+  {
+    "id": "ve-brand-022",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Batería de litio LiFePO4 Pylontech US5000 48V 100Ah 4.8kWh rack",
+    "expectedHs4": "8507",
+    "expectedHs6": "8507.60",
+    "expectedHs10": "8507.60.00.00",
+    "acceptableHs10": [],
+    "notes": "Acumulador de iones de litio -> 8507.60.00.00."
+  },
+  {
+    "id": "ve-brand-023",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Panel solar Jinko Solar Tiger Neo 580W monocristalino N-Type",
+    "expectedHs4": "8541",
+    "expectedHs6": "8541.43",
+    "expectedHs10": "8541.43.00.00",
+    "acceptableHs10": [],
+    "notes": "Módulo fotovoltaico ensamblado -> 8541.43.00.00."
+  },
+  {
+    "id": "ve-brand-024",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "UPS APC Back-UPS Pro BR1500MS 1500VA / 900W 120V",
+    "expectedHs4": "8504",
+    "expectedHs6": "8504.40",
+    "expectedHs10": "8504.40.40.00",
+    "acceptableHs10": [],
+    "notes": "Equipo de alimentación ininterrumpida (UPS) -> 8504.40.40.00."
+  },
+  {
+    "id": "ve-brand-025",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Cargador inteligente de baterías NOCO Genius1 6V/12V 1A",
+    "expectedHs4": "8504",
+    "expectedHs6": "8504.40",
+    "expectedHs10": "8504.40.10.00",
+    "acceptableHs10": [],
+    "notes": "Cargador de acumuladores -> 8504.40.10.00."
+  },
+  {
+    "id": "ve-brand-026",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Estación de energía portátil EcoFlow DELTA 2 1024Wh LiFePO4 salida 1800W CA",
+    "expectedHs4": "8507",
+    "expectedHs6": "8507.60",
+    "expectedHs10": "8507.60.00.00",
+    "acceptableHs10": [
+      "8504.40.40.00"
+    ],
+    "notes": "Acumulador de iones de litio con inversor integrado (carácter esencial batería) -> 8507.60."
+  },
+  {
+    "id": "ve-brand-027",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Interruptor termomagnético breaker Schneider Electric Acti9 iC60N 2P 20A curva C",
+    "expectedHs4": "8536",
+    "expectedHs6": "8536.20",
+    "expectedHs10": "8536.20.00.00",
+    "acceptableHs10": [],
+    "notes": "Disyuntores (interruptores automáticos) para tensión <= 1000V -> 8536.20.00.00."
+  },
+  {
+    "id": "ve-brand-028",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Contactor tripolar Siemens SIRIUS 3RT2026-1AB00 25A bobina 24VAC",
+    "expectedHs4": "8536",
+    "expectedHs6": "8536.49",
+    "expectedHs10": "8536.49.00.00",
+    "acceptableHs10": [
+      "8536.41.00.00"
+    ],
+    "notes": "Relés/contactores para tensión > 60V y <= 1000V -> 8536.49.00.00."
+  },
+  {
+    "id": "ve-brand-029",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Variador de frecuencia ABB ACS580-01-09A5-4 4kW trifásico 380-480V",
+    "expectedHs4": "8504",
+    "expectedHs6": "8504.40",
+    "expectedHs10": "8504.40.50.00",
+    "acceptableHs10": [
+      "8504.40.90.00"
+    ],
+    "notes": "Convertidores electrónicos de frecuencia para variación de velocidad de motores -> 8504.40.50.00."
+  },
+  {
+    "id": "ve-brand-030",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Generador eléctrico portátil Honda EU2200i inverter gasolina 2200W monofásico",
+    "expectedHs4": "8502",
+    "expectedHs6": "8502.20",
+    "expectedHs10": "8502.20.11.00",
+    "acceptableHs10": [
+      "8502.20.19.00"
+    ],
+    "notes": "Grupo electrógeno con motor de émbolo de encendido por chispa (gasolina) <= 75 kVA -> 8502.20."
+  },
+  {
+    "id": "ve-brand-031",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Bomba periférica de agua Pedrollo PKm 60 0.5 HP 110V 60Hz impulsor de latón",
+    "expectedHs4": "8413",
+    "expectedHs6": "8413.70",
+    "expectedHs10": "8413.70.90.00",
+    "acceptableHs10": [
+      "8413.81.00.00"
+    ],
+    "notes": "Electrobomba periférica de superficie (no sumergible) -> 8413.70.90 / 8413.81."
+  },
+  {
+    "id": "ve-brand-032",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Electrobomba sumergible Franklin Electric 4 pulgadas 2 HP acero inoxidable para pozo",
+    "expectedHs4": "8413",
+    "expectedHs6": "8413.70",
+    "expectedHs10": "8413.70.10.00",
+    "acceptableHs10": [],
+    "notes": "Electrobomba sumergible centrífuga -> 8413.70.10.00."
+  },
+  {
+    "id": "ve-brand-033",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Aire acondicionado split inverter Samsung WindFree 12000 BTU 220V R32",
+    "expectedHs4": "8415",
+    "expectedHs6": "8415.10",
+    "expectedHs10": "8415.10.11.00",
+    "acceptableHs10": [],
+    "notes": "Split-system <= 30.000 frigorías/hora -> 8415.10.11.00."
+  },
+  {
+    "id": "ve-brand-034",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Compresor hermético rotativo Copeland ZP54K5E-PFV-830 scroll R410A 4.5 TR",
+    "expectedHs4": "8414",
+    "expectedHs6": "8414.30",
+    "expectedHs10": "8414.30.19.00",
+    "acceptableHs10": [
+      "8414.30.99.00"
+    ],
+    "notes": "Compresor de los tipos utilizados en equipos frigoríficos -> 8414.30."
+  },
+  {
+    "id": "ve-brand-035",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Hidrolavadora eléctrica Kärcher K5 Premium Full Control 2100 PSI 120V",
+    "expectedHs4": "8424",
+    "expectedHs6": "8424.30",
+    "expectedHs10": "8424.30.10.00",
+    "acceptableHs10": [
+      "8424.30.90.00"
+    ],
+    "notes": "Aparatos de chorro de agua a presión -> 8424.30."
+  },
+  {
+    "id": "ve-brand-036",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Taladro percutor inalámbrico DeWalt DCD796D2 20V MAX brushless con 2 baterías litio",
+    "expectedHs4": "8467",
+    "expectedHs6": "8467.21",
+    "expectedHs10": "8467.21.00.00",
+    "acceptableHs10": [],
+    "notes": "Herramienta electromecánica de uso manual: taladro de toda clase -> 8467.21.00.00."
+  },
+  {
+    "id": "ve-brand-037",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Esmeril angular Bosch GWS 700 4-1/2 pulgadas 710W 110V",
+    "expectedHs4": "8467",
+    "expectedHs6": "8467.29",
+    "expectedHs10": "8467.29.92.00",
+    "acceptableHs10": [
+      "8467.29.99.00"
+    ],
+    "notes": "Las demás herramientas electromecánicas con motor eléctrico incorporado -> 8467.29."
+  },
+  {
+    "id": "ve-brand-038",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Máquina de soldar inverter Lincoln Electric Handy MIG 115V",
+    "expectedHs4": "8515",
+    "expectedHs6": "8515.39",
+    "expectedHs10": "8515.39.00.00",
+    "acceptableHs10": [
+      "8515.31.90.00"
+    ],
+    "notes": "Máquinas y aparatos para soldar de arco -> 8515.39."
+  },
+  {
+    "id": "ve-brand-039",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Rodamiento SKF 6205-2RS1 rígido de bolas una hilera sellado 25x52x15mm",
+    "expectedHs4": "8482",
+    "expectedHs6": "8482.10",
+    "expectedHs10": "8482.10.10.00",
+    "acceptableHs10": [],
+    "notes": "Rodamientos de bolas radiales -> 8482.10.10.00."
+  },
+  {
+    "id": "ve-brand-040",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Correa trapezoidal en V Gates B68 de caucho vulcanizado reforzada con fibra textil",
+    "expectedHs4": "4010",
+    "expectedHs6": "4010.32",
+    "expectedHs10": "4010.32.00.00",
+    "acceptableHs10": [
+      "4010.31.00.00"
+    ],
+    "notes": "Correas transportadoras o de transmisión de caucho vulcanizado trapezoidales -> 4010.32."
+  },
+  {
+    "id": "ve-brand-041",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Caucho Pirelli Cinturato P7 205/55R16 91V radial nuevo para automóvil",
+    "expectedHs4": "4011",
+    "expectedHs6": "4011.10",
+    "expectedHs10": "4011.10.00.43",
+    "acceptableHs10": [],
+    "notes": "Rin 16\", ancho 205mm, perfil 55 -> 4011.10.00.43."
+  },
+  {
+    "id": "ve-brand-043",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Caucho Bridgestone Dueler A/T Revo 3 265/70R16 para camioneta pickup",
+    "expectedHs4": "4011",
+    "expectedHs6": "4011.10",
+    "expectedHs10": "4011.10.00.49",
+    "acceptableHs10": [
+      "4011.20.90.00"
+    ],
+    "notes": "Rin 16\", ancho 265mm (>245mm), perfil 70 -> 4011.10.00.49."
+  },
+  {
+    "id": "ve-brand-045",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Batería automotriz plomo-ácido Duncan 800 12V 70Ah libre mantenimiento",
+    "expectedHs4": "8507",
+    "expectedHs6": "8507.10",
+    "expectedHs10": "8507.10.90.00",
+    "acceptableHs10": [
+      "8507.10.10.00"
+    ],
+    "notes": "Acumuladores eléctricos de plomo de los tipos utilizados para arranque de motores de émbolo -> 8507.10."
+  },
+  {
+    "id": "ve-brand-046",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Bujía de encendido NGK Iridium IX BKR6EIX-11 para motor gasolina",
+    "expectedHs4": "8511",
+    "expectedHs6": "8511.10",
+    "expectedHs10": "8511.10.00.00",
+    "acceptableHs10": [],
+    "notes": "Bujías de encendido -> 8511.10.00.00."
+  },
+  {
+    "id": "ve-brand-047",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Filtro de aceite enroscable Mann-Filter W 712/95 para motor automóvil",
+    "expectedHs4": "8421",
+    "expectedHs6": "8421.23",
+    "expectedHs10": "8421.23.00.00",
+    "acceptableHs10": [],
+    "notes": "Aparatos para filtrar lubricantes o carburantes en motores de encendido por chispa o compresión -> 8421.23.00.00."
+  },
+  {
+    "id": "ve-brand-048",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Pastillas de freno delanteras cerámicas Brembo P85020 para vehículo turismo",
+    "expectedHs4": "8708",
+    "expectedHs6": "8708.30",
+    "expectedHs10": "8708.30.19.00",
+    "acceptableHs10": [
+      "8708.30.11.00"
+    ],
+    "notes": "Guarniciones de frenos montadas para vehículos de partidas 87.01 a 87.05 -> 8708.30."
+  },
+  {
+    "id": "ve-brand-050",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Camioneta Toyota Hilux 4x4 doble cabina motor turbodiésel 2800cc nueva",
+    "expectedHs4": "8704",
+    "expectedHs6": "8704.21",
+    "expectedHs10": "8704.21.90.10",
+    "acceptableHs10": [
+      "8704.21.90.90"
+    ],
+    "notes": "Nota 3 Cap 87 / Notas Explicativas 87.04: pickup doble cabina con caja de carga separada, peso total <= 5t -> 8704.21."
+  },
+  {
+    "id": "ve-brand-052",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Vehículo eléctrico BYD Dolphin 100% eléctrico batería Blade 44.9 kWh nuevo",
+    "expectedHs4": "8703",
+    "expectedHs6": "8703.80",
+    "expectedHs10": "8703.80.00.00",
+    "acceptableHs10": [],
+    "notes": "Vehículos propulsados únicamente con motor eléctrico -> 8703.80.00.00."
+  },
+  {
+    "id": "ve-brand-053",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Motocicleta Bera SBR 150cc motor gasolina 4 tiempos nueva",
+    "expectedHs4": "8711",
+    "expectedHs6": "8711.20",
+    "expectedHs10": "8711.20.10.00",
+    "acceptableHs10": [
+      "8711.20.20.00"
+    ],
+    "notes": "Motocicleta cilindrada > 50 cm³ y <= 250 cm³ -> 8711.20."
+  },
+  {
+    "id": "ve-brand-054",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Escáner automotriz diagnóstico OBD2 Launch X431 PRO3S+ tablet",
+    "expectedHs4": "9031",
+    "expectedHs6": "9031.80",
+    "expectedHs10": "9031.80.99.00",
+    "acceptableHs10": [
+      "9031.80.40.00"
+    ],
+    "notes": "Instrumento/aparato de medida o control para diagnóstico de vehículos -> 9031.80."
+  },
+  {
+    "id": "ve-brand-055",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Líquido de frenos sintético DOT 4 Bosch 500 ml",
+    "expectedHs4": "3819",
+    "expectedHs6": "3819.00",
+    "expectedHs10": "3819.00.00.00",
+    "acceptableHs10": [],
+    "notes": "Líquidos para frenos hidráulicos sin o con <70% aceites de petróleo -> 3819.00.00.00."
+  },
+  {
+    "id": "ve-brand-056",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Harina de maíz blanco precocida Harina P.A.N. paquete 1 kg",
+    "expectedHs4": "1102",
+    "expectedHs6": "1102.20",
+    "expectedHs10": "1102.20.00.00",
+    "acceptableHs10": [],
+    "notes": "Harina de maíz -> 1102.20.00.00."
+  },
+  {
+    "id": "ve-brand-057",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Crema untable de avellanas y cacao Nutella frasco de vidrio 750g",
+    "expectedHs4": "1806",
+    "expectedHs6": "1806.90",
+    "expectedHs10": "1806.90.00.00",
+    "acceptableHs10": [],
+    "notes": "Preparación alimenticia que contiene cacao en envase <= 2 kg -> 1806.90.00.00."
+  },
+  {
+    "id": "ve-brand-058",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Café soluble instantáneo liofilizado Nescafé Clásico frasco 200g sin descafeinar",
+    "expectedHs4": "2101",
+    "expectedHs6": "2101.11",
+    "expectedHs10": "2101.11.10.00",
+    "acceptableHs10": [
+      "2101.11.90.00"
+    ],
+    "notes": "Extractos, esencias y concentrados de café (café soluble) -> 2101.11."
+  },
+  {
+    "id": "ve-brand-059",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Cápsulas de café tostado molido Nespresso Arpeggio caja 10 unidades 53g",
+    "expectedHs4": "0901",
+    "expectedHs6": "0901.21",
+    "expectedHs10": "0901.21.00.20",
+    "acceptableHs10": [],
+    "notes": "Café tostado sin descafeinar molido acondicionado en cápsulas -> 0901.21.00.20."
+  },
+  {
+    "id": "ve-brand-061",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Bebida energética Red Bull Energy Drink lata 250 ml con azúcar y taurina",
+    "expectedHs4": "2202",
+    "expectedHs6": "2202.10",
+    "expectedHs10": "2202.10.00.00",
+    "acceptableHs10": [
+      "2202.99.00.00"
+    ],
+    "notes": "Agua incluida el agua mineral y gaseada con adición de azúcar o aromatizada -> 2202.10.00.00."
+  },
+  {
+    "id": "ve-brand-062",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Salsa de tomate kétchup Heinz botella plástica 567g",
+    "expectedHs4": "2103",
+    "expectedHs6": "2103.20",
+    "expectedHs10": "2103.20.10.00",
+    "acceptableHs10": [
+      "2103.20.90.00"
+    ],
+    "notes": "Kétchup y demás salsas de tomate -> 2103.20."
+  },
+  {
+    "id": "ve-brand-065",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Whisky escocés Johnnie Walker Black Label 12 años botella 750 ml 40% vol",
+    "expectedHs4": "2208",
+    "expectedHs6": "2208.30",
+    "expectedHs10": "2208.30.20.00",
+    "acceptableHs10": [
+      "2208.30.10.00"
+    ],
+    "notes": "Whisky en recipientes <= 2 litros -> 2208.30.20.00."
+  },
+  {
+    "id": "ve-brand-066",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Ron añejo venezolano Santa Teresa 1796 botella 750 ml 40% vol",
+    "expectedHs4": "2208",
+    "expectedHs6": "2208.40",
+    "expectedHs10": "2208.40.00.00",
+    "acceptableHs10": [],
+    "notes": "Ron y demás aguardientes procedentes de la destilación previa fermentación de caña de azúcar -> 2208.40.00.00."
+  },
+  {
+    "id": "ve-brand-067",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Cerveza de malta Polar Pilsen lata 355 ml grado alcohólico 4.5% vol",
+    "expectedHs4": "2203",
+    "expectedHs6": "2203.00",
+    "expectedHs10": "2203.00.00.00",
+    "acceptableHs10": [],
+    "notes": "Cerveza de malta -> 2203.00.00.00."
+  },
+  {
+    "id": "ve-brand-068",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Galletas dulces rellenas de crema Oreo paquete 432g",
+    "expectedHs4": "1905",
+    "expectedHs6": "1905.31",
+    "expectedHs10": "1905.31.00.00",
+    "acceptableHs10": [],
+    "notes": "Galletas dulces (con adición de edulcorante) -> 1905.31.00.00."
+  },
+  {
+    "id": "ve-brand-069",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Cereal de desayuno hojuelas de maíz azucaradas Kellogg's Zucaritas caja 490g",
+    "expectedHs4": "1904",
+    "expectedHs6": "1904.10",
+    "expectedHs10": "1904.10.00.00",
+    "acceptableHs10": [],
+    "notes": "Productos a base de cereales obtenidos por inflado o tostado -> 1904.10.00.00."
+  },
+  {
+    "id": "ve-brand-071",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Zapatos deportivos running Nike InfinityRN 4 suela de caucho parte superior de tejido textil",
+    "expectedHs4": "6404",
+    "expectedHs6": "6404.11",
+    "expectedHs10": "6404.11.00.20",
+    "acceptableHs10": [],
+    "notes": "Nota Subpartida 1 Cap 64: calzado running suela caucho/plástico y corte textil -> 6404.11.00.20."
+  },
+  {
+    "id": "ve-brand-072",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Zapatillas casuales de cuero natural Thursday Boot Company Premier Low Top suela de caucho",
+    "expectedHs4": "6403",
+    "expectedHs6": "6403.99",
+    "expectedHs10": "6403.99.90.00",
+    "acceptableHs10": [],
+    "notes": "Calzado con suela de caucho y parte superior de cuero natural que no cubra el tobillo -> 6403.99.90.00."
+  },
+  {
+    "id": "ve-brand-073",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Mochila urbana Peak Design Everyday Backpack 20L exterior de nailon reciclado",
+    "expectedHs4": "4202",
+    "expectedHs6": "4202.92",
+    "expectedHs10": "4202.92.00.00",
+    "acceptableHs10": [],
+    "notes": "Mochilas con superficie exterior de hojas de plástico o materia textil -> 4202.92.00.00."
+  },
+  {
+    "id": "ve-brand-074",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Jeans Levi's 501 Original Fit pantalón largo mezclilla 100% algodón tejido plano para hombre",
+    "expectedHs4": "6203",
+    "expectedHs6": "6203.42",
+    "expectedHs10": "6203.42.00.00",
+    "acceptableHs10": [],
+    "notes": "Pantalones largos de algodón tejido plano para hombre -> 6203.42.00.00."
+  },
+  {
+    "id": "ve-brand-075",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Crema dental Colgate Triple Acción tubo 100 ml con flúor",
+    "expectedHs4": "3306",
+    "expectedHs6": "3306.10",
+    "expectedHs10": "3306.10.00.00",
+    "acceptableHs10": [],
+    "notes": "Dentífricos -> 3306.10.00.00."
+  },
+  {
+    "id": "ve-brand-076",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Champú anticaspa Head & Shoulders Limpieza Renovadora frasco 375 ml",
+    "expectedHs4": "3305",
+    "expectedHs6": "3305.10",
+    "expectedHs10": "3305.10.00.00",
+    "acceptableHs10": [],
+    "notes": "Champúes -> 3305.10.00.00."
+  },
+  {
+    "id": "ve-brand-080",
+    "block": "E-commercial-brands",
+    "expectedBehavior": "classify",
+    "query": "Alimento seco completo para gatos adultos Purina Cat Chow Pescado bolsa 8 kg",
+    "expectedHs4": "2309",
+    "expectedHs6": "2309.10",
+    "expectedHs10": "2309.10.00.00",
+    "acceptableHs10": [],
+    "notes": "Alimentos para perros o gatos acondicionados para la venta al por menor -> 2309.10.00.00."
+  },
+  {
+    "id": "ve-brand-081",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-sku-only",
+    "expectedBehavior": "clarify",
+    "query": "Repuesto original Caterpillar 1R-0750",
+    "expectedHs4": "8421",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8421.23.00.00",
+      "8421.29.90.00"
+    ],
+    "missingCriticalParams": [
+      "descripción técnica de la pieza (filtro de combustible vs filtro de aceite)",
+      "aplicación exacta (motor de combustión interna vs sistema hidráulico)"
+    ],
+    "notes": "Línea típica de factura comercial solo con marca + código de parte OEM: requiere enriquecimiento/confirmación de función."
+  },
+  {
+    "id": "ve-brand-082",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-sku-only",
+    "expectedBehavior": "clarify",
+    "query": "Equipo Ubiquiti UniFi Dream Machine",
+    "expectedHs4": "8517",
+    "expectedHs6": "8517.62",
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8517.62.90.00",
+      "8517.62.77.00"
+    ],
+    "missingCriticalParams": [
+      "modelo exacto (UDM cilíndrico con Wi-Fi vs UDM-Pro / UDM-SE rack sin Wi-Fi)",
+      "funciones de transmisión/conmutación e interfaces"
+    ],
+    "notes": "Existen múltiples variantes bajo 'UniFi Dream Machine' con arquitecturas distintas."
+  },
+  {
+    "id": "ve-brand-083",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Apple MacBook Pro 16",
+    "expectedHs4": "8471",
+    "expectedHs6": "8471.30",
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8471.30.19.90",
+      "8471.30.12.90"
+    ],
+    "missingCriticalParams": [
+      "peso exacto (ej. ~2.14 kg < 3.5 kg)",
+      "superficie de pantalla (> 560 cm²)",
+      "confirmación de batería interna y ausencia de sintonizador TV"
+    ],
+    "notes": "Aunque la ficha estándar da 8471.30.19.90, en factura sin peso ni dimensiones debe validar criterios NCM de 8471.30.1."
+  },
+  {
+    "id": "ve-brand-084",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Bomba Pedrollo 1 HP",
+    "expectedHs4": "8413",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8413.70.10.00",
+      "8413.70.80.00",
+      "8413.70.90.00"
+    ],
+    "missingCriticalParams": [
+      "serie/modelo exacto (periférica PKm, centrífuga CPm, sumergible 4SR, autocebante JSWm)",
+      "si es sumergible o de superficie"
+    ],
+    "notes": "Pedrollo fabrica bombas periféricas, centrífugas de superficie y sumergibles de pozo profundo en 1 HP."
+  },
+  {
+    "id": "ve-brand-085",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Reloj Garmin Fenix 7",
+    "expectedHs4": "9102",
+    "expectedHs6": "9102.19",
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "9102.19.00.00",
+      "9101.19.00.00"
+    ],
+    "missingCriticalParams": [
+      "material de la caja/bisel (acero/polímero/titanio -> 91.02 vs metal precioso -> 91.01)",
+      "si opera con pantalla optoelectrónica multifunción"
+    ],
+    "notes": "Nota 2 Cap 91: la caja determina 91.01 vs 91.02."
+  },
+  {
+    "id": "ve-brand-086",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Televisor Samsung QLED 65 pulgadas",
+    "expectedHs4": "8528",
+    "expectedHs6": "8528.72",
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8528.72.00.00",
+      "8528.52.20.00"
+    ],
+    "missingCriticalParams": [
+      "si incorpora sintonizador de televisión (8528.72) o es pantalla comercial sin sintonizador (8528.52/59)"
+    ],
+    "notes": "Samsung comercializa tanto Smart TVs QLED (8528.72) como señalización digital QLED sin sintonizador."
+  },
+  {
+    "id": "ve-brand-087",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Suplemento Centrum 100 tabletas",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "2106.90.30.00",
+      "3004.50.90.00"
+    ],
+    "missingCriticalParams": [
+      "fórmula cuantitativa y registro sanitario en Venezuela (complemento alimenticio Cap. 21 vs medicamento vitamínico Cap. 30)"
+    ],
+    "notes": "Multivitamínicos comerciales caen en la frontera clásica 2106.90 vs 3004.50 según dosificación y registro MPPS."
+  },
+  {
+    "id": "ve-brand-088",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Taladro Bosch profesional",
+    "expectedHs4": "8467",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8467.21.00.00",
+      "8467.11.10.00"
+    ],
+    "missingCriticalParams": [
+      "fuente de energía (eléctrico con cable/batería 8467.21 vs neumático 8467.11)",
+      "modelo exacto y si es rotomartillo SDS"
+    ],
+    "notes": "8467 separa herramientas neumáticas (8467.1) de herramientas con motor eléctrico incorporado (8467.2)."
+  },
+  {
+    "id": "ve-brand-089",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Toyota Corolla 2026 nuevo",
+    "expectedHs4": "8703",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8703.23.10.20",
+      "8703.22.10.20",
+      "8703.40.00.20"
+    ],
+    "missingCriticalParams": [
+      "cilindrada exacta (1600cc vs 1800cc vs 2000cc)",
+      "motorización (solo gasolina 8703.2x vs híbrido 8703.40)"
+    ],
+    "notes": "El Toyota Corolla 2026 existe en versiones 1.6L, 1.8L Hybrid y 2.0L Dynamic Force, cambiando de subpartida HS6."
+  },
+  {
+    "id": "ve-brand-090",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Inversor Victron Energy 3000W",
+    "expectedHs4": "8504",
+    "expectedHs6": "8504.40",
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8504.40.90.00",
+      "8504.40.40.00"
+    ],
+    "missingCriticalParams": [
+      "modelo exacto (Phoenix inversor puro vs MultiPlus inversor/cargador con transferencia UPS)",
+      "tensión de entrada CC y salida CA"
+    ],
+    "notes": "Victron Phoenix es inversor puro (.90), mientras MultiPlus integra cargador y conmutación ultrarrápida tipo UPS."
+  },
+  {
+    "id": "ve-brand-091",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Cable Belden 1000 pies",
+    "expectedHs4": "8544",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8544.20.00.00",
+      "8544.49.00.00",
+      "8544.70.10.00"
+    ],
+    "missingCriticalParams": [
+      "tipo de cable (coaxial RG6 8544.20, UTP Cat6 8544.49, instrumentación apantallado o fibra óptica 8544.70)",
+      "tensión nominal y si lleva conectores"
+    ],
+    "notes": "Belden fabrica coaxiales, cables de red UTP, instrumentación y fibra óptica."
+  },
+  {
+    "id": "ve-brand-092",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Silicón Loctite tubo 300 ml",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "3214.10.10.00",
+      "3506.10.90.00",
+      "3910.00.90.00"
+    ],
+    "missingCriticalParams": [
+      "función principal (masilla/sellador de juntas 32.14 vs adhesivo/pegamento 35.06 vs silicona primaria 39.10)",
+      "código de producto Loctite (ej. SI 598, 5910, etc.)"
+    ],
+    "notes": "Frontera clásica entre masillas/selladores (32.14) y adhesivos acondicionados venta al por menor <= 1kg (35.06)."
+  },
+  {
+    "id": "ve-brand-093",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Zapatos Nike para caballero",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "6404.11.00.20",
+      "6403.99.90.00",
+      "6402.99.90.00"
+    ],
+    "missingCriticalParams": [
+      "material de la parte superior/corte (cuero 64.03 vs textil 64.04 vs plástico/sintético 64.02)",
+      "material de la suela y si es calzado deportivo"
+    ],
+    "notes": "En Cap. 64 la partida depende del material constitutivo de la suela y del corte (Nota 3 y 4 Cap. 64)."
+  },
+  {
+    "id": "ve-brand-094",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Impresora Zebra",
+    "expectedHs4": "8443",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8443.32.21.00",
+      "8443.32.99.00",
+      "8443.39.90.00"
+    ],
+    "missingCriticalParams": [
+      "modelo exacto (ej. ZD421 térmica directa/transferencia térmica vs ZC300 de tarjetas PVC)",
+      "tecnología de impresión y conectividad a máquina de 84.71"
+    ],
+    "notes": "Zebra fabrica impresoras térmicas de etiquetas y también impresoras de sublimación para carnets/tarjetas."
+  },
+  {
+    "id": "ve-brand-095",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Cámara Canon EOS",
+    "expectedHs4": "8525",
+    "expectedHs6": "8525.89",
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8525.89.19.00",
+      "8525.89.29.00"
+    ],
+    "missingCriticalParams": [
+      "modelo exacto (ej. EOS R50 fotografía vs EOS C70 Cinema video)",
+      "si viene solo cuerpo (body only) o en kit con lente"
+    ],
+    "notes": "La familia Canon EOS abarca tanto cámaras fotográficas mirrorless como cámaras de cine digital EOS Cinema."
+  },
+  {
+    "id": "ve-brand-096",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Pintura Sherwin-Williams galón",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "3209.10.10.00",
+      "3208.10.10.00",
+      "3208.20.19.00"
+    ],
+    "missingCriticalParams": [
+      "medio de dispersión: base agua/acuoso (32.09) vs base solvente/no acuoso (32.08)",
+      "polímero base (acrílico, vinílico, epóxico, poliuretano, alquídico)"
+    ],
+    "notes": "Cap. 32 separa pinturas dispersas en medio acuoso (32.09) de las dispersas en medio no acuoso (32.08)."
+  },
+  {
+    "id": "ve-brand-097",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Aceite Castrol 1 litro",
+    "expectedHs4": null,
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "2710.19.32.00",
+      "3403.19.00.00",
+      "3403.99.00.00"
+    ],
+    "missingCriticalParams": [
+      "viscosidad y línea (GTX mineral/semisintético vs EDGE full sintético)",
+      "porcentaje en peso de aceites de petróleo (>=70% Cap. 27 vs <70% Cap. 34)"
+    ],
+    "notes": "Nota 2 Cap. 27 vs Partida 34.03 según contenido porcentual de aceites de petróleo o minerales bituminosos."
+  },
+  {
+    "id": "ve-brand-098",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Generador Caterpillar 100 kVA",
+    "expectedHs4": "8502",
+    "expectedHs6": null,
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8502.12.10.00",
+      "8502.20.19.00"
+    ],
+    "missingCriticalParams": [
+      "tipo de combustible/motor: diésel encendido por compresión (8502.12: >75 kVA y <=375 kVA) vs gas/gasolina encendido por chispa (8502.20)"
+    ],
+    "notes": "8502.1x cubre grupos electrógenos diésel y 8502.20 cubre encendido por chispa (gas natural/GLP/gasolina)."
+  },
+  {
+    "id": "ve-brand-099",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Batería Anker PowerCore 20000",
+    "expectedHs4": "8507",
+    "expectedHs6": "8507.60",
+    "expectedHs10": "8507.60.00.00",
+    "plausibleHs10": [
+      "8507.60.00.00"
+    ],
+    "missingCriticalParams": [
+      "química interna (iones de litio 8507.60 vs polímero de litio)",
+      "capacidad en Wh para regulación de transporte y confirmación de modelo exacto"
+    ],
+    "notes": "Power bank portátil de litio -> 8507.60.00.00, pero requiere confirmar ficha técnica/modelo."
+  },
+  {
+    "id": "ve-brand-100",
+    "block": "E-commercial-brands",
+    "ambiguityType": "brand-multi-variant",
+    "expectedBehavior": "clarify",
+    "query": "Router TP-Link Archer",
+    "expectedHs4": "8517",
+    "expectedHs6": "8517.62",
+    "expectedHs10": null,
+    "plausibleHs10": [
+      "8517.62.77.00",
+      "8517.62.90.00"
+    ],
+    "missingCriticalParams": [
+      "modelo exacto (ej. Archer AX55 Wi-Fi 6 Ethernet vs Archer MR600 con módem 4G LTE SIM integrado)"
+    ],
+    "notes": "La línea TP-Link Archer incluye tanto routers Ethernet/Wi-Fi puros como routers celulares 4G/5G con ranura SIM."
   }
 ]

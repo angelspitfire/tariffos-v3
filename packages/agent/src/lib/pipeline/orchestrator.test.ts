@@ -605,4 +605,60 @@ describe('classifyInvoiceBatch', () => {
     expect(sheet?.attributes.find((a) => a.key === 'principio_funcionamiento')?.provenance).toBe('inferred');
     expect(sheet?.confidenceBreakdown.finalScore).toBeGreaterThan(50);
   });
+
+  it('invokes rewriteQueryForTariff when initial retrieval has low score and merges SA-rewritten candidates', async () => {
+    const noisyCandidate: TariffCandidateRecord = {
+      hsCode: '6004.10.94.00',
+      description: 'Tejidos de punto',
+      adValoremRate: 20,
+      ivaRate: 16,
+      unit: 'u',
+      score: 0.45,
+    };
+    const routerCandidate: TariffCandidateRecord = {
+      hsCode: '8517.62.77.00',
+      description: 'Aparatos de telecomunicación inalámbrica',
+      adValoremRate: 12,
+      ivaRate: 16,
+      unit: 'u',
+      score: 0.78,
+    };
+    const searchTariffCandidates = vi
+      .fn()
+      .mockResolvedValueOnce([noisyCandidate])
+      .mockResolvedValueOnce([routerCandidate]);
+    const rewriteQueryForTariff = vi.fn().mockResolvedValue({
+      saDescription: 'Aparatos de transmisión inalámbrica de datos',
+      candidateHeadings4: ['8517'],
+      saTerms: ['aparatos', 'transmision', 'datos'],
+    });
+
+    const ports = createBasePorts({
+      searchTariffCandidates,
+      rewriteQueryForTariff,
+      verifyHsCode: vi.fn().mockResolvedValue(routerCandidate),
+      runRgiReasoning: vi.fn().mockResolvedValue({
+        hsCode: '8517.62.77.00',
+        confidenceLevel: 'Alto',
+        confidencePct: 90,
+        confidenceReason: 'Punto de acceso Wi-Fi en 8517.62.77.00',
+        rgiSteps: [],
+        alternatives: [],
+        rejected: [],
+        flags: [],
+        unresolved: [],
+        modelUsed: 'reasoning-model',
+      }),
+    });
+
+    const result = await classifyInvoiceBatch(
+      [{ lineId: 'L-BRAND', description: 'Punto de acceso Ubiquiti UniFi U6-Pro Wi-Fi 6 PoE', originCountry: 'CN', cifValue: 200 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(rewriteQueryForTariff).toHaveBeenCalledTimes(1);
+    expect(searchTariffCandidates).toHaveBeenCalledTimes(2);
+    expect(result.lines[0]?.hsCode).toBe('8517.62.77.00');
+  });
 });
