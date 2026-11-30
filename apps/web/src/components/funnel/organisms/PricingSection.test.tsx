@@ -45,13 +45,13 @@ describe('PricingSection', () => {
     expect(mockPush).toHaveBeenCalledWith('/onboarding?plan=pilot&cycle=monthly');
   });
 
-  it('routes Enterprise custom pricing CTA to /#contacto without storing a paid plan', async () => {
+  it('routes Enterprise custom pricing CTA to #contacto on the current landing without storing a paid plan', async () => {
     const user = userEvent.setup();
     render(<PricingSection plans={SAAS_PLANS} />);
 
     await user.click(screen.getByRole('button', { name: /Contactar/i }));
 
-    expect(mockPush).toHaveBeenCalledWith('/#contacto');
+    expect(mockPush).toHaveBeenCalledWith('#contacto');
   });
 
   it('toggles Agencia plan to annual ($3,000/año) while keeping monthly equivalent ($250/mes) and 1,000 quota visible', async () => {

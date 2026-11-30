@@ -34,11 +34,11 @@ export const HERO_SAMPLE_CASES: readonly HeroSampleCase[] = [
     legalRegime: 'RL 9 · COMEX',
     badges: ['RGI 1', 'RGI 6', 'Decreto 4.944 / 5.198'],
     taxes: [
-      { label: 'Ad Valorem', value: '14%', pct: 70 },
+      { label: 'AEC Base', value: '14%', pct: 70 },
       { label: 'IVA', value: '16%', pct: 80 },
       { label: 'Tasa Servicio', value: '1%', pct: 18 },
     ],
-    hitlNote: '7/7 atributos técnicos verificados; alerta de RL 9 (COMEX) y condición BK.',
+    hitlNote: '7/7 atributos verificados; AEC base 14% BK (0% con Ex.AEC 0A) y alerta RL 9 (COMEX).',
     latency: '2.4 s',
   },
   {
@@ -58,11 +58,11 @@ export const HERO_SAMPLE_CASES: readonly HeroSampleCase[] = [
     legalRegime: 'Sin restricción',
     badges: ['RGI 1', 'Nota Legal 6 Cap. 84', 'Decreto 4.944 / 5.198'],
     taxes: [
-      { label: 'Ad Valorem', value: '16%', pct: 80 },
+      { label: 'AEC Base', value: '16%', pct: 80 },
       { label: 'IVA', value: '16%', pct: 80 },
       { label: 'Tasa Servicio', value: '1%', pct: 18 },
     ],
-    hitlNote: '6/6 atributos verificados (peso, área de pantalla, BIT y Ex.AEC 0A).',
+    hitlNote: '6/6 atributos verificados; AEC base 16% BIT (0% con Ex.AEC 0A).',
     latency: '1.9 s',
   },
   {

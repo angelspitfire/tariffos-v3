@@ -70,7 +70,7 @@ export function PricingSection({
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent(SELECT_LEAD_INTENT_EVENT, { detail: 'enterprise' }));
       }
-      router.push('/#contacto');
+      router.push('#contacto');
       return;
     }
     saveSelectedPlan(planId, cycle);

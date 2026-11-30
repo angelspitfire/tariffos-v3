@@ -52,6 +52,7 @@ describe('LandingHero', () => {
 
     expect(screen.getByText('8413.70.10.00')).toBeInTheDocument();
     expect(screen.getByText('14%')).toBeInTheDocument();
+    expect(screen.getByText('AEC Base')).toBeInTheDocument();
     expect(screen.getByText(/UF: u \(Unidad\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Condición: BK/i)).toBeInTheDocument();
     expect(screen.getByText(/RL 9 · COMEX/i)).toBeInTheDocument();
