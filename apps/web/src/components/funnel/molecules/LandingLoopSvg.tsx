@@ -1,25 +1,15 @@
 'use client';
 
 import {
-  FIGURE_EIGHT_PATH,
+  FrostedInfinityTrack,
   LandingLoopDefs,
-  LandingLoopStageNodes,
   type LandingLoopSvgProps,
 } from './LandingLoopStages';
 
 export { FIGURE_EIGHT_PATH, LOOP_STAGES, type LandingLoopSvgProps, type LoopStage } from './LandingLoopStages';
 
-/** Option 1: Haforis |-| pillars flanking the animated infinity flow with central crossbar pulse. */
-export function LandingLoopSvg({
-  pathRef,
-  trailRef,
-  glowRef,
-  dotRef,
-  activeStageIndex,
-  onJumpToStage,
-}: LandingLoopSvgProps) {
-  const centerActive = activeStageIndex === 1 || activeStageIndex === 2;
-
+/** Proposal 1: Frosted Haforis |-| pillars flanking the infinity loop. */
+export function LandingLoopSvg(props: LandingLoopSvgProps) {
   return (
     <svg
       viewBox="0 0 1200 360"
@@ -28,7 +18,6 @@ export function LandingLoopSvg({
       className="relative z-10 w-full h-auto overflow-visible"
     >
       <LandingLoopDefs idPrefix="haforis" />
-
       <rect
         data-pillar="haforis"
         x="104"
@@ -51,67 +40,7 @@ export function LandingLoopSvg({
         strokeWidth="1"
         aria-hidden="true"
       />
-
-      <path
-        d={FIGURE_EIGHT_PATH}
-        fill="none"
-        className="stroke-black/[0.04] dark:stroke-black/30"
-        strokeWidth="44"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        transform="translate(0, 6)"
-      />
-      <path
-        ref={pathRef}
-        d={FIGURE_EIGHT_PATH}
-        fill="none"
-        className="stroke-white/95 dark:stroke-white/[0.14]"
-        strokeWidth="36"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d={FIGURE_EIGHT_PATH}
-        fill="none"
-        className="stroke-black/[0.05] dark:stroke-white/[0.10]"
-        strokeWidth="1"
-      />
-
-      <path
-        ref={trailRef}
-        d={FIGURE_EIGHT_PATH}
-        fill="none"
-        stroke="url(#haforis-comet)"
-        strokeWidth="4.5"
-        strokeLinecap="round"
-        filter="url(#haforis-blur)"
-      />
-
-      <circle
-        ref={glowRef}
-        cx="600"
-        cy="180"
-        r="46"
-        fill="url(#haforis-dot-glow)"
-        aria-hidden="true"
-      />
-      <circle ref={dotRef} cx="600" cy="180" r="5.5" className="fill-ink-primary" aria-hidden="true" />
-
-      <rect
-        x="581"
-        y="175"
-        width="38"
-        height="10"
-        rx="5"
-        className={
-          centerActive
-            ? 'fill-blue-600 dark:fill-sky-400 transition-all duration-300'
-            : 'fill-blue-600/50 dark:fill-sky-400/45 transition-all duration-300'
-        }
-        aria-hidden="true"
-      />
-
-      <LandingLoopStageNodes activeStageIndex={activeStageIndex} onJumpToStage={onJumpToStage} />
+      <FrostedInfinityTrack idPrefix="haforis" {...props} />
     </svg>
   );
 }

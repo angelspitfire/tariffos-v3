@@ -2,12 +2,11 @@ import { createRef } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LandingLoopHero } from '../organisms/LandingLoopHero';
-import { LandingContainerFlowSvg } from './LandingContainerFlowSvg';
-import { LandingDocSearchSvg } from './LandingDocSearchSvg';
-import { LandingHaforisHybridSvg } from './LandingHaforisHybridSvg';
+import { LandingBracketLoopSvg } from './LandingBracketLoopSvg';
 import { LandingLoopSvg } from './LandingLoopSvg';
+import { LandingPureLoopSvg } from './LandingPureLoopSvg';
 
-describe('Landing loop animation variants', () => {
+describe('Landing frosted infinity loop proposals', () => {
   const baseProps = () => ({
     pathRef: createRef<SVGPathElement>(),
     trailRef: createRef<SVGPathElement>(),
@@ -17,52 +16,40 @@ describe('Landing loop animation variants', () => {
     onJumpToStage: vi.fn(),
   });
 
-  it('renders LandingLoopSvg with Haforis pillars flanking the infinity loop', () => {
+  it('renders LandingLoopSvg with frosted Haforis pillars', () => {
     render(<LandingLoopSvg {...baseProps()} />);
 
     const svg = screen.getByRole('img', { name: /Ciclo continuo de Haforis/i });
     expect(svg).toBeInTheDocument();
     expect(svg.querySelectorAll('[data-pillar="haforis"]')).toHaveLength(2);
-    expect(svg.querySelector('text[aria-hidden="true"]')).toBeNull();
   });
 
-  it('renders LandingDocSearchSvg with document cards and magnifying glass', () => {
-    render(<LandingDocSearchSvg {...baseProps()} />);
+  it('renders LandingPureLoopSvg with no lateral shapes', () => {
+    render(<LandingPureLoopSvg {...baseProps()} />);
 
-    const svg = screen.getByRole('img', { name: /Búsqueda documental de Haforis/i });
+    const svg = screen.getByRole('img', { name: /Ciclo puro de Haforis/i });
     expect(svg).toBeInTheDocument();
-    expect(svg.querySelector('[data-lens="haforis-search"]')).not.toBeNull();
+    expect(svg.querySelectorAll('[data-pillar]')).toHaveLength(0);
+    expect(svg.querySelectorAll('[data-bracket]')).toHaveLength(0);
   });
 
-  it('renders LandingContainerFlowSvg with stylized containers along the flow', () => {
-    render(<LandingContainerFlowSvg {...baseProps()} />);
+  it('renders LandingBracketLoopSvg with frosted framing brackets', () => {
+    render(<LandingBracketLoopSvg {...baseProps()} />);
 
-    const svg = screen.getByRole('img', { name: /Flujo de contenedores de Haforis/i });
+    const svg = screen.getByRole('img', { name: /Ciclo enmarcado de Haforis/i });
     expect(svg).toBeInTheDocument();
-    expect(svg.querySelectorAll('[data-container="haforis"]')).toHaveLength(3);
+    expect(svg.querySelectorAll('[data-bracket="haforis"]')).toHaveLength(2);
   });
 
-  it('renders LandingHaforisHybridSvg combining infinity loop, logo pillars, and magnifying glass', () => {
-    render(<LandingHaforisHybridSvg {...baseProps()} />);
-
-    const svg = screen.getByRole('img', { name: /Ciclo híbrido de Haforis/i });
-    expect(svg).toBeInTheDocument();
-    expect(svg.querySelectorAll('[data-pillar="haforis-ink"]')).toHaveLength(2);
-    expect(svg.querySelector('[data-lens="haforis-hybrid"]')).not.toBeNull();
-  });
-
-  it('allows switching between all 4 animation concepts in LandingLoopHero', () => {
+  it('allows switching between all 3 frosted infinity proposals in LandingLoopHero', () => {
     render(<LandingLoopHero />);
 
-    expect(screen.getByRole('img', { name: /Ciclo híbrido de Haforis/i })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Isotipo |-|' }));
     expect(screen.getByRole('img', { name: /Ciclo continuo de Haforis/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lupa y documentos' }));
-    expect(screen.getByRole('img', { name: /Búsqueda documental de Haforis/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Solo infinito' }));
+    expect(screen.getByRole('img', { name: /Ciclo puro de Haforis/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Contenedores' }));
-    expect(screen.getByRole('img', { name: /Flujo de contenedores de Haforis/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Corchetes [ ∞ ]' }));
+    expect(screen.getByRole('img', { name: /Ciclo enmarcado de Haforis/i })).toBeInTheDocument();
   });
 });
