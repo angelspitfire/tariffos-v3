@@ -8,6 +8,7 @@ import {
   type SampleBatchDocument,
   type SampleMerchandise,
 } from '@/lib/workspace/jurisdictions';
+import { LupiMascot } from '../atoms/LupiMascot';
 import { EmptyStateQueueStrip, type EmptyStateQueueConfig } from './EmptyStateQueueStrip';
 
 export interface WorkspaceEmptyStateProps {
@@ -43,7 +44,10 @@ export function WorkspaceEmptyState({
 
   return (
     <div className="mx-auto my-auto flex max-w-2xl flex-col justify-center space-y-5 py-3">
-      <div className="space-y-1.5 text-center">
+      <div className="space-y-2 text-center">
+        <div className="flex justify-center">
+          <LupiMascot state="idle" size="md" />
+        </div>
         <h1 className="mx-auto text-2xl font-medium tracking-[-0.03em] text-ink-primary [text-wrap:balance] sm:text-3xl">
           ¿Qué mercancía clasificamos hoy?
         </h1>
