@@ -118,8 +118,71 @@ try {
   for (const row of unindexedFks.rows) {
     failures.push(`[unindexed_fk] Foreign key ${row.fk_name} on ${row.table_name} has no covering index`);
   }
+  // 6. Verify tariffos_app role exists with NOBYPASSRLS
+  const roleRes = await client.query(`
+    SELECT rolname, rolsuper, rolbypassrls
+    FROM pg_roles
+    WHERE rolname = 'tariffos_app'
+  `);
+  if (roleRes.rows.length === 0) {
+    failures.push('[missing_role] Role tariffos_app does not exist');
+  } else {
+    const r = roleRes.rows[0];
+    if (r.rolsuper || r.rolbypassrls) {
+      failures.push(`[unsafe_role] Role tariffos_app must have rolsuper=false and rolbypassrls=false`);
+    }
+  }
 } finally {
   await client.end().catch(() => {});
+}
+
+// 7. Empirical CRUD + Raw SQL anti-leak smoke test via @tariffos/database db.forTenant
+if (failures.length === 0) {
+  const { db, Prisma } = require(path.resolve('packages/database/dist/index.js'));
+  const suffix = `${Date.now()}`;
+  const tenantA = `rls-smoke-a-${suffix}`;
+  const tenantB = `rls-smoke-b-${suffix}`;
+  const systemDb = db.forSystem();
+  try {
+    await systemDb.tenant.createMany({
+      data: [
+        { id: tenantA, name: 'RLS Smoke A', billingLimit: 10, isOnboarded: true },
+        { id: tenantB, name: 'RLS Smoke B', billingLimit: 10, isOnboarded: true },
+      ],
+    });
+    const dbA = db.forTenant(tenantA);
+    const dbB = db.forTenant(tenantB);
+
+    const created = await dbA.productMaster.create({
+      data: { description: `rls-smoke-item-${suffix}`, hsCode: '8517.12.00.00' },
+    });
+
+    const bFind = await dbB.productMaster.findMany();
+    if (bFind.length !== 0) {
+      failures.push(`[rls_leak_orm] Tenant B findMany() returned ${bFind.length} rows`);
+    }
+
+    const bRaw = await dbB.$tenantQueryRaw(
+      Prisma.sql`SELECT id FROM "ProductMaster" WHERE id = ${created.id}`,
+    );
+    if (!Array.isArray(bRaw) || bRaw.length !== 0) {
+      failures.push(`[rls_leak_raw] Tenant B $tenantQueryRaw() returned ${Array.isArray(bRaw) ? bRaw.length : '?'} rows`);
+    }
+
+    const bDel = await dbB.productMaster.deleteMany();
+    if (bDel.count !== 0) {
+      failures.push(`[rls_leak_delete] Tenant B deleteMany() deleted ${bDel.count} rows`);
+    }
+
+    const aAfter = await dbA.productMaster.findMany();
+    if (aAfter.length !== 1 || aAfter[0].id !== created.id) {
+      failures.push('[rls_integrity] Tenant A record was not preserved after Tenant B deleteMany()');
+    }
+  } finally {
+    await systemDb.productMaster.deleteMany({ where: { tenantId: { in: [tenantA, tenantB] } } }).catch(() => {});
+    await systemDb.tenant.deleteMany({ where: { id: { in: [tenantA, tenantB] } } }).catch(() => {});
+    await systemDb.$disconnect().catch(() => {});
+  }
 }
 
 if (failures.length > 0) {
