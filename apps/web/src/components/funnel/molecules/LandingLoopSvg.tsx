@@ -93,21 +93,21 @@ export function LandingLoopSvg({
     <svg
       viewBox="0 0 1200 360"
       role="img"
-      aria-label="Ciclo continuo de TariffOS: Ingesta de expediente, Validación pericial, Motor RGI y Dictamen PDF"
+      aria-label="Ciclo continuo de Haforis: Ingesta de expediente, Validación pericial, Motor RGI y Dictamen PDF"
       className="relative z-10 w-full h-auto overflow-visible"
     >
       <defs>
-        <linearGradient id="tariffos-comet" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id="haforis-comet" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="var(--accent-brand)" stopOpacity="0" />
           <stop offset="45%" stopColor="#38bdf8" stopOpacity="0.85" />
           <stop offset="100%" stopColor="var(--accent-brand)" stopOpacity="1" />
         </linearGradient>
-        <radialGradient id="tariffos-dot-glow">
+        <radialGradient id="haforis-dot-glow">
           <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.65" />
           <stop offset="55%" stopColor="var(--accent-brand)" stopOpacity="0.22" />
           <stop offset="100%" stopColor="var(--accent-brand)" stopOpacity="0" />
         </radialGradient>
-        <filter id="tariffos-blur" x="-30%" y="-30%" width="160%" height="160%">
+        <filter id="haforis-blur" x="-30%" y="-30%" width="160%" height="160%">
           <feGaussianBlur stdDeviation="5" />
         </filter>
       </defs>
@@ -120,7 +120,7 @@ export function LandingLoopSvg({
         style={{ fontSize: '285px' }}
         aria-hidden="true"
       >
-        T
+        H
       </text>
       <text
         x="1092"
@@ -164,10 +164,10 @@ export function LandingLoopSvg({
         ref={trailRef}
         d={FIGURE_EIGHT_PATH}
         fill="none"
-        stroke="url(#tariffos-comet)"
+        stroke="url(#haforis-comet)"
         strokeWidth="4.5"
         strokeLinecap="round"
-        filter="url(#tariffos-blur)"
+        filter="url(#haforis-blur)"
       />
 
       <circle
@@ -175,7 +175,7 @@ export function LandingLoopSvg({
         cx="600"
         cy="180"
         r="46"
-        fill="url(#tariffos-dot-glow)"
+        fill="url(#haforis-dot-glow)"
         aria-hidden="true"
       />
 
