@@ -57,6 +57,7 @@ export function PublicMarketingShell({
         >
           <BrandWordmark
             href="/"
+            size="lg"
             badgeText={activeEditionSlug === 've' ? 'RGI 1–6 · VE' : 'RGI 1–6'}
             ariaLabel="Haforis, ir al inicio"
           />

@@ -31,4 +31,12 @@ describe('BrandWordmark', () => {
     expect(link).toHaveTextContent('aforis');
     expect(link).toHaveTextContent('RGI 1–6 · VE');
   });
+
+  it('supports size="lg" for larger marketing headers while keeping md as default', () => {
+    const { rerender } = render(<BrandWordmark />);
+    expect(screen.getByText('aforis')).toHaveClass('text-[16px]');
+
+    rerender(<BrandWordmark size="lg" />);
+    expect(screen.getByText('aforis')).toHaveClass('text-[20px]');
+  });
 });
