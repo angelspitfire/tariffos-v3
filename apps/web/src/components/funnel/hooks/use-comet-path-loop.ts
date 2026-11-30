@@ -9,13 +9,23 @@ function circularDistance(a: number, b: number): number {
   return Math.min(diff, 1 - diff);
 }
 
+function placeCometHead(el: SVGElement | null, x: number, y: number) {
+  if (!el) return;
+  if (el.tagName.toLowerCase() === 'circle') {
+    el.setAttribute('cx', x.toFixed(2));
+    el.setAttribute('cy', y.toFixed(2));
+    return;
+  }
+  el.setAttribute('transform', `translate(${x.toFixed(2)}, ${y.toFixed(2)})`);
+}
+
 /** Shared 60fps SVG comet-path animation controller with IntersectionObserver & reduced-motion support. */
 export function useCometPathLoop(stages: readonly LoopStage[], speed = 0.085, initialStage = 1) {
   const containerRef = useRef<HTMLDivElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const trailRef = useRef<SVGPathElement>(null);
   const glowRef = useRef<SVGCircleElement>(null);
-  const dotRef = useRef<SVGCircleElement>(null);
+  const dotRef = useRef<SVGCircleElement | SVGGElement>(null);
 
   const prefersReducedMotion = useReducedMotion();
   const [isPaused, setIsPaused] = useState<boolean>(() => Boolean(prefersReducedMotion));
@@ -57,10 +67,8 @@ export function useCometPathLoop(stages: readonly LoopStage[], speed = 0.085, in
       const len = (t % 1) * totalLen;
       const pt = pathEl.getPointAtLength(len);
 
-      dotRef.current?.setAttribute('cx', pt.x.toFixed(2));
-      dotRef.current?.setAttribute('cy', pt.y.toFixed(2));
-      glowRef.current?.setAttribute('cx', pt.x.toFixed(2));
-      glowRef.current?.setAttribute('cy', pt.y.toFixed(2));
+      placeCometHead(dotRef.current, pt.x, pt.y);
+      placeCometHead(glowRef.current, pt.x, pt.y);
       if (trailRef.current) {
         trailRef.current.setAttribute('stroke-dasharray', `${trailLen} ${totalLen}`);
         trailRef.current.setAttribute('stroke-dashoffset', `${-(len - trailLen)}`);
@@ -121,10 +129,8 @@ export function useCometPathLoop(stages: readonly LoopStage[], speed = 0.085, in
     const trailLen = totalLen * 0.16;
     const len = stage.peak * totalLen;
     const pt = pathEl.getPointAtLength(len);
-    dotRef.current?.setAttribute('cx', pt.x.toFixed(2));
-    dotRef.current?.setAttribute('cy', pt.y.toFixed(2));
-    glowRef.current?.setAttribute('cx', pt.x.toFixed(2));
-    glowRef.current?.setAttribute('cy', pt.y.toFixed(2));
+    placeCometHead(dotRef.current, pt.x, pt.y);
+    placeCometHead(glowRef.current, pt.x, pt.y);
     if (trailRef.current) {
       trailRef.current.setAttribute('stroke-dasharray', `${trailLen} ${totalLen}`);
       trailRef.current.setAttribute('stroke-dashoffset', `${-(len - trailLen)}`);

@@ -18,7 +18,7 @@ export interface LandingLoopSvgProps {
   pathRef: RefObject<SVGPathElement | null>;
   trailRef: RefObject<SVGPathElement | null>;
   glowRef: RefObject<SVGCircleElement | null>;
-  dotRef: RefObject<SVGCircleElement | null>;
+  dotRef: RefObject<SVGCircleElement | SVGGElement | null>;
   activeStageIndex: number;
   onJumpToStage: (idx: number) => void;
 }
@@ -166,14 +166,17 @@ export function LandingLoopStageNodes({
 /** Shared frosted figure-eight track, comet glow, central Haforis crossbar, and stage nodes. */
 export function FrostedInfinityTrack({
   idPrefix,
+  runner = 'dot',
   pathRef,
   trailRef,
   glowRef,
   dotRef,
   activeStageIndex,
   onJumpToStage,
-}: LandingLoopSvgProps & { idPrefix: string }) {
+}: LandingLoopSvgProps & { idPrefix: string; runner?: 'dot' | 'lupi' }) {
   const centerActive = activeStageIndex === 1 || activeStageIndex === 2;
+  const isHitl = activeStageIndex === 1;
+  const isRgi = activeStageIndex === 2;
 
   return (
     <>
@@ -218,7 +221,6 @@ export function FrostedInfinityTrack({
         fill={`url(#${idPrefix}-dot-glow)`}
         aria-hidden="true"
       />
-      <circle ref={dotRef} cx="600" cy="180" r="5.5" className="fill-ink-primary" aria-hidden="true" />
       <rect
         x="581"
         y="175"
@@ -227,11 +229,56 @@ export function FrostedInfinityTrack({
         rx="5"
         className={
           centerActive
-            ? 'fill-blue-600 dark:fill-sky-400 transition-all duration-300'
-            : 'fill-blue-600/50 dark:fill-sky-400/45 transition-all duration-300'
+            ? 'fill-blue-600 dark:fill-sky-400 transition-colors duration-300'
+            : 'fill-blue-600/50 dark:fill-sky-400/45 transition-colors duration-300'
         }
         aria-hidden="true"
       />
+      {runner === 'lupi' ? (
+        <g
+          ref={dotRef as RefObject<SVGGElement | null>}
+          data-lupi-runner="haforis"
+          transform="translate(600, 180)"
+          aria-hidden="true"
+        >
+          <g
+            className={`transition-transform duration-300 ${isHitl ? '-rotate-6' : 'rotate-0'}`}
+            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+          >
+            <rect
+              x="-20"
+              y="-10"
+              width="40"
+              height="20"
+              rx="10"
+              className="fill-surface-inverted stroke-white/25 dark:stroke-white/20"
+              strokeWidth="1"
+            />
+            <circle cx="-7" cy="0" r="3.5" className="fill-white" />
+            <circle
+              cx="7"
+              cy="0"
+              r="3.5"
+              className={`transition-colors duration-300 ${
+                isHitl
+                  ? 'fill-amber-400'
+                  : isRgi
+                    ? 'fill-sky-400'
+                    : 'fill-accent-brand dark:fill-sky-400'
+              }`}
+            />
+          </g>
+        </g>
+      ) : (
+        <circle
+          ref={dotRef as RefObject<SVGCircleElement | null>}
+          cx="600"
+          cy="180"
+          r="5.5"
+          className="fill-ink-primary"
+          aria-hidden="true"
+        />
+      )}
       <LandingLoopStageNodes activeStageIndex={activeStageIndex} onJumpToStage={onJumpToStage} />
     </>
   );

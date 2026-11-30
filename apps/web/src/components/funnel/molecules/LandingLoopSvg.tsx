@@ -38,7 +38,7 @@ export function LandingLoopSvg(props: LandingLoopSvgProps) {
       >
         S
       </text>
-      <FrostedInfinityTrack idPrefix="haforis" {...props} />
+      <FrostedInfinityTrack idPrefix="haforis" runner="lupi" {...props} />
     </svg>
   );
 }

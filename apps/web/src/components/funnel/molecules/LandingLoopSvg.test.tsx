@@ -16,13 +16,14 @@ describe('Haforis Hero Loop & Workflow Neural Graph', () => {
     onJumpToStage: vi.fn(),
   });
 
-  it('renders LandingLoopSvg with monumental H and S (Harmonized System) flanks', () => {
+  it('renders LandingLoopSvg with monumental H and S flanks and Lupi runner', () => {
     render(<LandingLoopSvg {...baseProps()} />);
 
     const svg = screen.getByRole('img', { name: /Ciclo continuo de Haforis/i });
     expect(svg).toBeInTheDocument();
     expect(svg).toHaveTextContent('H');
     expect(svg).toHaveTextContent('S');
+    expect(svg.querySelector('[data-lupi-runner="haforis"]')).not.toBeNull();
   });
 
   it('renders LandingLoopHero without prototype variant switcher', () => {

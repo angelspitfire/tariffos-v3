@@ -1,5 +1,6 @@
 'use client';
 
+import type { RefObject } from 'react';
 import {
   LandingLoopDefs,
   LandingLoopStageNodes,
@@ -190,7 +191,14 @@ export function LandingNeuralGraphSvg({
         fill="url(#haforis-neural-dot-glow)"
         aria-hidden="true"
       />
-      <circle ref={dotRef} cx="180" cy="180" r="5.5" className="fill-ink-primary" aria-hidden="true" />
+      <circle
+        ref={dotRef as RefObject<SVGCircleElement | null>}
+        cx="180"
+        cy="180"
+        r="5.5"
+        className="fill-ink-primary"
+        aria-hidden="true"
+      />
 
       <LandingLoopStageNodes
         stages={NEURAL_STAGES}
