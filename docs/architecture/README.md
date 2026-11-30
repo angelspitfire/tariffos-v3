@@ -13,4 +13,5 @@
 - **[DOCUMENT_INGESTION_VLM_SPEC.md](./DOCUMENT_INGESTION_VLM_SPEC.md)** (`P1 #5`) — Pipeline híbrido de ingesta (`unpdf` + heurística → Text LLM + Zod v4 → Gate Matemático Determinista → Fallback VLM en ventanas de 5 páginas) + prorrateo determinista y bloqueo HITL.
 - **[MERCEOLOGY_SUFFICIENCY_GATE_SPEC.md](./MERCEOLOGY_SUFFICIENCY_GATE_SPEC.md)** (`P1 #6`) — Gate de suficiencia merceológica en 3 filtros (`ProductMaster` → Guardián Léxico → Evaluador de bifurcación en `NationalTariff`) + `PENDING_MERCEOLOGY`.
 - **[EVAL_UNCLASSIFIABLE_TRAPS_SPEC.md](./EVAL_UNCLASSIFIABLE_TRAPS_SPEC.md)** (`P1 #6` Evals) — Batería de 15 casos trampa OMA (`TRAP-01`..`TRAP-15`), `scoreTrapCase` y meta de *Abstention Precision* $\ge 93\%$ en `pnpm eval:classify`.
+- **[P1_MERCEOLOGY_GATE_PROMPT.md](./P1_MERCEOLOGY_GATE_PROMPT.md)** — Prompt listo para ejecutar la implementación de `P1 #6` y `--suite=traps`.
 - **[OBSERVABILITY_OTEL_SPEC.md](./OBSERVABILITY_OTEL_SPEC.md)** (`P2 #7`) — Instrumentación agnóstica con `@opentelemetry/api` (`gen_ai.*` + `tariffos.*`), propagación de `traceparent` en Inngest, cierre diferido de HITL y `@vercel/otel`.

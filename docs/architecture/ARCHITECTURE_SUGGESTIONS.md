@@ -79,7 +79,7 @@
 - **Propuesta:**
   - Evolucionar `merceological-hitl.ts` hacia un **Merceological Sufficiency Gate** de 3 filtros (`ProductMaster` lookup → Guardián Léxico determinista < 1 ms → Evaluador de bifurcación sobre `NationalTariff` que prohíbe caer en `"Los demás"` sin prueba positiva), bloqueando `safeLockedPrefix` y emitiendo preguntas cerradas de 1 clic / ficha técnica.
   - En lotes (`batch-executor.ts`), marcar solo los ítems ambiguos como `PENDING_MERCEOLOGY` sin pausar el resto del manifiesto, e incluir 15%–20% de casos trampa inclasificables en `pnpm eval:classify`.
-  - **Especificación detallada:** ver [MERCEOLOGY_SUFFICIENCY_GATE_SPEC.md](./MERCEOLOGY_SUFFICIENCY_GATE_SPEC.md).
+  - **Especificación detallada:** ver [MERCEOLOGY_SUFFICIENCY_GATE_SPEC.md](./MERCEOLOGY_SUFFICIENCY_GATE_SPEC.md) · **Prompt de ejecución:** [P1_MERCEOLOGY_GATE_PROMPT.md](./P1_MERCEOLOGY_GATE_PROMPT.md).
 - **Cuándo hacerlo:** Junto con las pruebas sobre facturas reales de agencias piloto.
 
 ---

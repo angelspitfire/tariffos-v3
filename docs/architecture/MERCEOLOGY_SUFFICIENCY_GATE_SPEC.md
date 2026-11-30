@@ -1,6 +1,6 @@
 # Especificación Técnica: Gate de Suficiencia Merceológica (`Merceological Sufficiency Gate`)
 
-- **Estado:** Propuesta técnica (`P1 #6` en [ARCHITECTURE_SUGGESTIONS.md](./ARCHITECTURE_SUGGESTIONS.md))
+- **Estado:** Propuesta técnica (`P1 #6` en [ARCHITECTURE_SUGGESTIONS.md](./ARCHITECTURE_SUGGESTIONS.md)) · **Prompt de ejecución:** [P1_MERCEOLOGY_GATE_PROMPT.md](./P1_MERCEOLOGY_GATE_PROMPT.md)
 - **Alcance:** `packages/agent/src/lib/pipeline/merceological-hitl.ts`, `apps/web/src/lib/inngest/batch-executor.ts`, `assistant-ui` / `BatchManifestView`, `pnpm eval:classify`
 
 ---
