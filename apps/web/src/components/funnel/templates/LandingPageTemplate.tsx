@@ -1,5 +1,6 @@
 import { SAAS_PLANS, type SubscriptionPlanConfig } from '@tariffos/shared-types';
 import {
+  buildLandingJsonLd,
   GLOBAL_LANDING_CONFIG,
   type LandingEditionConfig,
 } from '@/lib/funnel/country-landings';
@@ -29,6 +30,7 @@ export function LandingPageTemplate({
   showCountrySwitcher,
 }: LandingPageTemplateProps) {
   const showSwitcher = showCountrySwitcher ?? isCountrySwitcherEnabled();
+  const jsonLd = buildLandingJsonLd(config);
 
   return (
     <PublicMarketingShell
@@ -36,6 +38,10 @@ export function LandingPageTemplate({
       activeEditionSlug={config.slug}
       showCountrySwitcher={showSwitcher}
     >
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {showSwitcher && config.slug === 'global' ? (
         <GeoCountrySuggestionBanner detectedCountryCode={detectedCountryCode} />
       ) : null}

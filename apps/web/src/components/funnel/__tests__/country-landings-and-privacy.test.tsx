@@ -97,6 +97,11 @@ describe('Global (/) + Venezuela (/ve) Landings & Privacy Page', () => {
     expect(screen.queryByText(/patente/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Row-Level Security/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Ir al contenido/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Activar Piloto$/i })).toHaveAttribute(
+      'href',
+      '/onboarding?plan=pilot&cycle=monthly&country=VE',
+    );
+    expect(screen.getByText(/comprobante \/ factura corporativa/i)).toBeInTheDocument();
   });
 
   it('shows dismissible Mode B GeoIP 1-click banner on Global landing when visitor IP is VE', async () => {

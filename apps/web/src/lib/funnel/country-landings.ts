@@ -109,7 +109,7 @@ export const VE_LANDING_CONFIG: LandingEditionConfig = {
     },
     {
       q: '¿Qué métodos de pago aceptan en Venezuela y cuánto tarda la activación?',
-      a: 'Aceptamos Zelle, Transferencia internacional (USD/EUR), Binance Pay (USDT) y Pago Móvil / Transferencia nacional a tasa oficial BCV. El Piloto Operativo ($150 pago único, con 250 clasificaciones sin vencimiento y 100% acreditables durante los primeros 30 días) se activa en menos de 24 horas hábiles junto con tu sesión de configuración inicial.',
+      a: 'Aceptamos Zelle, Transferencia internacional (USD/EUR), Binance Pay (USDT) y Pago Móvil / Transferencia nacional a tasa oficial BCV, con emisión de comprobante / factura corporativa bajo solicitud. El Piloto Operativo ($150 pago único, con 250 clasificaciones sin vencimiento y 100% acreditables durante los primeros 30 días) se activa en menos de 24 horas hábiles junto con tu sesión de configuración inicial.',
     },
   ],
 };
@@ -137,5 +137,59 @@ export function buildLandingAlternates(canonicalPath: string) {
       'es-VE': '/ve',
       'x-default': '/',
     },
+  };
+}
+
+export function buildLandingMetadata(config: LandingEditionConfig) {
+  return {
+    title: config.seoTitle,
+    description: config.seoDescription,
+    alternates: buildLandingAlternates(config.canonicalPath),
+    openGraph: {
+      title: config.seoTitle,
+      description: config.seoDescription,
+      url: config.canonicalPath,
+      siteName: 'TariffOS',
+      locale: config.slug === 've' ? 'es_VE' : 'es_ES',
+      type: 'website' as const,
+    },
+    twitter: {
+      card: 'summary_large_image' as const,
+      title: config.seoTitle,
+      description: config.seoDescription,
+    },
+  };
+}
+
+export function buildLandingJsonLd(config: LandingEditionConfig) {
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://tariffos.app').replace(/\/+$/, '');
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'SoftwareApplication',
+        name: 'TariffOS',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web',
+        url: `${siteUrl}${config.canonicalPath}`,
+        description: config.seoDescription,
+        offers: {
+          '@type': 'Offer',
+          price: '150',
+          priceCurrency: 'USD',
+        },
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: config.faqItems.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
+      },
+    ],
   };
 }

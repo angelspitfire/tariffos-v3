@@ -7,7 +7,7 @@ import {
   isCountrySwitcherFlagEnabled,
 } from '@/lib/flags';
 import {
-  buildLandingAlternates,
+  buildLandingMetadata,
   getCountryLandingBySlug,
   resolveRootLandingConfig,
 } from '@/lib/funnel/country-landings';
@@ -18,11 +18,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
   const defaultCountry = await getDefaultLandingCountryFlag();
   const config = resolveRootLandingConfig(defaultCountry);
-  return {
-    title: config.seoTitle,
-    description: config.seoDescription,
-    alternates: buildLandingAlternates(config.canonicalPath),
-  };
+  return buildLandingMetadata(config);
 }
 
 export default async function HomePage() {

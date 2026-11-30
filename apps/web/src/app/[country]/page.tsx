@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { LandingPageTemplate } from '@/components/funnel/templates/LandingPageTemplate';
 import { isCountrySwitcherFlagEnabled } from '@/lib/flags';
 import {
-  buildLandingAlternates,
+  buildLandingMetadata,
   COUNTRY_LANDINGS_BY_SLUG,
   getCountryLandingBySlug,
 } from '@/lib/funnel/country-landings';
@@ -25,11 +25,7 @@ export async function generateMetadata({
   if (!config) {
     return {};
   }
-  return {
-    title: config.seoTitle,
-    description: config.seoDescription,
-    alternates: buildLandingAlternates(config.canonicalPath),
-  };
+  return buildLandingMetadata(config);
 }
 
 export default async function CountryLandingPage({
