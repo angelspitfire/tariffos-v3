@@ -15,6 +15,18 @@ import {
   isVercelFlagsConfigured,
   type FlagEntities,
 } from './provider';
+import {
+  decisionProviderFlag,
+  getDecisionProviderFlag,
+  getWebSearchProviderFlag,
+  isRgiDeepModeFlagEnabled,
+  resolvePipelineFlags,
+  rgiDeepModeEnabledFlag,
+  toPipelinePortFlagOverrides,
+  webSearchProviderFlag,
+  type PipelinePortFlagOverrides,
+  type ResolvedPipelineFlags,
+} from './pipeline-flags';
 
 export type BatchExecutionFlagValue = 'auto' | BatchExecutionMode;
 
@@ -74,6 +86,9 @@ export const APP_FLAGS = {
   showCountrySwitcherFlag,
   googleOAuthEnabledFlag,
   batchExecutionModeFlag,
+  webSearchProviderFlag,
+  decisionProviderFlag,
+  rgiDeepModeEnabledFlag,
 } as const;
 
 export async function getDefaultLandingCountryFlag(): Promise<string> {
@@ -104,4 +119,18 @@ export async function getBatchExecutionModeFlag(
   return resolveBatchExecutionMode();
 }
 
-export { getFlagsDiscoveryData, isVercelFlagsConfigured, type FlagEntities };
+export {
+  decisionProviderFlag,
+  getDecisionProviderFlag,
+  getFlagsDiscoveryData,
+  getWebSearchProviderFlag,
+  isRgiDeepModeFlagEnabled,
+  isVercelFlagsConfigured,
+  resolvePipelineFlags,
+  rgiDeepModeEnabledFlag,
+  toPipelinePortFlagOverrides,
+  webSearchProviderFlag,
+  type FlagEntities,
+  type PipelinePortFlagOverrides,
+  type ResolvedPipelineFlags,
+};

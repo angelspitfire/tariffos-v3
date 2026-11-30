@@ -16,9 +16,12 @@ vi.mock('@flags-sdk/vercel', () => ({
 import {
   APP_FLAGS,
   getBatchExecutionModeFlag,
+  getDecisionProviderFlag,
   getDefaultLandingCountryFlag,
+  getWebSearchProviderFlag,
   isCountrySwitcherFlagEnabled,
   isGoogleOAuthFlagEnabled,
+  isRgiDeepModeFlagEnabled,
   isVercelFlagsConfigured,
 } from './index';
 
@@ -28,11 +31,14 @@ describe('portable feature flags', () => {
     vi.unstubAllEnvs();
   });
 
-  it('exposes all four registered flags with stable kebab-case keys', () => {
+  it('exposes all registered flags with stable kebab-case keys', () => {
     expect(APP_FLAGS.defaultLandingCountryFlag.key).toBe('default-landing-country');
     expect(APP_FLAGS.showCountrySwitcherFlag.key).toBe('show-country-switcher');
     expect(APP_FLAGS.googleOAuthEnabledFlag.key).toBe('google-oauth-enabled');
     expect(APP_FLAGS.batchExecutionModeFlag.key).toBe('batch-execution-mode');
+    expect(APP_FLAGS.webSearchProviderFlag.key).toBe('web-search-provider');
+    expect(APP_FLAGS.decisionProviderFlag.key).toBe('decision-provider');
+    expect(APP_FLAGS.rgiDeepModeEnabledFlag.key).toBe('rgi-deep-mode-enabled');
   });
 
   it('detects whether Vercel Flags should evaluate remotely (Vercel server or explicit FLAGS key only)', () => {
@@ -127,5 +133,29 @@ describe('portable feature flags', () => {
       entities: {},
     });
     expect(fallbackValue).toBe('global');
+  });
+
+  it('resolves pipeline kill switches from env fallbacks when Vercel Flags is unconfigured', async () => {
+    vi.stubEnv('FLAGS', '');
+    vi.stubEnv('VERCEL', '');
+    vi.stubEnv('VERCEL_OIDC_TOKEN', '');
+    vi.stubEnv('WEB_SEARCH_PROVIDER', '');
+    vi.stubEnv('DECISION_PROVIDER', '');
+    vi.stubEnv('RGI_DEEP_MODE_ENABLED', '');
+
+    expect(await getWebSearchProviderFlag()).toBe('auto');
+    expect(await getDecisionProviderFlag()).toBe('auto');
+    expect(await isRgiDeepModeFlagEnabled()).toBe(true);
+
+    vi.stubEnv('WEB_SEARCH_PROVIDER', 'off');
+    vi.stubEnv('DECISION_PROVIDER', 'typesafe');
+    vi.stubEnv('RGI_DEEP_MODE_ENABLED', 'false');
+
+    expect(await getWebSearchProviderFlag({ tenant: { id: 't-1' } })).toBe('off');
+    expect(await getDecisionProviderFlag({ tenant: { id: 't-1' } })).toBe('typesafe');
+    expect(await isRgiDeepModeFlagEnabled({ tenant: { id: 't-1' } })).toBe(false);
+
+    vi.stubEnv('WEB_SEARCH_PROVIDER', 'context.dev');
+    expect(await getWebSearchProviderFlag()).toBe('context');
   });
 });
