@@ -7,6 +7,7 @@ import {
 import type { ClassificationLinePayload, StreamProgressEvent } from '@tariffos/shared-types';
 import { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride } from '../admin/llm-settings';
 import { isSuperAdminUser } from '../admin/super-admin';
+import { resolvePipelineFlags, toPipelinePortFlagOverrides } from '../flags/pipeline-flags';
 import {
   checkTenantQuota,
   formatQuotaErrorResponse,
@@ -68,13 +69,25 @@ export async function runAuthorizedClassificationLine(
     }
   }
 
-  const runtimeLlm = await getActiveLlmRuntimeConfig();
-  const ports = createPrismaPipelinePorts(toRgiLlmRuntimeOverride(runtimeLlm));
+  const [runtimeLlm, pipelineFlags] = await Promise.all([
+    getActiveLlmRuntimeConfig(),
+    resolvePipelineFlags({
+      tenant: { id: params.tenantId },
+      ...(params.userId ? { user: { id: params.userId } } : {}),
+      country: { code: params.countryCode },
+    }),
+  ]);
+  const portOverrides = toPipelinePortFlagOverrides(pipelineFlags);
+  const llmOverride = toRgiLlmRuntimeOverride(runtimeLlm);
+  const ports = portOverrides
+    ? createPrismaPipelinePorts(llmOverride, portOverrides)
+    : createPrismaPipelinePorts(llmOverride);
+  const effectiveDeepMode = Boolean(params.deepMode) && pipelineFlags.rgiDeepModeEnabled;
 
   const batch = await classifyInvoiceBatch([params.item], ports, {
     tenantId: params.tenantId,
     countryCode: params.countryCode,
-    deepMode: params.deepMode,
+    deepMode: effectiveDeepMode,
     onProgress: params.onProgress,
   });
 

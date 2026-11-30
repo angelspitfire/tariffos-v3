@@ -6,6 +6,7 @@ import {
   type ThreadTriageDecision,
 } from '@tariffos/shared-types';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
+import { getDecisionProviderFlag } from '@/lib/flags/pipeline-flags';
 import {
   buildSummaryQuerySpec,
   mapSessionRowToWorkspaceThread,
@@ -109,7 +110,8 @@ export async function PUT(request: Request): Promise<Response> {
 
   let triage: ThreadTriageDecision | null = null;
   if (!thread.processKind) {
-    triage = await classifyThreadIntent(triageInput, defaultProvider());
+    const mode = await getDecisionProviderFlag({ tenant: { id: tenantId }, user: { id: auth.context.userId } });
+    triage = await classifyThreadIntent(triageInput, defaultProvider(mode));
   }
 
   const effectiveKind = thread.processKind ?? triage?.processKind ?? previousKind ?? 'single_ruling';

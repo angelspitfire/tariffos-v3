@@ -2,15 +2,18 @@ import { prisma } from '@tariffos/database';
 import {
   chapterToSectionPath,
   createRgiLlmRunner,
+  createWebSpecsFetcher,
   defaultProvider,
   fetchWebSpecsFromEnv,
   fuseHybridTariffCandidates,
   hasConfiguredDecisionProvider,
   runRgiWithLlm,
+  type DecisionProviderMode,
   type LegalNoteRecord,
   type PipelinePorts,
   type RgiLlmRuntimeOverride,
   type TariffCandidateRecord,
+  type WebSearchProviderOverride,
 } from '@tariffos/agent';
 import { createQueryEmbeddingCache } from './query-embedding';
 import { verifyHsCodeAgainstPrisma } from './prisma-tariff-verify';
@@ -61,17 +64,35 @@ function buildHsScopeVariants(hsPrefix: string): string[] {
   return Array.from(variants);
 }
 
+export interface PrismaPipelinePortOptions {
+  decisionProviderOverride?: DecisionProviderMode;
+  webSearchProviderOverride?: WebSearchProviderOverride;
+}
+
 /**
  * Hexagonal adapter wiring @tariffos/agent PipelinePorts to Prisma/Postgres
  * (hybrid `TariffNodeEmbedding` vector + `NationalTariff` FTS) and `@tariffos/ai-client`.
  */
-export function createPrismaPipelinePorts(runtimeLlm?: RgiLlmRuntimeOverride): PipelinePorts {
+export function createPrismaPipelinePorts(
+  runtimeLlm?: RgiLlmRuntimeOverride,
+  options?: PrismaPipelinePortOptions,
+): PipelinePorts {
   const embedQuery = createQueryEmbeddingCache();
   const candidateCache = new Map<string, Promise<TariffCandidateRecord[]>>();
+  const decisionMode = options?.decisionProviderOverride;
+  const webSearchMode = options?.webSearchProviderOverride;
+  const fetchWebSpecs =
+    webSearchMode === 'off'
+      ? undefined
+      : webSearchMode && webSearchMode !== 'auto'
+        ? createWebSpecsFetcher(fetch, undefined, webSearchMode)
+        : fetchWebSpecsFromEnv;
 
   return {
-    decisionProvider: hasConfiguredDecisionProvider() ? defaultProvider() : undefined,
-    fetchWebSpecs: fetchWebSpecsFromEnv,
+    decisionProvider: hasConfiguredDecisionProvider(decisionMode)
+      ? defaultProvider(decisionMode)
+      : undefined,
+    fetchWebSpecs,
 
     findSkuPrecedent: (tenantId, skuOrDesc) =>
       findTenantSkuPrecedent(tenantId, skuOrDesc, embedQuery),

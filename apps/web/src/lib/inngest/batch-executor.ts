@@ -8,6 +8,7 @@ import {
 import type { ClassificationLinePayload } from '@tariffos/shared-types';
 import { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride } from '@/lib/admin/llm-settings';
 import { createPrismaPipelinePorts } from '@/lib/agent/prisma-ports';
+import { resolvePipelineFlags, toPipelinePortFlagOverrides } from '@/lib/flags/pipeline-flags';
 import { chunkItems, DEFAULT_MICRO_BATCH_SIZE } from './batch-helpers';
 
 export interface BatchChunkDoneContext {
@@ -78,12 +79,22 @@ export async function executeChunkedBatchPlan(
   for (let idx = 0; idx < chunks.length; idx += 1) {
     const chunk = chunks[idx]!;
     const chunkOutcome = (await runStep(`classify-micro-batch-${idx}`, async () => {
-      const runtimeLlm = await getActiveLlmRuntimeConfig();
-      const ports = createPrismaPipelinePorts(toRgiLlmRuntimeOverride(runtimeLlm));
+      const [runtimeLlm, pipelineFlags] = await Promise.all([
+        getActiveLlmRuntimeConfig(),
+        resolvePipelineFlags({
+          tenant: { id: params.tenantId },
+          country: { code: params.countryCode },
+        }),
+      ]);
+      const portOverrides = toPipelinePortFlagOverrides(pipelineFlags);
+      const llmOverride = toRgiLlmRuntimeOverride(runtimeLlm);
+      const ports = portOverrides
+        ? createPrismaPipelinePorts(llmOverride, portOverrides)
+        : createPrismaPipelinePorts(llmOverride);
       const result = await classifyInvoiceBatch(chunk, ports, {
         tenantId: params.tenantId,
         countryCode: params.countryCode,
-        deepMode: params.deepMode,
+        deepMode: params.deepMode && pipelineFlags.rgiDeepModeEnabled,
       });
       return { lines: result.lines, webGroundingUsed: result.stats.webGroundingUsed };
     })) as ChunkOutcome;

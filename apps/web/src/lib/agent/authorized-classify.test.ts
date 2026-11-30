@@ -230,4 +230,60 @@ describe('runAuthorizedClassificationLine & Eve classify_item cloud enforcement'
     expect(mocks.checkTenantQuota).not.toHaveBeenCalled();
     expect(out.line.hsCode).toBe('8504.40.90.00');
   });
+
+  it('enforces pipeline feature flags (disables deepMode and forwards provider overrides)', async () => {
+    vi.stubEnv('FLAGS', '');
+    vi.stubEnv('VERCEL', '');
+    vi.stubEnv('RGI_DEEP_MODE_ENABLED', 'false');
+    vi.stubEnv('WEB_SEARCH_PROVIDER', 'off');
+    vi.stubEnv('DECISION_PROVIDER', 'typesafe');
+
+    mocks.checkTenantQuota.mockResolvedValueOnce({ allowed: true });
+    mocks.getActiveLlmRuntimeConfig.mockResolvedValueOnce({
+      source: 'database',
+      provider: 'google',
+      model: 'gemini-2.5-flash',
+      deepModel: 'gemini-2.5-pro',
+      baseUrl: null,
+      canRunLive: true,
+      updatedAt: '2026-11-29T00:00:00Z',
+    });
+    mocks.createPrismaPipelinePorts.mockReturnValueOnce({ verifyHsCode: vi.fn() });
+    mocks.classifyInvoiceBatch.mockResolvedValueOnce({
+      lines: [SAMPLE_LINE],
+      stats: { totalLines: 1, uniqueItems: 1, blockedByPreGate: 0, tier0Hits: 0, tier1Hits: 0, tier2Hits: 1, webGroundingUsed: 0 },
+    });
+    mocks.persistClassificationOutcome.mockResolvedValueOnce(undefined);
+
+    await runAuthorizedClassificationLine({
+      tenantId: 'tenant-1',
+      countryCode: 'VE',
+      deepMode: true,
+      item: {
+        lineId: 'interactive-1',
+        description: 'Inversor solar híbrido 5kW',
+        originCountry: 'CN',
+        cifValue: 1000,
+      },
+      queryForAudit: 'Inversor solar híbrido 5kW',
+    });
+
+    expect(mocks.createPrismaPipelinePorts).toHaveBeenCalledWith(
+      {
+        provider: 'google',
+        model: 'gemini-2.5-flash',
+        deepModel: 'gemini-2.5-pro',
+        baseUrl: null,
+      },
+      {
+        decisionProviderOverride: 'typesafe',
+        webSearchProviderOverride: 'off',
+      },
+    );
+    expect(mocks.classifyInvoiceBatch).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ deepMode: false }),
+    );
+  });
 });

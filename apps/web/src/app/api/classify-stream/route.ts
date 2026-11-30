@@ -5,6 +5,7 @@ import {
 } from '@tariffos/agent';
 import type { StreamProgressEvent } from '@tariffos/shared-types';
 import { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride } from '@/lib/admin/llm-settings';
+import { resolvePipelineFlags, toPipelinePortFlagOverrides } from '@/lib/flags/pipeline-flags';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { ClassifyStreamRequestSchema, type ClassifyStreamRequest } from '@/lib/agent/classify-stream-schema';
 import {
@@ -109,18 +110,29 @@ export async function POST(request: Request): Promise<Response> {
       const push = (frame: string) => controller.enqueue(encoder.encode(frame));
       try {
         if (canRunLivePipeline) {
-          const ports = createPrismaPipelinePorts(llmOverride);
+          const pipelineFlags = await resolvePipelineFlags({
+            tenant: { id: tenantId },
+            country: { code: input.countryCode },
+          });
+          const portOverrides = toPipelinePortFlagOverrides(pipelineFlags);
+          const ports = portOverrides
+            ? createPrismaPipelinePorts(llmOverride, portOverrides)
+            : createPrismaPipelinePorts(llmOverride);
+          const effectiveInput =
+            input.deepMode && !pipelineFlags.rgiDeepModeEnabled
+              ? { ...input, deepMode: false }
+              : input;
           push(encodeProgressEvent({ stage: 'hybrid_retrieval', label: 'Recuperando candidatas NCM oficiales', progressPct: 40 }));
           const candidates = await ports.searchTariffCandidates(
-            input.countryCode,
-            buildFullClassificationDescription(input),
+            effectiveInput.countryCode,
+            buildFullClassificationDescription(effectiveInput),
           );
           const dynamicHitl = evaluateDynamicHitl({
-            query: input.query,
-            attachmentsText: input.attachmentsText,
-            hitlAnswers: input.hitlAnswers,
+            query: effectiveInput.query,
+            attachmentsText: effectiveInput.attachmentsText,
+            hitlAnswers: effectiveInput.hitlAnswers,
             candidates,
-            deepMode: input.deepMode,
+            deepMode: effectiveInput.deepMode,
           });
           if (dynamicHitl) {
             push(encodeProgressEvent({ stage: 'complete', label: 'Requiere validación técnica HITL', progressPct: 100 }));
@@ -128,7 +140,7 @@ export async function POST(request: Request): Promise<Response> {
             return;
           }
 
-          const line = await runLiveClassificationLine(input, tenantId, ports, (event) =>
+          const line = await runLiveClassificationLine(effectiveInput, tenantId, ports, (event) =>
             push(encodeProgressEvent(event)),
           );
           const envelope = buildA2UIEnvelopeFromLine(line, input);
