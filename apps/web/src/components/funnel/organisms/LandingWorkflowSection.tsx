@@ -1,5 +1,6 @@
 'use client';
 
+import { Pause, Play } from 'lucide-react';
 import { useCometPathLoop } from '../hooks/use-comet-path-loop';
 import { LandingNeuralGraphSvg, NEURAL_STAGES } from '../molecules/LandingNeuralGraphSvg';
 
@@ -37,6 +38,8 @@ export function LandingWorkflowSection() {
     trailRef,
     glowRef,
     dotRef,
+    isPaused,
+    setIsPaused,
     activeStageIndex,
     jumpToStage,
   } = useCometPathLoop(NEURAL_STAGES, 0.075, 0);
@@ -65,6 +68,26 @@ export function LandingWorkflowSection() {
             activeStageIndex={activeStageIndex}
             onJumpToStage={jumpToStage}
           />
+          <div className="flex justify-center mt-1">
+            <button
+              type="button"
+              onClick={() => setIsPaused((prev) => !prev)}
+              aria-label={isPaused ? 'Reanudar grafo RGI' : 'Pausar grafo RGI'}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono text-ink-muted hover:text-ink-primary border border-border-subtle bg-surface-panel transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-brand cursor-pointer"
+            >
+              {isPaused ? (
+                <>
+                  <Play className="w-3 h-3" aria-hidden="true" />
+                  <span>Reanudar</span>
+                </>
+              ) : (
+                <>
+                  <Pause className="w-3 h-3" aria-hidden="true" />
+                  <span>Pausar</span>
+                </>
+              )}
+            </button>
+          </div>
         </div>
 
         <ol className="relative space-y-5">
@@ -79,7 +102,7 @@ export function LandingWorkflowSection() {
             >
               <span
                 aria-hidden="true"
-                className="hidden sm:flex absolute left-[17px] top-9 h-4 w-4 items-center justify-center rounded-full border border-border-strong bg-surface-panel transition-all duration-200 group-hover:border-accent-brand group-hover:shadow-[0_0_14px_rgba(56,189,248,0.55)]"
+                className="hidden sm:flex absolute left-[17px] top-9 h-4 w-4 items-center justify-center rounded-full border border-border-strong bg-surface-panel transition-colors duration-200 group-hover:border-accent-brand group-hover:shadow-[0_0_14px_rgba(56,189,248,0.55)]"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-ink-muted transition-colors duration-200 group-hover:bg-accent-brand" />
               </span>

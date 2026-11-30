@@ -162,7 +162,7 @@ export function LandingHero({
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <a
               href="/samples/dictamen-ejemplo-tariffos.pdf"
-              download="Dictamen-TariffOS-EXP-2026-0842.pdf"
+              download="Dictamen-Haforis-EXP-2026-0842.pdf"
               className="inline-flex items-center gap-2 px-5 min-h-[44px] rounded-full border border-black/[0.1] dark:border-white/[0.12] bg-white/80 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.1] text-xs sm:text-sm font-semibold text-ink-primary transition-colors"
             >
               <FileDown className="w-4 h-4 text-accent-ink" aria-hidden="true" />

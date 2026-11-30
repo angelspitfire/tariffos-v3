@@ -115,15 +115,28 @@ export function LandingLoopStageNodes({
       {stages.map((stage, idx) => {
         const isActive = idx === activeStageIndex;
         return (
-          <g key={stage.id} onClick={() => onJumpToStage(idx)} className="cursor-pointer">
+          <g
+            key={stage.id}
+            role="button"
+            tabIndex={0}
+            aria-label={`${stage.labelTop} ${stage.labelBottom}`}
+            onClick={() => onJumpToStage(idx)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onJumpToStage(idx);
+              }
+            }}
+            className="cursor-pointer focus-visible:outline-none"
+          >
             <circle
               cx={stage.dotX}
               cy={stage.dotY}
               r={isActive ? 4 : 2.5}
               className={
                 isActive
-                  ? 'fill-accent-brand transition-all duration-200'
-                  : 'fill-ink-muted/60 transition-all duration-200'
+                  ? 'fill-accent-brand transition-colors duration-200'
+                  : 'fill-ink-muted/60 transition-colors duration-200'
               }
             />
             <text

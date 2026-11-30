@@ -143,7 +143,7 @@ export function PublicMarketingShell({
         <footer className="border-t border-border-subtle bg-surface-panel py-6">
           <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-ink-primary">TariffOS</span>
+              <span className="font-semibold text-ink-primary">Haforis</span>
               <span>· Inteligencia Arancelaria y Comercio Exterior</span>
             </div>
             <div className="flex items-center gap-4">
@@ -153,7 +153,7 @@ export function PublicMarketingShell({
               <Link href="/activate-plan" className="hover:text-ink-primary transition-colors">
                 Activar plan
               </Link>
-              <span>© 2026 TariffOS</span>
+              <span>© 2026 Haforis</span>
             </div>
           </div>
         </footer>

@@ -16,7 +16,7 @@ export function HeroPreviewCard() {
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
         </div>
         <span className="text-[11px] font-mono text-ink-muted truncate">
-          TariffOS · Expediente #EXP-2026-0842 · VE-SENIAT
+          Haforis · Expediente #EXP-2026-0842 · VE-SENIAT
         </span>
         <FunnelBadge variant="success">Confianza 96%</FunnelBadge>
       </div>

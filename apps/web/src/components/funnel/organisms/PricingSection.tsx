@@ -94,7 +94,7 @@ export function PricingSection({
             Invierte en precisión arancelaria, no en multas ni demoras portuarias
           </h2>
           <p className="text-base text-ink-secondary leading-relaxed">
-            Valida TariffOS con tus propios despachos mediante el Piloto Operativo de $150 (100% acreditable al Plan Agencia mensual o anual) o activa la estación completa de tu agencia en menos de 24 horas hábiles.
+            Valida Haforis con tus propios despachos mediante el Piloto Operativo de $150 (100% acreditable al Plan Agencia mensual o anual) o activa la estación completa de tu agencia en menos de 24 horas hábiles.
           </p>
 
           <div className="pt-2 flex justify-center">
@@ -172,9 +172,9 @@ export function PricingSection({
             Activación verificada en menos de 24 horas hábiles · Piloto 100% acreditable en 30 días
           </span>
           <span>Zelle, Transferencia USD/EUR, Binance Pay (USDT) y Pago Móvil (BCV)</span>
-          {buildWhatsAppSupportUrl('Hola, quiero consultar los planes y activación de TariffOS Venezuela.') ? (
+          {buildWhatsAppSupportUrl('Hola, quiero consultar los planes y activación de Haforis Venezuela.') ? (
             <a
-              href={buildWhatsAppSupportUrl('Hola, quiero consultar los planes y activación de TariffOS Venezuela.') ?? undefined}
+              href={buildWhatsAppSupportUrl('Hola, quiero consultar los planes y activación de Haforis Venezuela.') ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 font-semibold text-accent-ink hover:underline underline-offset-4"

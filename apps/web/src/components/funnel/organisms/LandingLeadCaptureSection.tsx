@@ -177,7 +177,7 @@ export function LandingLeadCaptureSection({
             ¿Necesitas una demo guiada o un plan a medida para tu agencia?
           </h2>
           <p className="text-base text-ink-secondary leading-relaxed">
-            Probamos TariffOS en vivo con una factura real de tu operación o cotizamos tu despliegue Enterprise en menos de 24 horas hábiles.
+            Probamos Haforis en vivo con una factura real de tu operación o cotizamos tu despliegue Enterprise en menos de 24 horas hábiles.
           </p>
         </div>
 
@@ -262,9 +262,9 @@ export function LandingLeadCaptureSection({
 
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border-hairline">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-                  {buildWhatsAppSupportUrl('Hola, quiero agendar una demo o activar TariffOS Venezuela.') ? (
+                  {buildWhatsAppSupportUrl('Hola, quiero agendar una demo o activar Haforis Venezuela.') ? (
                     <a
-                      href={buildWhatsAppSupportUrl('Hola, quiero agendar una demo o activar TariffOS Venezuela.') ?? undefined}
+                      href={buildWhatsAppSupportUrl('Hola, quiero agendar una demo o activar Haforis Venezuela.') ?? undefined}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 font-semibold text-accent-ink hover:underline underline-offset-4"

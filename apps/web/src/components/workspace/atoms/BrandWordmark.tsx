@@ -63,6 +63,7 @@ export const BrandWordmark: React.FC<BrandWordmarkProps> = ({
     <>
       <span
         aria-hidden="true"
+        translate="no"
         className={`inline-flex items-baseline ${scale.outerGap} select-none`}
       >
         <span className={`inline-flex items-center ${scale.markBox} shrink-0`}>

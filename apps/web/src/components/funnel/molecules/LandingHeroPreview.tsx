@@ -58,7 +58,7 @@ export function LandingHeroPreview({
               value={heroPrompt}
               onChange={(e) => onChangePrompt(e.target.value)}
               placeholder="Describe una mercancía para clasificar ahora..."
-              aria-label="Describe una mercancía para probar TariffOS"
+              aria-label="Describe una mercancía para probar Haforis"
               className="w-full bg-transparent text-sm text-ink-primary placeholder:text-ink-subtle focus:outline-none min-w-0"
             />
           </div>
@@ -233,7 +233,7 @@ export function LandingHeroPreview({
                   </p>
                   <a
                     href="/samples/dictamen-ejemplo-tariffos.pdf"
-                    download="Dictamen-TariffOS-EXP-2026-0842.pdf"
+                    download="Dictamen-Haforis-EXP-2026-0842.pdf"
                     className="inline-flex items-center gap-1 mt-1.5 text-xs font-semibold text-accent-ink hover:underline underline-offset-4"
                   >
                     Ver Dictamen PDF de ejemplo

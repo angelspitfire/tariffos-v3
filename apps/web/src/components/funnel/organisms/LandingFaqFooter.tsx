@@ -47,7 +47,7 @@ export function LandingFaqFooter({
         <div className="relative z-10 max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
           <div className="text-center max-w-2xl mx-auto space-y-5">
             <h2 className="text-[clamp(2rem,3.4vw+0.8rem,3.5rem)] font-medium tracking-[-0.03em] text-ink-primary leading-[1.06] [text-wrap:balance] mx-auto">
-              Comprueba la precisión de TariffOS con tus propios expedientes
+              Comprueba la precisión de Haforis con tus propios expedientes
             </h2>
             <p className="text-base text-ink-secondary leading-relaxed">
               Activa tu Piloto Operativo por $150 (250 clasificaciones, 100% acreditables al Plan Agencia) o agenda una demo en vivo con tu propia factura.
@@ -77,7 +77,7 @@ export function LandingFaqFooter({
                   <span className="w-2 h-2 rounded-full bg-accent-brand" />
                 </span>
                 <span className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink-primary">
-                  TariffOS
+                  Haforis
                 </span>
                 <span className="px-2.5 py-1 rounded-md border border-border-subtle font-mono text-xs text-ink-muted whitespace-nowrap shrink-0">
                   {config.footerTag}
@@ -113,7 +113,7 @@ export function LandingFaqFooter({
               <Link href="/activate-plan" className="hover:text-ink-primary transition-colors">
                 Activar plan
               </Link>
-              <span className="text-ink-muted">© 2026 TariffOS</span>
+              <span className="text-ink-muted">© 2026 Haforis</span>
             </div>
           </div>
         </div>
