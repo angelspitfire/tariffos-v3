@@ -58,7 +58,7 @@ export function WorkspaceMessageBubble({
             </div>
           ) : null}
           {timestamp ? (
-            <div className="text-right font-mono text-[10px] text-ink-on-inverted/65 tabular-nums">
+            <div className="text-right font-mono text-[10px] text-ink-on-inverted/85 tabular-nums">
               {timestamp}
             </div>
           ) : null}

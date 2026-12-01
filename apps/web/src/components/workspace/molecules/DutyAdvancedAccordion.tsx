@@ -87,7 +87,7 @@ export function DutyAdvancedAccordion({
                 ) : null}
               </span>
               <input type="number" name="exchangeRate" step="0.01" aria-label="Tasa de cambio" value={values.exchangeRate} onChange={(e) => onPatch({ exchangeRate: Number(e.target.value) || 1 })} className={INPUT_CLS} />
-              {bcvError ? <span className="text-[10px] text-amber-700 dark:text-amber-300">{bcvError}</span> : null}
+              {bcvError ? <span className="text-[10px] text-amber-900 dark:text-amber-200">{bcvError}</span> : null}
             </label>
           </div>
 

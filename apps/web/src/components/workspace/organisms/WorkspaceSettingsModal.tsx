@@ -132,7 +132,7 @@ export function WorkspaceSettingsModal({
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-surface-muted/40 px-5 py-3">
           {confirmDiscard ? (
             <div role="alert" className="flex flex-1 flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-medium text-amber-700 dark:text-amber-300">Hay cambios sin guardar.</span>
+              <span className="font-medium text-amber-900 dark:text-amber-200">Hay cambios sin guardar.</span>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => setConfirmDiscard(false)} className="cursor-pointer rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover">Seguir editando</button>
                 <button type="button" onClick={() => { setDirty(false); setConfirmDiscard(false); onClose(); }} className="cursor-pointer rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-700">Descartar cambios</button>

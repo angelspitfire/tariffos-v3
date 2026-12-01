@@ -53,8 +53,8 @@
   --surface-tooltip: oklch(19% 0.032 264);
   --ink-primary: oklch(19% 0.032 264);
   --ink-secondary: oklch(36% 0.036 258);
-  --ink-muted: oklch(50% 0.034 257);
-  --ink-subtle: oklch(64% 0.028 256);
+  --ink-muted: oklch(44% 0.034 257);
+  --ink-subtle: oklch(48% 0.03 256);
   --ink-on-inverted: oklch(100% 0 0);
   --ink-tooltip: oklch(100% 0 0);
   --border-subtle: oklch(86.5% 0.011 254);
@@ -117,8 +117,8 @@
   --surface-tooltip: oklch(26% 0.036 262);
   --ink-primary: oklch(90.5% 0.012 254);
   --ink-secondary: oklch(78% 0.02 255);
-  --ink-muted: oklch(64% 0.028 256);
-  --ink-subtle: oklch(52% 0.032 257);
+  --ink-muted: oklch(72% 0.026 256);
+  --ink-subtle: oklch(68% 0.028 257);
   --ink-on-inverted: oklch(93% 0.01 254);
   --ink-tooltip: oklch(92% 0.01 254);
   --border-subtle: oklch(26.5% 0.032 262);

@@ -38,9 +38,15 @@ describe('Canvas multi-artifact tabs and ChangeTimelineModal', () => {
       <OpenArtifactTabsStrip
         artifacts={artifacts}
         activeArtifactId="m2"
+        directoryOpen={false}
         onSelectArtifact={onSelect}
+        onToggleDirectory={vi.fn()}
       />,
     );
+
+    const tablist = screen.getByRole('tablist', { name: 'Artefactos de la conversación' });
+    expect(Array.from(tablist.children).every((el) => el.getAttribute('role') === 'tab')).toBe(true);
+    expect(tablist.querySelectorAll('button:not([role="tab"])')).toHaveLength(0);
 
     await user.click(screen.getByRole('tab', { name: /8504\.40\.90\.00/i }));
     expect(onSelect).toHaveBeenCalledWith('m1');

@@ -34,7 +34,7 @@ export function WorkspaceReadOnlyBar({
       className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-3 rounded-surface border border-amber-500/35 bg-surface-panel/95 px-4 py-3 text-xs shadow-elev-2 backdrop-blur-xl"
     >
       <div className="flex min-w-0 flex-1 items-start gap-2.5">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-900 dark:text-amber-200">
           {verifying ? (
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (

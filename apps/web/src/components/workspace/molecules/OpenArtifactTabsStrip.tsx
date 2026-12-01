@@ -23,12 +23,12 @@ export function OpenArtifactTabsStrip({
   const resolvedActiveId = activeArtifactId ?? artifacts[artifacts.length - 1]?.id ?? null;
 
   return (
-    <div
-      role="tablist"
-      aria-label="Artefactos de la conversación"
-      className="no-print flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-muted/60 px-3"
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
+    <div className="no-print flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-muted/60 px-3">
+      <div
+        role="tablist"
+        aria-label="Artefactos de la conversación"
+        className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto"
+      >
         {artifacts.map((art) => {
           const isActive = art.id === resolvedActiveId;
           return (

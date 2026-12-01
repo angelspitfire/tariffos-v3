@@ -44,4 +44,49 @@ describe('RootLayout & design tokens (Plan 1.1)', () => {
     expect(globalsCss).toContain('var(--font-jakarta)');
     expect(globalsCss).toContain('var(--font-jetbrains)');
   });
+
+  it('guarantees WCAG 2 AA (>= 4.5:1) contrast for --ink-muted and --ink-subtle across light and dark workspace surfaces', () => {
+    const tokensCss = readFileSync(resolve(__dirname, '../tokens.css'), 'utf8');
+    const parseOklch = (block: string, token: string): [number, number, number] => {
+      const m = block.match(new RegExp(`${token}:\\s*oklch\\(([\\d.]+)%\\s+([\\d.]+)\\s+([\\d.]+)\\)`));
+      if (!m) throw new Error(`Missing oklch token ${token}`);
+      return [Number(m[1]) / 100, Number(m[2]), Number(m[3])];
+    };
+    const oklchToLum = ([L, C, hDeg]: [number, number, number]) => {
+      const h = (hDeg * Math.PI) / 180;
+      const a = C * Math.cos(h);
+      const b = C * Math.sin(h);
+      const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+      const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+      const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+      const lin = (x: number) => Math.max(0, Math.min(1, x));
+      const r = lin(+4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
+      const g = lin(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
+      const bl = lin(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    };
+    const ratio = (c1: [number, number, number], c2: [number, number, number]) => {
+      const l1 = oklchToLum(c1);
+      const l2 = oklchToLum(c2);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+
+    const lightBlock = tokensCss.split('.dark {')[0] ?? '';
+    const darkBlock = tokensCss.split('.dark {')[1]?.split('@media print')[0] ?? '';
+
+    for (const [label, block] of [
+      ['light', lightBlock],
+      ['dark', darkBlock],
+    ] as const) {
+      const inks = ['--ink-muted', '--ink-subtle'] as const;
+      const surfaces = ['--surface-app', '--surface-panel', '--surface-subtle', '--surface-hover'] as const;
+      for (const ink of inks) {
+        const fg = parseOklch(block, ink);
+        for (const surf of surfaces) {
+          const bg = parseOklch(block, surf);
+          expect(ratio(fg, bg), `${label} ${ink} vs ${surf}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    }
+  });
 });

@@ -41,7 +41,12 @@ describe('CanvasTabBar', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cerrar pestaña Tributos CIF' }));
     expect(onCloseTab).toHaveBeenCalledWith('m1:calculator');
-    expect(screen.getByRole('tablist', { name: 'Pestañas del Canvas' }).className).toContain('[scrollbar-gutter:stable]');
+    const tablist = screen.getByRole('tablist', { name: 'Pestañas del Canvas' });
+    expect(tablist.parentElement?.className).toContain('[scrollbar-gutter:stable]');
+    expect(Array.from(tablist.children).every((el) => el.getAttribute('role') === 'tab')).toBe(true);
+    expect(tablist.querySelectorAll('button:not([role="tab"])')).toHaveLength(0);
+    expect(screen.getByRole('tab', { name: /Dictamen/i }).getAttribute('tabindex')).toBe('0');
+    expect(calcTab.getAttribute('tabindex')).toBe('-1');
   });
 
   it('marks pending streaming tabs with aria-busy and pulsing indicator', () => {
@@ -75,5 +80,36 @@ describe('CanvasTabBar', () => {
     const pendingTab = screen.getByRole('tab', { name: /Dictamen/i });
     expect(pendingTab.getAttribute('aria-busy')).toBe('true');
     expect(pendingTab.querySelector('.tos-live-dot')).not.toBeNull();
+  });
+
+  it('omits role="tablist" when openTabs is empty and falls back focusability to first tab when activeKey is null', () => {
+    const { rerender } = render(
+      <CanvasTabBar
+        openTabs={[]}
+        activeKey={null}
+        totalArtifactsCount={0}
+        drawerOpen={false}
+        onSelectTab={vi.fn()}
+        onCloseTab={vi.fn()}
+        onToggleDrawer={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole('tablist')).toBeNull();
+
+    rerender(
+      <CanvasTabBar
+        openTabs={TABS}
+        activeKey={null}
+        totalArtifactsCount={2}
+        drawerOpen={false}
+        onSelectTab={vi.fn()}
+        onCloseTab={vi.fn()}
+        onToggleDrawer={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('tab', { name: /Dictamen/i }).getAttribute('tabindex')).toBe('0');
+    expect(screen.getByRole('button', { name: 'Cerrar pestaña Dictamen' }).className).not.toContain('top-1/2');
   });
 });

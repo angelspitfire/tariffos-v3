@@ -62,7 +62,7 @@ export function VerdictCard({
               isSealed
                 ? 'text-seal-ink'
                 : showPreliminary
-                  ? 'text-amber-700 dark:text-amber-300'
+                  ? 'text-amber-900 dark:text-amber-200'
                   : 'text-[var(--color-success)]'
             }`}
           >

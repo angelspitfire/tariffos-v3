@@ -79,7 +79,7 @@ export function SidebarAccountFooter({
                 De baja
               </span>
             ) : plan.billingStatus === 'PAST_DUE' ? (
-              <span className="shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[9px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300">
+              <span className="shrink-0 rounded-full px-1.5 py-0.5 font-mono text-[9px] font-semibold bg-amber-500/15 text-amber-900 dark:text-amber-200">
                 Pendiente
               </span>
             ) : plan.isTrial || plan.isPilot ? (

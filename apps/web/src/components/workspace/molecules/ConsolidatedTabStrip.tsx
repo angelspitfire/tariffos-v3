@@ -73,7 +73,7 @@ export function ConsolidatedTabStrip({
             >
               <span>{tab.label}</span>
               {tab.badgeCount && tab.badgeCount > 0 ? (
-                <span className="rounded-full bg-amber-500/15 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                <span className="rounded-full bg-amber-500/15 px-1.5 py-0.2 font-mono text-[10px] font-semibold text-amber-900 dark:text-amber-200">
                   {tab.badgeCount}
                 </span>
               ) : null}
@@ -116,7 +116,7 @@ export function ConsolidatedTabStrip({
           >
             <span>+ Normativa</span>
             {unreadAlertsCount > 0 ? (
-              <span className="rounded-full bg-amber-500/20 px-1.5 font-mono text-[10px] text-amber-700 dark:text-amber-300">
+              <span className="rounded-full bg-amber-500/20 px-1.5 font-mono text-[10px] text-amber-900 dark:text-amber-200">
                 {unreadAlertsCount}
               </span>
             ) : null}
