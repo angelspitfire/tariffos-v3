@@ -1,5 +1,10 @@
 import { ancestryOf, composeDocument, prisma } from '@tariffos/database';
-import type { TariffCandidateRecord } from '@tariffos/agent';
+import {
+  selectSubheadingLeavesWithResiduals,
+  type TariffCandidateRecord,
+} from '@tariffos/agent';
+
+export { selectSubheadingLeavesWithResiduals };
 
 const DEFAULT_AD_VALOREM = 0;
 const DEFAULT_IVA = 16;
@@ -83,11 +88,17 @@ export async function fetchSiblingSubheadings(
     row.hsCode.replace(/[^0-9]/g, '').length === 10;
   const directAllLeaves = directRows.filter(isLeaf10);
   const primarySub6 = prefixes6[0];
-  const primaryLeaves = directAllLeaves
-    .filter((row) => row.hsCode.slice(0, 6) === primarySub6)
-    .slice(0, PRIMARY_SUB6_CAP);
+  const primaryCap = Math.min(PRIMARY_SUB6_CAP, maxResults);
+  const primaryLeaves = selectSubheadingLeavesWithResiduals(
+    directAllLeaves.filter((row) => row.hsCode.slice(0, 6) === primarySub6),
+    primaryCap,
+  );
+  const secondaryCap = Math.max(0, maxResults - primaryLeaves.length);
   const secondarySet = new Set(prefixes6.slice(1));
-  const secondaryLeaves = directAllLeaves.filter((row) => secondarySet.has(row.hsCode.slice(0, 6)));
+  const secondaryLeaves = selectSubheadingLeavesWithResiduals(
+    directAllLeaves.filter((row) => secondarySet.has(row.hsCode.slice(0, 6))),
+    secondaryCap,
+  );
   const directLeaves = [...primaryLeaves, ...secondaryLeaves];
 
   const headingSiblings: typeof directAllLeaves = [];

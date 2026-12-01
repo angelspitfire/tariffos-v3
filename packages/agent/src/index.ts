@@ -33,11 +33,16 @@ export {
 export {
   RRF_K,
   DEFAULT_HYBRID_LIMIT,
+  expandSiblingsForRgi,
   fuseHybridTariffCandidates,
   filterLegalNotesByChapter,
   retrieveHybridCandidates,
   type HybridFusionOptions,
 } from './lib/pipeline/hybrid-retrieval.js';
+export {
+  isResidualSubheadingLeaf,
+  selectSubheadingLeavesWithResiduals,
+} from './lib/pipeline/sibling-expansion.js';
 export {
   LOW_CONFIDENCE_REVIEW_THRESHOLD,
   createAgentReviewTrigger,
@@ -148,6 +153,12 @@ export {
   type EvalSummary,
   type GoldenCase,
 } from './lib/pipeline/eval-metrics.js';
+export {
+  classifyEvalFailure,
+  type EvalFailureClassification,
+  type EvalFailureInput,
+  type EvalFailureStage,
+} from './lib/pipeline/eval-failure.js';
 export {
   ExtractedInvoiceDocumentSchema,
   extractInvoiceItemsWithLlm,

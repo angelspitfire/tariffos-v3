@@ -22,6 +22,7 @@ import {
   extractSearchTerms,
   searchTariffCandidatesFts,
 } from './tariff-fts';
+import { allowsChapter98 } from './tariff-fts-terms';
 
 describe('extractSearchTerms and buildSpanishOrTsQuery', () => {
   it('strips accents, punctuation, stopwords, and measurement noise words', () => {
@@ -79,6 +80,24 @@ describe('extractHsPrefixHint', () => {
 
     const watchTerms = extractSearchTerms('APPLE WATCH SERIES 9 SMARTWATCH');
     expect(watchTerms).toContain('reloj');
+  });
+
+  it('expands polymer acronyms and electronics commercial terms into official SA terms', () => {
+    expect(extractSearchTerms('Resina de polietileno PEBD LDPE')).toEqual(
+      expect.arrayContaining(['polietileno', 'densidad']),
+    );
+    expect(extractSearchTerms('Resina PEAD HDPE alta densidad')).toEqual(
+      expect.arrayContaining(['polietileno', 'densidad']),
+    );
+    expect(extractSearchTerms('Tubo de PVC y envase PET')).toEqual(
+      expect.arrayContaining(['policloruro', 'vinilo', 'politereftalato', 'etileno']),
+    );
+    expect(extractSearchTerms('Laptop notebook webcam SSD')).toEqual(
+      expect.arrayContaining(['portatil', 'datos', 'camara', 'digital', 'almacenamiento', 'semiconductor']),
+    );
+    expect(extractSearchTerms('Inversor solar MPPT router UPS')).toEqual(
+      expect.arrayContaining(['convertidor', 'estatico', 'enrutador', 'telecomunicacion', 'alimentacion', 'ininterrumpida']),
+    );
   });
 });
 
@@ -179,5 +198,71 @@ describe('searchTariffCandidatesFts', () => {
     const results = await searchTariffCandidatesFts('VE', 'Confirmar partida 8471.30.90.90 computadora portatil aluminio');
     expect(results[0]?.hsCode).toBe('8471309090');
     expect(results[0]?.score).toBe(0.95);
+  });
+
+  it('omits isActive filter on ancestor lookup so non-declarable 4-9 digit grouping nodes compose hierarchy', async () => {
+    mocks.queryRaw.mockResolvedValueOnce([{ grp6: '847130', distinct_terms: 1, node_matches: 2 }]);
+    mocks.findMany
+      .mockResolvedValueOnce([
+        { hsCode: '8471301990', description: 'Las demás', adValorem: 16, iva: 16, legalNotes: null },
+      ])
+      .mockResolvedValueOnce([
+        { hsCode: '8471301', description: 'De peso inferior o igual a 3,5 kg, con teclado físico' },
+        { hsCode: '84713019', description: 'Las demás' },
+      ]);
+
+    const results = await searchTariffCandidatesFts('VE', 'Computadora portátil');
+    expect(mocks.findMany).toHaveBeenCalledTimes(2);
+    const ancestorCall = mocks.findMany.mock.calls[1]?.[0] as { where?: Record<string, unknown> };
+    expect(ancestorCall?.where).toEqual({
+      countryCode: 'VE',
+      hsCode: { in: expect.arrayContaining(['8471301', '84713019']) },
+    });
+    expect(results[0]?.description).toContain('con teclado físico');
+  });
+
+  it('excludes Chapter 98 for commercial FTS queries while allowing explicit special-regime queries', async () => {
+    mocks.queryRaw.mockResolvedValue([{ grp6: '390110', distinct_terms: 1, node_matches: 2 }]);
+    mocks.findMany
+      .mockResolvedValueOnce([
+        { hsCode: '3901101000', description: 'Polietileno de densidad inferior a 0,94', adValorem: 12, iva: 16, legalNotes: null },
+      ])
+      .mockResolvedValueOnce([]);
+
+    await searchTariffCandidatesFts('VE', 'resina polietileno pebd');
+    const commercialSql = JSON.stringify(mocks.queryRaw.mock.calls[0]?.[0]);
+    expect(commercialSql).toContain(`NOT LIKE '98%'`);
+    const commercialFindWhere = (mocks.findMany.mock.calls[0]?.[0] as { where?: Record<string, unknown> }).where;
+    expect(commercialFindWhere).toMatchObject({ NOT: { hsCode: { startsWith: '98' } } });
+
+    vi.clearAllMocks();
+    mocks.queryRaw.mockResolvedValue([{ grp6: '980100', distinct_terms: 1, node_matches: 1 }]);
+    mocks.findMany
+      .mockResolvedValueOnce([
+        { hsCode: '9801001000', description: 'Equipaje diplomático', adValorem: 0, iva: 0, legalNotes: null },
+      ])
+      .mockResolvedValueOnce([]);
+
+    await searchTariffCandidatesFts('VE', 'equipaje diplomatico');
+    const specialSql = JSON.stringify(mocks.queryRaw.mock.calls[0]?.[0]);
+    expect(specialSql).not.toContain(`NOT LIKE '98%'`);
+    const specialFindWhere = (mocks.findMany.mock.calls[0]?.[0] as { where?: Record<string, unknown> }).where;
+    expect(specialFindWhere?.NOT).toBeUndefined();
+  });
+
+  it('allows Chapter 98 on 6-10 digit/dotted codes and plurals while rejecting commercial 9800 models and vendor traps', () => {
+    expect(allowsChapter98('9801001000')).toBe(true);
+    expect(allowsChapter98('98.01')).toBe(true);
+    expect(allowsChapter98('9801.00.00')).toBe(true);
+    expect(allowsChapter98('Clasificar 9801.00.10.00')).toBe(true);
+    expect(allowsChapter98('Capítulo 98 donación')).toBe(true);
+    expect(allowsChapter98('menajes y equipajes diplomáticos')).toBe(true);
+    expect(allowsChapter98('regímenes especiales')).toBe(true);
+    expect(allowsChapter98('partida 9801')).toBe(true);
+
+    expect(allowsChapter98('HP OfficeJet 9800')).toBe(false);
+    expect(allowsChapter98('Samsung 9800 Pro')).toBe(false);
+    expect(allowsChapter98('GeForce 9800 GT')).toBe(false);
+    expect(allowsChapter98('PERNO ACERO (VENDOR HS: 9801.00.00)')).toBe(false);
   });
 });

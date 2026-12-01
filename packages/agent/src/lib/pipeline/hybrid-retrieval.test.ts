@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  expandSiblingsForRgi,
   filterLegalNotesByChapter,
   fuseHybridTariffCandidates,
   retrieveHybridCandidates,
 } from './hybrid-retrieval.js';
-import type { LegalNoteRecord, TariffCandidateRecord } from './types.js';
+import { MAX_CANDIDATES_FOR_LLM, type LegalNoteRecord, type TariffCandidateRecord } from './types.js';
 
 const LAPTOP: TariffCandidateRecord = {
   hsCode: '8471.30.90.90',
@@ -115,6 +116,66 @@ describe('fuseHybridTariffCandidates', () => {
     const exactLexicalFused = fuseHybridTariffCandidates([], [exactLexical]);
     expect(exactLexicalFused[0]?.score).toBe(0.95);
   });
+
+  it('keeps weak noisy dual-list hits below 0.62 so query rewriter can trigger while strong dual-list hits stay >= 0.62', () => {
+    const weakVector: TariffCandidateRecord = {
+      hsCode: '3907.10.91.00',
+      description: 'Las demás resinas poliacetales',
+      adValoremRate: 14,
+      ivaRate: 16,
+      unit: 'u',
+      score: 0.34,
+    };
+    const weakLexical: TariffCandidateRecord = {
+      ...weakVector,
+      score: 0.48,
+    };
+
+    const weakFused = fuseHybridTariffCandidates([weakVector], [weakLexical]);
+    expect(weakFused[0]?.score).toBeLessThan(0.62);
+
+    const strongDual = fuseHybridTariffCandidates(
+      [{ ...LAPTOP, score: 0.74 }],
+      [{ ...LAPTOP, score: 0.72 }],
+    );
+    expect(strongDual[0]?.score).toBeGreaterThanOrEqual(0.62);
+    expect(strongDual[0]?.score).toBeLessThanOrEqual(0.84);
+  });
+
+  it('deduplicates same-list repeats, sanitizes out-of-range/NaN scores, and preserves 0.92 boundary', () => {
+    const exactBoundary = fuseHybridTariffCandidates([], [{ ...LAPTOP, score: 0.92 }]);
+    expect(exactBoundary[0]?.score).toBe(0.92);
+
+    const repeatedLexical = fuseHybridTariffCandidates(
+      [{ ...LAPTOP, score: 0.5 }],
+      [
+        { ...LAPTOP, permits: ['CONATEL'], score: 0.92 },
+        { ...LAPTOP, hsCode: '8471309090', permits: undefined, score: 0.4 },
+      ],
+    );
+    expect(repeatedLexical).toHaveLength(1);
+    expect(repeatedLexical[0]?.score).toBe(0.92);
+    expect(repeatedLexical[0]?.permits).toEqual(['CONATEL']);
+
+    const sanitized = fuseHybridTariffCandidates(
+      [
+        { ...LAPTOP, score: -0.5 },
+        { ...MONITOR, score: Number.NaN },
+      ],
+      [{ ...WATCH, score: 1.4 }],
+    );
+    for (const entry of sanitized) {
+      expect(entry.score).toBeGreaterThanOrEqual(0);
+      expect(entry.score).toBeLessThanOrEqual(1);
+    }
+
+    const noNumericScores = fuseHybridTariffCandidates(
+      [{ ...LAPTOP, score: undefined }],
+      [{ ...LAPTOP, score: undefined }],
+    );
+    expect(noNumericScores[0]?.score).toBeLessThanOrEqual(0.84);
+    expect(noNumericScores[0]?.score).toBeGreaterThan(0);
+  });
 });
 
 describe('filterLegalNotesByChapter', () => {
@@ -153,5 +214,74 @@ describe('retrieveHybridCandidates', () => {
       'MacBook Pro 14',
     );
     expect(fallback).toEqual([LAPTOP]);
+  });
+});
+
+describe('expandSiblingsForRgi', () => {
+  it('prioritizes top-2 prefix siblings ahead of heading-wide siblings so residual leaves stay within MAX_CANDIDATES_FOR_LLM', async () => {
+    const initialCandidates: TariffCandidateRecord[] = Array.from({ length: 12 }, (_, i) => ({
+      ...LAPTOP,
+      hsCode: `8504.40.10.${String(i + 1).padStart(2, '0')}`,
+      score: 0.8 - i * 0.01,
+    }));
+    const lowPriorityHeadingSiblings: TariffCandidateRecord[] = Array.from({ length: 26 }, (_, i) => ({
+      ...LAPTOP,
+      hsCode: `8504.10.00.${String(i + 10).padStart(2, '0')}`,
+      description: `Balasto ${i}`,
+    }));
+    const primaryResidual: TariffCandidateRecord = {
+      ...LAPTOP,
+      hsCode: '8504.40.90.00',
+      description: 'Convertidores estáticos › Los demás',
+    };
+
+    const expanded = await expandSiblingsForRgi(
+      {
+        expandSiblingSubheadings: vi.fn().mockResolvedValue([
+          ...lowPriorityHeadingSiblings,
+          primaryResidual,
+        ]),
+      },
+      'VE',
+      initialCandidates,
+    );
+
+    expect(expanded.length).toBeLessThanOrEqual(MAX_CANDIDATES_FOR_LLM);
+    expect(expanded.some((c) => c.hsCode === '8504.40.90.00')).toBe(true);
+  });
+
+  it('retains trailing candidates[12..], matches .29/.39/.49/.91 residuals, and matches "Los demás, ..." after ancestry', async () => {
+    const firstTwelve: TariffCandidateRecord[] = Array.from({ length: 12 }, (_, i) => ({
+      ...LAPTOP,
+      hsCode: `8501.10.10.${String(i + 1).padStart(2, '0')}`,
+      description: `Motores › De corriente continua ${i}`,
+    }));
+    const trailingFourteenth: TariffCandidateRecord = {
+      ...LAPTOP,
+      hsCode: '3907.10.91.00',
+      description: 'Poliacetales › Las demás resinas en bloques',
+    };
+    const qualifiedResidual: TariffCandidateRecord = {
+      ...LAPTOP,
+      hsCode: '8501.10.29.00',
+      description: 'Motores › Los demás, de corriente alterna',
+    };
+    const secondary39Residual: TariffCandidateRecord = {
+      ...LAPTOP,
+      hsCode: '8506.10.39.00',
+      description: 'Pilas › Las demás cilíndricas',
+    };
+
+    const expanded = await expandSiblingsForRgi(
+      {
+        expandSiblingSubheadings: vi.fn().mockResolvedValue([qualifiedResidual, secondary39Residual]),
+      },
+      'VE',
+      [...firstTwelve, { ...LAPTOP, hsCode: '8506.10.10.00' }, trailingFourteenth],
+    );
+
+    expect(expanded.some((c) => c.hsCode === '8501.10.29.00')).toBe(true);
+    expect(expanded.some((c) => c.hsCode === '8506.10.39.00')).toBe(true);
+    expect(expanded.some((c) => c.hsCode === '3907.10.91.00')).toBe(true);
   });
 });

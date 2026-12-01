@@ -137,4 +137,101 @@ describe('fetchSiblingSubheadings', () => {
     const siblings = await fetchSiblingSubheadings('VE', ['8471.90.90.90']);
     expect(siblings.some((s) => s.hsCode === '8471.90.90.90')).toBe(true);
   });
+
+  it('always retains residual .19/.90/.99 leaves when a primary 6-digit subheading exceeds 20 leaves', async () => {
+    const specificLeaves = Array.from({ length: 24 }, (_, i) => ({
+      hsCode: `8504401${String(i + 10).padStart(3, '0')}`,
+      description: `Específico ${i + 1}`,
+      adValorem: 10,
+      iva: 16,
+      legalNotes: null,
+      customsFee: 1,
+      isBK: false,
+      isBIT: false,
+    }));
+    const residualLeaf = {
+      hsCode: '8504409000',
+      description: 'Los demás',
+      adValorem: 10,
+      iva: 16,
+      legalNotes: null,
+      customsFee: 1,
+      isBK: false,
+      isBIT: false,
+    };
+
+    mocks.nationalTariffFindMany
+      .mockResolvedValueOnce([...specificLeaves, residualLeaf])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { hsCode: '8504', description: 'Transformadores eléctricos, convertidores estáticos' },
+        { hsCode: '850440', description: 'Convertidores estáticos' },
+      ]);
+
+    const siblings = await fetchSiblingSubheadings('VE', ['8504.40.10.00']);
+    expect(siblings).toHaveLength(20);
+    expect(siblings.some((s) => s.hsCode === '8504.40.90.00')).toBe(true);
+    expect(siblings[siblings.length - 1]?.hsCode).toBe('8504.40.90.00');
+  });
+
+  it('retains residuals for secondary prefixes and when maxResults < PRIMARY_SUB6_CAP', async () => {
+    const primarySpecifics = Array.from({ length: 18 }, (_, i) => ({
+      hsCode: `8501101${String(i + 10).padStart(3, '0')}`,
+      description: `Motor spec ${i + 1}`,
+      adValorem: 10,
+      iva: 16,
+      legalNotes: null,
+      customsFee: 1,
+      isBK: false,
+      isBIT: false,
+    }));
+    const primaryResidual = {
+      hsCode: '8501102900',
+      description: 'Los demás, de corriente alterna',
+      adValorem: 10,
+      iva: 16,
+      legalNotes: null,
+      customsFee: 1,
+      isBK: false,
+      isBIT: false,
+    };
+    const secondarySpecifics = Array.from({ length: 12 }, (_, i) => ({
+      hsCode: `8517141${String(i + 10).padStart(3, '0')}`,
+      description: `Terminal spec ${i + 1}`,
+      adValorem: 12,
+      iva: 16,
+      legalNotes: null,
+      customsFee: 1,
+      isBK: false,
+      isBIT: false,
+    }));
+    const secondaryResidual = {
+      hsCode: '8517144900',
+      description: 'Las demás',
+      adValorem: 12,
+      iva: 16,
+      legalNotes: null,
+      customsFee: 1,
+      isBK: false,
+      isBIT: false,
+    };
+
+    mocks.nationalTariffFindMany
+      .mockResolvedValueOnce([...primarySpecifics, primaryResidual, ...secondarySpecifics, secondaryResidual])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+
+    const capped = await fetchSiblingSubheadings('VE', ['8501.10.10.00', '8517.14.10.00'], 15);
+    expect(capped).toHaveLength(15);
+    expect(capped.some((s) => s.hsCode === '8501.10.29.00')).toBe(true);
+
+    mocks.nationalTariffFindMany
+      .mockResolvedValueOnce([...primarySpecifics.slice(0, 12), primaryResidual, ...secondarySpecifics, secondaryResidual])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([]);
+
+    const twoSubheadings = await fetchSiblingSubheadings('VE', ['8501.10.10.00', '8517.14.10.00'], 20);
+    expect(twoSubheadings).toHaveLength(20);
+    expect(twoSubheadings.some((s) => s.hsCode === '8517.14.49.00')).toBe(true);
+  });
 });
