@@ -133,4 +133,21 @@ describe('Global (/) + Venezuela (/ve) Landings & Privacy Page', () => {
       expect(combined).toMatch(/Haforis/);
     }
   });
+
+  it('escapes HTML-breaking sequences inside application/ld+json script output', () => {
+    const hostileConfig = {
+      ...GLOBAL_LANDING_CONFIG,
+      seoDescription: ' Seguro </script><script>alert(1)</script> & auditable ',
+    };
+    const { container } = render(<LandingPageTemplate config={hostileConfig} />);
+    const ldJsonScript = container.querySelector('script[type="application/ld+json"]');
+
+    expect(ldJsonScript).not.toBeNull();
+    const rawHtml = ldJsonScript!.innerHTML;
+    expect(rawHtml).not.toContain('</script>');
+    expect(rawHtml).not.toContain('<script>');
+    expect(rawHtml).not.toContain('&');
+    const parsed = JSON.parse(rawHtml) as { '@graph': Array<{ description?: string }> };
+    expect(parsed['@graph'][0]?.description).toBe(hostileConfig.seoDescription);
+  });
 });

@@ -1,0 +1,8 @@
+{
+  "ignore": {
+    "files": [
+      ".next-e2e/**",
+      ".next-check/**"
+    ]
+  }
+}

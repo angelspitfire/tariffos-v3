@@ -5,6 +5,7 @@ import {
   type LandingEditionConfig,
 } from '@/lib/funnel/country-landings';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
+import { serializeSafeJsonLd } from '@/lib/security/safe-json-ld';
 import { CometSectionDivider } from '../atoms/CometSectionDivider';
 import { ScrollReveal } from '../atoms/ScrollReveal';
 import { GeoCountrySuggestionBanner } from '../molecules/GeoCountrySuggestionBanner';
@@ -40,7 +41,7 @@ export function LandingPageTemplate({
     >
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeSafeJsonLd(jsonLd) }}
       />
       {showSwitcher && config.slug === 'global' ? (
         <GeoCountrySuggestionBanner detectedCountryCode={detectedCountryCode} />

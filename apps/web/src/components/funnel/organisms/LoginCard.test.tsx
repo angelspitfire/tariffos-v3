@@ -230,4 +230,18 @@ describe('LoginCard', () => {
     expect(emailInput).toHaveAttribute('aria-invalid', 'true');
     expect(emailInput).toHaveAttribute('aria-describedby', 'login-form-error');
   });
+
+  it('blocks backslash open-redirect payloads in ?next= and falls back to /app', async () => {
+    const user = userEvent.setup();
+    mockSearchParams = new URLSearchParams('next=/%5Cevil.example');
+    mockSignInWithPassword.mockResolvedValue({ data: { session: {} }, error: null });
+
+    render(<LoginCard cloudMode />);
+
+    await user.type(screen.getByLabelText(/Correo electrónico/i), 'angel@tariffos.app');
+    await user.type(screen.getByLabelText(/^Contraseña$/i), 'SuperClave!2026');
+    await user.click(screen.getByRole('button', { name: /Ingresar con correo/i }));
+
+    expect(mockPush).toHaveBeenCalledWith('/app');
+  });
 });
