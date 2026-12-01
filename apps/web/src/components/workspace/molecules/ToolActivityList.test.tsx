@@ -41,6 +41,7 @@ describe('ToolActivityList multi-step agent visibility (Fase 3)', () => {
     const stepper = screen.getByLabelText('Pasos del agente');
     expect(stepper).toHaveTextContent('Arancel consultado');
     expect(stepper).toHaveTextContent('Aplicando RGI 1→6 y notas legales…');
+    expect(stepper.className).toContain('rounded-full');
   });
 
   it('expands settled multi-step tools into an ordered list of steps', async () => {

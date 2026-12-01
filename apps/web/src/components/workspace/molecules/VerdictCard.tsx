@@ -12,6 +12,8 @@ interface VerdictCardProps {
   verdict: A2UIVerdictComponent;
   sealState?: DossierSealState;
   canSeal?: boolean;
+  isPreliminary?: boolean;
+  hasLegalNotice?: boolean;
   clientRef?: string | null;
   onChangeClientRef?: (nextValue: string | null) => void;
   onSealAndExport?: () => void;
@@ -30,6 +32,8 @@ export function VerdictCard({
   verdict,
   sealState,
   canSeal,
+  isPreliminary = false,
+  hasLegalNotice = false,
   clientRef,
   onChangeClientRef,
   onSealAndExport,
@@ -42,6 +46,7 @@ export function VerdictCard({
 }: VerdictCardProps) {
   const [descExpanded, setDescExpanded] = useState(false);
   const isSealed = sealState?.status === 'approved';
+  const showPreliminary = isPreliminary && !isSealed;
   const summaryPoints = verdict.executiveSummary ?? [];
   const isLongDesc = verdict.description.length > 210;
   const uniqueRgiBadges = Array.from(
@@ -49,11 +54,23 @@ export function VerdictCard({
   ).slice(0, 2);
 
   return (
-    <section className="@container tos-rise rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-3.5 shadow-card sm:p-4">
+    <section className="@container tos-fade rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-3.5 shadow-card sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`font-semibold ${isSealed ? 'text-seal-ink' : 'text-[var(--color-success)]'}`}>
-            {isSealed ? 'Clasificación sellada' : 'Clasificación sugerida'}
+          <span
+            className={`font-semibold ${
+              isSealed
+                ? 'text-seal-ink'
+                : showPreliminary
+                  ? 'text-amber-700 dark:text-amber-300'
+                  : 'text-[var(--color-success)]'
+            }`}
+          >
+            {isSealed
+              ? 'Clasificación sellada'
+              : showPreliminary
+                ? 'Orientación preliminar'
+                : 'Clasificación sugerida'}
           </span>
           <ConfidenceBadge label={verdict.confidenceLabel} />
           {uniqueRgiBadges.map((rgi, idx) => (
@@ -119,7 +136,7 @@ export function VerdictCard({
         </div>
       </div>
 
-      {verdict.legalRegimeSummary ? (
+      {verdict.legalRegimeSummary && !hasLegalNotice ? (
         <p className="mt-3 border-t border-border-hairline pt-2.5 text-xs leading-relaxed text-ink-secondary">
           {verdict.legalRegimeSummary}
         </p>
@@ -128,20 +145,35 @@ export function VerdictCard({
       <VerdictExecutiveSummary hsCode={verdict.hsCode} points={summaryPoints} />
 
       <div className="mt-4 border-t border-border-hairline pt-3">
-        <SealProposalBar
-          hsCode={verdict.hsCode}
-          sealState={sealState}
-          canSeal={canSeal ?? true}
-          clientRef={clientRef}
-          onChangeClientRef={onChangeClientRef}
-          onSealAndExport={onSealAndExport}
-          onRequestReview={onRequestReview}
-          onOpenCalculator={onOpenCalculator}
-          onOpenDossier={onOpenDossier}
-          onSaveSku={onSaveSku}
-          onOpenRgi={onOpenRgi}
-          onExportPdf={onExportPdf}
-        />
+        {showPreliminary ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+            <span>Confirma los datos pendientes en el chat para cerrar el dictamen.</span>
+            {onOpenDossier ? (
+              <button
+                type="button"
+                onClick={onOpenDossier}
+                className={`inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover ${FOCUS_RING}`}
+              >
+                Ver borrador
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <SealProposalBar
+            hsCode={verdict.hsCode}
+            sealState={sealState}
+            canSeal={canSeal ?? true}
+            clientRef={clientRef}
+            onChangeClientRef={onChangeClientRef}
+            onSealAndExport={onSealAndExport}
+            onRequestReview={onRequestReview}
+            onOpenCalculator={onOpenCalculator}
+            onOpenDossier={onOpenDossier}
+            onSaveSku={onSaveSku}
+            onOpenRgi={onOpenRgi}
+            onExportPdf={onExportPdf}
+          />
+        )}
       </div>
     </section>
   );

@@ -41,6 +41,7 @@ describe('CanvasTabBar', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cerrar pestaña Tributos CIF' }));
     expect(onCloseTab).toHaveBeenCalledWith('m1:calculator');
+    expect(screen.getByRole('tablist', { name: 'Pestañas del Canvas' }).className).toContain('[scrollbar-gutter:stable]');
   });
 
   it('marks pending streaming tabs with aria-busy and pulsing indicator', () => {

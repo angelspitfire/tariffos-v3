@@ -42,7 +42,7 @@ export function ToolActivityList({ items }: { items: readonly ToolActivityItem[]
   return (
     <div className="space-y-1.5" aria-live="polite">
       {activeItem && completedItems.length === 0 ? (
-        <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent-border bg-accent-soft/60 px-2.5 py-1 text-[11px] font-medium text-accent-ink">
+        <div className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-full border border-accent-border bg-accent-soft/60 px-2.5 py-1 text-[11px] font-medium text-accent-ink">
           <Loader2 className="h-3 w-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
           <span className="truncate">
             {getEveToolActivity(activeItem.toolName, false, activeItem.args, activeItem.preliminaryPhase).label}
@@ -51,27 +51,23 @@ export function ToolActivityList({ items }: { items: readonly ToolActivityItem[]
       ) : null}
 
       {activeItem && completedItems.length > 0 ? (
-        <section aria-label="Pasos del agente" className="max-w-md space-y-1.5 rounded-card border border-accent-border/70 bg-surface-panel px-3 py-2.5 shadow-2xs">
-          <ul className="space-y-1">
-            {completedItems.map((item) => {
-              const { label, detail } = getEveToolActivity(item.toolName, true, item.args, item.preliminaryPhase);
-              return (
-                <li key={item.toolCallId} className="flex items-center gap-2 text-[11px] text-ink-secondary">
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
-                  <span className="truncate font-medium">{label}</span>
-                  {detail ? <span className="ml-auto max-w-32 truncate font-mono text-[10px] text-ink-subtle">{detail}</span> : null}
-                </li>
-              );
-            })}
-            <li className="flex items-center gap-2 text-[11px] font-semibold text-accent-ink">
-              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-              <span className="truncate">
-                {getEveToolActivity(activeItem.toolName, false, activeItem.args, activeItem.preliminaryPhase).label}
-              </span>
-              <span className="ml-auto h-1.5 w-1.5 shrink-0 rounded-full bg-accent-brand tos-live-dot" aria-hidden="true" />
-            </li>
-          </ul>
-        </section>
+        (() => {
+          const lastDone = completedItems[completedItems.length - 1]!;
+          const doneLabel = getEveToolActivity(lastDone.toolName, true, lastDone.args, lastDone.preliminaryPhase).label;
+          const activeLabel = getEveToolActivity(activeItem.toolName, false, activeItem.args, activeItem.preliminaryPhase).label;
+          return (
+            <div
+              aria-label="Pasos del agente"
+              className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-full border border-accent-border bg-accent-soft/60 px-2.5 py-1 text-[11px] font-medium text-accent-ink"
+            >
+              <CheckCircle2 className="h-3 w-3 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
+              <span className="max-w-36 truncate text-ink-secondary">{doneLabel}</span>
+              <span className="text-ink-subtle" aria-hidden="true">·</span>
+              <Loader2 className="h-3 w-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              <span className="truncate font-semibold">{activeLabel}</span>
+            </div>
+          );
+        })()
       ) : null}
 
       {errorItems.map((item) => {

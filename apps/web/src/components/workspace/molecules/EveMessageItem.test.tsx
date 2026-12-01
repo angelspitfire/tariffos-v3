@@ -217,4 +217,67 @@ describe('EveMessageItem status handling', () => {
     expect(pills).toHaveTextContent('Arancel VE 2026');
     expect(pills).toHaveTextContent('Notas legales (1)');
   });
+
+  it('renders Haforis brand header and non-redundant dossier follow-up chip when verdict card is present', () => {
+    render(
+      <RenderSingleMessage
+        message={{
+          id: 'a-haforis-1',
+          role: 'assistant',
+          createdAt: new Date('2026-12-01T15:30:00.000Z'),
+          status: { type: 'complete', reason: 'stop' },
+          content: [
+            {
+              type: 'tool-call',
+              toolCallId: 'tc-v',
+              toolName: 'classify_item',
+              args: { description: 'Café tostado' },
+              result: {
+                envelope: {
+                  assistantMessage: 'Sugiero 0901.21.00.20.',
+                  classificationStatus: 'classified',
+                  inlineComponents: [
+                    {
+                      type: 'verdict',
+                      id: 'v-1',
+                      hsCode: '0901.21.00.20',
+                      description: 'Molido',
+                      adValoremPercent: 40,
+                      vatPercent: 16,
+                      customsFeePercent: 1,
+                      legalRegimeCode: 'RL-5',
+                      legalRegimeSummary: 'RL-5 (MPPS): Certificado',
+                      confidenceLabel: 'Alto (95%)',
+                      rgiApplied: ['RGI 1', 'RGI 6'],
+                    },
+                  ],
+                  canvasComponents: [
+                    {
+                      type: 'dossier',
+                      id: 'd-v1',
+                      title: 'Dictamen',
+                      hsCode: '0901.21.00.20',
+                      officialDescription: 'Molido',
+                      jurisdictionName: 'Venezuela',
+                      rgiSteps: [],
+                      legalNotes: [],
+                      technicalSpecs: [],
+                      permits: [],
+                    },
+                  ],
+                },
+              },
+            },
+            { type: 'text', text: 'Para este café tostado y molido aplica 0901.21.00.20.' },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Haforis')).toBeInTheDocument();
+    expect(screen.queryByText('TariffOS')).toBeNull();
+    expect(screen.getByRole('button', { name: /Ver expediente completo/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Calcular liquidación CIF/i })).toBeNull();
+    expect(document.querySelector('.tos-rise')).toBeNull();
+  });
 });

@@ -193,7 +193,7 @@ describe('Inline A2UI cards', () => {
     await user.type(screen.getByPlaceholderText('220V'), '440');
     expect(screen.getByText('2/2')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Enviar respuestas/i }));
+    await user.click(screen.getByRole('button', { name: /Continuar/i }));
     expect(onSubmit).toHaveBeenCalledWith({ power: '750 W - 75 kW', voltage: '440' });
   });
 
@@ -410,5 +410,60 @@ describe('Inline A2UI cards', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Cuestionario técnico' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Elige la opción correcta' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Aviso normativo SENCAMER' })).toBeInTheDocument();
+  });
+
+  it('collapses warning LegalNoticeCard when defaultCollapsed is set and expands cleanly on click', async () => {
+    const user = userEvent.setup();
+    const warnNotice: A2UILegalNoticeComponent = {
+      type: 'legal_notice',
+      id: 'ln-collapsed',
+      severity: 'warning',
+      authority: 'SENIAT / OGA',
+      title: 'OGA Permit: RL-5',
+      summary: 'Requisito previo al despacho para 0901.21.00.20.',
+      requiredPermits: [
+        { code: 'RL-5', organism: 'MPPS (Salud)', name: 'Certificado Sanitario', mandatory: true },
+        { code: 'RL-6', organism: 'MPP Agricultura', name: 'Permiso Sanitario', mandatory: true },
+      ],
+    };
+
+    render(<LegalNoticeCard component={warnNotice} defaultCollapsed />);
+    expect(screen.queryByText('Requisito previo al despacho para 0901.21.00.20.')).not.toBeInTheDocument();
+    const trigger = screen.getByRole('button', { name: /RL-5, RL-6/i });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await user.click(trigger);
+    expect(screen.getByText('Certificado Sanitario')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Contraer aviso normativo/i })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('QuestionnaireCard renders nothing when fields array is empty', () => {
+    const { container } = render(
+      <QuestionnaireCard
+        component={{ type: 'questionnaire', id: 'q-empty', title: 'Afinemos detalles', fields: [] }}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('VerdictCard shows preliminary guidance without SealProposalBar when isPreliminary and hides duplicate summary when hasLegalNotice', () => {
+    const onOpenDossier = vi.fn();
+    render(
+      <VerdictCard
+        verdict={sampleVerdict}
+        canSeal
+        isPreliminary
+        hasLegalNotice
+        onOpenDossier={onOpenDossier}
+      />,
+    );
+
+    expect(screen.getByText('Orientación preliminar')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sellar y exportar/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Certificado SENCAMER aplicable')).not.toBeInTheDocument();
+    expect(screen.getByText('Orientación preliminar').closest('section')?.className).toContain('tos-fade');
+    expect(screen.getByText('Orientación preliminar').closest('section')?.className).not.toContain('tos-rise');
+    screen.getByRole('button', { name: /Ver borrador/i }).click();
+    expect(onOpenDossier).toHaveBeenCalledTimes(1);
   });
 });

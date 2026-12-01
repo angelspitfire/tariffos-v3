@@ -78,7 +78,7 @@ export function CanvasTabBar({
             onSelectTab(openTabs[(idx - 1 + openTabs.length) % openTabs.length]!.key);
           }
         }}
-        className="flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto"
+        className="flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-gutter:stable]"
       >
         <AnimatePresence initial={false}>
           {(() => {
@@ -91,10 +91,9 @@ export function CanvasTabBar({
               return (
                 <m.div
                 key={tab.key}
-                layout={!reduceMotion}
-                initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={reduceMotion ? undefined : { opacity: 0, scale: 0.94 }}
+                initial={reduceMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={reduceMotion ? undefined : { opacity: 0 }}
                 transition={{ duration: reduceMotion ? 0 : 0.14 }}
                 className="relative flex h-full shrink-0 items-center"
               >

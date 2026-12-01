@@ -114,16 +114,16 @@ export function EveMessageItem({
       : null;
 
   return (
-    <MessagePrimitive.Root className={`mx-auto flex w-full max-w-2xl items-start gap-3 ${!isRunning ? 'tos-rise' : ''}`}>
+    <MessagePrimitive.Root className="mx-auto flex w-full max-w-2xl items-start gap-3">
       <div
         aria-hidden="true"
         className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-inverted text-xs font-semibold text-ink-on-inverted"
       >
-        T
+        H
       </div>
       <div className="min-w-0 flex-1 space-y-2.5">
         <div className="flex items-center gap-2 text-xs text-ink-muted">
-          <span className="font-semibold text-ink-primary">TariffOS</span>
+          <span className="font-semibold text-ink-primary">Haforis</span>
           {timestamp ? (
             <time dateTime={message.createdAt?.toISOString()} suppressHydrationWarning className="font-mono text-[11px] text-ink-subtle tabular-nums">
               {timestamp}
@@ -134,7 +134,7 @@ export function EveMessageItem({
         <ToolActivityList items={toolItems} />
 
         {isRunning && !visibleText && toolItems.length === 0 ? (
-          <div className="inline-flex items-center gap-2 text-xs text-ink-muted" aria-live="polite">
+          <div className="inline-flex min-h-7 items-center gap-2 text-xs text-ink-muted" aria-live="polite">
             <Loader2
               className="h-3.5 w-3.5 animate-spin text-accent-ink motion-reduce:animate-none"
               aria-hidden="true"

@@ -64,6 +64,15 @@
   }
 }
 
+@keyframes tos-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes tos-stamp {
   from {
     opacity: 0;
@@ -121,6 +130,10 @@
 @layer utilities {
   .tos-rise {
     animation: tos-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-fade {
+    animation: tos-fade 180ms ease-out both;
   }
 
   .tos-stamp {
@@ -222,6 +235,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tos-rise,
+  .tos-fade,
   .tos-stamp,
   .tos-live-dot {
     animation: none;

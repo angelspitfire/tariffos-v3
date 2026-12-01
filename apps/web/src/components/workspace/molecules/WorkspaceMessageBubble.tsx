@@ -17,7 +17,7 @@ export interface WorkspaceMessageBubbleProps {
 export function WorkspaceMessageBubble({
   message,
   inlineActions,
-  authorLabel = 'TariffOS',
+  authorLabel = 'Haforis',
 }: WorkspaceMessageBubbleProps) {
   const timestamp = message.createdAt
     ? new Date(message.createdAt).toLocaleTimeString('es-VE', {
@@ -73,12 +73,12 @@ export function WorkspaceMessageBubble({
   });
 
   return (
-    <div className="tos-rise mx-auto flex w-full max-w-2xl items-start gap-3">
+    <div className="tos-fade mx-auto flex w-full max-w-2xl items-start gap-3">
       <div
         aria-hidden="true"
         className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-inverted text-xs font-semibold text-ink-on-inverted"
       >
-        T
+        H
       </div>
       <div className="min-w-0 flex-1 space-y-2.5">
         <div className="flex items-center gap-2 text-xs text-ink-muted">
