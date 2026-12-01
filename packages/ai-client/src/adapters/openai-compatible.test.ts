@@ -131,6 +131,22 @@ describe('OpenAICompatibleAdapter', () => {
     vi.unstubAllEnvs();
   });
 
+  it('uses direct generateText + repairJson for Nemotron models on openrouter while keeping generateObject for others', async () => {
+    const orAdapter = new OpenAICompatibleAdapter(fakeProvider, { provider: 'openrouter' });
+    mockedText.mockResolvedValueOnce({ text: '{"ok":true}' });
+    expect(
+      await orAdapter.generateJson('hi', schema, { model: 'nvidia/nemotron-3.5-super-vl:free' }),
+    ).toEqual({ ok: true });
+    expect(mockedObject).not.toHaveBeenCalled();
+    expect(mockedText).toHaveBeenCalledTimes(1);
+
+    mockedObject.mockResolvedValueOnce({ object: { ok: false } });
+    expect(await orAdapter.generateJson('hi', schema, { model: 'openai/gpt-4o-mini' })).toEqual({
+      ok: false,
+    });
+    expect(mockedObject).toHaveBeenCalledTimes(1);
+  });
+
   it('embedText posts the embedding model', async () => {
     mockedEmbed.mockResolvedValueOnce({ embedding: [0.5, 0.25] });
     const vector = await adapter().embedText('tarifa', { dims: 2 });
