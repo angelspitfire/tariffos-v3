@@ -39,13 +39,10 @@ async function main(): Promise<void> {
   const [
     { classifyInvoiceBatch, resolveEmbeddingModel, rgiModel, summarizeEvalResults },
     { createPrismaPipelinePorts },
-  ] = await Promise.all([
-    import('@tariffos/agent'),
-    import('../apps/web/src/lib/agent/prisma-ports'),
-  ]);
-
+  ] = await Promise.all([import('@tariffos/agent'), import('../apps/web/src/lib/agent/prisma-ports')]);
   const flags = parseEvalFlags(process.argv.slice(2));
   const runStart = performance.now();
+  try {
   const { totalCasesInFile, cases } = loadEvalGoldenSet(flags.datasetPath, flags.limit);
   const classifyCases = cases.filter(
     (c): c is GoldenCase & { expectedHs10: string } =>
@@ -56,12 +53,13 @@ async function main(): Promise<void> {
     (override) => createPrismaPipelinePorts(override, { rethrowRewriteErrors: true }),
     {
       provider: flags.provider,
-    retrievalOnly: flags.retrievalOnly,
-    fallbackOpenRouter: flags.fallbackOpenRouter,
-    baseModel: rgiModel(false),
-    deepModel: rgiModel(true),
-    openRouterApiKey: process.env.OPENROUTER_API_KEY,
-  });
+      retrievalOnly: flags.retrievalOnly,
+      fallbackOpenRouter: flags.fallbackOpenRouter,
+      baseModel: rgiModel(false),
+      deepModel: rgiModel(true),
+      openRouterApiKey: process.env.OPENROUTER_API_KEY,
+    },
+  );
   const results: EvalCaseResult[] = flags.retrievalOnly
     ? await runRetrievalOnlyCases(classifyCases, ports, flags.countryCode)
     : [];
@@ -188,6 +186,10 @@ async function main(): Promise<void> {
     const { mdPath, htmlPath } = writeEvalReportFiles(payload);
     printVisualReport(payload);
     console.log(`Reportes guardados:\n  - Markdown: ${mdPath}\n  - HTML:     ${htmlPath}\n`);
+  }
+  } finally {
+    const { prisma } = await import('@tariffos/database');
+    await prisma.$disconnect().catch(() => undefined);
   }
 }
 

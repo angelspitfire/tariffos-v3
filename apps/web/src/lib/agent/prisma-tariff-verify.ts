@@ -5,12 +5,37 @@ const DEFAULT_AD_VALOREM_FALLBACK = 0;
 const DEFAULT_IVA_FALLBACK = 16;
 const DEFAULT_UNIT = 'u';
 const EXPIRY_ALERT_WINDOW_MS = 45 * 24 * 60 * 60 * 1000;
+const TRANSIENT_RETRY_DELAY_MS = 250;
+const TRANSIENT_PRISMA_CODES = new Set(['P1001', 'P1002', 'P1008', 'P1017']);
+const TRANSIENT_DB_ERROR_PATTERN =
+  /can't reach database server|connection terminated|connection timeout|econnreset|etimedout|epipe|socket hang up/i;
+
+function isTransientPrismaConnectionError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const rec = err as { code?: unknown; message?: unknown };
+  if (typeof rec.code === 'string' && TRANSIENT_PRISMA_CODES.has(rec.code)) return true;
+  return typeof rec.message === 'string' && TRANSIENT_DB_ERROR_PATTERN.test(rec.message);
+}
+
+async function withSingleTransientRetry<T>(fn: () => Promise<T>, retryDelayMs: number): Promise<T> {
+  try {
+    return await fn();
+  } catch (err: unknown) {
+    if (!isTransientPrismaConnectionError(err)) throw err;
+    if (retryDelayMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+    }
+    return fn();
+  }
+}
 
 export async function verifyHsCodeAgainstPrisma(
   countryCode: string,
   variants: string[],
+  options: { retryDelayMs?: number } = {},
 ): Promise<TariffCandidateRecord | null> {
   const now = new Date();
+  const retryDelayMs = options.retryDelayMs ?? TRANSIENT_RETRY_DELAY_MS;
   const exemptionDelegate = (
     prisma as unknown as {
       tariffExemptionRule?: {
@@ -29,31 +54,35 @@ export async function verifyHsCodeAgainstPrisma(
     }
   ).tariffExemptionRule;
 
-  const [row, permits, exemption] = await Promise.all([
-    prisma.nationalTariff.findFirst({
-      where: {
-        countryCode,
-        hsCode: { in: variants },
-        isActive: true,
-        isDerogated: false,
-      },
-    }),
-    prisma.hsPermitRequirement.findMany({
-      where: { hsCode: { in: variants }, permitType: { countryCode } },
-      include: { permitType: true },
-    }),
-    exemptionDelegate
-      ? exemptionDelegate.findFirst({
+  const [row, permits, exemption] = await withSingleTransientRetry(
+    () =>
+      Promise.all([
+        prisma.nationalTariff.findFirst({
           where: {
             countryCode,
             hsCode: { in: variants },
             isActive: true,
-            validFromDate: { lte: now },
-            OR: [{ validToDate: null }, { validToDate: { gte: now } }],
+            isDerogated: false,
           },
-        })
-      : Promise.resolve(null),
-  ]);
+        }),
+        prisma.hsPermitRequirement.findMany({
+          where: { hsCode: { in: variants }, permitType: { countryCode } },
+          include: { permitType: true },
+        }),
+        exemptionDelegate
+          ? exemptionDelegate.findFirst({
+              where: {
+                countryCode,
+                hsCode: { in: variants },
+                isActive: true,
+                validFromDate: { lte: now },
+                OR: [{ validToDate: null }, { validToDate: { gte: now } }],
+              },
+            })
+          : Promise.resolve(null),
+      ]),
+    retryDelayMs,
+  );
   if (!row) return null;
 
   const rowExt = row as typeof row & {
