@@ -42,7 +42,11 @@ export function applyInsufficientSpecGuard(
     ...(rgi.merceologicalAttributes ? { attributesOverride: rgi.merceologicalAttributes } : {}),
   });
   const criticalFilled = sheet.attributes.filter(
-    (a) => a.critical && a.provenance !== 'missing' && a.value.trim().length > 0,
+    (a) =>
+      a.critical &&
+      a.provenance !== 'missing' &&
+      a.provenance !== 'inferred' &&
+      a.value.trim().length > 0,
   );
   if (criticalFilled.length >= 2) {
     return rgi;
@@ -65,7 +69,7 @@ export function applyInsufficientSpecGuard(
     }));
 
   const missingLabels = sheet.attributes
-    .filter((a) => a.critical && a.provenance === 'missing')
+    .filter((a) => a.critical && (a.provenance === 'missing' || a.provenance === 'inferred'))
     .map((a) => a.label.toLowerCase());
   const questionText =
     missingLabels.length > 0

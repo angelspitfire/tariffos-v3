@@ -9,12 +9,15 @@ import {
   RgiStepSchema,
   UnresolvedItemSchema,
 } from '@tariffos/shared-types';
-import type {
-  InvoiceItemInput,
-  LegalNoteRecord,
-  RgiModelOutput,
-  TariffCandidateRecord,
+import {
+  MAX_CANDIDATES_FOR_LLM,
+  type InvoiceItemInput,
+  type LegalNoteRecord,
+  type RgiModelOutput,
+  type TariffCandidateRecord,
 } from '../lib/pipeline/types.js';
+
+export { MAX_CANDIDATES_FOR_LLM };
 
 const defaultEmptyArray = <T extends z.ZodTypeAny>(itemSchema: T) =>
   z.array(itemSchema).nullish().transform((val) => val ?? []);
@@ -62,7 +65,6 @@ const MAX_INLINE_IMAGES = 2;
 const IMAGE_DATA_URL_PATTERN = /^data:(image\/(?:png|jpeg|jpg|webp));base64,[A-Za-z0-9+/=]+$/i;
 export const MAX_OUTPUT_TOKENS_STANDARD = 2_000;
 export const MAX_OUTPUT_TOKENS_DEEP = 3_500;
-export const MAX_CANDIDATES_FOR_LLM = 36;
 export const MAX_NOTES_CHARS_STANDARD = 8_000;
 export const MAX_NOTES_CHARS_DEEP = 16_000;
 

@@ -15,6 +15,7 @@ export { HIGH_CONFIDENCE_THRESHOLD, MEDIUM_CONFIDENCE_THRESHOLD } from './thresh
 
 export const DEFAULT_MAX_WEB_GROUNDING_STANDARD = 12;
 export const SHORT_DESCRIPTION_WORD_THRESHOLD = 4;
+export const MAX_CANDIDATES_FOR_LLM = 36;
 
 export interface InvoiceItemInput {
   lineId: string;

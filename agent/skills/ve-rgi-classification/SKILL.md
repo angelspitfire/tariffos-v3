@@ -32,5 +32,5 @@ Sigue este procedimiento cada vez que clasifiques una mercancía individual para
 ## 4. Ejecución y salida A2UI
 1. Ejecuta **`classify_item`** con la descripción técnica completa, país de origen, Incoterm y valor CIF si el usuario lo proporcionó (`deepMode: true` si `clientContext.deepMode` está activo).
 2. Confirma que el resultado incluya partida verificada a 10 dígitos, nivel de confianza (`Alto >= 85%`, `Medio 60–84%`, `Bajo < 60%`), alternativas descartadas y permisos OGA.
-3. Si la confianza es `< 85%`, faltan pruebas documentales o existen permisos OGA / restricciones críticas, carga la skill `oga-compliance-review` y evalúa llamar a `request_dossier_review`.
+3. Usa la skill `oga-compliance-review` o `request_dossier_review` **únicamente** cuando el usuario solicite explícitamente una auditoría profunda de permisos OGA o escalar un dictamen existente.
 4. En tu respuesta de texto, resume de forma concisa la partida recomendada, la ruta RGI aplicada, la confianza y los puntos clave (el `VerdictCard` y el `Dossier` del Canvas muestran el detalle estructurado; evita repetir tablas redundantes).

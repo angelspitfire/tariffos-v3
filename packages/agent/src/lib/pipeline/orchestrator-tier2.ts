@@ -1,17 +1,17 @@
 import { retrieveHybridCandidates } from './hybrid-retrieval.js';
 import { applyInsufficientSpecGuard } from './insufficient-spec-guard.js';
 import { auditTariffAgainstOfficialSchedule, type TariffAuditResult } from './tariff-validator.js';
-import type {
-  InvoiceItemInput,
-  LegalNoteRecord,
-  PipelinePorts,
-  PipelineRunOptions,
-  RgiModelOutput,
-  TariffCandidateRecord,
+import {
+  MAX_CANDIDATES_FOR_LLM,
+  type InvoiceItemInput,
+  type LegalNoteRecord,
+  type PipelinePorts,
+  type PipelineRunOptions,
+  type RgiModelOutput,
+  type TariffCandidateRecord,
 } from './types.js';
 
 const REWRITE_SCORE_THRESHOLD = 0.72;
-const MAX_ALLOWED_CODES_IN_FEEDBACK = 12;
 
 /** Rewrites low-confidence commercial queries into SA terminology and prepends rescued candidates. */
 export async function rescueCandidatesWithQueryRewrite(
@@ -37,7 +37,9 @@ export async function rescueCandidatesWithQueryRewrite(
   const rewrittenQuery = [headingHint, rewritten.saDescription, ...rewritten.saTerms]
     .filter(Boolean)
     .join(' ');
-  const rescued = await retrieveHybridCandidates(ports, countryCode, rewrittenQuery);
+  const rescued = await retrieveHybridCandidates(ports, countryCode, rewrittenQuery).catch(
+    () => [] as TariffCandidateRecord[],
+  );
   if (rescued.length === 0) return candidates;
 
   const seenCodes = new Set(rescued.map((c) => c.hsCode.replace(/\D/g, '')));
@@ -74,14 +76,12 @@ export async function runTier2WithVerification(params: {
   const audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
 
   if ((!verified || !audit.codeDigitsMatch) && rgiCandidates.length > 0) {
-    const allowedCodes = rgiCandidates
-      .slice(0, MAX_ALLOWED_CODES_IN_FEEDBACK)
-      .map((c) => c.hsCode)
-      .join(', ');
+    const retryCandidates = rgiCandidates.slice(0, MAX_CANDIDATES_FOR_LLM);
+    const allowedCodes = retryCandidates.map((c) => c.hsCode).join(', ');
     try {
       const retryRaw = await ports.runRgiReasoning({
         item,
-        candidates: rgiCandidates,
+        candidates: retryCandidates,
         notes,
         webContext,
         deepMode: Boolean(options.deepMode),

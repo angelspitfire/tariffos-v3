@@ -75,14 +75,20 @@ export function buildMerceologicalSheet(input: BuildMerceologicalSheetInput): A2
   }
 
   const attributes: MerceologicalAttribute[] = CANONICAL_MERCEOLOGICAL_ATTRIBUTES.map((spec) => {
+    const detectedVal = detected[spec.key] ?? '';
+    const hasVal = !isMissingAttributeText(detectedVal);
     const override = input.attributesOverride?.[spec.key];
     if (override && !isMissingAttributeText(override.value)) {
+      const provenance: AttributeProvenance =
+        override.provenance === 'inferred' && hasVal
+          ? 'user_input'
+          : (override.provenance ?? 'user_input');
       return {
         key: spec.key,
         label: spec.label,
         category: spec.category,
         value: override.value.trim(),
-        provenance: override.provenance ?? 'user_input',
+        provenance,
         weight: spec.weight,
         critical: spec.critical,
         placeholder: spec.placeholder,
@@ -90,8 +96,6 @@ export function buildMerceologicalSheet(input: BuildMerceologicalSheetInput): A2
         ...(override.sourceUri ? { sourceUri: override.sourceUri } : {}),
       };
     }
-    const detectedVal = detected[spec.key] ?? '';
-    const hasVal = !isMissingAttributeText(detectedVal);
     return {
       key: spec.key,
       label: spec.label,

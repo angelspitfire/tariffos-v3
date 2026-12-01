@@ -56,7 +56,7 @@ const EN_TO_ES_TARIFF_TERMS: Record<string, string[]> = {
 };
 
 const SUPPLIER_HS_TRAP_REGEX =
-  /\b(?:supplier|vendor|proforma|cliente|referencia|ref)\s*(?:hs|code|codigo)?\s*[:#-]?\s*\d{4}(?:\.\d{2}(?:\.\d{2}(?:\.\d{2})?)?|\d{2,6})?/gi;
+  /\b(?:supplier|vendor|proforma|cliente|referencia|ref)(?:\s+(?:hs|code|c[oó]digo))*\s*[:#-]?\s*\d{4}(?:\.\d{2}(?:\.\d{2}(?:\.\d{2})?)?|\d{2,6})?/gi;
 
 interface FtsGroupRow {
   grp6: string;
@@ -246,6 +246,8 @@ export async function searchTariffCandidatesFts(
   );
 
   deduped.sort((a, b) => {
+    const exactDiff = (hint && b.hsCode === hint ? 1 : 0) - (hint && a.hsCode === hint ? 1 : 0);
+    if (exactDiff !== 0) return exactDiff;
     const directDiff = (directHitsByCode.get(b.hsCode) ?? 0) - (directHitsByCode.get(a.hsCode) ?? 0);
     if (directDiff !== 0) return directDiff;
     const ra = matchPrefix(a.hsCode).idx;

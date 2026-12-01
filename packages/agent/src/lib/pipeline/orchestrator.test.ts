@@ -703,4 +703,92 @@ describe('classifyInvoiceBatch', () => {
     expect(result.lines[0]?.hsCode).toBe('9999.99.99.99');
     expect(result.lines[0]?.verifiedAgainstDb).toBe(false);
   });
+
+  it('falls back to original candidates when query-rewrite rescue retrieval fails', async () => {
+    const searchTariffCandidates = vi
+      .fn()
+      .mockResolvedValueOnce([{ ...LAPTOP_TARIFF, score: 0.45 }])
+      .mockRejectedValueOnce(new Error('FTS transient failure'));
+    const rewriteQueryForTariff = vi.fn().mockResolvedValue({
+      saDescription: 'Máquina automática para tratamiento de datos',
+      candidateHeadings4: ['8471'],
+      saTerms: ['computadora', 'portatil'],
+    });
+    const ports = createBasePorts({
+      searchTariffCandidates,
+      rewriteQueryForTariff,
+    });
+
+    const result = await classifyInvoiceBatch(
+      [{ lineId: 'L-RESCUE-ERR', description: 'MacBook Pro 14 M3 aluminum', originCountry: 'CN', cifValue: 1200 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(rewriteQueryForTariff).toHaveBeenCalledTimes(1);
+    expect(result.lines[0]?.hsCode).toBe('8471.30.90.90');
+    expect(result.lines[0]?.verifiedAgainstDb).toBe(true);
+  });
+
+  it('includes all retry candidates (beyond 12, up to 36) in allowedCodes feedback so sibling codes remain selectable', async () => {
+    const twentyCandidates: TariffCandidateRecord[] = Array.from({ length: 20 }, (_, i) => ({
+      hsCode: `8471.30.10.${String(10 + i).padStart(2, '0')}`,
+      description: `Candidate ${i}`,
+      adValoremRate: 16,
+      ivaRate: 16,
+      unit: 'u',
+      score: 0.7 - i * 0.01,
+    }));
+    const targetSibling = twentyCandidates[19]!;
+    const verifyHsCode = vi.fn(async (_cc: string, code: string) =>
+      code.replace(/\D/g, '') === targetSibling.hsCode.replace(/\D/g, '') ? targetSibling : null,
+    );
+    const runRgiReasoning = vi
+      .fn()
+      .mockResolvedValueOnce({
+        hsCode: '8471.30.99.99',
+        confidenceLevel: 'Alto',
+        confidencePct: 90,
+        confidenceReason: 'Initial unverified code',
+        rgiSteps: [],
+        alternatives: [],
+        rejected: [],
+        flags: [],
+        unresolved: [],
+        modelUsed: 'reasoning-model',
+      })
+      .mockResolvedValueOnce({
+        hsCode: targetSibling.hsCode,
+        confidenceLevel: 'Alto',
+        confidencePct: 88,
+        confidenceReason: 'Selected sibling from retry allowed list',
+        rgiSteps: [],
+        alternatives: [],
+        rejected: [],
+        flags: [],
+        unresolved: [],
+        modelUsed: 'reasoning-model',
+      });
+
+    const ports = createBasePorts({
+      searchTariffCandidates: vi.fn().mockResolvedValue(twentyCandidates),
+      verifyHsCode,
+      runRgiReasoning,
+    });
+
+    const result = await classifyInvoiceBatch(
+      [{ lineId: 'L-RETRY-20', description: 'Laptop computer 14 inch 16GB RAM', originCountry: 'CN', cifValue: 1000 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    const retryCall = runRgiReasoning.mock.calls[1]?.[0] as {
+      candidates: TariffCandidateRecord[];
+      correctionFeedback?: string;
+    };
+    expect(retryCall.candidates).toHaveLength(20);
+    expect(retryCall.correctionFeedback).toContain(targetSibling.hsCode);
+    expect(result.lines[0]?.hsCode).toBe(targetSibling.hsCode);
+    expect(result.lines[0]?.verifiedAgainstDb).toBe(true);
+  });
 });

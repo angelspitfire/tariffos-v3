@@ -66,6 +66,10 @@ describe('extractHsPrefixHint', () => {
     expect(extractHsPrefixHint('APPLE WATCH (VENDOR HS: 9102.12.00)')).toBeNull();
     expect(extractHsPrefixHint('SMARTPHONE 5G (PROFORMA HS: 8517.12.00)')).toBeNull();
     expect(extractHsPrefixHint('OIL FILTER (SUPPLIER HS: 8421.99.00)')).toBeNull();
+    expect(extractHsPrefixHint('OIL FILTER (SUPPLIER HS CODE: 8421.99.00)')).toBeNull();
+    expect(extractHsPrefixHint('APPLE WATCH (VENDOR HS CODE 9102.12.00)')).toBeNull();
+    expect(extractHsPrefixHint('PROFORMA CODIGO HS: 8517.12.00')).toBeNull();
+    expect(extractHsPrefixHint('HS CODE 8471.30.90.90 laptop')).toBe('8471309090');
   });
 
   it('expands common English commercial invoice terms into Spanish tariff terms', () => {
@@ -155,5 +159,25 @@ describe('searchTariffCandidatesFts', () => {
     const results = await searchTariffCandidatesFts('VE', 'Teléfono celular inteligente smartphone 5G');
     expect(results.some((r) => r.hsCode === '8517130000')).toBe(true);
     expect(results[0]?.hsCode).toBe('8517130000');
+  });
+
+  it('ranks an exact HS hint candidate ahead of candidates with more direct term hits', async () => {
+    mocks.queryRaw.mockResolvedValueOnce([
+      { grp6: '847130', distinct_terms: 2, node_matches: 4 },
+    ]);
+
+    mocks.findMany
+      .mockResolvedValueOnce([
+        { hsCode: '8471301910', description: 'Computadora portátil aluminio', adValorem: 16, iva: 16, legalNotes: null },
+        { hsCode: '8471309090', description: 'Las demás', adValorem: 16, iva: 16, legalNotes: null },
+      ])
+      .mockResolvedValueOnce([
+        { hsCode: '8471', description: 'MÁQUINAS AUTOMÁTICAS PARA TRATAMIENTO DE DATOS' },
+        { hsCode: '847130', description: 'Portátiles' },
+      ]);
+
+    const results = await searchTariffCandidatesFts('VE', 'Confirmar partida 8471.30.90.90 computadora portatil aluminio');
+    expect(results[0]?.hsCode).toBe('8471309090');
+    expect(results[0]?.score).toBe(0.95);
   });
 });
