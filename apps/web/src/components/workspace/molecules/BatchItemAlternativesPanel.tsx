@@ -1,0 +1,118 @@
+'use client';
+
+import type { A2UIBatchItem } from '@tariffos/shared-types';
+import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
+
+interface BatchItemAlternativesPanelProps {
+  item: A2UIBatchItem;
+  currentHsCode: string;
+  onApplyHsCode: (hsCode: string) => void;
+}
+
+export function BatchItemAlternativesPanel({
+  item,
+  currentHsCode,
+  onApplyHsCode,
+}: BatchItemAlternativesPanelProps) {
+  const altCandidates = (item.candidates ?? []).filter((c) => !c.recommended);
+  const candidateCodes = new Set(altCandidates.map((c) => c.hsCode));
+  const extraRejected = (item.rejectedAlternatives ?? []).filter((r) => !candidateCodes.has(r.hsCode));
+  const rgiSteps = item.rgiPath ?? [];
+
+  if (altCandidates.length === 0 && extraRejected.length === 0 && rgiSteps.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-2 border-t border-border-hairline pt-2.5">
+      {rgiSteps.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="font-medium text-ink-muted">Recorrido RGI:</span>
+          {rgiSteps.map((step, idx) => (
+            <span
+              key={`${step.rule}-${idx}`}
+              title={step.application ?? step.conclusion}
+              className="rounded-full border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[10px] font-medium text-ink-secondary"
+            >
+              {step.rule}
+            </span>
+          ))}
+        </div>
+      ) : null}
+
+      {altCandidates.length > 0 || extraRejected.length > 0 ? (
+        <div className="space-y-1.5">
+          <div className="text-[11px] font-medium text-ink-muted">
+            Códigos alternos y descartados ({altCandidates.length + extraRejected.length})
+          </div>
+          <div className="grid grid-cols-1 gap-1.5">
+            {altCandidates.map((alt, idx) => {
+              const isSelected = currentHsCode === alt.hsCode;
+              return (
+                <div
+                  key={`cand-${alt.hsCode}-${idx}`}
+                  className="flex items-start justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/60 px-2.5 py-2 text-xs"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono font-semibold text-ink-primary">{alt.hsCode}</span>
+                      <ConfidenceBadge label={alt.confidenceLevel} pct={alt.confidencePct} />
+                    </div>
+                    <p className="text-[11px] font-medium text-ink-secondary">{alt.title}</p>
+                    <p className="text-[11px] text-ink-muted">{alt.whyNot}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onApplyHsCode(alt.hsCode)}
+                    className={`shrink-0 cursor-pointer rounded-md border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+                      isSelected
+                        ? 'border-accent-border bg-accent-soft text-accent-ink'
+                        : 'border-border-subtle bg-surface-panel text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
+                    }`}
+                  >
+                    {isSelected ? 'En uso' : `Aplicar ${alt.hsCode}`}
+                  </button>
+                </div>
+              );
+            })}
+
+            {extraRejected.map((rej, idx) => {
+              const isSelected = currentHsCode === rej.hsCode;
+              return (
+                <div
+                  key={`rej-${rej.hsCode}-${idx}`}
+                  className="flex items-start justify-between gap-2 rounded-lg border border-border-hairline bg-surface-muted/40 px-2.5 py-1.5 text-xs"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-mono font-semibold text-ink-primary">{rej.hsCode}</span>
+                      {rej.rule ? (
+                        <span className="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-[10px] text-ink-secondary">
+                          {rej.rule}
+                        </span>
+                      ) : null}
+                    </div>
+                    <p className="text-[11px] text-ink-muted">{rej.reason}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => onApplyHsCode(rej.hsCode)}
+                    className={`shrink-0 cursor-pointer rounded-md border px-2 py-1 text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+                      isSelected
+                        ? 'border-accent-border bg-accent-soft text-accent-ink'
+                        : 'border-border-subtle bg-surface-panel text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
+                    }`}
+                  >
+                    {isSelected ? 'En uso' : `Aplicar ${rej.hsCode}`}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -2,9 +2,13 @@
 
 import { useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
+import { REVIEW_CONFIDENCE_THRESHOLD } from '@tariffos/agent/client';
 import type { A2UIBatchItem } from '@tariffos/shared-types';
 import { buildDefaultMerceologicalSheet } from '@/lib/workspace/merceological-helpers';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
+import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
+import { StatusPill } from '../atoms/StatusPill';
+import { BatchItemAlternativesPanel } from '../molecules/BatchItemAlternativesPanel';
 import { MerceologicalSheetCard } from '../molecules/MerceologicalSheetCard';
 
 export interface BatchItemConfirmation {
@@ -21,17 +25,25 @@ interface BatchItemInspectorProps {
 
 export function BatchItemInspector({ item, onConfirm }: BatchItemInspectorProps) {
   const [hsCode, setHsCode] = useState(item.hsCode);
+  const [adValoremPercent, setAdValoremPercent] = useState(item.adValoremPercent);
   const [answers, setAnswers] = useState<Record<string, string>>(item.operatorAnswers ?? {});
   const [showFullSheet, setShowFullSheet] = useState(false);
 
   const hasQuestions = Boolean(item.clarifyingQuestions && item.clarifyingQuestions.length > 0);
+  const hasConfidence = Boolean(item.confidenceLevel || typeof item.confidencePct === 'number');
   const shouldShowSheet = showFullSheet || (item.status === 'needs_review' && !hasQuestions);
   const sheet = item.merceologicalSheet ?? buildDefaultMerceologicalSheet(item.description);
+
+  const handleApplyHsCode = (nextCode: string) => {
+    setHsCode(nextCode);
+    const matched = item.candidates?.find((c) => c.hsCode === nextCode);
+    setAdValoremPercent(matched ? matched.adValoremPercent : item.adValoremPercent);
+  };
 
   const confirmPayload = () =>
     onConfirm({
       hsCode,
-      adValoremPercent: item.adValoremPercent,
+      adValoremPercent,
       legalRegime: item.legalRegime,
       answers,
     });
@@ -39,11 +51,15 @@ export function BatchItemInspector({ item, onConfirm }: BatchItemInspectorProps)
   return (
     <div className="space-y-3 rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div data-testid="batch-inspector-header">
-          <div className="font-mono text-[11px] text-ink-muted">
-            Línea #{item.lineNumber} {item.skuOrRef ? `· ${item.skuOrRef}` : ''} · {item.sourceDoc}
+        <div data-testid="batch-inspector-header" className="min-w-0 flex-1 space-y-1">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-ink-muted">
+            <span>
+              Línea #{item.lineNumber} {item.skuOrRef ? `· ${item.skuOrRef}` : ''} · {item.sourceDoc}
+            </span>
+            {hasConfidence ? <ConfidenceBadge label={item.confidenceLevel} pct={item.confidencePct} /> : null}
+            <StatusPill variant={item.status} />
           </div>
-          <p className="mt-0.5 text-sm font-semibold text-ink-primary">{item.description}</p>
+          <p className="text-sm font-semibold text-ink-primary">{item.description}</p>
         </div>
 
         <button
@@ -78,15 +94,25 @@ export function BatchItemInspector({ item, onConfirm }: BatchItemInspectorProps)
         <div>
           <div className="text-[11px] text-ink-muted">Tributos / Régimen</div>
           <div className="mt-1.5 font-mono text-ink-primary tabular-nums">
-            AV {item.adValoremPercent}% · IVA {item.vatPercent}% · {item.legalRegime}
+            AV {adValoremPercent}% · IVA {item.vatPercent}% · {item.legalRegime}
           </div>
         </div>
       </div>
 
+      {item.confidenceReason ? (
+        <p className="rounded-lg bg-surface-muted/60 px-3 py-2 text-xs leading-relaxed text-ink-secondary">
+          {item.confidenceReason}
+        </p>
+      ) : null}
+
+      <BatchItemAlternativesPanel item={item} currentHsCode={hsCode} onApplyHsCode={handleApplyHsCode} />
+
       {hasQuestions ? (
         <div className="space-y-2 rounded-lg border border-amber-300/70 bg-amber-50/55 p-3 dark:border-amber-900/60 dark:bg-amber-950/20">
           <div className="text-xs font-semibold text-amber-900 dark:text-amber-200">
-            Preguntas rápidas de desambiguación
+            {(item.confidencePct ?? 0) >= REVIEW_CONFIDENCE_THRESHOLD
+              ? 'Confirmaciones puntuales para cerrar revisión'
+              : 'Preguntas rápidas de desambiguación'}
           </div>
           {item.clarifyingQuestions?.map((q) => {
             const inputId = `batch-q-${item.lineNumber}-${q.id}`;
