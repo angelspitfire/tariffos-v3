@@ -178,9 +178,29 @@ if (uiIssues.length > 0) {
   console.log('   OK: WorkspaceDialogShell uniqueness & tokens.css custom properties verified');
 }
 
-// 4. Unit tests (skipped in --quick mode)
+// 4. Unit tests (related tests in --quick mode, full suite otherwise)
+const changedWebFiles = changedFiles
+  .filter((f) => f.startsWith('apps/web/src/'))
+  .map((f) => f.slice('apps/web/'.length));
 if (QUICK) {
-  console.log('\n==> 4/5 Vitest [skipped in --quick mode]');
+  if (changedWebFiles.length > 0) {
+    if (
+      !runStep('4/5 Vitest (related to changed apps/web files)', 'pnpm', [
+        '--filter',
+        'web',
+        'exec',
+        'vitest',
+        'related',
+        '--run',
+        '--passWithNoTests',
+        ...changedWebFiles,
+      ])
+    ) {
+      failed = true;
+    }
+  } else {
+    console.log('\n==> 4/5 Vitest [skipped in --quick mode: no changed apps/web/src files]');
+  }
 } else if (!runStep('4/5 Vitest', 'pnpm', ['-r', '--if-present', 'test'])) {
   failed = true;
 }
