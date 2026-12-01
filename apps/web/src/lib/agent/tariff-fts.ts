@@ -205,17 +205,15 @@ export async function searchTariffCandidatesFts(
     : [];
 
   const groupMap = new Map<string, FtsGroupRow>();
-  const expansionPrefixes: string[] = [];
-  if (hint) expansionPrefixes.push(hint);
+  const expansionPrefixSet = new Set<string>(hint ? [hint] : []);
 
   for (const row of groupRows) {
     if (!groupMap.has(row.grp6)) groupMap.set(row.grp6, row);
-    if (!expansionPrefixes.includes(row.grp6)) {
-      expansionPrefixes.push(row.grp6);
-    }
-    if (expansionPrefixes.length >= MAX_EXPANSION_PREFIXES) break;
+    expansionPrefixSet.add(row.grp6);
+    if (expansionPrefixSet.size >= MAX_EXPANSION_PREFIXES) break;
   }
 
+  const expansionPrefixes = Array.from(expansionPrefixSet);
   if (expansionPrefixes.length === 0) return [];
 
   const leaves = await prisma.nationalTariff.findMany({

@@ -1,7 +1,7 @@
 'use client';
 
 import { GitCompareArrows, Maximize2, Minimize2, X } from 'lucide-react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import type { A2UICanvasComponent, CanvasTabType } from '@tariffos/shared-types';
 import { resolveConsolidatedTabs } from '@/lib/workspace/canvas-tabs';
 import { cn } from '@/lib/utils';
@@ -78,7 +78,7 @@ export function ConsolidatedTabStrip({
                 </span>
               ) : null}
               {isActive ? (
-                <motion.span
+                <m.span
                   layoutId="canvas-active-tab-underline"
                   transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 450, damping: 32 }}
                   className="absolute right-2 bottom-0 left-2 h-0.5 rounded-full bg-accent-brand"

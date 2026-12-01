@@ -3,6 +3,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { Metadata, Viewport } from 'next';
 import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { MotionProvider } from '@/components/shared/MotionProvider';
 
 import './globals.css';
 
@@ -51,7 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Saltar al contenido principal
         </a>
-        {children}
+        <MotionProvider>{children}</MotionProvider>
         {isVercelRuntime ? (
           <>
             <Analytics />

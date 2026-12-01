@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { prisma, recordAdminAudit } from '@tariffos/database';
+import { prisma, recordAdminAudit, type Prisma } from '@tariffos/database';
 import { parseJsonBody, requireAdmin } from '@/lib/admin/http-helpers';
 import { appendOfflineAudit } from '@/lib/admin/offline-store';
 import { fetchBcvRates } from '@/lib/bcv/client';
@@ -78,7 +78,7 @@ export async function POST(request: Request): Promise<Response> {
   } else {
     await recordAdminAudit(prisma, {
       ...auditEntry,
-      afterState: JSON.parse(JSON.stringify(result)),
+      afterState: structuredClone(result) as unknown as Prisma.InputJsonValue,
     });
   }
 

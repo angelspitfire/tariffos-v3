@@ -23,7 +23,7 @@ export function PlanFormModal({ initial, onClose, onSaved }: PlanFormModalProps)
   const [allowOverage, setAllowOverage] = useState(initial?.allowOverage ?? false);
   const [isPublic, setIsPublic] = useState(initial?.isPublic ?? true);
   const [annualOnly, setAnnualOnly] = useState(initial?.annualOnly ?? false);
-  const [featuresText, setFeaturesText] = useState((initial?.features ?? []).join('\n'));
+  const [featuresText, setFeaturesText] = useState(() => (initial?.features ?? []).join('\n'));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import { Calculator, FileSpreadsheet, FileText } from 'lucide-react';
 import type { PendingCanvasArtifact } from '@/lib/workspace/canvas-streaming';
 
@@ -27,7 +27,7 @@ export function CanvasStreamingSkeleton({ pending }: { pending: PendingCanvasArt
   const clampedPct = typeof pending.progressPct === 'number' ? Math.max(4, Math.min(100, Math.round(pending.progressPct))) : null;
 
   return (
-    <motion.div
+    <m.div
       role="status"
       aria-busy="true"
       aria-live="polite"
@@ -64,7 +64,7 @@ export function CanvasStreamingSkeleton({ pending }: { pending: PendingCanvasArt
               className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted"
             >
               <div
-                className="h-full rounded-full bg-accent-brand transition-all duration-300"
+                className="h-full rounded-full bg-accent-brand transition-[width] duration-300"
                 style={{ width: `${clampedPct}%` }}
               />
             </div>
@@ -159,6 +159,6 @@ export function CanvasStreamingSkeleton({ pending }: { pending: PendingCanvasArt
           ))}
         </div>
       ) : null}
-    </motion.div>
+    </m.div>
   );
 }

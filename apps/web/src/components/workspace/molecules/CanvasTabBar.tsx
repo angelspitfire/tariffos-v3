@@ -3,7 +3,7 @@
 import {
   Bell, Calculator, FileSpreadsheet, FileText, GitCompareArrows, Layers, Maximize2, Minimize2, Network, X,
 } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import type { CanvasArtifactItem, CanvasArtifactKind } from '@/lib/workspace/canvas-artifacts';
 import { cn } from '@/lib/utils';
 
@@ -81,13 +81,15 @@ export function CanvasTabBar({
         className="flex h-full min-w-0 flex-1 items-center gap-0.5 overflow-x-auto"
       >
         <AnimatePresence initial={false}>
-          {openTabs.map((tab) => {
-            const isActive = tab.key === activeKey;
-            const Icon = KIND_ICONS[tab.kind];
-            const showCode = (labelCounts.get(tab.kindLabel) ?? 0) > 1;
-            const isUnseen = unseenKeys.includes(tab.key);
-            return (
-              <motion.div
+          {(() => {
+            const unseenKeySet = new Set(unseenKeys);
+            return openTabs.map((tab) => {
+              const isActive = tab.key === activeKey;
+              const Icon = KIND_ICONS[tab.kind];
+              const showCode = (labelCounts.get(tab.kindLabel) ?? 0) > 1;
+              const isUnseen = unseenKeySet.has(tab.key);
+              return (
+                <m.div
                 key={tab.key}
                 layout={!reduceMotion}
                 initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }}
@@ -127,15 +129,16 @@ export function CanvasTabBar({
                   </button>
                 </div>
                 {isActive ? (
-                  <motion.span
+                  <m.span
                     layoutId="canvas-active-tab-underline"
                     transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 450, damping: 32 }}
                     className="absolute right-2 bottom-0 left-2 h-0.5 rounded-full bg-accent-brand"
                   />
                 ) : null}
-              </motion.div>
-            );
-          })}
+                </m.div>
+              );
+            });
+          })()}
         </AnimatePresence>
       </div>
 

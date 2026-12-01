@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { HERO_SAMPLE_CASES } from '@/lib/funnel/hero-samples';
 import { FunnelBadge } from '../atoms/FunnelBadge';
 import { FunnelButton } from '../atoms/FunnelButton';
@@ -107,7 +107,7 @@ export function LandingHeroPreview({
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div
+        <m.div
           key={activeCase.key}
           initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -190,7 +190,7 @@ export function LandingHeroPreview({
                       {tax.value}
                     </span>
                     <div className="w-full max-w-[38px] h-20 rounded-full bg-black/[0.05] dark:bg-white/[0.07] p-1 flex items-end">
-                      <motion.div
+                      <m.div
                         initial={prefersReducedMotion ? false : { scaleY: 0.2 }}
                         animate={{ scaleY: 1 }}
                         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
@@ -242,7 +242,7 @@ export function LandingHeroPreview({
               </div>
             </div>
           </div>
-        </motion.div>
+        </m.div>
       </AnimatePresence>
     </div>
   );

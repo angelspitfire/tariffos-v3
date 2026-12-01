@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Bell, Calculator, Check, FileSpreadsheet, FileText, GitCompareArrows, Layers, Network, Search, X } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import type { CanvasArtifactItem, CanvasArtifactKind } from '@/lib/workspace/canvas-artifacts';
 
 export interface CanvasArtifactDrawerProps {
@@ -40,6 +40,7 @@ export function CanvasArtifactDrawer({
   }, [open]);
 
   const presentKinds = Array.from(new Map(artifacts.map((a) => [a.kind, a.kindLabel])).entries());
+  const openKeySet = new Set(openKeys);
   const q = filter.trim().toLowerCase();
   const visible = artifacts.filter(
     (art) =>
@@ -51,7 +52,7 @@ export function CanvasArtifactDrawer({
     <AnimatePresence>
       {open ? (
         <div className="no-print absolute inset-0 z-30 flex">
-          <motion.div
+          <m.div
             initial={reduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={reduceMotion ? undefined : { opacity: 0 }}
@@ -60,7 +61,7 @@ export function CanvasArtifactDrawer({
             className="absolute inset-0 bg-black/20"
             aria-hidden="true"
           />
-          <motion.aside
+          <m.aside
             id="canvas-artifact-drawer"
             aria-label="Artefactos de esta tarea"
             initial={reduceMotion ? false : { x: -24, opacity: 0 }}
@@ -132,7 +133,7 @@ export function CanvasArtifactDrawer({
                 visible.map((art) => {
                   const Icon = KIND_ICONS[art.kind];
                   const isActive = art.key === activeKey;
-                  const isOpen = openKeys.includes(art.key);
+                  const isOpen = openKeySet.has(art.key);
                   return (
                     <button
                       key={art.key}
@@ -168,7 +169,7 @@ export function CanvasArtifactDrawer({
                 })
               )}
             </div>
-          </motion.aside>
+          </m.aside>
         </div>
       ) : null}
     </AnimatePresence>

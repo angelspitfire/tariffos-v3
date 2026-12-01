@@ -82,8 +82,8 @@ export function WorkspaceCanvasPane({
   );
   const fallbackKind = mapCanvasTabToArtifactKind(resolveEffectiveCanvasTab(components, activeTab));
   const fallbackMatch = syntheticArtifacts.find((a) => (!activeArtifactId || a.messageId === activeArtifactId) && a.kind === fallbackKind) ?? syntheticArtifacts[0] ?? null;
-  const defaultKeys = resolveDefaultOpenKeys(syntheticArtifacts);
-  const effectiveOpenTabs = openTabs ?? syntheticArtifacts.filter((a) => defaultKeys.includes(a.key) || a.key === fallbackMatch?.key);
+  const defaultKeySet = new Set(resolveDefaultOpenKeys(syntheticArtifacts));
+  const effectiveOpenTabs = openTabs ?? syntheticArtifacts.filter((a) => defaultKeySet.has(a.key) || a.key === fallbackMatch?.key);
   const resolvedActiveItem = (activeArtifactKey ? syntheticArtifacts.find((a) => a.key === activeArtifactKey) : undefined) ?? fallbackMatch;
 
   const targetComponents = (resolvedActiveItem && !resolvedActiveItem.pending ? messages?.find((m) => m.id === resolvedActiveItem.messageId)?.envelope?.canvasComponents : undefined) ?? components;
