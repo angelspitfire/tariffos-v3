@@ -1,4 +1,4 @@
-import type { EvalSummary } from '@tariffos/agent';
+import type { EvalFailureStage, EvalSummary } from '@tariffos/agent';
 
 export interface EvalMissRow {
   id: string;
@@ -6,6 +6,8 @@ export interface EvalMissRow {
   query: string;
   expected: string;
   got: string | null;
+  stage?: EvalFailureStage;
+  inPool?: boolean;
 }
 
 export interface ClarifySummaryReport {
@@ -34,6 +36,7 @@ export interface EvalReportPayload {
   clarifySummary?: ClarifySummaryReport;
   missCount: number;
   sampleMisses: EvalMissRow[];
+  allMisses?: EvalMissRow[];
 }
 
 export function logProgress(current: number, total: number, label: string, detail: string): void {

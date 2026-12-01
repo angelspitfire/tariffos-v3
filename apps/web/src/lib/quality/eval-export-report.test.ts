@@ -88,7 +88,51 @@ describe('eval report rendering and atomic publishing', () => {
     );
 
     expect(md).toContain('10/100 seleccionados');
-    expect(md).toContain('| ve-1 | A-direct | `8471.30.90.90` | `8471.30.10.00` | Line 1 \\| col Line 2 Line 3 |');
+    expect(md).toContain(
+      '| ve-1 | A-direct | - | - | `8471.30.90.90` | `8471.30.10.00` | Line 1 \\| col Line 2 Line 3 |',
+    );
+  });
+
+  it('renders full allMisses untruncated with Etapa and En Pool columns in Markdown and HTML and escapes dangerous chars', () => {
+    const allMisses = Array.from({ length: 18 }, (_, i) => ({
+      id: `case-${i + 1}`,
+      block: i === 0 ? 'B|trap' : 'A-direct',
+      query:
+        i === 0
+          ? "Script '<img src=x>`code`"
+          : `Descripción larga número ${i + 1} con más de sesenta y cinco caracteres sin truncamiento`,
+      expected: '8504.40.90.00',
+      got: '8504.40.10.00',
+      stage: (i === 0 ? 'retrieval_miss' : 'rgi_10d_miss') as 'retrieval_miss' | 'rgi_10d_miss',
+      inPool: i !== 0,
+    }));
+
+    const md = renderMarkdownReport(
+      basePayload({
+        countryCode: 'VE|1',
+        modelUsed: 'model`v1\nline2',
+        missCount: 18,
+        sampleMisses: allMisses.slice(0, 15),
+        allMisses,
+      }),
+    );
+    const html = renderHtmlReport(
+      basePayload({ missCount: 18, sampleMisses: allMisses.slice(0, 15), allMisses }),
+    );
+
+    expect(md).toContain('# TariffOS Eval Report (full-pipeline · VE\\|1)');
+    expect(md).toContain("- **Modelo:** `model'v1 line2`");
+
+    expect(md).toContain('| ID | Bloque | Etapa | En Pool | Esperado | Obtenido | Query |');
+    expect(md).toContain('case-18');
+    expect(md).toContain('sin truncamiento');
+    expect(md).toContain("B\\|trap | retrieval_miss | No | `8504.40.90.00` | `8504.40.10.00` | Script '&lt;img src=x&gt;'code'");
+
+    expect(html).toContain('<th>Etapa</th><th>En Pool</th>');
+    expect(html).toContain('case-18');
+    expect(html).toContain('Script &#39;&lt;img src=x&gt;`code`');
+    expect(html).toContain('<td>retrieval_miss</td><td>No</td>');
+    expect(html).toContain('<td>rgi_10d_miss</td><td>Sí</td>');
   });
 
   it('hides classification metric cards when summary.total is 0 and keeps Sin fallos. when nonempty with 0 misses', () => {

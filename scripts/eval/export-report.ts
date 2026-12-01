@@ -7,11 +7,18 @@ function escapeHtml(raw: string): string {
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }
 
 function sanitizeMarkdownCell(raw: string): string {
-  return raw.replace(/\r?\n+/g, ' ').replaceAll('|', '\\|');
+  return raw
+    .replace(/[\r\n]+/g, ' ')
+    .replaceAll('\\', '\\\\')
+    .replaceAll('|', '\\|')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('`', "'");
 }
 
 function formatCasesSummary(report: EvalReportPayload): string {
@@ -25,10 +32,10 @@ function formatCasesSummary(report: EvalReportPayload): string {
 export function renderMarkdownReport(report: EvalReportPayload): string {
   const s = report.summary;
   const lines: string[] = [
-    `# TariffOS Eval Report (${report.mode} · ${report.countryCode})`,
+    `# TariffOS Eval Report (${report.mode} · ${sanitizeMarkdownCell(report.countryCode)})`,
     '',
     `- **Generado:** ${new Date().toISOString()}`,
-    ...(report.modelUsed ? [`- **Modelo:** \`${report.modelUsed}\``] : []),
+    ...(report.modelUsed ? [`- **Modelo:** \`${sanitizeMarkdownCell(report.modelUsed)}\``] : []),
     ...(typeof report.totalDurationMs === 'number'
       ? [`- **Duración total:** ${(report.totalDurationMs / 1000).toFixed(1)}s`]
       : []),
@@ -51,7 +58,7 @@ export function renderMarkdownReport(report: EvalReportPayload): string {
     lines.push('| Bloque | Total | hit4% | hit6% | hit10% | recall@10% |');
     lines.push('| :--- | :---: | :---: | :---: | :---: | :---: |');
     for (const [block, bs] of Object.entries(report.byBlock)) {
-      lines.push(`| \`${block}\` | ${bs.total} | ${bs.hit4Pct}% | ${bs.hit6Pct}% | ${bs.hit10Pct}% | ${bs.recallAt10Pct}% |`);
+      lines.push(`| \`${sanitizeMarkdownCell(block)}\` | ${bs.total} | ${bs.hit4Pct}% | ${bs.hit6Pct}% | ${bs.hit10Pct}% | ${bs.recallAt10Pct}% |`);
     }
     lines.push('');
   }
@@ -63,12 +70,18 @@ export function renderMarkdownReport(report: EvalReportPayload): string {
     lines.push('');
   }
 
-  lines.push(`## Fallos (${report.missCount})`, '');
-  if (report.sampleMisses.length > 0) {
-    lines.push('| ID | Bloque | Esperado | Obtenido | Query |');
-    lines.push('| :--- | :--- | :--- | :--- | :--- |');
-    for (const m of report.sampleMisses) {
-      lines.push(`| ${m.id} | ${m.block} | \`${m.expected}\` | \`${m.got ?? 'null'}\` | ${sanitizeMarkdownCell(m.query)} |`);
+  const exportMisses = report.allMisses ?? report.sampleMisses;
+  if (s.total > 0) {
+    lines.push(`## Fallos (${report.missCount})`, '');
+    if (exportMisses.length > 0) {
+      lines.push('| ID | Bloque | Etapa | En Pool | Esperado | Obtenido | Query |');
+      lines.push('| :--- | :--- | :--- | :---: | :--- | :--- | :--- |');
+      for (const m of exportMisses) {
+        const poolLabel = m.inPool === undefined ? '-' : m.inPool ? 'Sí' : 'No';
+        lines.push(
+          `| ${sanitizeMarkdownCell(m.id)} | ${sanitizeMarkdownCell(m.block)} | ${sanitizeMarkdownCell(m.stage ?? '-')} | ${poolLabel} | \`${sanitizeMarkdownCell(m.expected)}\` | \`${sanitizeMarkdownCell(m.got ?? 'null')}\` | ${sanitizeMarkdownCell(m.query)} |`,
+        );
+      }
     }
   }
   return `${lines.join('\n')}\n`;
@@ -76,16 +89,17 @@ export function renderMarkdownReport(report: EvalReportPayload): string {
 
 export function renderHtmlReport(report: EvalReportPayload): string {
   const s = report.summary;
+  const exportMisses = report.allMisses ?? report.sampleMisses;
   const blockRows = Object.entries(report.byBlock ?? {})
     .map(
       ([b, bs]) =>
         `<tr><td><code>${escapeHtml(b)}</code></td><td>${bs.total}</td><td>${bs.hit4Pct}%</td><td>${bs.hit6Pct}%</td><td>${bs.hit10Pct}%</td><td>${bs.recallAt10Pct}%</td></tr>`,
     )
     .join('');
-  const missRows = report.sampleMisses
+  const missRows = exportMisses
     .map(
       (m) =>
-        `<tr><td>${escapeHtml(m.id)}</td><td>${escapeHtml(m.block)}</td><td><code>${escapeHtml(m.expected)}</code></td><td><code>${escapeHtml(m.got ?? 'null')}</code></td><td>${escapeHtml(m.query)}</td></tr>`,
+        `<tr><td>${escapeHtml(m.id)}</td><td>${escapeHtml(m.block)}</td><td>${escapeHtml(m.stage ?? '-')}</td><td>${m.inPool === undefined ? '-' : m.inPool ? 'Sí' : 'No'}</td><td><code>${escapeHtml(m.expected)}</code></td><td><code>${escapeHtml(m.got ?? 'null')}</code></td><td>${escapeHtml(m.query)}</td></tr>`,
     )
     .join('');
 
@@ -104,7 +118,7 @@ export function renderHtmlReport(report: EvalReportPayload): string {
 
   const missesSection =
     s.total > 0
-      ? `<h2>Fallos (${report.missCount})</h2>\n${missRows ? `<table><thead><tr><th>ID</th><th>Bloque</th><th>Esperado</th><th>Obtenido</th><th>Query</th></tr></thead><tbody>${missRows}</tbody></table>` : '<p>Sin fallos.</p>'}`
+      ? `<h2>Fallos (${report.missCount})</h2>\n${missRows ? `<table><thead><tr><th>ID</th><th>Bloque</th><th>Etapa</th><th>En Pool</th><th>Esperado</th><th>Obtenido</th><th>Query</th></tr></thead><tbody>${missRows}</tbody></table>` : '<p>Sin fallos.</p>'}`
       : '';
 
   return `<!doctype html>
