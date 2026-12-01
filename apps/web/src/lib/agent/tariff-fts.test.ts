@@ -232,7 +232,9 @@ describe('searchTariffCandidatesFts', () => {
     await searchTariffCandidatesFts('VE', 'resina polietileno pebd');
     const commercialSql = JSON.stringify(mocks.queryRaw.mock.calls[0]?.[0]);
     expect(commercialSql).toContain(`NOT LIKE '98%'`);
-    const commercialFindWhere = (mocks.findMany.mock.calls[0]?.[0] as { where?: Record<string, unknown> }).where;
+    const commercialFindWhere = (
+      mocks.findMany.mock.calls[0]?.[0] as { where?: Record<string, unknown> } | undefined
+    )?.where;
     expect(commercialFindWhere).toMatchObject({ NOT: { hsCode: { startsWith: '98' } } });
 
     vi.clearAllMocks();
@@ -246,7 +248,9 @@ describe('searchTariffCandidatesFts', () => {
     await searchTariffCandidatesFts('VE', 'equipaje diplomatico');
     const specialSql = JSON.stringify(mocks.queryRaw.mock.calls[0]?.[0]);
     expect(specialSql).not.toContain(`NOT LIKE '98%'`);
-    const specialFindWhere = (mocks.findMany.mock.calls[0]?.[0] as { where?: Record<string, unknown> }).where;
+    const specialFindWhere = (
+      mocks.findMany.mock.calls[0]?.[0] as { where?: Record<string, unknown> } | undefined
+    )?.where;
     expect(specialFindWhere?.NOT).toBeUndefined();
   });
 

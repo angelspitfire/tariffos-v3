@@ -96,11 +96,11 @@ describe('searchTariffCandidatesVector', () => {
     mocks.queryRaw.mockResolvedValue([]);
 
     await searchTariffCandidatesVector('VE', 'resina polietileno pebd', 12);
-    const commercialSql = (mocks.queryRaw.mock.calls[0]?.[0] as { sql: string }).sql;
+    const commercialSql = (mocks.queryRaw.mock.calls[0]?.[0] as { sql?: string } | undefined)?.sql;
     expect(commercialSql).toContain(`NOT LIKE '98%'`);
 
     await searchTariffCandidatesVector('VE', 'menaje de casa usado', 12);
-    const specialSql = (mocks.queryRaw.mock.calls[1]?.[0] as { sql: string }).sql;
+    const specialSql = (mocks.queryRaw.mock.calls[1]?.[0] as { sql?: string } | undefined)?.sql;
     expect(specialSql).not.toContain(`NOT LIKE '98%'`);
   });
 });

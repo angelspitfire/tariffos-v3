@@ -19,7 +19,6 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.118",
     "@ai-sdk/react": "^4.0.177",
-    "@assistant-ui/ai-sdk": "^0.0.20",
     "@assistant-ui/core": "^0.3.38",
     "@assistant-ui/eve": "^0.0.28",
     "@assistant-ui/react": "^0.15.0",

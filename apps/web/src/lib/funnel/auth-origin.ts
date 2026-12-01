@@ -83,7 +83,14 @@ export function resolveServerAuthOrigin(request: Request): string {
 }
 
 const RELATIVE_ORIGIN_ANCHOR = 'https://tariffos.local';
-const UNSAFE_PATH_CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
+
+function hasControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
 
 export function sanitizeRelativeNextPath(raw: string | null | undefined): string | null {
   if (!raw) return null;
@@ -91,7 +98,7 @@ export function sanitizeRelativeNextPath(raw: string | null | undefined): string
   if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
     return null;
   }
-  if (UNSAFE_PATH_CONTROL_CHARS.test(trimmed)) {
+  if (hasControlChars(trimmed)) {
     return null;
   }
   try {
