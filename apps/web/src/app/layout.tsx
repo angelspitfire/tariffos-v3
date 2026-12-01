@@ -34,6 +34,8 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const isVercelRuntime = process.env.VERCEL === '1';
+
   return (
     <html lang="es" className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}>
       <body className="bg-surface-app font-sans text-ink-primary antialiased">
@@ -44,8 +46,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Saltar al contenido principal
         </a>
         {children}
-        <Analytics />
-        <SpeedInsights />
+        {isVercelRuntime ? (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        ) : null}
       </body>
     </html>
   );
