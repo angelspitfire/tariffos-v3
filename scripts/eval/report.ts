@@ -25,6 +25,7 @@ export interface EvalReportPayload {
   modelUsed?: string;
   totalDurationMs?: number;
   totalCasesInFile: number;
+  selectedCases?: number;
   evaluatedClassifyCases: number;
   evaluatedClarifyCases: number;
   summary: EvalSummary;
@@ -52,8 +53,12 @@ export function printVisualReport(report: EvalReportPayload): void {
   console.log('\n==============================================================');
   console.log(`  TariffOS Eval Report · ${report.mode.toUpperCase()} · ${report.countryCode}`);
   console.log('==============================================================');
+  const casesLabel =
+    report.selectedCases !== undefined && report.selectedCases !== report.totalCasesInFile
+      ? `${report.selectedCases}/${report.totalCasesInFile} seleccionados`
+      : `${report.totalCasesInFile} totales`;
   console.log(
-    `  Casos: ${report.totalCasesInFile} totales | ${report.evaluatedClassifyCases} classify | ${report.evaluatedClarifyCases} clarify`,
+    `  Casos: ${casesLabel} | ${report.evaluatedClassifyCases} classify | ${report.evaluatedClarifyCases} clarify`,
   );
   if (report.modelUsed) {
     console.log(`  Modelo: ${report.modelUsed}`);

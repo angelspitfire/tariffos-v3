@@ -47,10 +47,16 @@ function parseFlags(argv: string[]): CliFlags {
   };
 }
 
-function loadGoldenSet(datasetArg: string, limit?: number): GoldenCase[] {
+function loadGoldenSet(
+  datasetArg: string,
+  limit?: number,
+): { totalCasesInFile: number; cases: GoldenCase[] } {
   const datasetPath = path.resolve(process.cwd(), datasetArg);
   const raw = JSON.parse(fs.readFileSync(datasetPath, 'utf8')) as GoldenCase[];
-  return limit ? raw.slice(0, limit) : raw;
+  return {
+    totalCasesInFile: raw.length,
+    cases: limit ? raw.slice(0, limit) : raw,
+  };
 }
 
 async function main(): Promise<void> {
@@ -62,7 +68,7 @@ async function main(): Promise<void> {
 
   const flags = parseFlags(process.argv.slice(2));
   const runStart = performance.now();
-  const cases = loadGoldenSet(flags.datasetPath, flags.limit);
+  const { totalCasesInFile, cases } = loadGoldenSet(flags.datasetPath, flags.limit);
   const classifyCases = cases.filter(
     (c): c is GoldenCase & { expectedHs10: string } =>
       c.expectedBehavior !== 'clarify' && typeof c.expectedHs10 === 'string' && c.expectedHs10.length > 0,
@@ -72,14 +78,14 @@ async function main(): Promise<void> {
   const results: EvalCaseResult[] = [];
   const retrievedById = new Map<string, string[]>();
 
-  for (let idx = 0; idx < classifyCases.length; idx += 1) {
-    const item = classifyCases[idx]!;
-    const t0 = performance.now();
-    const retrieved = await ports.searchTariffCandidates(flags.countryCode, item.query);
-    const codes = retrieved.map((c) => c.hsCode);
-    const ms = Math.round(performance.now() - t0);
-    retrievedById.set(item.id, codes);
-    if (flags.retrievalOnly) {
+  if (flags.retrievalOnly) {
+    for (let idx = 0; idx < classifyCases.length; idx += 1) {
+      const item = classifyCases[idx]!;
+      const t0 = performance.now();
+      const retrieved = await ports.searchTariffCandidates(flags.countryCode, item.query);
+      const codes = retrieved.map((c) => c.hsCode);
+      const ms = Math.round(performance.now() - t0);
+      retrievedById.set(item.id, codes);
       const formattedTop = codes[0] ? formatHsCode(codes[0]) : null;
       logProgress(idx + 1, classifyCases.length, item.id, `-> ${formattedTop ?? 'none'} (${ms}ms)`);
       results.push({
@@ -91,44 +97,79 @@ async function main(): Promise<void> {
         retrievedHsCodes: codes,
         latencyMs: ms,
       });
-    } else {
-      logProgress(idx + 1, classifyCases.length, 'retrieval', `${item.id} (${ms}ms)`);
     }
   }
 
-  let verifiedPct = 100;
+  let verifiedPct: number | undefined;
   let modelUsed = flags.retrievalOnly ? resolveEmbeddingModel() : rgiModel(false);
+  const classifierCandidatesById = new Map<string, string[]>();
+  const evalPorts = {
+    ...ports,
+    runRgiReasoning: async (input: Parameters<typeof ports.runRgiReasoning>[0]) => {
+      if (!classifierCandidatesById.has(input.item.lineId)) {
+        classifierCandidatesById.set(
+          input.item.lineId,
+          input.candidates.map((c) => c.hsCode),
+        );
+      }
+      return ports.runRgiReasoning(input);
+    },
+  };
+
   if (!flags.retrievalOnly && classifyCases.length > 0) {
     let verifiedTotal = 0;
     for (let i = 0; i < classifyCases.length; i += FULL_CHUNK_SIZE) {
       const chunk = classifyCases.slice(i, i + FULL_CHUNK_SIZE);
-      const t0 = performance.now();
-      const batch = await classifyInvoiceBatch(
-        chunk.map((item) => ({
-          lineId: item.id,
-          description: item.query,
-          originCountry: 'CN',
-          cifValue: 1000,
-        })),
-        ports,
-        { tenantId: 'eval-tenant', countryCode: flags.countryCode, deepMode: false },
+      const chunkResults = await Promise.all(
+        chunk.map(async (item) => {
+          const tItem = performance.now();
+          const itemPorts = {
+            ...evalPorts,
+            searchTariffCandidates: async (countryCode: string, query: string) => {
+              const candidates = await ports.searchTariffCandidates(countryCode, query);
+              if (!retrievedById.has(item.id)) {
+                retrievedById.set(
+                  item.id,
+                  candidates.map((c) => c.hsCode),
+                );
+              }
+              return candidates;
+            },
+          };
+          const batch = await classifyInvoiceBatch(
+            [
+              {
+                lineId: item.id,
+                description: item.query,
+                originCountry: 'CN',
+                cifValue: 1000,
+              },
+            ],
+            itemPorts,
+            { tenantId: 'eval-tenant', countryCode: flags.countryCode, deepMode: false },
+          );
+          return {
+            item,
+            line: batch.lines[0],
+            latencyMs: Math.round(performance.now() - tItem),
+          };
+        }),
       );
-      const avgMs = Math.round((performance.now() - t0) / chunk.length);
-      verifiedTotal += batch.lines.filter((l) => l.verifiedAgainstDb).length;
-      if (batch.lines[0]?.modelUsed) modelUsed = batch.lines[0].modelUsed;
-      const lineById = new Map(batch.lines.map((l) => [l.lineId, l]));
-      for (const item of chunk) {
-        const line = lineById.get(item.id);
+      verifiedTotal += chunkResults.filter((r) => r.line?.verifiedAgainstDb).length;
+      const firstModel = chunkResults.find((r) => r.line?.modelUsed)?.line?.modelUsed;
+      if (firstModel) modelUsed = firstModel;
+      for (const { item, line, latencyMs } of chunkResults) {
         results.push({
           id: item.id,
           query: item.query,
           expectedHs10: item.expectedHs10,
           acceptableHs10: item.acceptableHs10,
           predictedHs: line?.hsCode ?? null,
-          retrievedHsCodes: retrievedById.get(item.id) ?? [],
-          latencyMs: avgMs,
+          retrievedHsCodes: classifierCandidatesById.get(item.id) ?? retrievedById.get(item.id) ?? [],
+          latencyMs,
         });
       }
+      const avgMs = Math.round(chunkResults.reduce((acc, r) => acc + r.latencyMs, 0) / chunkResults.length);
       logProgress(Math.min(i + chunk.length, classifyCases.length), classifyCases.length, 'RGI full', `chunk ${avgMs}ms/item`);
     }
     verifiedPct = Number(((verifiedTotal / classifyCases.length) * 100).toFixed(1));
@@ -179,10 +220,12 @@ async function main(): Promise<void> {
 
   const summary = summarizeEvalResults(results);
   const blockById = new Map(classifyCases.map((c) => [c.id, c.block ?? 'default']));
-  const byBlock: Record<string, ReturnType<typeof summarizeEvalResults>> = {};
-  for (const blockName of new Set(blockById.values())) {
-    byBlock[blockName] = summarizeEvalResults(results.filter((r) => blockById.get(r.id) === blockName));
-  }
+  const byBlock = Object.fromEntries(
+    Array.from(new Set(blockById.values())).map((blockName) => [
+      blockName,
+      summarizeEvalResults(results.filter((r) => blockById.get(r.id) === blockName)),
+    ]),
+  );
 
   const misses = results
     .filter((r) => {
@@ -220,11 +263,13 @@ async function main(): Promise<void> {
     countryCode: flags.countryCode,
     modelUsed,
     totalDurationMs: Math.round(performance.now() - runStart),
-    totalCasesInFile: cases.length,
+    totalCasesInFile,
+    selectedCases: cases.length,
     evaluatedClassifyCases: classifyCases.length,
     evaluatedClarifyCases: clarifyResults.length,
     summary,
-    ...(flags.retrievalOnly ? {} : { verifiedAgainstDbPct: verifiedPct, byBlock }),
+    ...(verifiedPct !== undefined ? { verifiedAgainstDbPct: verifiedPct } : {}),
+    ...(flags.retrievalOnly ? {} : { byBlock }),
     ...(clarifySummary ? { clarifySummary } : {}),
     missCount: misses.length,
     sampleMisses: misses.slice(0, 15),

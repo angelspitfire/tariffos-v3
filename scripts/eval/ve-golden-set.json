@@ -338,7 +338,7 @@
     "expectedHs6": "0901.11",
     "expectedHs10": "0901.11.10.90",
     "acceptableHs10": [],
-    "notes": "Desdoblamiento NCM exclusivo: En grano (0901.11.10.00) vs Sin descascarillar (0901.11.90.00)."
+    "notes": "Desdoblamiento NCM VE (Decreto 4.944 / Reforma 2026): En grano — Para siembra (0901.11.10.10) vs Los demás (0901.11.10.90), frente a 0901.11.90 (Los demás)."
   },
   {
     "id": "ve-32",
@@ -997,7 +997,7 @@
       "0404.90.00.00"
     ],
     "missingCriticalParams": [
-      "porcentaje exacto de cacao y si califica como preparación que contenga cacao de partida 18.06 (Nota 2 Cap. 18)",
+      "porcentaje de cacao totalmente desgrasado (base seca) y presencia de azúcar o edulcorantes para determinar si clasifica en 18.06 (Nota 2 Cap. 18) o 21.06",
       "si es concentrado de proteínas y sustancias proteicas texturadas de 2106.10"
     ],
     "notes": "Nota 2 Cap. 18 y RGI 2b/3b: la presencia de cacao con azúcar/edulcorantes o ciertas proporciones dispara 18.06 frente a 2106.10."
@@ -1026,7 +1026,7 @@
     "block": "D-ambiguous-cases",
     "ambiguityType": "textile-coating-rule",
     "expectedBehavior": "clarify",
-    "query": "Chaqueta impermeable de tejido de poliéster recubierto visiblemente por ambas caras con poliuretano",
+    "query": "Chaqueta impermeable de tejido de poliéster recubierto con poliuretano",
     "expectedHs4": null,
     "expectedHs6": null,
     "expectedHs10": null,
@@ -1046,7 +1046,7 @@
     "block": "D-ambiguous-cases",
     "ambiguityType": "dual-function-machine",
     "expectedBehavior": "clarify",
-    "query": "Cortadora láser de fibra óptica CNC de 1500W para corte y grabado de láminas metálicas",
+    "query": "Máquina herramienta CNC de corte y grabado por haz óptico para láminas metálicas",
     "expectedHs4": null,
     "expectedHs6": null,
     "expectedHs10": null,
@@ -1056,7 +1056,7 @@
     ],
     "missingCriticalParams": [
       "si opera mediante láser (8456.11) o mediante otro haz de luz o de fotones (8456.12)",
-      "potencia y tipo de fuente láser"
+      "potencia nominal y tipo de fuente óptica"
     ],
     "notes": "Partida 84.56 (máquinas herramienta que trabajen por arranque de cualquier materia mediante láser u otros haces de luz/fotones): desdoblamiento exacto por tipo de haz."
   },
