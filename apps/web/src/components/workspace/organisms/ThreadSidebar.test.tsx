@@ -46,7 +46,7 @@ describe('ThreadSidebar (Process Hub & Inbox-Zero shell)', () => {
     const user = userEvent.setup();
     const props = renderSidebar();
 
-    expect(screen.getByText('TariffOS')).toBeInTheDocument();
+    expect(screen.getByText('Haforis')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Nueva tarea/i }));
     await user.click(screen.getByRole('button', { name: /Procesos/i }));
     await user.click(screen.getByRole('button', { name: /Catálogo SKU/i }));
