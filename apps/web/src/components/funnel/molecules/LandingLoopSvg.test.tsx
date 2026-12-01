@@ -1,10 +1,10 @@
 import { createRef } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LandingLoopHero } from '../organisms/LandingLoopHero';
 import { LandingWorkflowSection } from '../organisms/LandingWorkflowSection';
-import { LandingLoopSvg } from './LandingLoopSvg';
-import { LandingNeuralGraphSvg } from './LandingNeuralGraphSvg';
+import { LOOP_STAGES, LandingLoopSvg } from './LandingLoopSvg';
+import { LandingNeuralGraphSvg, NEURAL_STAGES } from './LandingNeuralGraphSvg';
 
 describe('Haforis Hero Loop & Workflow Neural Graph', () => {
   const baseProps = () => ({
@@ -21,9 +21,33 @@ describe('Haforis Hero Loop & Workflow Neural Graph', () => {
 
     const svg = screen.getByRole('img', { name: /Ciclo continuo de Haforis/i });
     expect(svg).toBeInTheDocument();
-    expect(svg).toHaveTextContent('H');
-    expect(svg).toHaveTextContent('S');
+    const hFlank = svg.querySelector('[data-loop-flank="H"]');
+    const sFlank = svg.querySelector('[data-loop-flank="S"]');
+    expect(hFlank?.textContent?.trim()).toBe('H');
+    expect(sFlank?.textContent?.trim()).toBe('S');
     expect(svg.querySelector('[data-lupi-runner="haforis"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /INGESTA EXPEDIENTE/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /DETECTA VACÍOS TÉCNICOS/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /APLICA MOTOR RGI 1–6/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /EMITE DICTAMEN Y SÁBANA/i })).toBeInTheDocument();
+  });
+
+  it('places RGI before Dictamen in LOOP_STAGES and keeps visible focus indicator on stage controls', () => {
+    const rgi = LOOP_STAGES.find((s) => s.id === 'rgi');
+    const dictamen = LOOP_STAGES.find((s) => s.id === 'dictamen');
+    expect(rgi).toBeDefined();
+    expect(dictamen).toBeDefined();
+    expect(rgi!.peak).toBeLessThan(dictamen!.peak);
+    expect(rgi!.dotX).toBe(755);
+    expect(rgi!.dotY).toBe(55);
+
+    render(<LandingLoopSvg {...baseProps()} />);
+    const stageButtons = screen.getAllByRole('button');
+    expect(stageButtons).toHaveLength(4);
+    for (const btn of stageButtons) {
+      expect(btn.getAttribute('class')).not.toContain('focus-visible:outline-none');
+      expect(btn.getAttribute('class')).toContain('focus-visible:outline-');
+    }
   });
 
   it('renders LandingLoopHero without prototype variant switcher', () => {
@@ -40,10 +64,34 @@ describe('Haforis Hero Loop & Workflow Neural Graph', () => {
     expect(screen.getByText('De la factura al dictamen firmado en 3 pasos')).toBeInTheDocument();
   });
 
-  it('renders standalone LandingNeuralGraphSvg with RGI nodes', () => {
-    render(<LandingNeuralGraphSvg {...baseProps()} />);
+  it('renders standalone LandingNeuralGraphSvg with accurate peaks and full-node interactive controls', () => {
+    const props = baseProps();
+    render(<LandingNeuralGraphSvg {...props} />);
 
     const svg = screen.getByRole('img', { name: /Grafo neural RGI de Haforis/i });
     expect(svg.querySelectorAll('[data-neural-node]').length).toBeGreaterThanOrEqual(10);
+
+    // Exact closed-path arc-length positions for NEURAL_STAGES
+    expect(NEURAL_STAGES[0]?.peak).toBe(0);
+    expect(NEURAL_STAGES[1]?.peak).toBeCloseTo(0.1569, 3);
+    expect(NEURAL_STAGES[2]?.peak).toBeCloseTo(0.3351, 3);
+    expect(NEURAL_STAGES[3]?.peak).toBeCloseTo(0.4977, 3);
+
+    // Exactly 4 focusable controls (one per primary stage)
+    expect(screen.getAllByRole('button')).toHaveLength(4);
+
+    // Clicking the outer circle of primary node 10 (EMITE at 1020,180) triggers stage 3
+    const emiteNode = svg.querySelector('[data-neural-node="10"]');
+    const emiteCircle = emiteNode?.querySelector('circle');
+    expect(emiteCircle).not.toBeNull();
+    fireEvent.click(emiteCircle!);
+    expect(props.onJumpToStage).toHaveBeenCalledWith(3);
+
+    // Clicking a secondary decorative node (index 2) does not trigger selection
+    props.onJumpToStage.mockClear();
+    const secondaryNode = svg.querySelector('[data-neural-node="2"]');
+    expect(secondaryNode).toHaveAttribute('aria-hidden', 'true');
+    fireEvent.click(secondaryNode!);
+    expect(props.onJumpToStage).not.toHaveBeenCalled();
   });
 });

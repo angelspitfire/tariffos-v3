@@ -3,7 +3,6 @@
 import type { RefObject } from 'react';
 import {
   LandingLoopDefs,
-  LandingLoopStageNodes,
   type LandingLoopSvgProps,
   type LoopStage,
 } from './LandingLoopStages';
@@ -37,7 +36,7 @@ export const NEURAL_STAGES: readonly LoopStage[] = [
     y: 52,
     dotX: 440,
     dotY: 96,
-    peak: 0.18,
+    peak: 0.1569,
     align: 'start',
   },
   {
@@ -48,7 +47,7 @@ export const NEURAL_STAGES: readonly LoopStage[] = [
     y: 136,
     dotX: 740,
     dotY: 180,
-    peak: 0.36,
+    peak: 0.3351,
     align: 'start',
   },
   {
@@ -59,7 +58,7 @@ export const NEURAL_STAGES: readonly LoopStage[] = [
     y: 236,
     dotX: 1020,
     dotY: 180,
-    peak: 0.52,
+    peak: 0.4977,
     align: 'end',
   },
 ];
@@ -146,8 +145,9 @@ export function LandingNeuralGraphSvg({
 
       {NODES.map((node, idx) => {
         const isActive = node.stageIdx === activeStageIndex;
-        return (
-          <g key={`${node.x}-${node.y}-${idx}`} data-neural-node={idx} aria-hidden="true">
+        const stage = node.stageIdx >= 0 ? NEURAL_STAGES[node.stageIdx] : undefined;
+        const circles = (
+          <>
             {isActive ? (
               <circle
                 cx={node.x}
@@ -167,18 +167,59 @@ export function LandingNeuralGraphSvg({
               }`}
               strokeWidth={isActive ? 2.5 : 1}
             />
-            {node.stageIdx >= 0 ? (
+            {stage ? (
               <circle
                 cx={node.x}
                 cy={node.y}
                 r={4.5}
-                className={
-                  isActive
-                    ? 'fill-blue-600 dark:fill-sky-400'
-                    : 'fill-ink-muted/40'
-                }
+                className={isActive ? 'fill-blue-600 dark:fill-sky-400' : 'fill-ink-muted/40'}
               />
             ) : null}
+          </>
+        );
+
+        if (!stage) {
+          return (
+            <g key={`${node.x}-${node.y}-${idx}`} data-neural-node={idx} aria-hidden="true">
+              {circles}
+            </g>
+          );
+        }
+
+        return (
+          <g
+            key={stage.id}
+            data-neural-node={idx}
+            role="button"
+            tabIndex={0}
+            aria-label={`${stage.labelTop} ${stage.labelBottom}`}
+            onClick={() => onJumpToStage(node.stageIdx)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onJumpToStage(node.stageIdx);
+              }
+            }}
+            className="cursor-pointer focus-visible:outline-2 focus-visible:outline-accent-brand focus-visible:outline-offset-4"
+          >
+            {circles}
+            <text
+              x={stage.x}
+              y={stage.y}
+              textAnchor={stage.align}
+              className={`font-mono text-[12px] tracking-[0.05em] transition-opacity duration-200 ${
+                isActive
+                  ? 'fill-ink-primary font-semibold opacity-100'
+                  : 'fill-ink-secondary opacity-50 hover:opacity-80'
+              }`}
+            >
+              <tspan x={stage.x} dy="0">
+                {stage.labelTop}
+              </tspan>
+              <tspan x={stage.x} dy="15">
+                {stage.labelBottom}
+              </tspan>
+            </text>
           </g>
         );
       })}
@@ -189,6 +230,7 @@ export function LandingNeuralGraphSvg({
         cy="180"
         r="44"
         fill="url(#haforis-neural-dot-glow)"
+        className="pointer-events-none"
         aria-hidden="true"
       />
       <circle
@@ -196,14 +238,8 @@ export function LandingNeuralGraphSvg({
         cx="180"
         cy="180"
         r="5.5"
-        className="fill-ink-primary"
+        className="pointer-events-none fill-ink-primary"
         aria-hidden="true"
-      />
-
-      <LandingLoopStageNodes
-        stages={NEURAL_STAGES}
-        activeStageIndex={activeStageIndex}
-        onJumpToStage={onJumpToStage}
       />
     </svg>
   );

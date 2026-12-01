@@ -1,8 +1,11 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { LoopStage } from '../molecules/LandingLoopStages';
+
+const TRAIL_RATIO = 0.16;
+const MAX_FRAME_DELTA_SEC = 0.05;
 
 function circularDistance(a: number, b: number): number {
   const diff = Math.abs(a - b) % 1;
@@ -19,6 +22,28 @@ function placeCometHead(el: SVGElement | null, x: number, y: number) {
   el.setAttribute('transform', `translate(${x.toFixed(2)}, ${y.toFixed(2)})`);
 }
 
+function applyCometPose(
+  pathEl: SVGPathElement,
+  dotEl: SVGElement | null,
+  glowEl: SVGElement | null,
+  trailEl: SVGPathElement | null,
+  progress: number,
+  totalLen: number,
+) {
+  const wrapped = ((progress % 1) + 1) % 1;
+  const len = wrapped * totalLen;
+  const trailLen = totalLen * TRAIL_RATIO;
+  const gapLen = totalLen - trailLen;
+  const pt = pathEl.getPointAtLength(len);
+
+  placeCometHead(dotEl, pt.x, pt.y);
+  placeCometHead(glowEl, pt.x, pt.y);
+  if (trailEl) {
+    trailEl.setAttribute('stroke-dasharray', `${trailLen} ${gapLen}`);
+    trailEl.setAttribute('stroke-dashoffset', `${-(len - trailLen)}`);
+  }
+}
+
 /** Shared 60fps SVG comet-path animation controller with IntersectionObserver & reduced-motion support. */
 export function useCometPathLoop(stages: readonly LoopStage[], speed = 0.085, initialStage = 1) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -27,13 +52,40 @@ export function useCometPathLoop(stages: readonly LoopStage[], speed = 0.085, in
   const glowRef = useRef<SVGCircleElement>(null);
   const dotRef = useRef<SVGCircleElement | SVGGElement>(null);
 
-  const prefersReducedMotion = useReducedMotion();
-  const [isPaused, setIsPaused] = useState<boolean>(() => Boolean(prefersReducedMotion));
+  const motionReduced = useReducedMotion();
+  const [mediaReduced, setMediaReduced] = useState<boolean | null>(null);
+  const reducedMotion: boolean | null = mediaReduced ?? motionReduced;
+
+  const [manualPaused, setManualPaused] = useState<boolean>(false);
+  const [allowReducedMotionPlayback, setAllowReducedMotionPlayback] = useState<boolean>(false);
   const [activeStageIndex, setActiveStageIndex] = useState<number>(initialStage);
+
+  const isPaused = manualPaused || (reducedMotion !== false && !allowReducedMotionPlayback);
 
   const isPausedRef = useRef(isPaused);
   isPausedRef.current = isPaused;
+  const reducedMotionRef = useRef(reducedMotion);
+  reducedMotionRef.current = reducedMotion;
   const progressRef = useRef(stages[initialStage]?.peak ?? 0.12);
+  const loopControlRef = useRef<{ start: () => void; stop: () => void } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (event: MediaQueryListEvent) => {
+      setMediaReduced(event.matches);
+    };
+    mql.addEventListener('change', onChange);
+    return () => {
+      mql.removeEventListener('change', onChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion === true) {
+      setAllowReducedMotionPlayback(false);
+    }
+  }, [reducedMotion]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -49,30 +101,13 @@ export function useCometPathLoop(stages: readonly LoopStage[], speed = 0.085, in
 
     const totalLen = pathEl.getTotalLength();
     if (!Number.isFinite(totalLen) || totalLen <= 0) return;
-    const trailLen = totalLen * 0.16;
 
     let isVisible = true;
-    const io =
-      typeof IntersectionObserver !== 'undefined'
-        ? new IntersectionObserver(
-            ([entry]) => {
-              if (entry) isVisible = entry.isIntersecting;
-            },
-            { threshold: 0.05 },
-          )
-        : null;
-    io?.observe(container);
+    let rafId = 0;
+    let lastTime = performance.now();
 
     const paintAt = (t: number) => {
-      const len = (t % 1) * totalLen;
-      const pt = pathEl.getPointAtLength(len);
-
-      placeCometHead(dotRef.current, pt.x, pt.y);
-      placeCometHead(glowRef.current, pt.x, pt.y);
-      if (trailRef.current) {
-        trailRef.current.setAttribute('stroke-dasharray', `${trailLen} ${totalLen}`);
-        trailRef.current.setAttribute('stroke-dashoffset', `${-(len - trailLen)}`);
-      }
+      applyCometPose(pathEl, dotRef.current, glowRef.current, trailRef.current, t, totalLen);
 
       let bestIdx = 0;
       let bestDist = 1;
@@ -88,31 +123,86 @@ export function useCometPathLoop(stages: readonly LoopStage[], speed = 0.085, in
       setActiveStageIndex((prev) => (prev === bestIdx ? prev : bestIdx));
     };
 
-    paintAt(progressRef.current);
-
-    let rafId = 0;
-    let lastTime = performance.now();
-
-    const tick = (now: number) => {
-      rafId = requestAnimationFrame(tick);
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      if (!isVisible || isPausedRef.current) return;
-      progressRef.current = (progressRef.current + dt * speed) % 1;
-      paintAt(progressRef.current);
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
     };
 
-    rafId = requestAnimationFrame(tick);
+    const tick = (now: number) => {
+      rafId = 0;
+      if (!isVisible || isPausedRef.current) return;
+      const dt = Math.min(Math.max(0, (now - lastTime) / 1000), MAX_FRAME_DELTA_SEC);
+      lastTime = now;
+
+      progressRef.current = (progressRef.current + dt * speed) % 1;
+      paintAt(progressRef.current);
+
+      if (isVisible && !isPausedRef.current) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const startLoop = () => {
+      if (!isVisible || isPausedRef.current || rafId !== 0) return;
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(tick);
+    };
+
+    loopControlRef.current = { start: startLoop, stop: stopLoop };
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              if (!entry) return;
+              isVisible = entry.isIntersecting;
+              if (isVisible) {
+                startLoop();
+              } else {
+                stopLoop();
+              }
+            },
+            { threshold: 0.05 },
+          )
+        : null;
+    io?.observe(container);
+
+    paintAt(progressRef.current);
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopLoop();
+      loopControlRef.current = null;
       io?.disconnect();
     };
   }, [stages, speed]);
 
+  useEffect(() => {
+    if (isPaused) {
+      loopControlRef.current?.stop();
+    } else {
+      loopControlRef.current?.start();
+    }
+  }, [isPaused]);
+
+  const setIsPaused: Dispatch<SetStateAction<boolean>> = (value) => {
+    const next = typeof value === 'function' ? value(isPausedRef.current) : value;
+    if (next) {
+      setManualPaused(true);
+      setAllowReducedMotionPlayback(false);
+    } else {
+      setManualPaused(false);
+      if (reducedMotionRef.current !== false) {
+        setAllowReducedMotionPlayback(true);
+      }
+    }
+  };
+
   const jumpToStage = (idx: number) => {
-    setIsPaused(true);
+    setManualPaused(true);
+    setAllowReducedMotionPlayback(false);
     setActiveStageIndex(idx);
     const stage = stages[idx];
     if (!stage) return;
@@ -126,15 +216,8 @@ export function useCometPathLoop(stages: readonly LoopStage[], speed = 0.085, in
       return;
     }
     const totalLen = pathEl.getTotalLength();
-    const trailLen = totalLen * 0.16;
-    const len = stage.peak * totalLen;
-    const pt = pathEl.getPointAtLength(len);
-    placeCometHead(dotRef.current, pt.x, pt.y);
-    placeCometHead(glowRef.current, pt.x, pt.y);
-    if (trailRef.current) {
-      trailRef.current.setAttribute('stroke-dasharray', `${trailLen} ${totalLen}`);
-      trailRef.current.setAttribute('stroke-dashoffset', `${-(len - trailLen)}`);
-    }
+    if (!Number.isFinite(totalLen) || totalLen <= 0) return;
+    applyCometPose(pathEl, dotRef.current, glowRef.current, trailRef.current, stage.peak, totalLen);
   };
 
   return {

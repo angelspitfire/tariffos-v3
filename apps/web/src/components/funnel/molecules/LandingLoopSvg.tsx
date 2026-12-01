@@ -19,6 +19,7 @@ export function LandingLoopSvg(props: LandingLoopSvgProps) {
     >
       <LandingLoopDefs idPrefix="haforis" />
       <text
+        data-loop-flank="H"
         x="108"
         y="274"
         textAnchor="middle"
@@ -29,6 +30,7 @@ export function LandingLoopSvg(props: LandingLoopSvgProps) {
         H
       </text>
       <text
+        data-loop-flank="S"
         x="1092"
         y="274"
         textAnchor="middle"

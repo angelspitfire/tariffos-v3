@@ -42,23 +42,23 @@ export const GLOBAL_LANDING_CONFIG: LandingEditionConfig = {
   faqItems: [
     {
       q: '¿Quién asume la responsabilidad legal de la clasificación sugerida?',
-      a: 'TariffOS es una plataforma de soporte pericial y Trazabilidad Documental Versionada. Fundamenta cada dictamen con RGI 1 a 6 y Notas Legales oficiales, mientras el Agente de Aduanas revisa, valida y suscribe el dictamen final con su credencial.',
+      a: 'Haforis es una plataforma de soporte pericial y Trazabilidad Documental Versionada. Fundamenta cada dictamen con RGI 1 a 6 y Notas Legales oficiales, mientras el Agente de Aduanas revisa, valida y suscribe el dictamen final con su credencial.',
     },
     {
-      q: '¿Cómo funciona la arquitectura multi-jurisdicción de TariffOS?',
+      q: '¿Cómo funciona la arquitectura multi-jurisdicción de Haforis?',
       a: 'El motor razona sobre el Sistema Armonizado (OMA) y cruza cada código contra el arancel nacional vigente del país configurado en tu espacio de trabajo (hoy operativo en vivo para Venezuela NCM 10 dígitos, con despliegue corporativo asistido para nuevas jurisdicciones).',
     },
     {
       q: '¿Qué pasa si una factura comercial o PDF escaneado no trae datos suficientes?',
-      a: 'TariffOS realiza extracción automática de PDFs con detección de vacíos técnicos: cuando faltan atributos críticos que dividen subpartidas, no inventa códigos; acota la partida y lista las preguntas exactas para el proveedor.',
+      a: 'Haforis realiza extracción automática de PDFs con detección de vacíos técnicos: cuando faltan atributos críticos que dividen subpartidas, no inventa códigos; acota la partida y lista las preguntas exactas para el proveedor.',
     },
     {
       q: '¿Qué pasa con la confidencialidad de las facturas y clientes de mi agencia?',
       a: 'Tus facturas, valores CIF y catálogos SKU están aislados por organización mediante PostgreSQL Row-Level Security (RLS) y almacenamiento privado firmado. Nunca usamos documentos de clientes para entrenar modelos públicos.',
     },
     {
-      q: '¿En qué se diferencia TariffOS de un chat genérico con IA?',
-      a: 'Un chat genérico improvisa códigos sin verificar. TariffOS valida atributos merceológicos (HITL), verifica cada código dígito a dígito contra la base arancelaria oficial, calcula tributos de forma determinista y sella el dictamen con hash SHA-256.',
+      q: '¿En qué se diferencia Haforis de un chat genérico con IA?',
+      a: 'Un chat genérico improvisa códigos sin verificar. Haforis valida atributos merceológicos (HITL), verifica cada código dígito a dígito contra la base arancelaria oficial, calcula tributos de forma determinista y sella el dictamen con hash SHA-256.',
     },
     {
       q: '¿Cómo funciona el Piloto Operativo de $150 y la activación de planes?',
@@ -88,20 +88,20 @@ export const VE_LANDING_CONFIG: LandingEditionConfig = {
     'Clasificación merceológica auditable a 10 dígitos para agencias de aduanas e importadores en Venezuela. Valida RGI 1–6, Regímenes Legales 1–21, COMEX y Unidad Física antes de declarar en SIDUNEA.',
   faqItems: [
     {
-      q: '¿Con qué versión del Arancel de Aduanas de Venezuela opera TariffOS?',
+      q: '¿Con qué versión del Arancel de Aduanas de Venezuela opera Haforis?',
       a: 'Operamos sobre los más de 12.000 códigos NCM nacionales a 10 dígitos del Decreto N° 4.944, su reforma en el Decreto N° 5.198 y demás modificaciones publicadas en Gaceta Oficial, validando alícuotas efectivas Ex.AEC, condición BK/BIT, Unidad Física oficial (Columna 7, Art. 37) y Regímenes Legales del 1 al 21.',
     },
     {
       q: '¿Valida decretos de exoneración vigentes y el requisito de Permiso COMEX?',
-      a: 'Sí. Cuando una subpartida se encuentra listada en los decretos de exoneración vigentes (como el Decreto N° 5.197 o sus prórrogas y reformas aplicables) sujeta a Certificado de No Producción Nacional / COMEX (Régimen Legal 9), TariffOS muestra la alícuota ordinaria de respaldo, advierte la obligatoriedad del RL 9 y alerta sobre la vigencia aplicable al registro de la DUA.',
+      a: 'Sí. Cuando una subpartida se encuentra listada en los decretos de exoneración vigentes (como el Decreto N° 5.197 o sus prórrogas y reformas aplicables) sujeta a Certificado de No Producción Nacional / COMEX (Régimen Legal 9), Haforis muestra la alícuota ordinaria de respaldo, advierte la obligatoriedad del RL 9 y alerta sobre la vigencia aplicable al registro de la DUA.',
     },
     {
       q: '¿Quién asume la responsabilidad técnica y legal antes de declarar en SIDUNEA?',
-      a: 'TariffOS actúa como copiloto pericial: construye un expediente con Trazabilidad Documental Versionada, cita expresa de RGI 1 a 6, Notas Legales de Sección/Capítulo y huella digital inalterable (SHA-256) del documento fuente. Conforme a la Ley Orgánica de Aduanas, el Agente de Aduanas revisa, aprueba y suscribe el dictamen final bajo su criterio y Registro SENIAT.',
+      a: 'Haforis actúa como copiloto pericial: construye un expediente con Trazabilidad Documental Versionada, cita expresa de RGI 1 a 6, Notas Legales de Sección/Capítulo y huella digital inalterable (SHA-256) del documento fuente. Conforme a la Ley Orgánica de Aduanas, el Agente de Aduanas revisa, aprueba y suscribe el dictamen final bajo su criterio y Registro SENIAT.',
     },
     {
       q: '¿Qué ocurre si la factura comercial llega escaneada, borrosa o con descripciones genéricas?',
-      a: 'El motor extrae datos de PDFs escaneados y fotografías, pero nunca inventa ni adivina una partida cuando faltan criterios determinantes. Si la factura solo dice "repuesto industrial" sin indicar material constitutivo o función, TariffOS acota las partidas candidatas y genera la lista exacta de preguntas técnicas para solicitar al proveedor o importador antes de declarar.',
+      a: 'El motor extrae datos de PDFs escaneados y fotografías, pero nunca inventa ni adivina una partida cuando faltan criterios determinantes. Si la factura solo dice "repuesto industrial" sin indicar material constitutivo o función, Haforis acota las partidas candidatas y genera la lista exacta de preguntas técnicas para solicitar al proveedor o importador antes de declarar.',
     },
     {
       q: '¿Cómo garantizan el secreto comercial de nuestras facturas CIF, clientes y proveedores?',

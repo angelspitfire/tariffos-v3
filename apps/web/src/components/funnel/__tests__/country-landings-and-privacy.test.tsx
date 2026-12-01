@@ -125,4 +125,12 @@ describe('Global (/) + Venezuela (/ve) Landings & Privacy Page', () => {
     expect(screen.getByText(/entrenar modelos públicos/i)).toBeInTheDocument();
     expect(screen.getAllByText(/SHA-256/i).length).toBeGreaterThanOrEqual(1);
   });
+
+  it('uses Haforis consistently across Global and VE FAQ copy to match the footer', () => {
+    for (const cfg of [GLOBAL_LANDING_CONFIG, VE_LANDING_CONFIG]) {
+      const combined = cfg.faqItems.map((i) => `${i.q} ${i.a}`).join(' ');
+      expect(combined).not.toMatch(/TariffOS/);
+      expect(combined).toMatch(/Haforis/);
+    }
+  });
 });

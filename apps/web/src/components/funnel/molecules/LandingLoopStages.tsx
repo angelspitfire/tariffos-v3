@@ -63,9 +63,9 @@ export const LOOP_STAGES: readonly LoopStage[] = [
     labelBottom: 'MOTOR RGI 1–6',
     x: 640,
     y: 174,
-    dotX: 610,
-    dotY: 180,
-    peak: 0.5,
+    dotX: 755,
+    dotY: 55,
+    peak: 0.125,
     align: 'start',
   },
   {
@@ -127,7 +127,7 @@ export function LandingLoopStageNodes({
                 onJumpToStage(idx);
               }
             }}
-            className="cursor-pointer focus-visible:outline-none"
+            className="cursor-pointer focus-visible:outline-2 focus-visible:outline-accent-brand focus-visible:outline-offset-4"
           >
             <circle
               cx={stage.dotX}
