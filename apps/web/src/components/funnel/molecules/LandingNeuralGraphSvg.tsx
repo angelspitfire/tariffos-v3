@@ -99,7 +99,7 @@ export function LandingNeuralGraphSvg({
   return (
     <svg
       viewBox="0 0 1200 360"
-      role="img"
+      role="group"
       aria-label="Grafo neural RGI de Haforis: ruta de decisión del Sistema Armonizado"
       className="relative z-10 w-full h-auto overflow-visible"
     >

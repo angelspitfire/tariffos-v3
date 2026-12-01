@@ -60,7 +60,7 @@ describe('Haforis Hero Loop & Workflow Neural Graph', () => {
   it('renders LandingNeuralGraphSvg inside LandingWorkflowSection', () => {
     render(<LandingWorkflowSection />);
 
-    expect(screen.getByRole('img', { name: /Grafo neural RGI de Haforis/i })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /Grafo neural RGI de Haforis/i })).toBeInTheDocument();
     expect(screen.getByText('De la factura al dictamen firmado en 3 pasos')).toBeInTheDocument();
   });
 
@@ -68,7 +68,7 @@ describe('Haforis Hero Loop & Workflow Neural Graph', () => {
     const props = baseProps();
     render(<LandingNeuralGraphSvg {...props} />);
 
-    const svg = screen.getByRole('img', { name: /Grafo neural RGI de Haforis/i });
+    const svg = screen.getByRole('group', { name: /Grafo neural RGI de Haforis/i });
     expect(svg.querySelectorAll('[data-neural-node]').length).toBeGreaterThanOrEqual(10);
 
     // Exact closed-path arc-length positions for NEURAL_STAGES

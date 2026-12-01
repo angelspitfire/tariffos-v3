@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { AdminAiQualityArtifactDetail } from '@tariffos/shared-types';
 import { X } from 'lucide-react';
 
@@ -27,6 +27,27 @@ export function DecisionArtifactDrawer({
   const [detail, setDetail] = useState<AdminAiQualityArtifactDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const handleClose = useEffectEvent(onClose);
+
+  useEffect(() => {
+    const el = dialogRef.current;
+    if (!el) return;
+    if (artifactId && !el.open) {
+      if (typeof el.showModal === 'function') el.showModal();
+      else el.setAttribute('open', '');
+    } else if (!artifactId && el.open && typeof el.close === 'function') {
+      el.close();
+    }
+    const handleBackdropClick = (e: MouseEvent) => {
+      if (e.target === el) handleClose();
+    };
+    el.addEventListener('click', handleBackdropClick);
+    return () => {
+      el.removeEventListener('click', handleBackdropClick);
+      if (el.open && typeof el.close === 'function') el.close();
+    };
+  }, [artifactId]);
 
   useEffect(() => {
     if (!artifactId) {
@@ -62,8 +83,16 @@ export function DecisionArtifactDrawer({
     : [];
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/50" role="dialog" aria-label="Detalle de DecisionArtifact">
-      <div className="w-full max-w-xl bg-surface-card border-l border-border-strong h-full overflow-y-auto p-5 space-y-4">
+    <dialog
+      ref={dialogRef}
+      aria-label="Detalle de DecisionArtifact"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className="m-0 ml-auto h-dvh max-h-dvh w-full max-w-xl bg-surface-card border-l border-border-strong p-0 text-inherit backdrop:bg-black/50"
+    >
+      <div className="h-full overflow-y-auto p-5 space-y-4">
         <div className="flex items-start justify-between gap-2 border-b border-border-hairline pb-3">
           <div>
             <h2 className="text-sm font-bold text-ink-primary">Inspector de DecisionArtifact</h2>
@@ -152,6 +181,6 @@ export function DecisionArtifactDrawer({
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }

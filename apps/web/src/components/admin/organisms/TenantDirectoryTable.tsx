@@ -54,8 +54,12 @@ export function TenantDirectoryTable() {
 
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-3.5 h-3.5 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" />
+          <label htmlFor="admin-tenants-search" className="sr-only">
+            Buscar tenants
+          </label>
+          <Search className="w-3.5 h-3.5 text-ink-subtle absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
           <input
+            id="admin-tenants-search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar empresa, correo o RIF..."
