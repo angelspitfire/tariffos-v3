@@ -85,7 +85,7 @@ describe('ThreadSidebar (Process Hub & Inbox-Zero shell)', () => {
     const user = userEvent.setup();
     const props = renderSidebar({ open: false });
 
-    expect(screen.queryByText('TariffOS')).not.toBeInTheDocument();
+    expect(screen.queryByText('Haforis')).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Consumo del plan/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Expandir barra lateral/i }));
     expect(props.onToggle).toHaveBeenCalledTimes(1);
