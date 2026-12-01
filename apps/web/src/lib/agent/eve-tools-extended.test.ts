@@ -186,4 +186,38 @@ describe('Eve calculate_duties tool calculatorComponent output', () => {
     expect(calc.hsCode).toBe('8471.30.90.90');
     expect(calc.suggestedExchangeRate).toBe(45);
   });
+
+  it('requires jurisdictionId in inputSchema instead of defaulting to ve-seniat', () => {
+    const schema = (
+      calculateDutiesTool as unknown as {
+        inputSchema: { safeParse: (input: unknown) => { success: boolean } };
+      }
+    ).inputSchema;
+
+    expect(
+      schema.safeParse({
+        hsCode: '8471.30.90.90',
+        invoiceAmount: 1000,
+        baseAdValoremPercent: 16,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      schema.safeParse({
+        jurisdictionId: '   ',
+        hsCode: '8471.30.90.90',
+        invoiceAmount: 1000,
+        baseAdValoremPercent: 16,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      schema.safeParse({
+        jurisdictionId: 'co-dian',
+        hsCode: '8471.30.90.90',
+        invoiceAmount: 1000,
+        baseAdValoremPercent: 16,
+      }).success,
+    ).toBe(true);
+  });
 });

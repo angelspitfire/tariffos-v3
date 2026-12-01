@@ -24,6 +24,17 @@ function collectAncestorCodes(leafCodes: string[]): string[] {
   return Array.from(prefixes);
 }
 
+const LEAF_SELECT = {
+  hsCode: true,
+  description: true,
+  adValorem: true,
+  iva: true,
+  legalNotes: true,
+  customsFee: true,
+  isBK: true,
+  isBIT: true,
+} as const;
+
 /**
  * Loads sibling 10-digit tariff leaves sharing the top candidates' 6-digit NCM/HS prefixes
  * and composes full hierarchical descriptions so Tier 2 RGI 6 compares residual `"Las demás"` lines accurately.
@@ -43,39 +54,45 @@ export async function fetchSiblingSubheadings(
 
   if (prefixes6.length === 0) return [];
   const topHeading4 = prefixes6[0]?.slice(0, 4);
-  const queryPrefixes =
-    topHeading4 && topHeading4.length === 4 ? [...prefixes6, topHeading4] : prefixes6;
+  const baseWhere = { countryCode, isActive: true, isDerogated: false };
 
-  const leafRows = await prisma.nationalTariff.findMany({
-    where: {
-      countryCode,
-      isActive: true,
-      isDerogated: false,
-      OR: queryPrefixes.map((prefix) => ({ hsCode: { startsWith: prefix } })),
-    },
-    select: {
-      hsCode: true,
-      description: true,
-      adValorem: true,
-      iva: true,
-      legalNotes: true,
-      customsFee: true,
-      isBK: true,
-      isBIT: true,
-    },
-    orderBy: { hsCode: 'asc' },
-    take: maxResults * 4,
-  });
+  const [directRows, headingRows] = await Promise.all([
+    prisma.nationalTariff.findMany({
+      where: {
+        ...baseWhere,
+        OR: prefixes6.map((prefix) => ({ hsCode: { startsWith: prefix } })),
+      },
+      select: LEAF_SELECT,
+      orderBy: { hsCode: 'asc' },
+      take: maxResults * 4,
+    }),
+    topHeading4 && topHeading4.length === 4
+      ? prisma.nationalTariff.findMany({
+          where: {
+            ...baseWhere,
+            hsCode: { startsWith: topHeading4 },
+          },
+          select: LEAF_SELECT,
+          orderBy: { hsCode: 'asc' },
+          take: maxResults * 4,
+        })
+      : Promise.resolve([]),
+  ]);
 
-  const allLeaves = leafRows.filter((row) => row.hsCode.replace(/[^0-9]/g, '').length === 10);
+  const isLeaf10 = (row: (typeof directRows)[number]) =>
+    row.hsCode.replace(/[^0-9]/g, '').length === 10;
+  const directAllLeaves = directRows.filter(isLeaf10);
   const primarySub6 = prefixes6[0];
-  const primaryLeaves = allLeaves.filter((row) => row.hsCode.slice(0, 6) === primarySub6).slice(0, PRIMARY_SUB6_CAP);
+  const primaryLeaves = directAllLeaves
+    .filter((row) => row.hsCode.slice(0, 6) === primarySub6)
+    .slice(0, PRIMARY_SUB6_CAP);
   const secondarySet = new Set(prefixes6.slice(1));
-  const secondaryLeaves = allLeaves.filter((row) => secondarySet.has(row.hsCode.slice(0, 6)));
+  const secondaryLeaves = directAllLeaves.filter((row) => secondarySet.has(row.hsCode.slice(0, 6)));
   const directLeaves = [...primaryLeaves, ...secondaryLeaves];
-  const headingSiblings: typeof allLeaves = [];
+
+  const headingSiblings: typeof directAllLeaves = [];
   const seenSub6 = new Set(prefixes6);
-  for (const row of allLeaves) {
+  for (const row of headingRows.filter(isLeaf10)) {
     const sub6 = row.hsCode.slice(0, 6);
     if (seenSub6.has(sub6)) continue;
     seenSub6.add(sub6);

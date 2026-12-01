@@ -661,4 +661,46 @@ describe('classifyInvoiceBatch', () => {
     expect(searchTariffCandidates).toHaveBeenCalledTimes(2);
     expect(result.lines[0]?.hsCode).toBe('8517.62.77.00');
   });
+
+  it('falls back to the initial unverified RGI triple if closed-world retry or retry verification fails', async () => {
+    const candidate: TariffCandidateRecord = {
+      hsCode: '8471.30.90.90',
+      description: 'Computadoras portátiles',
+      adValoremRate: 16,
+      ivaRate: 16,
+      unit: 'u',
+      score: 0.78,
+    };
+    const runRgiReasoning = vi
+      .fn()
+      .mockResolvedValueOnce({
+        hsCode: '9999.99.99.99',
+        confidenceLevel: 'Alto',
+        confidencePct: 90,
+        confidenceReason: 'Código propuesto fuera del arancel',
+        rgiSteps: [],
+        alternatives: [],
+        rejected: [],
+        flags: [],
+        unresolved: [],
+        modelUsed: 'reasoning-model',
+      })
+      .mockRejectedValueOnce(new Error('retry LLM timeout'));
+
+    const ports = createBasePorts({
+      searchTariffCandidates: vi.fn().mockResolvedValue([candidate]),
+      verifyHsCode: vi.fn().mockResolvedValue(null),
+      runRgiReasoning,
+    });
+
+    const result = await classifyInvoiceBatch(
+      [{ lineId: 'L-RETRY-FAIL', description: 'Laptop 14 pulgadas aluminio', originCountry: 'CN', cifValue: 1000 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(runRgiReasoning).toHaveBeenCalledTimes(2);
+    expect(result.lines[0]?.hsCode).toBe('9999.99.99.99');
+    expect(result.lines[0]?.verifiedAgainstDb).toBe(false);
+  });
 });

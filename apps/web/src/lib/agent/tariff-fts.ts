@@ -73,7 +73,9 @@ export function extractSearchTerms(query: string): string[] {
   const seen = new Set<string>();
   for (const token of tokens) {
     if (token.length < 3 || /^\d+$/.test(token) || STOP_AND_NOISE_WORDS.has(token)) continue;
-    const mapped = EN_TO_ES_TARIFF_TERMS[token];
+    const mapped = Object.hasOwn(EN_TO_ES_TARIFF_TERMS, token)
+      ? EN_TO_ES_TARIFF_TERMS[token]
+      : undefined;
     if (mapped) {
       for (const esTerm of mapped) {
         seen.add(esTerm);

@@ -98,6 +98,23 @@ describe('fuseHybridTariffCandidates', () => {
     expect(fused[0]?.isBIT).toBe(false);
     expect(fused[0]?.permits).toEqual(['CONATEL']);
   });
+
+  it('caps high-similarity vector-only candidates at 0.84 while preserving lexical exact-code scores', () => {
+    const highVectorOnly: TariffCandidateRecord = {
+      ...LAPTOP,
+      score: 0.95,
+    };
+    const exactLexical: TariffCandidateRecord = {
+      ...WATCH,
+      score: 0.95,
+    };
+
+    const vectorOnlyFused = fuseHybridTariffCandidates([highVectorOnly], []);
+    expect(vectorOnlyFused[0]?.score).toBeLessThanOrEqual(0.84);
+
+    const exactLexicalFused = fuseHybridTariffCandidates([], [exactLexical]);
+    expect(exactLexicalFused[0]?.score).toBe(0.95);
+  });
 });
 
 describe('filterLegalNotesByChapter', () => {

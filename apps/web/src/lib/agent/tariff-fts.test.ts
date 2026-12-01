@@ -47,6 +47,15 @@ describe('extractSearchTerms and buildSpanishOrTsQuery', () => {
   it('returns null when no searchable words remain', () => {
     expect(buildSpanishOrTsQuery('de la el peso kg cm !@#')).toBeNull();
   });
+
+  it('treats Object prototype property names as ordinary search terms', () => {
+    const terms = extractSearchTerms('constructor toString valueOf hasOwnProperty pump');
+    expect(terms).toContain('constructor');
+    expect(terms).toContain('tostring');
+    expect(terms).toContain('valueof');
+    expect(terms).toContain('hasownproperty');
+    expect(terms).toContain('bomba');
+  });
 });
 
 describe('extractHsPrefixHint', () => {

@@ -63,33 +63,41 @@ export async function runTier2WithVerification(params: {
     deepMode: Boolean(options.deepMode),
     countryCode: options.countryCode,
   });
-  let rgi = applyInsufficientSpecGuard(item, rawRgi, rgiCandidates, webContext);
+  const rgi = applyInsufficientSpecGuard(item, rawRgi, rgiCandidates, webContext);
 
   options.onProgress?.({
     stage: 'verifying_tariff',
     label: 'Verificando código en Arancel Oficial y tributos',
     progressPct: 90,
   });
-  let verified = await ports.verifyHsCode(options.countryCode, rgi.hsCode);
-  let audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
+  const verified = await ports.verifyHsCode(options.countryCode, rgi.hsCode);
+  const audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
 
   if ((!verified || !audit.codeDigitsMatch) && rgiCandidates.length > 0) {
     const allowedCodes = rgiCandidates
       .slice(0, MAX_ALLOWED_CODES_IN_FEEDBACK)
       .map((c) => c.hsCode)
       .join(', ');
-    const retryRaw = await ports.runRgiReasoning({
-      item,
-      candidates: rgiCandidates,
-      notes,
-      webContext,
-      deepMode: Boolean(options.deepMode),
-      countryCode: options.countryCode,
-      correctionFeedback: `El código propuesto "${rgi.hsCode}" no existe en el arancel oficial vigente (${options.countryCode}). Selecciona hsCode estrictamente de esta lista verificada: [${allowedCodes}].`,
-    });
-    rgi = applyInsufficientSpecGuard(item, retryRaw, rgiCandidates, webContext);
-    verified = await ports.verifyHsCode(options.countryCode, rgi.hsCode);
-    audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
+    try {
+      const retryRaw = await ports.runRgiReasoning({
+        item,
+        candidates: rgiCandidates,
+        notes,
+        webContext,
+        deepMode: Boolean(options.deepMode),
+        countryCode: options.countryCode,
+        correctionFeedback: `El código propuesto "${rgi.hsCode}" no existe en el arancel oficial vigente (${options.countryCode}). Selecciona hsCode estrictamente de esta lista verificada: [${allowedCodes}].`,
+      });
+      const retryRgi = applyInsufficientSpecGuard(item, retryRaw, rgiCandidates, webContext);
+      const retryVerified = await ports.verifyHsCode(options.countryCode, retryRgi.hsCode);
+      const retryAudit = auditTariffAgainstOfficialSchedule(
+        { proposedHsCode: retryRgi.hsCode },
+        retryVerified,
+      );
+      return { rgi: retryRgi, verified: retryVerified, audit: retryAudit };
+    } catch {
+      return { rgi, verified, audit };
+    }
   }
 
   return { rgi, verified, audit };

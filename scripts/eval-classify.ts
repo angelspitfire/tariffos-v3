@@ -138,11 +138,14 @@ async function main(): Promise<void> {
     id: string;
     hsCode: string;
     verifiedAgainstDb: boolean;
+    clarified: boolean;
+    expectsClarification: boolean;
     clarifiedOrLowConf: boolean;
     alternativesCount: number;
   }> = [];
 
   if (!flags.retrievalOnly && clarifyCases.length > 0) {
+    const clarifyCaseById = new Map(clarifyCases.map((c) => [c.id, c]));
     for (let i = 0; i < clarifyCases.length; i += 3) {
       const chunk = clarifyCases.slice(i, i + 3);
       const batch = await classifyInvoiceBatch(
@@ -157,10 +160,15 @@ async function main(): Promise<void> {
       );
       logProgress(Math.min(i + chunk.length, clarifyCases.length), clarifyCases.length, 'clarify', 'chunk');
       for (const line of batch.lines) {
+        const fixture = clarifyCaseById.get(line.lineId);
+        const expectsClarification = (fixture?.missingCriticalParams?.length ?? 0) > 0;
+        const clarified = line.unresolved.length > 0;
         clarifyResults.push({
           id: line.lineId,
           hsCode: line.hsCode,
           verifiedAgainstDb: line.verifiedAgainstDb,
+          clarified,
+          expectsClarification,
           clarifiedOrLowConf:
             line.confidencePct < 75 || line.confidenceLevel !== 'Alto' || line.unresolved.length > 0,
           alternativesCount: line.alternatives.length,
@@ -197,10 +205,12 @@ async function main(): Promise<void> {
     clarifyResults.length > 0
       ? {
           total: clarifyResults.length,
+          clarifiedPct: Number(((clarifyResults.filter((r) => r.clarified).length / clarifyResults.length) * 100).toFixed(1)),
           clarifiedOrLowConfPct: Number(((clarifyResults.filter((r) => r.clarifiedOrLowConf).length / clarifyResults.length) * 100).toFixed(1)),
           verifiedAgainstDbPct: Number(((clarifyResults.filter((r) => r.verifiedAgainstDb).length / clarifyResults.length) * 100).toFixed(1)),
           avgAlternatives: Number((clarifyResults.reduce((acc, r) => acc + r.alternativesCount, 0) / clarifyResults.length).toFixed(1)),
           overconfidentCases: clarifyResults.filter((r) => !r.clarifiedOrLowConf).map((r) => r.id),
+          unclarifiedCases: clarifyResults.filter((r) => r.expectsClarification && !r.clarified).map((r) => r.id),
           unverifiedCases: clarifyResults.filter((r) => !r.verifiedAgainstDb).map((r) => ({ id: r.id, hsCode: r.hsCode })),
         }
       : undefined;

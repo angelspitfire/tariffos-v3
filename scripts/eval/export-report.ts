@@ -47,7 +47,7 @@ export function renderMarkdownReport(report: EvalReportPayload): string {
   if (report.clarifySummary) {
     const c = report.clarifySummary;
     lines.push('## Calibración Clarify / Ambiguos', '');
-    lines.push(`- **Total:** ${c.total} | **Clarified/LowConf:** ${c.clarifiedOrLowConfPct}% | **VerifiedDB:** ${c.verifiedAgainstDbPct}% | **Avg Alternatives:** ${c.avgAlternatives}`);
+    lines.push(`- **Total:** ${c.total} | **Clarified:** ${c.clarifiedPct}% | **Clarified/LowConf:** ${c.clarifiedOrLowConfPct}% | **VerifiedDB:** ${c.verifiedAgainstDbPct}% | **Avg Alternatives:** ${c.avgAlternatives}`);
     lines.push('');
   }
 
@@ -104,7 +104,7 @@ export function renderHtmlReport(report: EvalReportPayload): string {
   ${typeof report.verifiedAgainstDbPct === 'number' ? `<div class="card"><div class="k">verifiedDB</div><div class="v">${report.verifiedAgainstDbPct}%</div></div>` : ''}
 </div>
 ${blockRows ? `<h2>Desglose por Bloque</h2><table><thead><tr><th>Bloque</th><th>Total</th><th>hit4</th><th>hit6</th><th>hit10</th><th>recall@10</th></tr></thead><tbody>${blockRows}</tbody></table>` : ''}
-${report.clarifySummary ? `<h2>Calibración Clarify / Ambiguos</h2><p>Total: ${report.clarifySummary.total} | Clarified/LowConf: <strong>${report.clarifySummary.clarifiedOrLowConfPct}%</strong> | VerifiedDB: <strong>${report.clarifySummary.verifiedAgainstDbPct}%</strong> | Avg Alts: ${report.clarifySummary.avgAlternatives}</p>` : ''}
+${report.clarifySummary ? `<h2>Calibración Clarify / Ambiguos</h2><p>Total: ${report.clarifySummary.total} | Clarified: <strong>${report.clarifySummary.clarifiedPct}%</strong> | Clarified/LowConf: <strong>${report.clarifySummary.clarifiedOrLowConfPct}%</strong> | VerifiedDB: <strong>${report.clarifySummary.verifiedAgainstDbPct}%</strong> | Avg Alts: ${report.clarifySummary.avgAlternatives}</p>` : ''}
 <h2>Fallos (${report.missCount})</h2>
 ${missRows ? `<table><thead><tr><th>ID</th><th>Bloque</th><th>Esperado</th><th>Obtenido</th><th>Query</th></tr></thead><tbody>${missRows}</tbody></table>` : '<p>Sin fallos.</p>'}
 </body></html>

@@ -10,10 +10,12 @@ export interface EvalMissRow {
 
 export interface ClarifySummaryReport {
   total: number;
+  clarifiedPct: number;
   clarifiedOrLowConfPct: number;
   verifiedAgainstDbPct: number;
   avgAlternatives: number;
   overconfidentCases: string[];
+  unclarifiedCases: string[];
   unverifiedCases: Array<{ id: string; hsCode: string }>;
 }
 
@@ -87,8 +89,11 @@ export function printVisualReport(report: EvalReportPayload): void {
     const c = report.clarifySummary;
     console.log('\n[Calibración Clarify / Ambiguos]');
     console.log(
-      `  Total: ${c.total} | Clarified/LowConf: ${c.clarifiedOrLowConfPct}% | VerifiedDB: ${c.verifiedAgainstDbPct}% | Avg Alts: ${c.avgAlternatives}`,
+      `  Total: ${c.total} | Clarified: ${c.clarifiedPct}% | Clarified/LowConf: ${c.clarifiedOrLowConfPct}% | VerifiedDB: ${c.verifiedAgainstDbPct}% | Avg Alts: ${c.avgAlternatives}`,
     );
+    if (c.unclarifiedCases.length > 0) {
+      console.log(`  Unclarified: ${c.unclarifiedCases.join(', ')}`);
+    }
     if (c.overconfidentCases.length > 0) {
       console.log(`  Overconfident: ${c.overconfidentCases.join(', ')}`);
     }

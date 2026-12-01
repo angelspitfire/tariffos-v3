@@ -17,6 +17,7 @@ export interface HybridFusionOptions {
 interface FusedEntry {
   record: TariffCandidateRecord;
   rrfScore: number;
+  lexicalScore?: number;
 }
 
 function mergeTariffMetadata(
@@ -87,9 +88,10 @@ export function fuseHybridTariffCandidates(
     const existing = byKey.get(key);
     if (existing) {
       existing.rrfScore += contrib;
+      existing.lexicalScore = candidate.score;
       existing.record = mergeTariffMetadata(existing.record, candidate, true);
     } else {
-      byKey.set(key, { record: candidate, rrfScore: contrib });
+      byKey.set(key, { record: candidate, rrfScore: contrib, lexicalScore: candidate.score });
     }
   });
 
@@ -101,10 +103,10 @@ export function fuseHybridTariffCandidates(
     .map((entry) => {
       const normalized = maxPossible > 0 ? entry.rrfScore / maxPossible : 0;
       const preserveExact =
-        typeof entry.record.score === 'number' &&
-        entry.record.score >= EXACT_MATCH_SCORE_THRESHOLD;
+        typeof entry.lexicalScore === 'number' &&
+        entry.lexicalScore >= EXACT_MATCH_SCORE_THRESHOLD;
       const cappedScore = preserveExact
-        ? entry.record.score
+        ? entry.lexicalScore
         : Math.min(MAX_FUSED_SCORE, normalized);
       return {
         ...entry.record,
