@@ -5,7 +5,7 @@ import type { TariffQueryRewrite } from '../lib/pipeline/types.js';
 import type { RgiLlmRuntimeOverride } from './rgi-llm-adapter.js';
 
 const REWRITE_TIMEOUT_MS = 12_000;
-const REWRITE_MAX_OUTPUT_TOKENS = 160;
+const REWRITE_MAX_OUTPUT_TOKENS = 400;
 
 const QueryRewriteSchema = z.object({
   saDescription: z.string().trim().min(2),
@@ -34,7 +34,14 @@ Respond ONLY with valid JSON matching:
 Product: ${description}`;
 }
 
-export function createQueryRewriter(runtimeLlm?: RgiLlmRuntimeOverride) {
+export interface QueryRewriterOptions {
+  rethrowOnError?: boolean;
+}
+
+export function createQueryRewriter(
+  runtimeLlm?: RgiLlmRuntimeOverride,
+  options?: QueryRewriterOptions,
+) {
   return async function rewriteQueryForTariff(input: {
     description: string;
     countryCode: string;
@@ -54,7 +61,8 @@ export function createQueryRewriter(runtimeLlm?: RgiLlmRuntimeOverride) {
           maxOutputTokens: REWRITE_MAX_OUTPUT_TOKENS,
         },
       );
-    } catch {
+    } catch (err: unknown) {
+      if (options?.rethrowOnError) throw err;
       return null;
     }
   };

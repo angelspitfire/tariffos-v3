@@ -68,6 +68,7 @@ function buildHsScopeVariants(hsPrefix: string): string[] {
 export interface PrismaPipelinePortOptions {
   decisionProviderOverride?: DecisionProviderMode;
   webSearchProviderOverride?: WebSearchProviderOverride;
+  rethrowRewriteErrors?: boolean;
 }
 
 /**
@@ -125,7 +126,9 @@ export function createPrismaPipelinePorts(
     expandSiblingSubheadings: (countryCode, prefixes) =>
       fetchSiblingSubheadings(countryCode, prefixes),
 
-    rewriteQueryForTariff: createQueryRewriter(runtimeLlm),
+    rewriteQueryForTariff: createQueryRewriter(runtimeLlm, {
+      rethrowOnError: options?.rethrowRewriteErrors,
+    }),
 
     async getLegalNotes(countryCode: string, hsPrefix: string): Promise<LegalNoteRecord[]> {
       const chapter = hsPrefix.replace(/[^0-9]/g, '').slice(0, 2);

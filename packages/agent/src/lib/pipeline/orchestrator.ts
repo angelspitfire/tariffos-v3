@@ -1,15 +1,13 @@
-import { formatHsCode, type ClassificationLinePayload } from '@tariffos/shared-types';
-import { calculateDeterministicDuties } from './duties.js';
+import type { ClassificationLinePayload } from '@tariffos/shared-types';
 import { deduplicateInvoiceItems } from './dedup.js';
 import { expandSiblingsForRgi, filterLegalNotesByChapter, retrieveHybridCandidates } from './hybrid-retrieval.js';
-import { buildMerceologicalSheet } from './merceological-hitl.js';
 import {
-  UNVERIFIED_CONFIDENCE_CAP,
-  appendAuditUnresolved, buildProhibitedPayload, buildTier0Payload, buildTier1Payload,
-  canUseTier1FastPath, filterAlternativesToVerifiedPool, hasRichAttachedSpecs, isShortDescription,
-  mergeTariffFlags, projectToLine,
+  buildProhibitedPayload, buildTier0Payload, buildTier1Payload,
+  canUseTier1FastPath, hasRichAttachedSpecs, isShortDescription, projectToLine,
 } from './orchestrator-helpers.js';
-import { rescueCandidatesWithQueryRewrite, runTier2WithVerification } from './orchestrator-tier2.js';
+import {
+  buildTier2Payload, rescueCandidatesWithQueryRewrite, runTier2WithVerification,
+} from './orchestrator-tier2.js';
 import { runCompliancePreGate } from './pre-gate.js';
 import { auditTariffAgainstOfficialSchedule } from './tariff-validator.js';
 import {
@@ -106,62 +104,15 @@ async function classifyUniqueItem(
     options,
   });
 
-  const fallbackRecord = verified ?? {
-    hsCode: rgi.hsCode,
-    description: 'Unverified HS code — manual tariff check required',
-    adValoremRate: 0,
-    ivaRate: 0,
-    unit: item.unit ?? 'u',
-  };
-
-  const formattedHsCode = formatHsCode(fallbackRecord.hsCode);
-  const isVerified = Boolean(verified && audit.codeDigitsMatch);
-  const baseFlags = mergeTariffFlags(rgi.flags, fallbackRecord, audit, {
+  return buildTier2Payload({
+    item,
+    rgi,
+    verified,
+    audit,
+    rgiCandidates,
     countryCode: options.countryCode,
-    originCountry: item.originCountry,
+    webContext,
   });
-  const flags = isVerified
-    ? baseFlags
-    : [
-        ...baseFlags,
-        {
-          type: 'warn' as const,
-          title: 'Código no verificado en Arancel Oficial',
-          text: `El código ${formattedHsCode} no fue encontrado en la tabla oficial vigente (${options.countryCode}). Requiere selección manual antes de declarar.`,
-        },
-      ];
-  const unresolved = appendAuditUnresolved(rgi.unresolved, formattedHsCode, audit);
-  const confidencePct = isVerified
-    ? rgi.confidencePct
-    : Math.min(rgi.confidencePct, UNVERIFIED_CONFIDENCE_CAP);
-  const filteredAlternatives = filterAlternativesToVerifiedPool(rgi.alternatives, rgiCandidates);
-  const merceologicalSheet = buildMerceologicalSheet({
-    description: item.description,
-    ...(rgi.merceologicalAttributes ? { attributesOverride: rgi.merceologicalAttributes } : {}),
-    webSearchTriggered: Boolean(webContext),
-  });
-
-  return {
-    lineId: item.lineId,
-    product: item.description,
-    hsCode: formattedHsCode,
-    officialDescription: fallbackRecord.description,
-    originCountry: item.originCountry,
-    confidenceLevel: isVerified ? rgi.confidenceLevel : 'Bajo',
-    confidencePct,
-    confidenceReason: rgi.confidenceReason,
-    rgiSteps: rgi.rgiSteps,
-    alternatives: filteredAlternatives.map((alt) => ({ ...alt, code: formatHsCode(alt.code) })),
-    rejected: rgi.rejected.map((rej) => ({ ...rej, code: formatHsCode(rej.code) })),
-    flags,
-    unresolved,
-    duties: calculateDeterministicDuties(item.cifValue, fallbackRecord),
-    tierUsed: 'tier2_rgi',
-    verifiedAgainstDb: isVerified,
-    modelUsed: rgi.modelUsed,
-    merceologicalSheet,
-    ...(rgi.tokenUsage ? { tokenUsage: rgi.tokenUsage } : {}),
-  };
 }
 
 /**

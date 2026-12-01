@@ -48,4 +48,17 @@ describe('createQueryRewriter', () => {
       rewriter({ description: 'Ubiquiti UniFi U6-Pro', countryCode: 'VE' }),
     ).resolves.toBeNull();
   });
+
+  it('rethrows transient errors when rethrowOnError option is enabled', async () => {
+    const rateErr = Object.assign(new Error('429 Too Many Requests'), { statusCode: 429 });
+    mockGenerateJson.mockRejectedValueOnce(rateErr);
+
+    const rewriter = createQueryRewriter(
+      { provider: 'nvidia', model: 'nvidia/nemotron-3.5-super-vl-120b-a12b' },
+      { rethrowOnError: true },
+    );
+    await expect(
+      rewriter({ description: 'Switch Cisco', countryCode: 'VE' }),
+    ).rejects.toMatchObject({ statusCode: 429 });
+  });
 });

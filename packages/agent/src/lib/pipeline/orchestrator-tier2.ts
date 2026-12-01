@@ -1,6 +1,9 @@
 import { retrieveHybridCandidates } from './hybrid-retrieval.js';
 import { applyInsufficientSpecGuard } from './insufficient-spec-guard.js';
+import { buildTier2Payload } from './orchestrator-tier2-payload.js';
 import { auditTariffAgainstOfficialSchedule, type TariffAuditResult } from './tariff-validator.js';
+
+export { buildTier2Payload };
 import {
   MAX_CANDIDATES_FOR_LLM,
   type InvoiceItemInput,
@@ -11,7 +14,8 @@ import {
   type TariffCandidateRecord,
 } from './types.js';
 
-const REWRITE_SCORE_THRESHOLD = 0.72;
+const REWRITE_SCORE_THRESHOLD = 0.62;
+const MAX_REWRITE_HEADINGS = 3;
 
 /** Rewrites low-confidence commercial queries into SA terminology and prepends rescued candidates. */
 export async function rescueCandidatesWithQueryRewrite(
@@ -27,23 +31,52 @@ export async function rescueCandidatesWithQueryRewrite(
     return candidates;
   }
 
-  const rewritten = await ports.rewriteQueryForTariff({
-    description: item.description,
-    countryCode,
-  });
+  const rewritten = await ports
+    .rewriteQueryForTariff({
+      description: item.description,
+      countryCode,
+    })
+    .catch(() => null);
   if (!rewritten) return candidates;
 
-  const headingHint = rewritten.candidateHeadings4[0] ?? '';
-  const rewrittenQuery = [headingHint, rewritten.saDescription, ...rewritten.saTerms]
-    .filter(Boolean)
-    .join(' ');
-  const rescued = await retrieveHybridCandidates(ports, countryCode, rewrittenQuery).catch(
-    () => [] as TariffCandidateRecord[],
-  );
-  if (rescued.length === 0) return candidates;
+  const headings = Array.from(
+    new Set(rewritten.candidateHeadings4.map((h) => h.trim()).filter(Boolean)),
+  ).slice(0, MAX_REWRITE_HEADINGS);
+  const baseParts = [rewritten.saDescription, ...rewritten.saTerms]
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const rawQueries =
+    headings.length > 0
+      ? headings.map((heading) => [heading, ...baseParts].join(' '))
+      : [baseParts.join(' ')];
+  const queries = rawQueries.map((q) => q.trim()).filter(Boolean);
+  if (queries.length === 0) return candidates;
 
-  const seenCodes = new Set(rescued.map((c) => c.hsCode.replace(/\D/g, '')));
-  return [...rescued, ...candidates.filter((c) => !seenCodes.has(c.hsCode.replace(/\D/g, '')))];
+  const batches = await Promise.all(
+    queries.map((q) =>
+      retrieveHybridCandidates(ports, countryCode, q).catch(() => [] as TariffCandidateRecord[]),
+    ),
+  );
+
+  const rescuedByCode = new Map<string, TariffCandidateRecord>();
+  for (const batch of batches) {
+    for (const cand of batch) {
+      const key = cand.hsCode.replace(/\D/g, '') || cand.hsCode;
+      const prev = rescuedByCode.get(key);
+      if (!prev || (cand.score ?? 0) > (prev.score ?? 0)) {
+        rescuedByCode.set(key, cand);
+      }
+    }
+  }
+  if (rescuedByCode.size === 0) return candidates;
+
+  const rescued = Array.from(rescuedByCode.values()).sort(
+    (a, b) => (b.score ?? 0) - (a.score ?? 0),
+  );
+  return [
+    ...rescued,
+    ...candidates.filter((c) => !rescuedByCode.has(c.hsCode.replace(/\D/g, '') || c.hsCode)),
+  ];
 }
 
 /** Runs Tier 2 RGI reasoning with 1 closed-world retry when the proposed code is not in NationalTariff. */
