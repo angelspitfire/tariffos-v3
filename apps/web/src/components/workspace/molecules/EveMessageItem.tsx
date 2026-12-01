@@ -98,7 +98,7 @@ export function EveMessageItem({
             </div>
           ) : null}
           {timestamp ? (
-            <time dateTime={message.createdAt?.toISOString()} suppressHydrationWarning className="block text-right font-mono text-[10px] text-ink-on-inverted/65 tabular-nums">
+            <time dateTime={message.createdAt?.toISOString()} suppressHydrationWarning className="block text-right font-mono text-[10px] text-ink-on-inverted/85 tabular-nums">
               {timestamp}
             </time>
           ) : null}
@@ -158,11 +158,11 @@ export function EveMessageItem({
             <MarkdownProse text={visibleText} />
           </div>
         ) : null}
-        {mappedAssistant ? (
+        {!isRunning && mappedAssistant ? (
           <ThreadInlineCards message={mappedAssistant} actions={inlineActions} />
         ) : null}
-        <ContextSourcePills sources={contextSources} />
-        {isLastSettledAssistant && mappedAssistant && inlineActions.onSendFollowUp ? (
+        {!isRunning ? <ContextSourcePills sources={contextSources} /> : null}
+        {!isRunning && isLastSettledAssistant && mappedAssistant && inlineActions.onSendFollowUp ? (
           <FollowUpChips
             message={{ ...mappedAssistant, text: visibleText }}
             onSendPrompt={inlineActions.onSendFollowUp}

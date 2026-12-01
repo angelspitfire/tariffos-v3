@@ -98,6 +98,7 @@ describe('EveMessageItem status handling', () => {
     const userTime = container.querySelector('time');
     expect(userTime).not.toBeNull();
     expect(userTime?.getAttribute('datetime')).toBe(createdAt.toISOString());
+    expect(userTime?.className).toContain('text-ink-on-inverted/85');
 
     rerender(
       <RenderSingleMessage
@@ -279,5 +280,87 @@ describe('EveMessageItem status handling', () => {
     expect(screen.getByRole('button', { name: /Ver expediente completo/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Calcular liquidación CIF/i })).toBeNull();
     expect(document.querySelector('.tos-rise')).toBeNull();
+  });
+
+  it('defers ThreadInlineCards and FollowUpChips while streaming is running and reveals them once settled', () => {
+    const toolContent = [
+      {
+        type: 'text',
+        text: 'Voy a contrastar este café contra el arancel vigente.',
+      },
+      {
+        type: 'tool-call',
+        toolCallId: 'tc-stream-v',
+        toolName: 'classify_item',
+        args: { description: 'Café tostado' },
+        result: {
+          envelope: {
+            assistantMessage: 'Sugiero 0901.21.00.20.',
+            classificationStatus: 'classified',
+            inlineComponents: [
+              {
+                type: 'verdict',
+                id: 'v-stream-1',
+                hsCode: '0901.21.00.20',
+                description: 'Molido',
+                adValoremPercent: 40,
+                vatPercent: 16,
+                customsFeePercent: 1,
+                legalRegimeCode: 'RL-5',
+                legalRegimeSummary: 'RL-5 (MPPS): Certificado',
+                confidenceLabel: 'Alto (95%)',
+                rgiApplied: ['RGI 1', 'RGI 6'],
+              },
+            ],
+            canvasComponents: [
+              {
+                type: 'dossier',
+                id: 'd-stream-1',
+                title: 'Dictamen',
+                hsCode: '0901.21.00.20',
+                officialDescription: 'Molido',
+                jurisdictionName: 'Venezuela',
+                rgiSteps: [],
+                legalNotes: [],
+                technicalSpecs: [],
+                permits: [],
+              },
+            ],
+          },
+        },
+      },
+    ];
+
+    const { rerender } = render(
+      <RenderSingleMessage
+        message={{
+          id: 'm-stream-order',
+          role: 'assistant',
+          createdAt: new Date('2026-12-01T12:00:00.000Z'),
+          status: { type: 'running' },
+          content: toolContent as ThreadMessageLike['content'],
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Voy a contrastar este café contra el arancel vigente.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sellar y exportar/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ver expediente completo/i })).toBeNull();
+
+    rerender(
+      <RenderSingleMessage
+        message={{
+          id: 'm-stream-order',
+          role: 'assistant',
+          createdAt: new Date('2026-12-01T12:00:00.000Z'),
+          status: { type: 'complete', reason: 'stop' },
+          content: toolContent as ThreadMessageLike['content'],
+        }}
+      />,
+    );
+
+    expect(screen.getByText('0901.21.00.20')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sellar y exportar/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ver expediente completo/i })).toBeInTheDocument();
   });
 });

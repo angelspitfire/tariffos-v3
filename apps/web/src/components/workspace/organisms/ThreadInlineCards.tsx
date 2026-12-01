@@ -43,9 +43,12 @@ export function ThreadInlineCards({
 
   const hasVerdict = envelope.inlineComponents.some((c) => c.type === 'verdict');
   const hasLegalNotice = envelope.inlineComponents.some((c) => c.type === 'legal_notice');
+  const dossier = envelope.canvasComponents.find((c) => c.type === 'dossier');
+  const hasUnresolvedGaps = Boolean(dossier?.unresolved?.some((item) => item.trim().length > 0));
   const isPreliminary =
     envelope.classificationStatus === 'needs_details' ||
-    envelope.workflowState === 'proposed_review';
+    envelope.workflowState === 'proposed_review' ||
+    hasUnresolvedGaps;
 
   return (
     <div className="mt-3 space-y-3">

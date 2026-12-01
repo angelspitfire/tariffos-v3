@@ -82,6 +82,20 @@ function patchEnvelopeWithDossierReview(
   };
 }
 
+function mergeClarificationIntoEnvelope(
+  base: A2UIEnvelope,
+  clarification: A2UIEnvelope,
+): A2UIEnvelope {
+  const existingIds = new Set(base.inlineComponents.map((c) => c.id));
+  const clarificationCards = clarification.inlineComponents.filter((c) => !existingIds.has(c.id));
+  return {
+    ...base,
+    classificationStatus: clarification.classificationStatus,
+    workflowState: 'proposed_review',
+    inlineComponents: [...base.inlineComponents, ...clarificationCards],
+  };
+}
+
 /**
  * Extracts and validates the latest `A2UIEnvelope`, `calculatorComponent`, and dossier review
  * patch produced by Eve tools using the unified `EveToolResultSchema` contract.
@@ -105,7 +119,11 @@ export function extractEnvelopeFromToolParts(content: readonly unknown[]): A2UIE
       if (batchComp) latestBatchManifest = batchComp;
       const docComp = parsed.envelope.inlineComponents.find((c) => c.type === 'document_summary');
       if (docComp) latestDocSummary = docComp;
-      latestEnvelope = parsed.envelope;
+
+      latestEnvelope =
+        latestEnvelope && parsed.envelope.workflowState === 'needs_input'
+          ? mergeClarificationIntoEnvelope(latestEnvelope, parsed.envelope)
+          : parsed.envelope;
     } else if (parsed.kind === 'calculator_patch') {
       latestCalculator = parsed.calculatorComponent;
     } else if (parsed.kind === 'dossier_review_patch') {

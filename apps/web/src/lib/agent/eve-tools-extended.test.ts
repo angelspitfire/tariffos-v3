@@ -28,6 +28,9 @@ describe('Eve instructions & modular skills on disk', () => {
     expect(instructions).toMatch(/sin invocar herramientas innecesarias/i);
     expect(instructions).toMatch(/socrátic|1–2 preguntas|1 o 2 preguntas/i);
     expect(instructions).toMatch(/always_review|draft_ai|needs_details/);
+    expect(instructions).toMatch(/sin repetir.*código|sin muros de texto|1 frase breve/i);
+    expect(instructions).toMatch(/prohibido escribir preguntas numeradas/i);
+    expect(instructions).toMatch(/el modo de aprobación/i);
     expect(instructions).toContain('ve-rgi-classification');
     expect(instructions).toContain('cif-duty-liquidation');
     expect(instructions).toContain('chat-manifest-analysis');
@@ -271,5 +274,16 @@ describe('Eve classify_item streaming progress and non-default origin', () => {
     expect(formatProgressPhase({ stage: 'verifying_tariff', label: 'raw', progressPct: 90 })).toBe(
       'Verificando código y recaudos oficiales…',
     );
+
+    const toModelOutput = (
+      classifyItemTool as unknown as {
+        toModelOutput?: (output: unknown) => { type: string; value: Record<string, unknown> };
+      }
+    ).toModelOutput;
+    expect(toModelOutput).toBeTypeOf('function');
+    const serialized = toModelOutput?.(finalSnap);
+    expect(serialized?.type).toBe('json');
+    expect(serialized?.value).toMatchObject({ uiCardShown: true });
+    expect(serialized?.value).not.toHaveProperty('reviewStatus');
   });
 });
