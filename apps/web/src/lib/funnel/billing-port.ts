@@ -25,10 +25,11 @@ export interface IBillingActivationPort {
 
 async function fetchJsonOrThrow<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
-  const payload = (await res.json().catch(() => null)) as { error?: string } & T | null;
   if (!res.ok) {
-    throw new Error(payload?.error || `Error HTTP ${res.status}`);
+    const errPayload = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(errPayload?.error || `Error HTTP ${res.status}`);
   }
+  const payload = (await res.json().catch(() => null)) as T | null;
   if (!payload) {
     throw new Error('Respuesta vacía del servidor.');
   }

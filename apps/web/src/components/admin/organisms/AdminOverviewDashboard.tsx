@@ -33,11 +33,18 @@ export function AdminOverviewDashboard() {
   const [data, setData] = useState<OverviewData | null>(null);
 
   useEffect(() => {
+    let active = true;
     void fetch('/api/admin/overview')
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { overview?: OverviewData } | null) => {
-        if (json?.overview) setData(json.overview);
+        if (active && json?.overview) setData(json.overview);
+      })
+      .catch(() => {
+        // Keep empty state when admin overview request fails.
       });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (

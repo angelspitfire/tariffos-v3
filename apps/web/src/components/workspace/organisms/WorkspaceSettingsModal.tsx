@@ -61,7 +61,9 @@ export function WorkspaceSettingsModal({
     setConfirmDiscard(false); setDirty(false); onClose();
   };
   const updateRegPrefs = (updater: (prev: RegulatoryPrefsState) => RegulatoryPrefsState) => {
-    setRegPrefs((prev) => { const next = updater(prev); saveRegulatoryPrefs(next); return next; });
+    const next = updater(regPrefs);
+    setRegPrefs(next);
+    saveRegulatoryPrefs(next);
   };
   const activeJurisdiction = jurisdictions.find((j) => j.id === draft.defaultJurisdictionId) ?? jurisdictions[0];
   const alerts = SEED_REGULATORY_ALERTS.map((item) => ({ ...item, read: regPrefs.readAlertIds.includes(item.id) }));

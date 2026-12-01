@@ -110,8 +110,6 @@ export async function persistOnboardingProfile(
     }),
   });
 
-  const payload = (await res.json().catch(() => null)) as OnboardingApiPayload | null;
-
   if (!res.ok) {
     if (res.status === 401) {
       return {
@@ -120,9 +118,10 @@ export async function persistOnboardingProfile(
         error: 'Tu sesión expiró. Inicia sesión nuevamente para guardar tu perfil.',
       };
     }
-    const issueMessage = payload?.issues?.find((issue) => Boolean(issue.message?.trim()))?.message;
+    const errPayload = (await res.json().catch(() => null)) as OnboardingApiPayload | null;
+    const issueMessage = errPayload?.issues?.find((issue) => Boolean(issue.message?.trim()))?.message;
     const serverError =
-      payload?.error && payload.error !== 'Validation failed' ? payload.error : null;
+      errPayload?.error && errPayload.error !== 'Validation failed' ? errPayload.error : null;
     return {
       ok: false,
       error:
@@ -131,6 +130,8 @@ export async function persistOnboardingProfile(
         'No pudimos guardar tu perfil en el servidor. Intenta nuevamente.',
     };
   }
+
+  const payload = (await res.json().catch(() => null)) as OnboardingApiPayload | null;
 
   const skipPaymentActivation = Boolean(
     payload?.skipPaymentActivation ||

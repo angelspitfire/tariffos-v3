@@ -54,21 +54,22 @@ export const indexPublishedLegalFn = inngest.createFunction(
 
     if (kind === 'tariff') {
       const pendingCodes = await step.run('compute-pending-tariff-embeddings', async () => {
-        const country = await getCountryByCode(data.countryCode, prisma);
-        const rows = await prisma.nationalTariff.findMany({
-          where: { countryCode: data.countryCode, isActive: true, isDerogated: false },
-          select: { hsCode: true, description: true },
-          orderBy: { hsCode: 'asc' },
-        });
+        const [country, rows, existing] = await Promise.all([
+          getCountryByCode(data.countryCode, prisma),
+          prisma.nationalTariff.findMany({
+            where: { countryCode: data.countryCode, isActive: true, isDerogated: false },
+            select: { hsCode: true, description: true },
+            orderBy: { hsCode: 'asc' },
+          }),
+          prisma.$queryRaw<Array<{ hsCode: string; document: string }>>(
+            Prisma.sql`SELECT "hsCode", "document" FROM "TariffNodeEmbedding" WHERE "countryCode" = ${data.countryCode}`,
+          ),
+        ]);
         const byCode = new Map(rows.map((r) => [r.hsCode, r.description]));
         const leaves = rows.filter(
           (r) => r.hsCode.replace(/[^0-9]/g, '').length === country.nomenclatureDigits,
         );
         const liveSet = new Set(leaves.map((l) => l.hsCode));
-
-        const existing = await prisma.$queryRaw<Array<{ hsCode: string; document: string }>>(
-          Prisma.sql`SELECT "hsCode", "document" FROM "TariffNodeEmbedding" WHERE "countryCode" = ${data.countryCode}`,
-        );
         const staleCodes = existing.filter((e) => !liveSet.has(e.hsCode)).map((e) => e.hsCode);
         if (staleCodes.length > 0) {
           await prisma.$executeRaw(

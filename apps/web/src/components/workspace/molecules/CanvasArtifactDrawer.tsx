@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Bell, Calculator, Check, FileSpreadsheet, FileText, GitCompareArrows, Layers, Network, Search, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { CanvasArtifactItem, CanvasArtifactKind } from '@/lib/workspace/canvas-artifacts';
@@ -30,12 +30,14 @@ export function CanvasArtifactDrawer({
   const [kindFilter, setKindFilter] = useState<CanvasArtifactKind | 'all'>('all');
   const reduceMotion = useReducedMotion();
 
+  const handleEscapeClose = useEffectEvent(onClose);
+
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') handleEscapeClose(); };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose, open]);
+  }, [open]);
 
   const presentKinds = Array.from(new Map(artifacts.map((a) => [a.kind, a.kindLabel])).entries());
   const q = filter.trim().toLowerCase();

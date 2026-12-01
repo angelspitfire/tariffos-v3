@@ -24,10 +24,11 @@ export function AssistedOnboardingForm() {
   const [createdTenant, setCreatedTenant] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => {
+    let active = true;
     void fetch('/api/admin/plans')
       .then((res) => (res.ok ? res.json() : null))
       .then((json: { plans?: AdminPlanRecord[] } | null) => {
-        if (json?.plans && json.plans.length > 0) {
+        if (active && json?.plans && json.plans.length > 0) {
           const activePlans = json.plans.filter((p) => !p.isArchived);
           setPlans(activePlans);
           if (activePlans.length > 0) {
@@ -39,7 +40,13 @@ export function AssistedOnboardingForm() {
             );
           }
         }
+      })
+      .catch(() => {
+        // Keep fallback plans when admin plans fetch fails.
       });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSubmit = async (e: FormEvent) => {

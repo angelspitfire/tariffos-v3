@@ -20,8 +20,14 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-jetbrains',
 });
 
+const FALLBACK_SITE_URL = 'https://tariffos.app';
+const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+const metadataBase = new URL(
+  configuredSiteUrl && URL.canParse(configuredSiteUrl) ? configuredSiteUrl : FALLBACK_SITE_URL,
+);
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://tariffos.app'),
+  metadataBase,
   title: 'TariffOS · Clasificación Arancelaria Inteligente',
   description: 'Estación de trabajo aduanero y clasificación arancelaria asistida por IA',
 };

@@ -89,8 +89,10 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
   });
 
   const updateProfile = useCallback((patch: Partial<UserProfileSettings>) => {
-    setProfile((prev) => { const next = { ...prev, ...patch, updatedAt: new Date().toISOString() }; void persistence.saveUserProfile(next); return next; });
-  }, [persistence]);
+    const next: UserProfileSettings = { ...profile, ...patch, updatedAt: new Date().toISOString() };
+    setProfile(next);
+    void persistence.saveUserProfile(next);
+  }, [persistence, profile]);
 
   const confirmBatchItem = useCallback((lineNumber: number, update: { hsCode: string; adValoremPercent: number; legalRegime: string; answers: Record<string, string> }) => {
     if (!activeThread) return;

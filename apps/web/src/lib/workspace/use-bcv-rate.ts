@@ -70,7 +70,7 @@ export function useBcvRate(params: {
       } catch {
         if (refresh) setError('Error de conexión al consultar la tasa oficial BCV.');
       } finally {
-        if (refresh) setIsRefreshing(false);
+        setIsRefreshing(false);
       }
     },
     [isVenezuela, pairKey],
