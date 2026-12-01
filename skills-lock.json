@@ -1,26 +1,12 @@
 {
   "version": 2,
   "skills": {
-    "ai-sdk": {
-      "source": "vercel/ai",
-      "commit": "f3512646c7bd8742f735ed26e31aa57a1f5ec59e",
-      "sourceType": "github",
-      "skillPath": "skills/ai-sdk/SKILL.md",
-      "computedHash": "59cd2dc82c5458f2819992fc3d27204ed16edfc9170870c6f8f04c44bac17772"
-    },
     "diagram-design": {
       "source": "cathrynlavery/diagram-design",
       "commit": "795eec47fd376e5dda0b9e056a49520060cd2f13",
       "sourceType": "github",
       "skillPath": "skills/diagram-design/SKILL.md",
       "computedHash": "d48c9ab592486435222c760c347b99e6e27d89b103aaf6b2808b2dec2b57d466"
-    },
-    "eve": {
-      "source": "vercel/eve",
-      "commit": "c21dc9f80e63c19aec122b42c3b3db46d5f73402",
-      "sourceType": "github",
-      "skillPath": "skills/eve/SKILL.md",
-      "computedHash": "9c1eaa91f1aa5a1733b90937ee5186bc14f43e88ef6524a956750e535b0e2a60"
     },
     "find-skills": {
       "source": "vercel-labs/skills",
@@ -77,13 +63,6 @@
       "sourceType": "github",
       "skillPath": "skills/composition-patterns/SKILL.md",
       "computedHash": "f711ed8b16162eaa712abbcdbbae6c926f86c57e60127735fecc3ad0dd85b3fa"
-    },
-    "vercel-react-best-practices": {
-      "source": "vercel-labs/agent-skills",
-      "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-      "sourceType": "github",
-      "skillPath": "skills/react-best-practices/SKILL.md",
-      "computedHash": "7991ed4fbecdac23f47c1a40c243e00a212a9e7f3604db93959b3ae11dffe299"
     },
     "vercel-react-view-transitions": {
       "source": "vercel-labs/agent-skills",

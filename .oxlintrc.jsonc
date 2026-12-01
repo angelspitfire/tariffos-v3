@@ -33,6 +33,19 @@
       { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }
     ],
 
+    // Restrict @assistant-ui/* imports to the workspace chat facade.
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@assistant-ui/*"],
+            "message": "Import @assistant-ui/* only inside apps/web/src/components/workspace/**, apps/web/src/lib/workspace/**, or apps/web/src/lib/runtime-config.ts."
+          }
+        ]
+      }
+    ],
+
     // Phase 1 harness hardening: catch conditional hooks and a11y gaps as hard errors.
     "react-hooks/rules-of-hooks": "error",
     "jsx-a11y/alt-text": "error",
@@ -56,6 +69,19 @@
   },
 
   "overrides": [
+    {
+      "files": [
+        "apps/web/src/components/workspace/**",
+        "apps/web/src/lib/workspace/**",
+        "apps/web/src/lib/runtime-config.ts",
+        "src/components/workspace/**",
+        "src/lib/workspace/**",
+        "src/lib/runtime-config.ts"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": "off"
+      }
+    },
     {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**", "**/__mocks__/**"],
       "rules": {

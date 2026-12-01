@@ -235,15 +235,9 @@ importers:
       '@assistant-ui/eve':
         specifier: ^0.0.28
         version: 0.0.28(@assistant-ui/store@0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1))(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.1))(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(eve@1.4.0(@opentelemetry/api@1.10.0)(ai@7.0.181(zod@4.6.7))(next@16.4.6(@babel/core@7.29.13)(@opentelemetry/api@1.10.0)(@playwright/test@1.65.1)(@types/node@26.6.6)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))(react@19.3.1)
-      '@assistant-ui/generative-ui':
-        specifier: ^0.0.11
-        version: 0.0.11(@assistant-ui/react@0.15.38(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(react@19.3.1)(zod@4.6.7)
       '@assistant-ui/react':
         specifier: ^0.15.0
         version: 0.15.38(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
-      '@assistant-ui/react-generative-ui':
-        specifier: ^0.1.10
-        version: 0.1.11(@assistant-ui/react@0.15.38(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(react@19.3.1)(zod@4.6.7)
       '@assistant-ui/store':
         specifier: ^0.3.25
         version: 0.3.25(@assistant-ui/tap@0.9.27(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(react@19.3.1)
@@ -641,69 +635,6 @@ packages:
       '@types/react': '*'
       eve: '>=0.84.0'
       react: ^18 || ^19
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
-  '@assistant-ui/generative-ui@0.0.11':
-    resolution: {integrity: sha512-+Qa2rBar/O3Cw0E/3fcDIIrex26yR9qEEWXURvdmR2qVZe8QZImDQsYqzU4FH4IYH5z1LiT2WitnFvmV88nBrA==}
-    peerDependencies:
-      '@assistant-ui/react': ^0.15.0
-      '@types/react': '*'
-      generative-frame: ^0.0.10
-      react: ^18 || ^19
-      react-native: '*'
-      vue: ^3.5.0
-      zod: ^4.6.6
-    peerDependenciesMeta:
-      '@assistant-ui/react':
-        optional: true
-      '@types/react':
-        optional: true
-      generative-frame:
-        optional: true
-      react:
-        optional: true
-      react-native:
-        optional: true
-      vue:
-        optional: true
-      zod:
-        optional: true
-
-  '@assistant-ui/generative-ui@0.0.12':
-    resolution: {integrity: sha512-3n3BKTPfcT02rl93Xw3tPOqYY1zcQ6vX5xb1dCJenEZ50G0Bdi/wPakxLDPVbDuu4hgSFLWZ2sgJQYGwARNMjQ==}
-    peerDependencies:
-      '@assistant-ui/react': ^0.15.0
-      '@types/react': '*'
-      generative-frame: ^0.0.11
-      react: ^18 || ^19
-      react-native: '*'
-      vue: ^3.5.0
-      zod: ^4.6.6
-    peerDependenciesMeta:
-      '@assistant-ui/react':
-        optional: true
-      '@types/react':
-        optional: true
-      generative-frame:
-        optional: true
-      react:
-        optional: true
-      react-native:
-        optional: true
-      vue:
-        optional: true
-      zod:
-        optional: true
-
-  '@assistant-ui/react-generative-ui@0.1.11':
-    resolution: {integrity: sha512-4eQeVBA1D4vWj0bzEfz4vr6XrzipkXjZRBBrryDvKLn9lP19T+cNScOyLqx8iqegzWkzCMCZnlKnAB74rPrQAA==}
-    peerDependencies:
-      '@assistant-ui/react': ^0.15.0
-      '@types/react': '*'
-      react: ^18 || ^19
-      zod: ^4.6.6
     peerDependenciesMeta:
       '@types/react':
         optional: true
@@ -6801,50 +6732,6 @@ snapshots:
       - ai
       - ioredis
       - redis
-
-  '@assistant-ui/generative-ui@0.0.11(@assistant-ui/react@0.15.38(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(react@19.3.1)(zod@4.6.7)':
-    dependencies:
-      '@types/json-schema': 7.0.15
-      assistant-stream: 0.3.59(ai@7.0.181(zod@4.6.7))
-    optionalDependencies:
-      '@assistant-ui/react': 0.15.38(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
-      '@types/react': 19.3.0
-      react: 19.3.1
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - ai
-      - ioredis
-      - redis
-
-  '@assistant-ui/generative-ui@0.0.12(@assistant-ui/react@0.15.38(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(react@19.3.1)(zod@4.6.7)':
-    dependencies:
-      '@types/json-schema': 7.0.15
-      assistant-stream: 0.3.59(ai@7.0.181(zod@4.6.7))
-    optionalDependencies:
-      '@assistant-ui/react': 0.15.38(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
-      '@types/react': 19.3.0
-      react: 19.3.1
-      zod: 4.6.7
-    transitivePeerDependencies:
-      - ai
-      - ioredis
-      - redis
-
-  '@assistant-ui/react-generative-ui@0.1.11(@assistant-ui/react@0.15.38(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(react@19.3.1)(zod@4.6.7)':
-    dependencies:
-      '@assistant-ui/generative-ui': 0.0.12(@assistant-ui/react@0.15.38(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1)))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(react@19.3.1)(zod@4.6.7)
-      '@assistant-ui/react': 0.15.38(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
-      react: 19.3.1
-      zod: 4.6.7
-    optionalDependencies:
-      '@types/react': 19.3.0
-    transitivePeerDependencies:
-      - ai
-      - generative-frame
-      - ioredis
-      - react-native
-      - redis
-      - vue
 
   '@assistant-ui/react@0.15.38(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@7.0.181(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))':
     dependencies:

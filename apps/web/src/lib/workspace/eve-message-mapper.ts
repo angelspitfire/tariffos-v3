@@ -1,9 +1,9 @@
 import {
-  A2UICalculatorComponentSchema,
   A2UIEnvelopeSchema,
-  AgentReviewTriggerSchema,
+  parseEveToolResult,
   type A2UICalculatorComponent,
   type A2UIEnvelope,
+  type EveToolResult,
 } from '@tariffos/shared-types';
 import type { WorkspaceMessage } from './types';
 
@@ -60,23 +60,9 @@ function mergeCalculatorIntoEnvelope(
 
 function patchEnvelopeWithDossierReview(
   envelope: A2UIEnvelope,
-  content: readonly unknown[],
+  review: Extract<EveToolResult, { kind: 'dossier_review_patch' }> | null,
 ): A2UIEnvelope {
-  let reviewResult: Record<string, unknown> | null = null;
-  for (const part of content) {
-    const tc = asToolCallPart(part);
-    if (tc?.toolName === 'request_dossier_review' && !tc.isError && !tc.isPreliminary) {
-      const rec = toRecord(tc.result);
-      if (rec?.reviewStatus === 'in_review') reviewResult = rec;
-    }
-  }
-  if (!reviewResult) return envelope;
-
-  const parsedTrigger = AgentReviewTriggerSchema.safeParse({
-    invokedBySkill: reviewResult.invokedBySkill,
-    reason: reviewResult.reason,
-    missingFields: reviewResult.missingFields,
-  });
+  if (!review) return envelope;
 
   return {
     ...envelope,
@@ -84,8 +70,12 @@ function patchEnvelopeWithDossierReview(
       comp.type === 'dossier'
         ? {
             ...comp,
-            reviewStatus: 'in_review',
-            ...(parsedTrigger.success ? { agentReviewTrigger: parsedTrigger.data } : {}),
+            reviewStatus: review.reviewStatus,
+            agentReviewTrigger: {
+              ...(review.invokedBySkill ? { invokedBySkill: review.invokedBySkill } : {}),
+              reason: review.reason,
+              ...(review.missingFields ? { missingFields: review.missingFields } : {}),
+            },
           }
         : comp,
     ),
@@ -93,35 +83,33 @@ function patchEnvelopeWithDossierReview(
 }
 
 /**
- * Extracts and validates the latest `A2UIEnvelope` and `calculatorComponent` produced by
- * Eve tools (`classify_item`, `request_technical_clarification`, `analyze_invoice_manifest`,
- * `calculate_duties`), patching `reviewStatus` when `request_dossier_review` ran.
+ * Extracts and validates the latest `A2UIEnvelope`, `calculatorComponent`, and dossier review
+ * patch produced by Eve tools using the unified `EveToolResultSchema` contract.
  */
 export function extractEnvelopeFromToolParts(content: readonly unknown[]): A2UIEnvelope | null {
   let latestEnvelope: A2UIEnvelope | null = null;
   let latestCalculator: A2UICalculatorComponent | null = null;
+  let latestReview: Extract<EveToolResult, { kind: 'dossier_review_patch' }> | null = null;
   let latestBatchManifest: A2UIEnvelope['canvasComponents'][number] | null = null;
   let latestDocSummary: A2UIEnvelope['inlineComponents'][number] | null = null;
 
   for (const part of content) {
     const tc = asToolCallPart(part);
     if (!tc || tc.isError || tc.isPreliminary || !tc.result) continue;
-    const result = toRecord(tc.result);
-    if (!result) continue;
 
-    if (result.envelope) {
-      const parsed = A2UIEnvelopeSchema.safeParse(result.envelope);
-      if (parsed.success) {
-        const batchComp = parsed.data.canvasComponents.find((c) => c.type === 'batch_manifest');
-        if (batchComp) latestBatchManifest = batchComp;
-        const docComp = parsed.data.inlineComponents.find((c) => c.type === 'document_summary');
-        if (docComp) latestDocSummary = docComp;
-        latestEnvelope = parsed.data;
-      }
-    }
-    if (result.calculatorComponent) {
-      const parsedCalc = A2UICalculatorComponentSchema.safeParse(result.calculatorComponent);
-      if (parsedCalc.success) latestCalculator = parsedCalc.data;
+    const parsed = parseEveToolResult(tc.result);
+    if (!parsed) continue;
+
+    if (parsed.kind === 'envelope') {
+      const batchComp = parsed.envelope.canvasComponents.find((c) => c.type === 'batch_manifest');
+      if (batchComp) latestBatchManifest = batchComp;
+      const docComp = parsed.envelope.inlineComponents.find((c) => c.type === 'document_summary');
+      if (docComp) latestDocSummary = docComp;
+      latestEnvelope = parsed.envelope;
+    } else if (parsed.kind === 'calculator_patch') {
+      latestCalculator = parsed.calculatorComponent;
+    } else if (parsed.kind === 'dossier_review_patch') {
+      latestReview = parsed;
     }
   }
 
@@ -141,7 +129,7 @@ export function extractEnvelopeFromToolParts(content: readonly unknown[]): A2UIE
   }
 
   const withCalc = mergeCalculatorIntoEnvelope(latestEnvelope, latestCalculator);
-  return withCalc ? patchEnvelopeWithDossierReview(withCalc, content) : null;
+  return withCalc ? patchEnvelopeWithDossierReview(withCalc, latestReview) : null;
 }
 
 /** Converts an assistant-ui/Eve message into a TariffOS `WorkspaceMessage`. */
