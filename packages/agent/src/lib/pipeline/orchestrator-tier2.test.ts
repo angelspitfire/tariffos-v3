@@ -32,9 +32,9 @@ function basePorts(overrides: Partial<PipelinePorts> = {}): PipelinePorts {
 }
 
 describe('rescueCandidatesWithQueryRewrite', () => {
-  it('skips query rewriter when top candidate already meets score threshold >= 0.62', async () => {
+  it('skips query rewriter when top candidate already meets score threshold >= 0.85', async () => {
     const rewriteQueryForTariff = vi.fn();
-    const initial = [makeCandidate('8517.13.00.00', 0.78)];
+    const initial = [makeCandidate('8517.13.00.00', 0.90)];
     const ports = basePorts({ rewriteQueryForTariff });
 
     const out = await rescueCandidatesWithQueryRewrite(ITEM, initial, ports, 'VE');
@@ -81,11 +81,11 @@ describe('rescueCandidatesWithQueryRewrite', () => {
     expect(out[2]?.score).toBe(0.61);
   });
 
-  it('handles empty/whitespace rewrites, rewrite rejections, and exact 0.62 threshold vs 0.58 trigger safely', async () => {
+  it('handles empty/whitespace rewrites, rewrite rejections, and exact 0.85 threshold vs 0.78 trigger safely', async () => {
     const rewriteAtThreshold = vi.fn();
     await rescueCandidatesWithQueryRewrite(
       ITEM,
-      [makeCandidate('3901.10.20.90', 0.62)],
+      [makeCandidate('3901.10.20.90', 0.85)],
       basePorts({ rewriteQueryForTariff: rewriteAtThreshold }),
       'VE',
     );
@@ -94,7 +94,7 @@ describe('rescueCandidatesWithQueryRewrite', () => {
     const rewriteBelowThreshold = vi.fn(async () => null);
     await rescueCandidatesWithQueryRewrite(
       ITEM,
-      [makeCandidate('3901.10.20.90', 0.58)],
+      [makeCandidate('3901.10.20.90', 0.78)],
       basePorts({ rewriteQueryForTariff: rewriteBelowThreshold }),
       'VE',
     );

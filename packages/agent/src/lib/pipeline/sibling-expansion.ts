@@ -4,6 +4,7 @@ import { MAX_CANDIDATES_FOR_LLM, type PipelinePorts, type TariffCandidateRecord 
 const MAX_SIBLING_PREFIXES = 3;
 const TOP_PRIORITY_PREFIXES = 2;
 const TOP_RETRIEVED_CAP = 12;
+const MAX_HEADING_SIBLINGS = 6;
 const RESIDUAL_CODE_PATTERN = /^\d{6}(?:(?:[1-9]9|9\d)\d{2}|\d{2}(?:[1-9]9|9\d))$/;
 const RESIDUAL_LEAF_DESC_PATTERN = /^(?:los|las)\s+dem[aá]s\b/i;
 
@@ -59,8 +60,11 @@ export async function expandSiblingsForRgi(
   const baseCandidates = candidates.slice(0, TOP_RETRIEVED_CAP);
   const seen = new Set(baseCandidates.map((c) => digits(c.hsCode)));
   const primarySet = new Set(siblingPrefixes.slice(0, TOP_PRIORITY_PREFIXES));
+  const topHeading4 = siblingPrefixes[0]?.slice(0, 4) ?? '';
 
   const primaryResiduals: TariffCandidateRecord[] = [];
+  const sameHeadingSub6Siblings: TariffCandidateRecord[] = [];
+  const seenHeadingSub6 = new Set(primarySet);
   const primarySpecifics: TariffCandidateRecord[] = [];
   const otherSiblings: TariffCandidateRecord[] = [];
 
@@ -68,9 +72,18 @@ export async function expandSiblingsForRgi(
     const key = digits(s.hsCode);
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    if (primarySet.has(key.slice(0, 6))) {
+    const sub6 = key.slice(0, 6);
+    if (primarySet.has(sub6)) {
       if (isResidualSubheadingLeaf(s)) primaryResiduals.push(s);
       else primarySpecifics.push(s);
+    } else if (
+      topHeading4.length === 4 &&
+      key.startsWith(topHeading4) &&
+      !seenHeadingSub6.has(sub6) &&
+      sameHeadingSub6Siblings.length < MAX_HEADING_SIBLINGS
+    ) {
+      seenHeadingSub6.add(sub6);
+      sameHeadingSub6Siblings.push(s);
     } else {
       otherSiblings.push(s);
     }
@@ -86,6 +99,7 @@ export async function expandSiblingsForRgi(
   return [
     ...baseCandidates,
     ...primaryResiduals,
+    ...sameHeadingSub6Siblings,
     ...primarySpecifics,
     ...trailingRetrieved,
     ...otherSiblings,

@@ -12,6 +12,7 @@ const DEFAULT_UNIT = 'u';
 const MAX_PREFIXES = 3;
 const DEFAULT_MAX_RESULTS = 30;
 const PRIMARY_SUB6_CAP = 20;
+const HEADING_SIBLINGS_RESERVE = 6;
 
 function formatDotted10(hsCode: string): string {
   const digits = hsCode.replace(/[^0-9]/g, '');
@@ -86,22 +87,7 @@ export async function fetchSiblingSubheadings(
 
   const isLeaf10 = (row: (typeof directRows)[number]) =>
     row.hsCode.replace(/[^0-9]/g, '').length === 10;
-  const directAllLeaves = directRows.filter(isLeaf10);
-  const primarySub6 = prefixes6[0];
-  const primaryCap = Math.min(PRIMARY_SUB6_CAP, maxResults);
-  const primaryLeaves = selectSubheadingLeavesWithResiduals(
-    directAllLeaves.filter((row) => row.hsCode.slice(0, 6) === primarySub6),
-    primaryCap,
-  );
-  const secondaryCap = Math.max(0, maxResults - primaryLeaves.length);
-  const secondarySet = new Set(prefixes6.slice(1));
-  const secondaryLeaves = selectSubheadingLeavesWithResiduals(
-    directAllLeaves.filter((row) => secondarySet.has(row.hsCode.slice(0, 6))),
-    secondaryCap,
-  );
-  const directLeaves = [...primaryLeaves, ...secondaryLeaves];
-
-  const headingSiblings: typeof directAllLeaves = [];
+  const headingSiblings: typeof directRows = [];
   const seenSub6 = new Set(prefixes6);
   for (const row of headingRows.filter(isLeaf10)) {
     const sub6 = row.hsCode.slice(0, 6);
@@ -109,6 +95,23 @@ export async function fetchSiblingSubheadings(
     seenSub6.add(sub6);
     headingSiblings.push(row);
   }
+
+  const headingReserve = Math.min(headingSiblings.length, HEADING_SIBLINGS_RESERVE);
+  const directBudget = Math.max(0, maxResults - headingReserve);
+  const directAllLeaves = directRows.filter(isLeaf10);
+  const primarySub6 = prefixes6[0];
+  const primaryCap = Math.min(PRIMARY_SUB6_CAP, directBudget);
+  const primaryLeaves = selectSubheadingLeavesWithResiduals(
+    directAllLeaves.filter((row) => row.hsCode.slice(0, 6) === primarySub6),
+    primaryCap,
+  );
+  const secondaryCap = Math.max(0, directBudget - primaryLeaves.length);
+  const secondarySet = new Set(prefixes6.slice(1));
+  const secondaryLeaves = selectSubheadingLeavesWithResiduals(
+    directAllLeaves.filter((row) => secondarySet.has(row.hsCode.slice(0, 6))),
+    secondaryCap,
+  );
+  const directLeaves = [...primaryLeaves, ...secondaryLeaves];
   const leaves = [...directLeaves, ...headingSiblings].slice(0, maxResults);
   if (leaves.length === 0) return [];
 

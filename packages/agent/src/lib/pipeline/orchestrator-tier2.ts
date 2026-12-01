@@ -14,7 +14,7 @@ import {
   type TariffCandidateRecord,
 } from './types.js';
 
-const REWRITE_SCORE_THRESHOLD = 0.62;
+const REWRITE_SCORE_THRESHOLD = 0.85;
 const MAX_REWRITE_HEADINGS = 3;
 
 /** Rewrites low-confidence commercial queries into SA terminology and prepends rescued candidates. */

@@ -234,4 +234,50 @@ describe('fetchSiblingSubheadings', () => {
     expect(twoSubheadings).toHaveLength(20);
     expect(twoSubheadings.some((s) => s.hsCode === '8517.14.49.00')).toBe(true);
   });
+
+  it('reserves up to 6 distinct 6-digit heading siblings under topHeading4 even when directRows saturate maxResults', async () => {
+    const mkRow = (hsCode: string, description: string) => ({
+      hsCode,
+      description,
+      adValorem: 10,
+      iva: 16,
+      legalNotes: null,
+      customsFee: 1,
+      isBK: false,
+      isBIT: false,
+    });
+    const primaryRows = Array.from({ length: 20 }, (_, i) =>
+      mkRow(`8504401${String(i + 10).padStart(3, '0')}`, `Static ${i + 1}`),
+    );
+    const secondaryRows = Array.from({ length: 15 }, (_, i) =>
+      mkRow(`8504501${String(i + 10).padStart(3, '0')}`, `Inductor ${i + 1}`),
+    );
+    const headingRows = [
+      mkRow('8504100000', 'Balastos'),
+      mkRow('8504100090', 'Balastos duplicate sub6'),
+      mkRow('8504210000', 'Transformador <= 650 kVA'),
+      mkRow('8504220000', 'Transformador 650-10000 kVA'),
+      mkRow('8504230000', 'Transformador > 10000 kVA'),
+      mkRow('8504310000', 'Transformador <= 1 kVA'),
+      mkRow('8504320000', 'Transformador 1-16 kVA'),
+      mkRow('8504330000', 'Transformador 16-500 kVA'),
+    ];
+
+    mocks.nationalTariffFindMany
+      .mockResolvedValueOnce([...primaryRows, ...secondaryRows])
+      .mockResolvedValueOnce(headingRows)
+      .mockResolvedValueOnce([{ hsCode: '8504', description: 'Transformadores eléctricos' }]);
+
+    const siblings = await fetchSiblingSubheadings('VE', ['8504.40.10.00', '8504.50.10.00'], 30);
+
+    expect(siblings).toHaveLength(30);
+    const distinctHeadingSub6 = new Set(
+      siblings
+        .map((s) => s.hsCode.replace(/\D/g, '').slice(0, 6))
+        .filter((sub6) => sub6 !== '850440' && sub6 !== '850450'),
+    );
+    expect(distinctHeadingSub6.size).toBe(6);
+    expect(siblings.some((s) => s.hsCode === '8504.21.00.00')).toBe(true);
+    expect(siblings.some((s) => s.hsCode === '8504.32.00.00')).toBe(true);
+  });
 });

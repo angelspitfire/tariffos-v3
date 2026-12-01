@@ -284,4 +284,44 @@ describe('expandSiblingsForRgi', () => {
     expect(expanded.some((c) => c.hsCode === '8506.10.39.00')).toBe(true);
     expect(expanded.some((c) => c.hsCode === '3907.10.91.00')).toBe(true);
   });
+
+  it('preserves up to 6 distinct 6-digit siblings under top heading ahead of excess primarySpecifics', async () => {
+    const initialCandidates: TariffCandidateRecord[] = Array.from({ length: 12 }, (_, i) => ({
+      ...LAPTOP,
+      hsCode: `8504.40.10.${String(i + 10).padStart(2, '0')}`,
+      score: 0.7 - i * 0.01,
+    }));
+    const primarySpecifics: TariffCandidateRecord[] = Array.from({ length: 28 }, (_, i) => ({
+      ...LAPTOP,
+      hsCode: `8504.40.2${String(Math.floor(i / 10))}.${String(10 + (i % 10)).padStart(2, '0')}`,
+      description: `Especifico ${i + 1}`,
+    }));
+    const sameHeadingCandidates: TariffCandidateRecord[] = [
+      { ...LAPTOP, hsCode: '8504.10.00.00', description: 'Balastos' },
+      { ...LAPTOP, hsCode: '8504.10.00.90', description: 'Balastos otro' },
+      { ...LAPTOP, hsCode: '8504.21.00.00', description: 'Transformador <= 650 kVA' },
+      { ...LAPTOP, hsCode: '8504.22.00.00', description: 'Transformador 650-10000 kVA' },
+      { ...LAPTOP, hsCode: '8504.23.00.00', description: 'Transformador > 10000 kVA' },
+      { ...LAPTOP, hsCode: '8504.31.00.00', description: 'Transformador <= 1 kVA' },
+      { ...LAPTOP, hsCode: '8504.32.00.00', description: 'Transformador 1-16 kVA' },
+      { ...LAPTOP, hsCode: '8504.33.00.00', description: 'Transformador 16-500 kVA' },
+    ];
+
+    const expanded = await expandSiblingsForRgi(
+      {
+        expandSiblingSubheadings: vi.fn().mockResolvedValue([
+          ...primarySpecifics,
+          ...sameHeadingCandidates,
+        ]),
+      },
+      'VE',
+      initialCandidates,
+    );
+
+    expect(expanded.length).toBeLessThanOrEqual(MAX_CANDIDATES_FOR_LLM);
+    expect(expanded.some((c) => c.hsCode === '8504.21.00.00')).toBe(true);
+    expect(expanded.some((c) => c.hsCode === '8504.32.00.00')).toBe(true);
+    expect(expanded.some((c) => c.hsCode === '8504.33.00.00')).toBe(false);
+    expect(expanded.some((c) => c.hsCode === '8504.10.00.90')).toBe(false);
+  });
 });
