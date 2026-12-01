@@ -5,7 +5,8 @@ const DEFAULT_AD_VALOREM = 0;
 const DEFAULT_IVA = 16;
 const DEFAULT_UNIT = 'u';
 const MAX_PREFIXES = 3;
-const DEFAULT_MAX_RESULTS = 24;
+const DEFAULT_MAX_RESULTS = 30;
+const PRIMARY_SUB6_CAP = 20;
 
 function formatDotted10(hsCode: string): string {
   const digits = hsCode.replace(/[^0-9]/g, '');
@@ -67,10 +68,13 @@ export async function fetchSiblingSubheadings(
   });
 
   const allLeaves = leafRows.filter((row) => row.hsCode.replace(/[^0-9]/g, '').length === 10);
-  const directSet = new Set(prefixes6);
-  const directLeaves = allLeaves.filter((row) => directSet.has(row.hsCode.slice(0, 6)));
+  const primarySub6 = prefixes6[0];
+  const primaryLeaves = allLeaves.filter((row) => row.hsCode.slice(0, 6) === primarySub6).slice(0, PRIMARY_SUB6_CAP);
+  const secondarySet = new Set(prefixes6.slice(1));
+  const secondaryLeaves = allLeaves.filter((row) => secondarySet.has(row.hsCode.slice(0, 6)));
+  const directLeaves = [...primaryLeaves, ...secondaryLeaves];
   const headingSiblings: typeof allLeaves = [];
-  const seenSub6 = new Set(directLeaves.map((r) => r.hsCode.slice(0, 6)));
+  const seenSub6 = new Set(prefixes6);
   for (const row of allLeaves) {
     const sub6 = row.hsCode.slice(0, 6);
     if (seenSub6.has(sub6)) continue;

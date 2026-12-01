@@ -1,0 +1,96 @@
+import { retrieveHybridCandidates } from './hybrid-retrieval.js';
+import { applyInsufficientSpecGuard } from './insufficient-spec-guard.js';
+import { auditTariffAgainstOfficialSchedule, type TariffAuditResult } from './tariff-validator.js';
+import type {
+  InvoiceItemInput,
+  LegalNoteRecord,
+  PipelinePorts,
+  PipelineRunOptions,
+  RgiModelOutput,
+  TariffCandidateRecord,
+} from './types.js';
+
+const REWRITE_SCORE_THRESHOLD = 0.72;
+const MAX_ALLOWED_CODES_IN_FEEDBACK = 12;
+
+/** Rewrites low-confidence commercial queries into SA terminology and prepends rescued candidates. */
+export async function rescueCandidatesWithQueryRewrite(
+  item: InvoiceItemInput,
+  candidates: TariffCandidateRecord[],
+  ports: PipelinePorts,
+  countryCode: string,
+): Promise<TariffCandidateRecord[]> {
+  if (
+    !ports.rewriteQueryForTariff ||
+    (candidates.length > 0 && (candidates[0]?.score ?? 0) >= REWRITE_SCORE_THRESHOLD)
+  ) {
+    return candidates;
+  }
+
+  const rewritten = await ports.rewriteQueryForTariff({
+    description: item.description,
+    countryCode,
+  });
+  if (!rewritten) return candidates;
+
+  const headingHint = rewritten.candidateHeadings4[0] ?? '';
+  const rewrittenQuery = [headingHint, rewritten.saDescription, ...rewritten.saTerms]
+    .filter(Boolean)
+    .join(' ');
+  const rescued = await retrieveHybridCandidates(ports, countryCode, rewrittenQuery);
+  if (rescued.length === 0) return candidates;
+
+  const seenCodes = new Set(rescued.map((c) => c.hsCode.replace(/\D/g, '')));
+  return [...rescued, ...candidates.filter((c) => !seenCodes.has(c.hsCode.replace(/\D/g, '')))];
+}
+
+/** Runs Tier 2 RGI reasoning with 1 closed-world retry when the proposed code is not in NationalTariff. */
+export async function runTier2WithVerification(params: {
+  item: InvoiceItemInput;
+  rgiCandidates: TariffCandidateRecord[];
+  notes: LegalNoteRecord[];
+  webContext?: string;
+  ports: PipelinePorts;
+  options: PipelineRunOptions;
+}): Promise<{ rgi: RgiModelOutput; verified: TariffCandidateRecord | null; audit: TariffAuditResult }> {
+  const { item, rgiCandidates, notes, webContext, ports, options } = params;
+
+  const rawRgi = await ports.runRgiReasoning({
+    item,
+    candidates: rgiCandidates,
+    notes,
+    webContext,
+    deepMode: Boolean(options.deepMode),
+    countryCode: options.countryCode,
+  });
+  let rgi = applyInsufficientSpecGuard(item, rawRgi, rgiCandidates, webContext);
+
+  options.onProgress?.({
+    stage: 'verifying_tariff',
+    label: 'Verificando código en Arancel Oficial y tributos',
+    progressPct: 90,
+  });
+  let verified = await ports.verifyHsCode(options.countryCode, rgi.hsCode);
+  let audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
+
+  if ((!verified || !audit.codeDigitsMatch) && rgiCandidates.length > 0) {
+    const allowedCodes = rgiCandidates
+      .slice(0, MAX_ALLOWED_CODES_IN_FEEDBACK)
+      .map((c) => c.hsCode)
+      .join(', ');
+    const retryRaw = await ports.runRgiReasoning({
+      item,
+      candidates: rgiCandidates,
+      notes,
+      webContext,
+      deepMode: Boolean(options.deepMode),
+      countryCode: options.countryCode,
+      correctionFeedback: `El código propuesto "${rgi.hsCode}" no existe en el arancel oficial vigente (${options.countryCode}). Selecciona hsCode estrictamente de esta lista verificada: [${allowedCodes}].`,
+    });
+    rgi = applyInsufficientSpecGuard(item, retryRaw, rgiCandidates, webContext);
+    verified = await ports.verifyHsCode(options.countryCode, rgi.hsCode);
+    audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
+  }
+
+  return { rgi, verified, audit };
+}

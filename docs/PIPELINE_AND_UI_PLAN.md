@@ -51,14 +51,14 @@ flowchart LR
 
   subgraph Runtime["Capa Agéntica Swap-Ready (Vercel Eve + Next API + Inngest v4)"]
     Proxy["proxy.ts (Next.js 16 Optimistic Session Gate)"]
-    Eve["apps/web/agent/ (Vercel Eve swap-ready EVE_MODEL + Tools)"]
+    Eve["agent/ (Vercel Eve swap-ready EVE_MODEL + Tools)"]
     SSE["POST /api/classify-stream (Interactivo + HITL + Mock Mode offline)"]
     Batch["POST /api/inngest (classifyInvoiceBatchFn · Concurrencia Tenant + Throttle)"]
   end
 
   subgraph Core["packages/agent + packages/database"]
-    Pipe["Pre-Gate System One -> Tier 0 ProductMaster/Dedup -> Tier 1 pgvector+FTS -> Tier 2 RGI 1-6 -> DutyEngine"]
-    DB[("Supabase Postgres: NationalTariff · LegalKnowledgeChunk · Tenant · Plan · Payment · Filing · ProductMaster · UsageRecord")]
+    Pipe["Pre-Gate System One -> Tier 0 ProductMaster/Dedup -> Tier 1 pgvector+GIN FTS + Query Rewriter -> 30 Siblings + OMA/NESA -> Tier 2 Super VL (RGI 1-6 + Closed Retry) -> DutyEngine"]
+    DB[("Supabase Postgres: NationalTariff · TariffNodeEmbedding · LegalKnowledgeChunk · Tenant · Plan · Payment · Filing · ProductMaster · UsageRecord")]
     Store[("Supabase Storage: Facturas PDF/XLSX + Firma Agente")]
   end
 

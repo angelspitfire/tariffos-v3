@@ -113,7 +113,7 @@ describe('createPrismaPipelinePorts', () => {
         parent: { select: { hierarchyPath: true } },
       },
       orderBy: [{ chunkIndex: 'asc' }, { id: 'asc' }],
-      take: 12,
+      take: 32,
     });
     expect(notes).toEqual([
       {

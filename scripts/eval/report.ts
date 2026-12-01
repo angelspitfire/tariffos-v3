@@ -20,6 +20,8 @@ export interface ClarifySummaryReport {
 export interface EvalReportPayload {
   mode: 'retrieval-only' | 'full-pipeline';
   countryCode: string;
+  modelUsed?: string;
+  totalDurationMs?: number;
   totalCasesInFile: number;
   evaluatedClassifyCases: number;
   evaluatedClarifyCases: number;
@@ -51,6 +53,12 @@ export function printVisualReport(report: EvalReportPayload): void {
   console.log(
     `  Casos: ${report.totalCasesInFile} totales | ${report.evaluatedClassifyCases} classify | ${report.evaluatedClarifyCases} clarify`,
   );
+  if (report.modelUsed) {
+    console.log(`  Modelo: ${report.modelUsed}`);
+  }
+  if (typeof report.totalDurationMs === 'number') {
+    console.log(`  Duración total: ${(report.totalDurationMs / 1000).toFixed(1)}s`);
+  }
 
   if (s.total > 0) {
     console.log('\n[Resumen Global]');

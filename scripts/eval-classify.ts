@@ -9,6 +9,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { EvalCaseResult, GoldenCase } from '@tariffos/agent';
+import { formatHsCode } from '@tariffos/shared-types';
 import { logProgress, printVisualReport, type ClarifySummaryReport, type EvalReportPayload } from './eval/report';
 import { writeEvalReportFiles } from './eval/export-report';
 
@@ -53,13 +54,14 @@ function loadGoldenSet(datasetArg: string, limit?: number): GoldenCase[] {
 }
 
 async function main(): Promise<void> {
-  const [{ classifyInvoiceBatch, summarizeEvalResults }, { createPrismaPipelinePorts }] =
+  const [{ classifyInvoiceBatch, resolveEmbeddingModel, rgiModel, summarizeEvalResults }, { createPrismaPipelinePorts }] =
     await Promise.all([
       import('@tariffos/agent'),
       import('../apps/web/src/lib/agent/prisma-ports'),
     ]);
 
   const flags = parseFlags(process.argv.slice(2));
+  const runStart = performance.now();
   const cases = loadGoldenSet(flags.datasetPath, flags.limit);
   const classifyCases = cases.filter(
     (c): c is GoldenCase & { expectedHs10: string } =>
@@ -78,13 +80,14 @@ async function main(): Promise<void> {
     const ms = Math.round(performance.now() - t0);
     retrievedById.set(item.id, codes);
     if (flags.retrievalOnly) {
-      logProgress(idx + 1, classifyCases.length, item.id, `-> ${codes[0] ?? 'none'} (${ms}ms)`);
+      const formattedTop = codes[0] ? formatHsCode(codes[0]) : null;
+      logProgress(idx + 1, classifyCases.length, item.id, `-> ${formattedTop ?? 'none'} (${ms}ms)`);
       results.push({
         id: item.id,
         query: item.query,
         expectedHs10: item.expectedHs10,
         acceptableHs10: item.acceptableHs10,
-        predictedHs: codes[0] ?? null,
+        predictedHs: formattedTop,
         retrievedHsCodes: codes,
         latencyMs: ms,
       });
@@ -94,6 +97,7 @@ async function main(): Promise<void> {
   }
 
   let verifiedPct = 100;
+  let modelUsed = flags.retrievalOnly ? resolveEmbeddingModel() : rgiModel(false);
   if (!flags.retrievalOnly && classifyCases.length > 0) {
     let verifiedTotal = 0;
     for (let i = 0; i < classifyCases.length; i += FULL_CHUNK_SIZE) {
@@ -111,6 +115,7 @@ async function main(): Promise<void> {
       );
       const avgMs = Math.round((performance.now() - t0) / chunk.length);
       verifiedTotal += batch.lines.filter((l) => l.verifiedAgainstDb).length;
+      if (batch.lines[0]?.modelUsed) modelUsed = batch.lines[0].modelUsed;
       const lineById = new Map(batch.lines.map((l) => [l.lineId, l]));
       for (const item of chunk) {
         const line = lineById.get(item.id);
@@ -180,7 +185,13 @@ async function main(): Promise<void> {
             .some((c) => targets.some((t) => c.replace(/\./g, '').startsWith(t.replace(/\./g, '').slice(0, 6))))
         : !targets.some((t) => (r.predictedHs ?? '').replace(/\./g, '') === t.replace(/\./g, ''));
     })
-    .map((r) => ({ id: r.id, block: blockById.get(r.id) ?? 'default', query: r.query.slice(0, 65), expected: r.expectedHs10, got: r.predictedHs }));
+    .map((r) => ({
+      id: r.id,
+      block: blockById.get(r.id) ?? 'default',
+      query: r.query.slice(0, 65),
+      expected: formatHsCode(r.expectedHs10),
+      got: r.predictedHs ? formatHsCode(r.predictedHs) : null,
+    }));
 
   const clarifySummary: ClarifySummaryReport | undefined =
     clarifyResults.length > 0
@@ -197,6 +208,8 @@ async function main(): Promise<void> {
   const payload: EvalReportPayload = {
     mode: flags.retrievalOnly ? 'retrieval-only' : 'full-pipeline',
     countryCode: flags.countryCode,
+    modelUsed,
+    totalDurationMs: Math.round(performance.now() - runStart),
     totalCasesInFile: cases.length,
     evaluatedClassifyCases: classifyCases.length,
     evaluatedClarifyCases: clarifyResults.length,

@@ -2,7 +2,6 @@ import { formatHsCode, type ClassificationLinePayload } from '@tariffos/shared-t
 import { calculateDeterministicDuties } from './duties.js';
 import { deduplicateInvoiceItems } from './dedup.js';
 import { expandSiblingsForRgi, filterLegalNotesByChapter, retrieveHybridCandidates } from './hybrid-retrieval.js';
-import { applyInsufficientSpecGuard } from './insufficient-spec-guard.js';
 import { buildMerceologicalSheet } from './merceological-hitl.js';
 import {
   UNVERIFIED_CONFIDENCE_CAP,
@@ -10,6 +9,7 @@ import {
   canUseTier1FastPath, filterAlternativesToVerifiedPool, hasRichAttachedSpecs, isShortDescription,
   mergeTariffFlags, projectToLine,
 } from './orchestrator-helpers.js';
+import { rescueCandidatesWithQueryRewrite, runTier2WithVerification } from './orchestrator-tier2.js';
 import { runCompliancePreGate } from './pre-gate.js';
 import { auditTariffAgainstOfficialSchedule } from './tariff-validator.js';
 import {
@@ -19,7 +19,6 @@ import {
 
 const DEFAULT_BATCH_CONCURRENCY = 5;
 const MAX_CANDIDATES_FOR_NOTES = 3;
-const REWRITE_SCORE_THRESHOLD = 0.72;
 
 export interface GroundingBudget {
   remaining: number;
@@ -68,30 +67,12 @@ async function classifyUniqueItem(
   }
 
   // 4. Optional SA Query Rewrite rescue when initial retrieval has low confidence (brands / English jargon)
-  let effectiveCandidates = candidates;
-  if (
-    ports.rewriteQueryForTariff &&
-    (candidates.length === 0 || (candidates[0]?.score ?? 0) < REWRITE_SCORE_THRESHOLD)
-  ) {
-    const rewritten = await ports.rewriteQueryForTariff({
-      description: item.description,
-      countryCode: options.countryCode,
-    });
-    if (rewritten) {
-      const headingHint = rewritten.candidateHeadings4[0] ?? '';
-      const rewrittenQuery = [headingHint, rewritten.saDescription, ...rewritten.saTerms]
-        .filter(Boolean)
-        .join(' ');
-      const rescued = await retrieveHybridCandidates(ports, options.countryCode, rewrittenQuery);
-      if (rescued.length > 0) {
-        const seenCodes = new Set(rescued.map((c) => c.hsCode.replace(/\D/g, '')));
-        effectiveCandidates = [
-          ...rescued,
-          ...candidates.filter((c) => !seenCodes.has(c.hsCode.replace(/\D/g, ''))),
-        ];
-      }
-    }
-  }
+  const effectiveCandidates = await rescueCandidatesWithQueryRewrite(
+    item,
+    candidates,
+    ports,
+    options.countryCode,
+  );
 
   // 4b. Optional Web Grounding (bounded in Standard mode, skipped when specs are already attached)
   let webContext: string | undefined;
@@ -116,35 +97,14 @@ async function classifyUniqueItem(
     topCandidates.map((c) => c.hsCode),
   );
 
-  const rawRgi = await ports.runRgiReasoning({
+  const { rgi, verified, audit } = await runTier2WithVerification({
     item,
-    candidates: rgiCandidates,
+    rgiCandidates,
     notes,
     webContext,
-    deepMode: Boolean(options.deepMode),
-    countryCode: options.countryCode,
+    ports,
+    options,
   });
-  let rgi = applyInsufficientSpecGuard(item, rawRgi, rgiCandidates, webContext);
-
-  options.onProgress?.({ stage: 'verifying_tariff', label: 'Verificando código en Arancel Oficial y tributos', progressPct: 90 });
-  let verified = await ports.verifyHsCode(options.countryCode, rgi.hsCode);
-  let audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
-
-  if ((!verified || !audit.codeDigitsMatch) && rgiCandidates.length > 0) {
-    const allowedCodes = rgiCandidates.slice(0, 12).map((c) => c.hsCode).join(', ');
-    const retryRaw = await ports.runRgiReasoning({
-      item,
-      candidates: rgiCandidates,
-      notes,
-      webContext,
-      deepMode: Boolean(options.deepMode),
-      countryCode: options.countryCode,
-      correctionFeedback: `El código propuesto "${rgi.hsCode}" no existe en el arancel oficial vigente (${options.countryCode}). Selecciona hsCode estrictamente de esta lista verificada: [${allowedCodes}].`,
-    });
-    rgi = applyInsufficientSpecGuard(item, retryRaw, rgiCandidates, webContext);
-    verified = await ports.verifyHsCode(options.countryCode, rgi.hsCode);
-    audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
-  }
 
   const fallbackRecord = verified ?? {
     hsCode: rgi.hsCode,

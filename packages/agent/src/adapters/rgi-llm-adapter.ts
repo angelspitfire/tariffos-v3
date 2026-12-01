@@ -121,7 +121,7 @@ Rules:
    - Parts 3-step tree (Tech 20): (1) Is it a part of general use (Section XV Note 2: screws, bolts, springs, pipes/fittings)? -> classify by its own material; (2) Does it have its own specific heading (e.g., pumps, valves, bearings, motors)? -> classify there; (3) Only if exclusive/principal to a machine -> machine's parts heading.
    - Lex Specialis & Exclusions (Tech 15/18): Specific named/functional headings prevail over generic material headings (RGI 3a); verify exclusion notes ("no comprende...") before confirming.
    - Kits & Functional Units (Tech 07/24): Retail assortments fulfilling a specific need classify by the essential-character component (RGI 3b); interconnected machines performing one defined function follow Section XVI Note 4.
-   - Numeric thresholds & units (Tech 26): Convert units (HP->kW, cm3, inches->cm2/mm, net weight per package) and strictly verify <=, >, and "sin exceder de" limits across RGI 6 sibling subheadings down to the 10-digit national code.
+   - Numeric thresholds & units (Tech 26): Convert units (HP->kW, cm3, inches->cm2/mm, net weight per package) and explicitly state the numeric comparison in RGI 6 rgiSteps (e.g. "500 kVA <= 650 kVA", "1 kg <= 2.5 kg", "5 ml > 2 cm3") before selecting the final 10-digit code.
    - Process, Composition & Environment (Tech 06/12/14/22/27/28): Check manufacturing state (knit vs. woven, hot vs. cold rolled, raw vs. finished), predominant weight in mixtures/textiles (100% total), retail/dosed vs. bulk packaging, physical operating principle, and domestic vs. industrial duty rating.
 3. Explicitly list plausible alternatives (with whyApply and whyNot) AND rejected headings with the exact rule/note that excludes them.
 4. Hard compliance limits:

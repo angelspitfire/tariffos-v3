@@ -16,6 +16,10 @@ export function renderMarkdownReport(report: EvalReportPayload): string {
     `# TariffOS Eval Report (${report.mode} · ${report.countryCode})`,
     '',
     `- **Generado:** ${new Date().toISOString()}`,
+    ...(report.modelUsed ? [`- **Modelo:** \`${report.modelUsed}\``] : []),
+    ...(typeof report.totalDurationMs === 'number'
+      ? [`- **Duración total:** ${(report.totalDurationMs / 1000).toFixed(1)}s`]
+      : []),
     `- **Casos:** ${report.totalCasesInFile} totales (${report.evaluatedClassifyCases} classify, ${report.evaluatedClarifyCases} clarify)`,
     '',
   ];
@@ -89,13 +93,14 @@ export function renderHtmlReport(report: EvalReportPayload): string {
   code { background: #f1f5f9; padding: .1rem .3rem; border-radius: 4px; }
 </style></head><body>
 <h1>TariffOS Eval Report · ${escapeHtml(report.mode.toUpperCase())} · ${escapeHtml(report.countryCode)}</h1>
-<p>Casos: <strong>${report.totalCasesInFile}</strong> totales (${report.evaluatedClassifyCases} classify, ${report.evaluatedClarifyCases} clarify)</p>
+<p>Casos: <strong>${report.totalCasesInFile}</strong> totales (${report.evaluatedClassifyCases} classify, ${report.evaluatedClarifyCases} clarify)${report.modelUsed ? ` · Modelo: <code>${escapeHtml(report.modelUsed)}</code>` : ''}</p>
 <div class="cards">
   <div class="card"><div class="k">hit4</div><div class="v">${s.hit4Pct}%</div></div>
   <div class="card"><div class="k">hit6</div><div class="v">${s.hit6Pct}%</div></div>
   <div class="card"><div class="k">hit10</div><div class="v">${s.hit10Pct}%</div></div>
   <div class="card"><div class="k">recall@10</div><div class="v">${s.recallAt10Pct}%</div></div>
   <div class="card"><div class="k">p50 / p95</div><div class="v">${s.p50LatencyMs} / ${s.p95LatencyMs}ms</div></div>
+  ${typeof report.totalDurationMs === 'number' ? `<div class="card"><div class="k">Duración</div><div class="v">${(report.totalDurationMs / 1000).toFixed(1)}s</div></div>` : ''}
   ${typeof report.verifiedAgainstDbPct === 'number' ? `<div class="card"><div class="k">verifiedDB</div><div class="v">${report.verifiedAgainstDbPct}%</div></div>` : ''}
 </div>
 ${blockRows ? `<h2>Desglose por Bloque</h2><table><thead><tr><th>Bloque</th><th>Total</th><th>hit4</th><th>hit6</th><th>hit10</th><th>recall@10</th></tr></thead><tbody>${blockRows}</tbody></table>` : ''}
