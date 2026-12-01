@@ -31,6 +31,7 @@ describe('Eve instructions & modular skills on disk', () => {
     expect(instructions).toMatch(/sin repetir.*código|sin muros de texto|1 frase breve/i);
     expect(instructions).toMatch(/prohibido escribir preguntas numeradas/i);
     expect(instructions).toMatch(/el modo de aprobación/i);
+    expect(instructions).toMatch(/no repitas la tabla del lote/i);
     expect(instructions).toContain('ve-rgi-classification');
     expect(instructions).toContain('cif-duty-liquidation');
     expect(instructions).toContain('chat-manifest-analysis');
@@ -172,6 +173,18 @@ describe('Eve analyze_invoice_manifest tool (streaming without polling)', () => 
     expect(envelope.canvasComponents.some((c) => c.type === 'batch_manifest')).toBe(true);
     expect(envelope.inlineComponents.some((c) => c.type === 'document_summary')).toBe(true);
     expect(analyzeManifestTool.description).toMatch(/2 to 25|manifest/i);
+
+    const toModelOutput = (
+      analyzeManifestTool as unknown as {
+        toModelOutput?: (output: unknown) => { type: string; value: Record<string, unknown> };
+      }
+    ).toModelOutput;
+    const serialized = toModelOutput?.(finalSnap);
+    expect(serialized?.type).toBe('json');
+    expect(serialized?.value).toMatchObject({ uiCanvasShown: true, totalItems: 2 });
+    const serializedLines = serialized?.value.lines as Array<Record<string, unknown>>;
+    expect(serializedLines[0]).toHaveProperty('alternativesCount');
+    expect(serializedLines[0]).toHaveProperty('confidenceLevel');
   });
 });
 
