@@ -57,23 +57,27 @@ function buildCandidates(line: ClassificationLinePayload): BatchItemCandidate[] 
   ];
 }
 
+const IMPERATIVE_PREFIX = /^(verificar|confirmar|validar|adjuntar|indicar|aclarar|revisar|comprobar)\b/i;
+
 function buildItemQuestions(
   line: ClassificationLinePayload,
   gateQuestions: HitlClarifyingQuestion[],
+  includeMerceologicalGate: boolean,
 ): HitlClarifyingQuestion[] {
   const unresolvedQuestions: HitlClarifyingQuestion[] = line.unresolved
     .filter((u) => !u.resolved)
-    .map((unres, idx) => ({
-      id: `q-unres-${line.lineId}-${idx + 1}`,
-      fieldKey: `unresolved_${idx + 1}`,
-      question: `Confirmar: ${unres.item}`,
-      inputType: 'text',
-      placeholder: unres.source,
-      critical: true,
-    }));
-  const combined = [...gateQuestions, ...unresolvedQuestions];
-  if (combined.length > 0) return combined;
-  return [{ id: `q-review-${line.lineId}`, fieldKey: 'technical_confirmation', question: `Confirmar especificaciones técnicas para validar ${formatHsCode(line.hsCode)}`, inputType: 'text', critical: true }];
+    .map((unres, idx) => {
+      const text = unres.item.trim();
+      return {
+        id: `q-unres-${line.lineId}-${idx + 1}`,
+        fieldKey: `unresolved_${idx + 1}`,
+        question: IMPERATIVE_PREFIX.test(text) ? text : `Confirmar: ${text}`,
+        inputType: 'text',
+        placeholder: unres.source,
+        critical: true,
+      };
+    });
+  return includeMerceologicalGate ? [...gateQuestions, ...unresolvedQuestions] : unresolvedQuestions;
 }
 
 function mapLineToBatchItem(
@@ -82,9 +86,10 @@ function mapLineToBatchItem(
   options: MapBatchToA2UIOptions,
 ): A2UIBatchItem {
   const threshold = options.confidenceThreshold ?? HITL_CONFIDENCE_THRESHOLD;
+  const isMerceologicallyUncertain = line.confidencePct < threshold;
   const needsReview =
     line.tierUsed === 'pre_gate_blocked' ||
-    line.confidencePct < threshold ||
+    isMerceologicallyUncertain ||
     line.unresolved.some((u) => !u.resolved) ||
     line.flags.some((f) => f.type === 'warn' || f.type === 'blocking');
 
@@ -94,6 +99,9 @@ function mapLineToBatchItem(
     competingCandidatesCount: line.alternatives.length + 1,
   });
   const gate = evaluateHitlGate({ sheet, confidencePct: line.confidencePct, confidenceThreshold: threshold, mode: 'batch' });
+  const clarifyingQuestions = needsReview
+    ? buildItemQuestions(line, gate.clarifyingQuestions, isMerceologicallyUncertain)
+    : [];
   const permits = line.flags
     .map((f) => f.title.match(/OGA Permit:\s*(.+)/i)?.[1]?.trim())
     .filter((v): v is string => Boolean(v));
@@ -116,7 +124,7 @@ function mapLineToBatchItem(
     confidenceReason: line.confidenceReason,
     merceologicalSheet: sheet,
     candidates: buildCandidates(line),
-    ...(needsReview ? { clarifyingQuestions: buildItemQuestions(line, gate.clarifyingQuestions) } : {}),
+    ...(clarifyingQuestions.length > 0 ? { clarifyingQuestions } : {}),
     rgiPath: line.rgiSteps.map((s) => ({
       rule: s.rule,
       note: s.note,
@@ -129,10 +137,6 @@ function mapLineToBatchItem(
   };
 }
 
-/**
- * Maps a `BatchPipelineResult` into a validated `A2UIBatchManifestComponent`
- * with triage metadata (`needs_review`, clarifying questions, and candidates).
- */
 export function mapBatchToA2UIManifest(
   batchResult: BatchPipelineResult,
   options: MapBatchToA2UIOptions = {},
@@ -147,10 +151,6 @@ export function mapBatchToA2UIManifest(
   });
 }
 
-/**
- * Wraps a `BatchPipelineResult` into a validated `A2UIEnvelope` targeting the
- * `batch_manifest` canvas tab with summary metrics and triage counts.
- */
 export function mapBatchToA2UIEnvelope(
   batchResult: BatchPipelineResult,
   options: MapBatchToA2UIOptions = {},
