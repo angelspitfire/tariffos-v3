@@ -61,7 +61,6 @@ export function WorkspaceSplitShell() {
     batchBanner: batchJob.bannerState, bindEveSessionId: ws.bindEveSessionId, syncChatMessages: ws.syncChatMessages,
     onJumpToThread: (id) => onSelectThreadRef.current(id), pushToast: ws.pushToast,
   });
-  bridgeRef.current = taskBridge;
 
   const threadsById = useMemo(() => new Map(visibleThreads.map((t) => [t.id, t])), [visibleThreads]);
   const hasCanvas = visibleCanvasComponents.length > 0 || taskBridge.pendingArtifacts.length > 0;
@@ -101,7 +100,7 @@ export function WorkspaceSplitShell() {
   const focusComposer = () => { goToChat(); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[data-active-thread-slot="true"] textarea[aria-label="Consulta arancelaria o descripción de mercancía"]')?.focus()); };
   const onNewThread = () => { taskBridge.activateNewThread(); ws.startNewThread(); focusComposer(); };
   const onSelectThread = (id: string) => { const t = ws.threads.find((x) => x.id === id); taskBridge.activateThread(id, t?.eveSessionId ?? null, t?.title); void ws.selectThread(id); goToChat(); };
-  onSelectThreadRef.current = onSelectThread;
+  useEffect(() => { bridgeRef.current = taskBridge; onSelectThreadRef.current = onSelectThread; });
   const handleSelectBackgroundTask = (task: UnifiedLiveTask) => { if (task.threadId) onSelectThread(task.threadId); else if (task.slotKey) { taskBridge.activateSlot(task.slotKey); goToChat(); } };
 
   useWorkspaceUrlSync({

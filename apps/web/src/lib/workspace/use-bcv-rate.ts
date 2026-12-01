@@ -32,9 +32,11 @@ export function useBcvRate(params: {
   const [rateMeta, setRateMeta] = useState<BcvRateMeta | null>(null);
   const [error, setError] = useState<string | null>(null);
   const onRateRef = useRef(params.onRateResolved);
-  onRateRef.current = params.onRateResolved;
   const isEditedRef = useRef(Boolean(params.isUserEdited));
-  isEditedRef.current = Boolean(params.isUserEdited);
+  useEffect(() => {
+    onRateRef.current = params.onRateResolved;
+    isEditedRef.current = Boolean(params.isUserEdited);
+  });
 
   const isVenezuela = params.jurisdictionId === 've-seniat';
   const pairKey = params.currencyCode.toUpperCase() === 'EUR' ? 'EUR/VES' : 'USD/VES';

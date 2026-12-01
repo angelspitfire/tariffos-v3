@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AgencyRole, ApprovalWorkflowMode, CanvasTabType, SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
 import type { WorkspaceToastState } from '@/components/workspace/atoms/WorkspaceToastBanner';
 import { resolveDefaultCanvasTab } from './canvas-tabs';
@@ -40,9 +40,11 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
   const threadsRef = useRef<WorkspaceThread[]>([]);
   const activeThreadIdRef = useRef<string | null>(null);
   const skuRef = useRef<SkuPrecedent[]>([]);
-  threadsRef.current = threads;
-  activeThreadIdRef.current = activeThreadId;
-  skuRef.current = skuPrecedents;
+  useEffect(() => {
+    threadsRef.current = threads;
+    activeThreadIdRef.current = activeThreadId;
+    skuRef.current = skuPrecedents;
+  }, [threads, activeThreadId, skuPrecedents]);
 
   const jurisdiction = useMemo(() => getJurisdictionById(profile.defaultJurisdictionId), [profile.defaultJurisdictionId]);
   const activeThread = useMemo(() => threads.find((t) => t.id === activeThreadId) ?? null, [threads, activeThreadId]);

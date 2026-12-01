@@ -50,11 +50,13 @@ export function EveRuntimeObserver({
   const onEnvelopeDiscoveredRef = useRef(onEnvelopeDiscovered);
   const onStreamingActivityRef = useRef(onStreamingActivity);
   const onRuntimeStatusRef = useRef(onRuntimeStatus);
-  onRegisterSendRef.current = onRegisterSend;
-  onSyncMessagesRef.current = onSyncMessages;
-  onEnvelopeDiscoveredRef.current = onEnvelopeDiscovered;
-  onStreamingActivityRef.current = onStreamingActivity;
-  onRuntimeStatusRef.current = onRuntimeStatus;
+  useEffect(() => {
+    onRegisterSendRef.current = onRegisterSend;
+    onSyncMessagesRef.current = onSyncMessages;
+    onEnvelopeDiscoveredRef.current = onEnvelopeDiscovered;
+    onStreamingActivityRef.current = onStreamingActivity;
+    onRuntimeStatusRef.current = onRuntimeStatus;
+  });
 
   useEffect(() => {
     const report = extractLiveRuntimeReportFromEve(messages, isRunning);

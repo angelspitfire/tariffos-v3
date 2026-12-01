@@ -26,7 +26,9 @@ export function useWorkspaceTaskBridge({
   bindEveSessionId, syncChatMessages, onJumpToThread, pushToast,
 }: UseWorkspaceTaskBridgeParams) {
   const jumpRef = useRef(onJumpToThread);
-  jumpRef.current = onJumpToThread;
+  useEffect(() => {
+    jumpRef.current = onJumpToThread;
+  });
 
   const taskPool = useActiveTaskPool({
     onBackgroundTaskCompleted: (slot, report) => {

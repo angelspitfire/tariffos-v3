@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { A2UICanvasComponent, CanvasTabType } from '@tariffos/shared-types';
 import { extractCanvasArtifacts, mapCanvasTabToArtifactKind, type CanvasArtifactKind } from './canvas-artifacts';
 import type { PendingCanvasArtifact } from './canvas-streaming';
@@ -65,7 +65,9 @@ export function useWorkspaceCanvasController({
     if (messageId) setSelectedCanvasMsgId(messageId);
     setActiveTab(kind);
   }, [setActiveTab, setSelectedCanvasMsgId, tabs]);
-  openFromAppRef.current = openFromApp;
+  useEffect(() => {
+    openFromAppRef.current = openFromApp;
+  }, [openFromApp]);
 
   const showCanvasFor = useCallback((messageId: string | null, tab: CanvasTabType) => {
     openFromApp(messageId, mapCanvasTabToArtifactKind(tab));

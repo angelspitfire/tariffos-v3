@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   ApprovalWorkflowMode,
   CanvasTabType,
@@ -43,7 +43,9 @@ export function useWorkspaceClassification({
 }: UseWorkspaceClassificationParams) {
   const [pendingAttachments, setPendingAttachments] = useState<WorkspaceAttachment[]>([]);
   const pendingRef = useRef<WorkspaceAttachment[]>([]);
-  pendingRef.current = pendingAttachments;
+  useEffect(() => {
+    pendingRef.current = pendingAttachments;
+  }, [pendingAttachments]);
   const [isRunning, setIsRunning] = useState(false);
   const [liveProgress, setLiveProgress] = useState<StreamProgressEvent | null>(null);
   const abortRef = useRef<AbortController | null>(null);

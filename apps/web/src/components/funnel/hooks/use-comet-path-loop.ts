@@ -67,9 +67,11 @@ export function useCometPathLoop(stages: readonly LoopStage[], speed = 0.085, in
   const isPaused = manualPaused || (reducedMotion !== false && !allowReducedMotionPlayback);
 
   const isPausedRef = useRef(isPaused);
-  isPausedRef.current = isPaused;
   const reducedMotionRef = useRef(reducedMotion);
-  reducedMotionRef.current = reducedMotion;
+  useEffect(() => {
+    isPausedRef.current = isPaused;
+    reducedMotionRef.current = reducedMotion;
+  }, [isPaused, reducedMotion]);
   const progressRef = useRef(stages[initialStage]?.peak ?? 0.12);
   const loopControlRef = useRef<{ start: () => void; stop: () => void } | null>(null);
 

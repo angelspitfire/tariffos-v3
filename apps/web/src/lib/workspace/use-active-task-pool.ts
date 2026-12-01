@@ -30,12 +30,9 @@ function createSlot(params: { slotKey: string; threadId: string | null; eveSessi
  */
 export function useActiveTaskPool(params?: UseActiveTaskPoolParams) {
   const seqRef = useRef(1);
-  const initialSlot = useRef<TaskSlot | null>(null);
-  if (!initialSlot.current) {
-    initialSlot.current = createSlot({ slotKey: 'slot-1', threadId: null, eveSessionId: null, title: 'Nueva tarea' });
-  }
-
-  const [slots, setSlots] = useState<TaskSlot[]>(() => [initialSlot.current!]);
+  const [slots, setSlots] = useState<TaskSlot[]>(() => [
+    createSlot({ slotKey: 'slot-1', threadId: null, eveSessionId: null, title: 'Nueva tarea' }),
+  ]);
   const [activeSlotKey, setActiveSlotKey] = useState<string>('slot-1');
 
   const slotsRef = useRef(slots);
@@ -44,9 +41,11 @@ export function useActiveTaskPool(params?: UseActiveTaskPoolParams) {
   const reportMapRef = useRef<Map<string, LiveRuntimeReport>>(new Map());
   const timersRef = useRef<Map<string, number>>(new Map());
   const onCompletedRef = useRef(params?.onBackgroundTaskCompleted);
-  slotsRef.current = slots;
-  activeSlotKeyRef.current = activeSlotKey;
-  onCompletedRef.current = params?.onBackgroundTaskCompleted;
+  useEffect(() => {
+    slotsRef.current = slots;
+    activeSlotKeyRef.current = activeSlotKey;
+    onCompletedRef.current = params?.onBackgroundTaskCompleted;
+  });
 
   useEffect(
     () => () => {

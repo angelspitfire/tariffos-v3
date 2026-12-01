@@ -36,7 +36,9 @@ export function useBatchJob(params: {
   );
   const completedFilingRef = useRef<string | null>(null);
   const paramsRef = useRef(params);
-  paramsRef.current = params;
+  useEffect(() => {
+    paramsRef.current = params;
+  });
 
   const cloudEnabled = isCloudModeEnabled();
   const activeFilingId = activeJob?.filingId ?? null;

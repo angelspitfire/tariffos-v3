@@ -23,7 +23,9 @@ export function usePendingQueryAutorun({
   const [savedPendingQuery, setSavedPendingQuery] = useState<string | null>(null);
   const consumedRef = useRef(false);
   const onRunRef = useRef(onRunQuery);
-  onRunRef.current = onRunQuery;
+  useEffect(() => {
+    onRunRef.current = onRunQuery;
+  });
 
   useEffect(() => {
     setSavedPendingQuery(readPendingQuery());

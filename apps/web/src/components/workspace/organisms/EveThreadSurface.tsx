@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { AssistantRuntimeProvider, ThreadPrimitive } from '@assistant-ui/react';
 import { useEveAgentRuntime } from '@assistant-ui/eve';
 import type { ApprovalWorkflowMode, IncotermCode, SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
@@ -82,11 +82,13 @@ export function EveThreadSurface({
     webEnrichmentEnabled: profile.webEnrichmentEnabled !== false,
     onConsumeAttachments, onSessionIdDiscovered, onErrorToast,
   });
-  contextRef.current = {
-    jurisdictionId, countryCode, defaultIncoterm, deepMode, approvalWorkflowMode,
-    webEnrichmentEnabled: profile.webEnrichmentEnabled !== false,
-    onConsumeAttachments, onSessionIdDiscovered, onErrorToast,
-  };
+  useEffect(() => {
+    contextRef.current = {
+      jurisdictionId, countryCode, defaultIncoterm, deepMode, approvalWorkflowMode,
+      webEnrichmentEnabled: profile.webEnrichmentEnabled !== false,
+      onConsumeAttachments, onSessionIdDiscovered, onErrorToast,
+    };
+  });
 
   const runtime = useEveAgentRuntime({
     baseUrl: getEveBaseUrl() || undefined,
