@@ -63,6 +63,7 @@ export default defineTool({
     });
 
     return {
+      kind: 'calculator_patch' as const,
       ...breakdown,
       breakdown,
       exchangeRate,

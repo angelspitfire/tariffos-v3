@@ -35,6 +35,7 @@ export const ClassifyItemInputSchema = z.object({
 export type ClassifyItemInput = z.infer<typeof ClassifyItemInputSchema>;
 
 export interface ClassifyItemOutput {
+  kind?: 'envelope';
   phase: string;
   line: ClassificationLinePayload | null;
   envelope: A2UIEnvelope | null;
@@ -133,7 +134,7 @@ export async function* executeClassifyItem(
     includeCalculator: input.cifValue > 0,
     reasoningDepth: input.deepMode ? 'deep' : 'standard',
   });
-  yield { phase: 'Clasificación completada', line: resolvedLine, envelope };
+  yield { kind: 'envelope', phase: 'Clasificación completada', line: resolvedLine, envelope };
 }
 
 export default defineTool({

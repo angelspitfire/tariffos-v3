@@ -36,6 +36,7 @@ export interface AnalyzeInvoiceManifestSnapshot {
     webGroundingUsed: number;
   } | null;
   envelope: A2UIEnvelope | null;
+  kind?: 'envelope';
   error?: string;
 }
 
@@ -127,6 +128,7 @@ export async function* executeAnalyzeInvoiceManifest(
   );
 
   yield {
+    kind: 'envelope',
     phase: `Manifiesto procesado (${totalItems} líneas)`,
     documentReference: input.documentReference,
     totalItems,

@@ -32,6 +32,7 @@ export type RequestTechnicalClarificationInput = z.infer<
 >;
 
 export interface RequestTechnicalClarificationResult {
+  kind: 'envelope';
   status: 'needs_input';
   mode: 'questionnaire' | 'disambiguation';
   title: string;
@@ -82,6 +83,7 @@ export async function executeRequestTechnicalClarification(
   });
 
   return {
+    kind: 'envelope',
     status: 'needs_input',
     mode: isDisambiguation ? 'disambiguation' : 'questionnaire',
     title: input.title,
