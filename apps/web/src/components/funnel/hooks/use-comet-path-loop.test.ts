@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { createElement, type RefObject } from 'react';
+import { createElement, useLayoutEffect, type RefObject } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -50,7 +50,9 @@ function Harness({
   onApi: (api: ReturnType<typeof useCometPathLoop>) => void;
 }) {
   const api = useCometPathLoop(TEST_STAGES, 0.1, initialStage);
-  onApi(api);
+  useLayoutEffect(() => {
+    onApi(api);
+  });
   return createElement(
     'div',
     { ref: api.containerRef },

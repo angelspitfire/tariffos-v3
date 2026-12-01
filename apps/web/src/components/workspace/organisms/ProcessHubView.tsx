@@ -76,6 +76,11 @@ export function ProcessHubView({
   }, [clientFilter, currentUserId, includeArchived, kindFilter, myQueueIds, myQueueOnly, query, scopeFilter, statusFilter, threads]);
 
   const toggleStatusFilter = (status: OperationalStatus) => setStatusFilter((curr) => (curr === status ? 'all' : status));
+  const handleToggleMyQueue = () => {
+    const next = !myQueueOnly;
+    setMyQueueOnly(next);
+    if (next) setStatusFilter('all');
+  };
 
   return (
     <div className="flex h-full flex-col bg-surface-app">
@@ -114,7 +119,7 @@ export function ProcessHubView({
           onChangeClient={setClientFilter} includeArchived={includeArchived} onChangeArchived={setIncludeArchived}
           showScopeBar={teamMembers.length > 0 || agencyRole === 'ANALYST'}
           myQueueOnly={myQueueOnly} myQueueCount={myQueueThreads.length}
-          onToggleMyQueue={() => setMyQueueOnly((prev) => { if (!prev) setStatusFilter('all'); return !prev; })}
+          onToggleMyQueue={handleToggleMyQueue}
         />
 
         {filtered.length === 0 ? (

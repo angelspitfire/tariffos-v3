@@ -41,7 +41,6 @@ export function useCanvasTabs({
 }: UseCanvasTabsParams) {
   const [state, setState] = useState<TabState>(() => initialTabState(artifacts));
   const stateRef = useRef(state);
-  stateRef.current = state;
   const syncedThreadRef = useRef<string | null>(threadId);
   const knownMsgIdsRef = useRef<Set<string>>(new Set(artifacts.map((a) => a.messageId)));
   const knownPendingKeysRef = useRef<Set<string>>(new Set());
@@ -49,11 +48,10 @@ export function useCanvasTabs({
   callbacksRef.current = { onOpenCanvas, onAllTabsClosed, onArtifactReadyAlert };
 
   const commitState = useCallback((next: TabState | ((prev: TabState) => TabState)) => {
-    setState((prev) => {
-      const resolved = typeof next === 'function' ? next(prev) : next;
-      stateRef.current = resolved;
-      return resolved;
-    });
+    const resolved = typeof next === 'function' ? next(stateRef.current) : next;
+    if (resolved === stateRef.current) return;
+    stateRef.current = resolved;
+    setState(resolved);
   }, []);
 
   useEffect(() => {
