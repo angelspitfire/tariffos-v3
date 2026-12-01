@@ -1,11 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { LoopStage } from '../molecules/LandingLoopStages';
 
 const TRAIL_RATIO = 0.16;
 const MAX_FRAME_DELTA_SEC = 0.05;
+const subscribeNoop = () => () => {};
+const getClientHydrated = () => true;
+const getServerHydrated = () => false;
 
 function circularDistance(a: number, b: number): number {
   const diff = Math.abs(a - b) % 1;
@@ -52,9 +55,10 @@ export function useCometPathLoop(stages: readonly LoopStage[], speed = 0.085, in
   const glowRef = useRef<SVGCircleElement>(null);
   const dotRef = useRef<SVGCircleElement | SVGGElement>(null);
 
+  const hydrated = useSyncExternalStore(subscribeNoop, getClientHydrated, getServerHydrated);
   const motionReduced = useReducedMotion();
   const [mediaReduced, setMediaReduced] = useState<boolean | null>(null);
-  const reducedMotion: boolean | null = mediaReduced ?? motionReduced;
+  const reducedMotion: boolean | null = hydrated ? (mediaReduced ?? motionReduced) : null;
 
   const [manualPaused, setManualPaused] = useState<boolean>(false);
   const [allowReducedMotionPlayback, setAllowReducedMotionPlayback] = useState<boolean>(false);

@@ -1,5 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { createElement, type RefObject } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LoopStage } from '../molecules/LandingLoopStages';
 
@@ -242,5 +244,40 @@ describe('useCometPathLoop', () => {
     expect(dashJump).toHaveLength(2);
     expect(dashJump[0]! + dashJump[1]!).toBeCloseTo(TOTAL_LENGTH, 4);
     expect(Number(api.trailRef.current?.getAttribute('stroke-dashoffset'))).toBeCloseTo(160, 4);
+  });
+
+  it('hydrates without mismatch when SSR has null reduced-motion and client resolves to false', () => {
+    function ToggleHarness() {
+      const { isPaused } = useCometPathLoop(TEST_STAGES, 0.1, 0);
+      return createElement('button', {
+        type: 'button',
+        'aria-label': isPaused ? 'Reanudar ciclo animado' : 'Pausar ciclo animado',
+      });
+    }
+
+    mockReducedMotion.value = null;
+    const serverHtml = renderToString(createElement(ToggleHarness));
+    expect(serverHtml).toContain('Reanudar ciclo animado');
+
+    const container = document.createElement('div');
+    container.innerHTML = serverHtml;
+    document.body.appendChild(container);
+
+    const recoverableErrors: unknown[] = [];
+    mockReducedMotion.value = false;
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    act(() => {
+      root = hydrateRoot(container, createElement(ToggleHarness), {
+        onRecoverableError: (err) => recoverableErrors.push(err),
+      });
+    });
+
+    expect(recoverableErrors).toEqual([]);
+    expect(container.querySelector('button')?.getAttribute('aria-label')).toBe('Pausar ciclo animado');
+
+    act(() => {
+      root?.unmount();
+    });
+    container.remove();
   });
 });
