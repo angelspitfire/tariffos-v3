@@ -41,6 +41,12 @@ export function ThreadInlineCards({
   const envelope = message.envelope;
   if (!envelope || envelope.inlineComponents.length === 0) return null;
 
+  const hasVerdict = envelope.inlineComponents.some((c) => c.type === 'verdict');
+  const hasLegalNotice = envelope.inlineComponents.some((c) => c.type === 'legal_notice');
+  const isPreliminary =
+    envelope.classificationStatus === 'needs_details' ||
+    envelope.workflowState === 'proposed_review';
+
   return (
     <div className="mt-3 space-y-3">
       {envelope.inlineComponents.map((comp) => {
@@ -53,6 +59,8 @@ export function ThreadInlineCards({
                 verdict={comp}
                 sealState={actions.resolveSealState?.(comp.hsCode)}
                 canSeal={actions.canSeal}
+                isPreliminary={isPreliminary}
+                hasLegalNotice={hasLegalNotice}
                 clientRef={actions.clientRef}
                 onChangeClientRef={actions.onChangeClientRef}
                 onSealAndExport={sealAndExport ? () => sealAndExport(message, comp.hsCode) : undefined}
@@ -92,7 +100,13 @@ export function ThreadInlineCards({
               />
             );
           case 'legal_notice':
-            return <LegalNoticeCard key={comp.id} component={comp} />;
+            return (
+              <LegalNoticeCard
+                key={comp.id}
+                component={comp}
+                defaultCollapsed={hasVerdict && comp.severity !== 'restricted'}
+              />
+            );
           case 'document_summary':
             return (
               <DocumentSummaryCard

@@ -181,8 +181,8 @@ export function WorkspaceSplitShell() {
               />
             ) : null}
           </div>
-          {layout.showCanvas && !layout.canvasFullscreen ? (
-            <WorkspaceMobilePaneTabs activePane={layout.mobilePane} canvasLabel={mobileCanvasLabel} onSelectPane={layout.setMobilePane} />
+          {hasCanvas && !layout.canvasFullscreen ? (
+            <WorkspaceMobilePaneTabs activePane={layout.mobilePane} canvasLabel={mobileCanvasLabel} onSelectPane={(pane) => { if (pane === 'canvas') layout.setCanvasDismissed(false); layout.setMobilePane(pane); }} />
           ) : null}
         </main>
       )}

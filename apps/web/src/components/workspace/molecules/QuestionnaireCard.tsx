@@ -14,6 +14,8 @@ const MAX_CHIP_OPTIONS = 5;
 export function QuestionnaireCard({ component, onSubmit }: QuestionnaireCardProps) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
+  if (component.fields.length === 0) return null;
+
   const total = component.fields.length;
   const completed = component.fields.filter((f) => (answers[f.id] ?? '').trim().length > 0).length;
 
@@ -113,7 +115,7 @@ export function QuestionnaireCard({ component, onSubmit }: QuestionnaireCardProp
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent-brand px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Send className="h-3.5 w-3.5" aria-hidden="true" />
-          Enviar respuestas
+          Continuar
         </button>
       </div>
     </form>

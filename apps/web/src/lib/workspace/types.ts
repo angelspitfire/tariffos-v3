@@ -111,6 +111,6 @@ export const DEFAULT_USER_PROFILE: UserProfileSettings = {
   preferredCurrency: 'USD',
   detailLevel: 'standard',
   approvalWorkflowMode: 'agent_decides',
-  autoOpenCanvas: true,
+  autoOpenCanvas: false,
   updatedAt: new Date(0).toISOString(),
 };

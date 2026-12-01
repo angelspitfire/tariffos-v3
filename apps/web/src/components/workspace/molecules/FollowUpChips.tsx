@@ -33,17 +33,25 @@ export function FollowUpChips({
   const chips: FollowUpChipItem[] = [];
 
   if (dossier) {
-    chips.push({
-      id: 'cif',
-      label: 'Calcular liquidación CIF',
-      action: () => {
-        if (hasCalculator && onOpenTab) {
-          onOpenTab('calculator');
-          return;
-        }
-        onSendPrompt('Calcula la liquidación de tributos CIF para esta partida.');
-      },
-    });
+    if (hasVerdict && onOpenTab) {
+      chips.push({
+        id: 'dossier',
+        label: 'Ver expediente completo',
+        action: () => onOpenTab('dossier'),
+      });
+    } else {
+      chips.push({
+        id: 'cif',
+        label: 'Calcular liquidación CIF',
+        action: () => {
+          if (hasCalculator && onOpenTab) {
+            onOpenTab('calculator');
+            return;
+          }
+          onSendPrompt('Calcula la liquidación de tributos CIF para esta partida.');
+        },
+      });
+    }
 
     if (hasComparison || (dossier.unresolved?.length ?? 0) > 0) {
       chips.push({
@@ -95,7 +103,7 @@ export function FollowUpChips({
 
   return (
     <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-label="Acciones sugeridas">
-      {chips.slice(0, 3).map((chip) => (
+      {chips.slice(0, 2).map((chip) => (
         <button
           key={chip.id}
           type="button"
