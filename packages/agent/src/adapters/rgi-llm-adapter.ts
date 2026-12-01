@@ -131,7 +131,11 @@ export function createRgiLlmRunner(runtimeLlm?: RgiLlmRuntimeOverride) {
     const budgetedCandidates = input.candidates.slice(0, MAX_CANDIDATES_FOR_LLM);
     const budgetedNotes = budgetLegalNotes(input.notes, maxNotesChars);
     const attachments = toInlineImageAttachments(input.item.imageDataUrls);
-    const { imageDataUrls: _ignoredImages, ...itemForPrompt } = input.item;
+    const { imageDataUrls: _ignoredImages, ...rawItem } = input.item;
+    const itemForPrompt = {
+      ...rawItem,
+      originCountry: input.item.originCountry.trim() || 'No especificado',
+    };
     let capturedUsage: { inputTokens: number; outputTokens: number } | undefined;
 
     const result = await provider.generateJson(

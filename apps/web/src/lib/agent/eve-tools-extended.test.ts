@@ -11,14 +11,23 @@ import analyzeManifestTool, {
   AnalyzeInvoiceManifestInputSchema,
   executeAnalyzeInvoiceManifest,
 } from '../../../../../agent/tools/analyze_invoice_manifest';
+import classifyItemTool, {
+  ClassifyItemInputSchema,
+  executeClassifyItem,
+  formatProgressPhase,
+} from '../../../../../agent/tools/classify_item';
 
 const REPO_ROOT = resolve(__dirname, '../../../../..');
 
 describe('Eve instructions & modular skills on disk', () => {
   it('defines conversational multi-turn rules in agent/instructions.md without unnecessary tool calls', () => {
     const instructions = readFileSync(resolve(REPO_ROOT, 'agent/instructions.md'), 'utf8');
+    expect(instructions).toContain('Haforis');
+    expect(instructions).not.toMatch(/Cero preámbulos/i);
     expect(instructions).toMatch(/saludos|conceptuales/i);
     expect(instructions).toMatch(/sin invocar herramientas innecesarias/i);
+    expect(instructions).toMatch(/socrátic|1–2 preguntas|1 o 2 preguntas/i);
+    expect(instructions).toMatch(/always_review|draft_ai|needs_details/);
     expect(instructions).toContain('ve-rgi-classification');
     expect(instructions).toContain('cif-duty-liquidation');
     expect(instructions).toContain('chat-manifest-analysis');
@@ -66,6 +75,13 @@ describe('Eve request_technical_clarification tool (HITL)', () => {
         },
       ],
     });
+
+    const parsedDefault = RequestTechnicalClarificationInputSchema.parse({
+      message: 'Cuéntame si el motor es monofásico o trifásico.',
+    });
+    expect(parsedDefault.title).toBe('Afinemos un par de detalles');
+    const emptyFormResult = await executeRequestTechnicalClarification(parsedDefault);
+    expect(emptyFormResult.envelope.inlineComponents).toEqual([]);
 
     const result = await executeRequestTechnicalClarification(parsed);
     expect(result.status).toBe('needs_input');
@@ -219,5 +235,41 @@ describe('Eve calculate_duties tool calculatorComponent output', () => {
         baseAdValoremPercent: 16,
       }).success,
     ).toBe(true);
+  });
+});
+
+describe('Eve classify_item streaming progress and non-default origin', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('defaults originCountry to empty string instead of CN and streams preliminary phases before final envelope', async () => {
+    vi.stubEnv('DATABASE_URL', '');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', '');
+
+    const parsed = ClassifyItemInputSchema.parse({
+      description: 'Café arábica tostado y molido 500g',
+    });
+    expect(parsed.originCountry).toBe('');
+
+    const snapshots: Array<Record<string, unknown>> = [];
+    for await (const snap of executeClassifyItem(parsed, {
+      auth: { current: { principalId: 'local', authenticator: 'local-dev' } },
+    })) {
+      snapshots.push(snap as unknown as Record<string, unknown>);
+    }
+
+    expect(snapshots.length).toBeGreaterThanOrEqual(2);
+    expect(snapshots[0]?.envelope).toBeNull();
+    expect(typeof snapshots[0]?.phase).toBe('string');
+
+    const finalSnap = snapshots[snapshots.length - 1];
+    expect(finalSnap?.line).toBeTruthy();
+    expect(A2UIEnvelopeSchema.parse(finalSnap?.envelope).inlineComponents[0]?.type).toBe('verdict');
+    expect((classifyItemTool as unknown as { label?: { delta?: unknown } }).label?.delta).toBeTypeOf('function');
+    expect(formatProgressPhase({ stage: 'verifying_tariff', label: 'raw', progressPct: 90 })).toBe(
+      'Verificando código y recaudos oficiales…',
+    );
   });
 });

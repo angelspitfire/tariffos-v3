@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { A2UIEnvelopeSchema, type ClassificationLinePayload } from '@tariffos/shared-types';
 import { createAgentReviewTrigger } from './dossier-approval-policy.js';
 import { mapPayloadToA2UIEnvelope } from './a2ui-mapper.js';
+import { mergeTariffFlags } from './tariff-flags.js';
 
 function makeClassifiedPayload(
   overrides?: Partial<ClassificationLinePayload>,
@@ -253,5 +254,66 @@ describe('mapPayloadToA2UIEnvelope', () => {
 
     const envelope = mapPayloadToA2UIEnvelope(payload);
     expect(envelope.merceologicalSheet?.id).toBe('sheet-from-payload');
+  });
+
+  it('parses structured VE OGA permits cleanly in Spanish and skips remedies when originCountry is empty', () => {
+    const flags = mergeTariffFlags(
+      [],
+      {
+        hsCode: '0901210020',
+        description: 'Molido',
+        adValoremRate: 40,
+        ivaRate: 16,
+        unit: 'kg',
+        permits: [
+          'RL-5 (MPPS (Salud)): Certificado Sanitario del País de Origen',
+          'RL-6 (MPP Agricultura Productiva y Tierras): Permiso Sanitario',
+          'RL-12 (MPPS (Salud)): Registro Sanitario',
+        ],
+      },
+      undefined,
+      { countryCode: 'VE', originCountry: '   ' },
+    );
+
+    expect(flags.map((f) => f.text).join(' ')).not.toContain('Required regulatory clearance');
+    expect(flags[0]?.text).toBe('Requisito previo al despacho para 0901.21.00.20.');
+
+    const prohibitedFlags = mergeTariffFlags(
+      [],
+      { hsCode: '9999999999', description: 'Prohibido', adValoremRate: 0, ivaRate: 0, unit: 'u', prohibited: true },
+    );
+    expect(prohibitedFlags[0]?.title).toBe('Código arancelario prohibido / restringido');
+    expect(prohibitedFlags[0]?.text).toContain('prohibido o restringido');
+
+    const payload = makeClassifiedPayload({
+      hsCode: '0901.21.00.20',
+      product: 'Café arábica tostado y molido 500g',
+      originCountry: '',
+      flags,
+    });
+    const envelope = mapPayloadToA2UIEnvelope(payload);
+    const verdict = envelope.inlineComponents.find((c) => c.type === 'verdict');
+    expect(verdict?.type === 'verdict' && verdict.legalRegimeCode).toBe('RL-5, RL-6, RL-12');
+    const legal = envelope.inlineComponents.find((c) => c.type === 'legal_notice');
+    expect(legal?.type === 'legal_notice' && legal.requiredPermits).toEqual([
+      {
+        code: 'RL-5',
+        organism: 'MPPS (Salud)',
+        name: 'Certificado Sanitario del País de Origen',
+        mandatory: true,
+      },
+      {
+        code: 'RL-6',
+        organism: 'MPP Agricultura Productiva y Tierras',
+        name: 'Permiso Sanitario',
+        mandatory: true,
+      },
+      {
+        code: 'RL-12',
+        organism: 'MPPS (Salud)',
+        name: 'Registro Sanitario',
+        mandatory: true,
+      },
+    ]);
   });
 });

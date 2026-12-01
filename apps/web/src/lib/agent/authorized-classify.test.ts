@@ -175,12 +175,12 @@ describe('runAuthorizedClassificationLine & Eve classify_item cloud enforcement'
 
     const execute = (
       classifyItemTool as unknown as {
-        execute: (input: Record<string, unknown>, ctx: Record<string, unknown>) => Promise<unknown>;
+        execute: (input: Record<string, unknown>, ctx: Record<string, unknown>) => AsyncIterable<unknown>;
       }
     ).execute;
 
-    await expect(
-      execute(
+    const drain = async () => {
+      for await (const _snap of execute(
         {
           countryCode: 'VE',
           lineId: 'interactive-1',
@@ -191,8 +191,12 @@ describe('runAuthorizedClassificationLine & Eve classify_item cloud enforcement'
           deepMode: false,
         },
         { session: { auth: { current: { principalId: 'user-1', authenticator: 'supabase' } } } },
-      ),
-    ).rejects.toThrow(/Piloto Operativo|Plan Agencia/i);
+      )) {
+        // Consume streaming phases until error
+      }
+    };
+
+    await expect(drain()).rejects.toThrow(/Piloto Operativo|Plan Agencia/i);
 
     expect(mocks.classifyInvoiceBatch).not.toHaveBeenCalled();
   });

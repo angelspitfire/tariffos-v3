@@ -241,4 +241,18 @@ describe('createRgiLlmRunner', () => {
     expect(withAttrs.merceologicalAttributes?.funcion_uso?.value).toBe('Computadora portátil');
     expect(withAttrs.merceologicalAttributes?.principio_funcionamiento?.provenance).toBe('inferred');
   });
+
+  it('sends No especificado in RGI prompt when originCountry is blank', async () => {
+    mockGenerateJson.mockResolvedValueOnce(sampleResponse);
+    const runner = createRgiLlmRunner({ provider: 'nvidia', model: 'nvidia/nemotron-3.5-super-vl-120b-a12b' });
+    await runner({
+      item: { lineId: '7', description: 'Café tostado 500g', originCountry: '   ', cifValue: 0 },
+      candidates: [],
+      notes: [],
+      deepMode: false,
+    });
+
+    const sentPrompt = mockGenerateJson.mock.calls[0]?.[0] as string;
+    expect(sentPrompt).toContain('"originCountry":"No especificado"');
+  });
 });
