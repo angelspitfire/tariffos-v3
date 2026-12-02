@@ -2,14 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ComposerPrimitive, useAui, useAuiState } from '@assistant-ui/react';
-import { ChevronDown, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
 import type { WorkspaceAttachment } from '@/lib/workspace/types';
 import { useComposerDictation } from '@/lib/workspace/use-composer-dictation';
 import { ComposerAttachmentStrip } from '../molecules/ComposerAttachmentStrip';
+import { ComposerControlsBar } from '../molecules/ComposerControlsBar';
 import { ComposerDictationBar } from '../molecules/ComposerDictationBar';
 import { ComposerMenus, type ComposerMenuKind } from '../molecules/ComposerMenus';
-import { ComposerSendActions } from '../molecules/ComposerSendActions';
 import { PredictiveSkuList } from '../molecules/PredictiveSkuList';
 import { CameraScannerModal } from './CameraScannerModal';
 
@@ -29,6 +29,19 @@ export interface WorkspaceComposerProps {
   onNotifyWarning?: (message: string) => void;
 }
 
+function resolveAttachmentOnlyPrompt(attachments: readonly WorkspaceAttachment[]): string {
+  const firstName = attachments[0]?.name?.trim();
+  const shouldClassifyBatch = attachments.some(
+    (a) => Boolean(a.storageKey || a.scannedPdf || (a.estimatedRows ?? 0) > 25),
+  );
+  if (shouldClassifyBatch) {
+    return firstName ? `Clasifica ${firstName}` : BATCH_ATTACHMENT_DEFAULT_PROMPT;
+  }
+  return firstName
+    ? `Analiza ${firstName} y resume sus características clave.`
+    : ATTACHMENT_DEFAULT_PROMPT;
+}
+
 export function WorkspaceComposer({
   skuPrecedents, pendingAttachments, profile, onAddFiles, onRemoveAttachment,
   onUpdateProfile, onTriggerUpload, onNotifyWarning,
@@ -42,11 +55,7 @@ export function WorkspaceComposer({
   const [activeSelection, setActiveSelection] = useState({ query: '', index: -1 });
 
   const { dictating, speechLang, setSpeechLang, toggleDictation, fallbackWarning, clearFallbackWarning } =
-    useComposerDictation({
-      text,
-      onSetText: (nextText) => aui.composer.setText(nextText),
-      onUnsupportedBrowser: onNotifyWarning,
-    });
+    useComposerDictation({ text, onSetText: (nextText) => aui.composer.setText(nextText), onUnsupportedBrowser: onNotifyWarning });
 
   const isExtracting = pendingAttachments.some((a) => a.status === 'extracting');
   const sendWithAttachmentsOnly = !text.trim() && pendingAttachments.some((a) => a.status !== 'extracting') && !isExtracting;
@@ -84,21 +93,7 @@ export function WorkspaceComposer({
 
   const handleAttachmentOnlySend = () => {
     if (!sendWithAttachmentsOnly) return;
-    const firstName = pendingAttachments[0]?.name?.trim();
-    const shouldClassifyBatch = pendingAttachments.some(
-      (a) => Boolean(a.storageKey || a.scannedPdf || (a.estimatedRows ?? 0) > 25),
-    );
-    const promptText = shouldClassifyBatch
-      ? firstName
-        ? `Clasifica ${firstName}`
-        : BATCH_ATTACHMENT_DEFAULT_PROMPT
-      : firstName
-        ? `Analiza ${firstName} y resume sus características clave.`
-        : ATTACHMENT_DEFAULT_PROMPT;
-    aui.thread.append({
-      role: 'user',
-      content: [{ type: 'text', text: promptText }],
-    });
+    aui.thread.append({ role: 'user', content: [{ type: 'text', text: resolveAttachmentOnlyPrompt(pendingAttachments) }] });
   };
 
   const handleInputKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -132,8 +127,7 @@ export function WorkspaceComposer({
     <div ref={containerRef} className="@container relative mx-auto w-full max-w-2xl space-y-2">
       <ComposerMenus
         menu={composerMenu} profile={profile} onClose={() => setComposerMenu(null)}
-        onTriggerUpload={onTriggerUpload}
-        onUpdateProfile={onUpdateProfile} onOpenCamera={() => setCameraOpen(true)}
+        onTriggerUpload={onTriggerUpload} onUpdateProfile={onUpdateProfile} onOpenCamera={() => setCameraOpen(true)}
       />
       <CameraScannerModal
         open={cameraOpen} onClose={() => setCameraOpen(false)}
@@ -171,33 +165,16 @@ export function WorkspaceComposer({
           className="max-h-40 w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-sm text-ink-primary placeholder:text-ink-subtle focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-brand/30 focus-visible:outline-none"
         />
         {dictating ? <ComposerDictationBar speechLang={speechLang} onChangeSpeechLang={setSpeechLang} /> : null}
-        <div className="flex items-center justify-between gap-1.5 px-2.5 py-2 sm:px-3">
-          <div className="flex min-w-0 items-center gap-1">
-            <button
-              type="button" onClick={() => setComposerMenu((p) => (p === 'attach' ? null : 'attach'))}
-              aria-expanded={composerMenu === 'attach'} aria-label="Adjuntar archivo o abrir cámara" title="Adjuntar archivo o cámara"
-              className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors ${FOCUS_RING} ${composerMenu === 'attach' ? 'bg-accent-soft text-accent-ink' : 'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'}`}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button" onClick={() => setComposerMenu((p) => (p === 'tools' ? null : 'tools'))}
-              aria-expanded={composerMenu === 'tools'} aria-label="Herramientas" title="Herramientas del chat"
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${FOCUS_RING} ${composerMenu === 'tools' ? 'bg-accent-soft text-accent-ink' : 'text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'}`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden @[440px]:inline">Herramientas</span>
-              {(profile.defaultIncoterm !== 'CIF' || profile.detailLevel !== 'standard') && (
-                <span className="hidden rounded bg-accent-soft px-1.5 py-0.5 font-mono text-[10px] text-accent-ink @[440px]:inline">{profile.defaultIncoterm}</span>
-              )}
-              <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
-            </button>
-          </div>
-          <ComposerSendActions
-            dictating={dictating} isExtracting={isExtracting} sendWithAttachmentsOnly={sendWithAttachmentsOnly}
-            onToggleDictation={toggleDictation} onAttachmentOnlySend={handleAttachmentOnlySend}
-          />
-        </div>
+        <ComposerControlsBar
+          composerMenu={composerMenu}
+          profile={profile}
+          dictating={dictating}
+          isExtracting={isExtracting}
+          sendWithAttachmentsOnly={sendWithAttachmentsOnly}
+          onToggleMenu={(kind) => setComposerMenu((p) => (p === kind ? null : kind))}
+          onToggleDictation={toggleDictation}
+          onAttachmentOnlySend={handleAttachmentOnlySend}
+        />
       </ComposerPrimitive.Root>
     </div>
   );
