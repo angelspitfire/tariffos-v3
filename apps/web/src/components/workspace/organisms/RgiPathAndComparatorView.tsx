@@ -9,6 +9,7 @@ import {
   type A2UIHierarchyComponent,
 } from '@tariffos/shared-types';
 import { CopyHsButton } from '../atoms/CopyHsButton';
+import { withStableKeys } from '@/lib/react-keys';
 import { RgiDecisionDiagram } from '../molecules/RgiDecisionDiagram';
 import { HierarchyTreeView } from './HierarchyTreeView';
 
@@ -105,9 +106,9 @@ export function RgiPathAndComparatorView({
             Alternativas Descartadas
           </h3>
           <ul className="space-y-2 text-xs">
-            {rejected.map((item, idx) => (
+            {withStableKeys(rejected, (item) => `${item.hsCode}:${item.rule}`).map(({ item, key }) => (
               <li
-                key={`${item.hsCode}-${idx}`}
+                key={key}
                 className="rounded-lg border border-border-hairline bg-surface-muted px-3 py-2"
               >
                 <div className="flex items-center justify-between gap-2">

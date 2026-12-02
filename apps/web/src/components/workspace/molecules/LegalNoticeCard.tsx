@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AlertTriangle, ChevronDown, ChevronUp, Info, ShieldAlert } from 'lucide-react';
 import type { A2UILegalNoticeComponent } from '@tariffos/shared-types';
+import { withStableKeys } from '@/lib/react-keys';
 import { StatusPill } from '../atoms/StatusPill';
 
 interface LegalNoticeCardProps {
@@ -94,8 +95,7 @@ export function LegalNoticeCard({ component, defaultCollapsed }: LegalNoticeCard
             {checkedCount > 0 ? ` — ${checkedCount} verificados` : ''}
           </div>
           <ul className="space-y-1.5">
-            {component.requiredPermits.map((permit, idx) => {
-              const key = `${permit.code}-${idx}`;
+            {withStableKeys(component.requiredPermits, (permit) => `${permit.code}:${permit.name}`).map(({ item: permit, key }) => {
               const checked = Boolean(checkedMap[key]);
               return (
                 <li key={key}>

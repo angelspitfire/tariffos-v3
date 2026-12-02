@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import type { LegalDraftDiff } from '@tariffos/shared-types';
+import { withStableKeys } from '@/lib/react-keys';
 
 export interface DraftDiffPreviewModalProps {
   diff: LegalDraftDiff;
@@ -124,8 +125,8 @@ export function DraftDiffPreviewModal({
           <div className="space-y-2">
             <div className="text-xs font-semibold text-ink-primary">Muestra de cambios</div>
             <div className="space-y-1.5 max-h-44 overflow-y-auto">
-              {diff.sampleChanges.map((item, idx) => (
-                <div key={`${item.heading}-${idx}`} className="rounded-lg border border-border-subtle bg-surface-app p-2 text-xs">
+              {withStableKeys(diff.sampleChanges, (item) => `${item.status}:${item.heading}:${item.ruleNumber ?? ''}`).map(({ item, key }) => (
+                <div key={key} className="rounded-lg border border-border-subtle bg-surface-app p-2 text-xs">
                   <span className="font-bold uppercase text-[10px] mr-2 text-accent-ink">{item.status}</span>
                   <span className="font-semibold text-ink-primary">{item.heading}</span>
                   {item.ruleNumber && <span className="text-ink-muted ml-1">(Nota/Art. {item.ruleNumber})</span>}

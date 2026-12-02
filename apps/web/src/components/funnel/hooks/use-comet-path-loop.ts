@@ -179,6 +179,10 @@ export function useCometPathLoop(stages: readonly LoopStage[], speed = 0.085, in
     startLoop();
 
     return () => {
+      if (rafId !== 0) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       stopLoop();
       loopControlRef.current = null;
       io?.disconnect();

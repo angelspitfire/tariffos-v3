@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { withStableKeys } from '@/lib/react-keys';
 import {
   isTableDivider,
   isTableRow,
@@ -12,6 +13,13 @@ import {
 export function MarkdownProse({ text }: { text: string }) {
   const lines = text.split('\n');
   const blocks: ReactNode[] = [];
+  const blockCounts = new Map<string, number>();
+  const nextBlockKey = (prefix: string, content: string): string => {
+    const base = `${prefix}:${content.slice(0, 48)}`;
+    const count = blockCounts.get(base) ?? 0;
+    blockCounts.set(base, count + 1);
+    return count === 0 ? base : `${base}#${count}`;
+  };
   let i = 0;
 
   const isTableStart = (idx: number): boolean =>
@@ -34,9 +42,10 @@ export function MarkdownProse({ text }: { text: string }) {
         i += 1;
       }
       i += 1;
+      const codeText = codeLines.join('\n');
       blocks.push(
-        <pre key={`code-${i}`} className="overflow-x-auto rounded-xl border border-border-subtle bg-surface-muted p-3 font-mono text-xs text-ink-primary">
-          <code>{codeLines.join('\n')}</code>
+        <pre key={nextBlockKey('code', codeText)} className="overflow-x-auto rounded-xl border border-border-subtle bg-surface-muted p-3 font-mono text-xs text-ink-primary">
+          <code>{codeText}</code>
         </pre>,
       );
       continue;
@@ -46,7 +55,7 @@ export function MarkdownProse({ text }: { text: string }) {
     if (heading) {
       const Tag = heading[1].length === 1 ? 'h3' : heading[1].length === 2 ? 'h4' : 'h5';
       blocks.push(
-        <Tag key={`h-${i}`} className="pt-1 text-sm font-semibold text-ink-primary [text-wrap:balance]">
+        <Tag key={nextBlockKey('h', heading[2])} className="pt-1 text-sm font-semibold text-ink-primary [text-wrap:balance]">
           {renderInlineMarkdown(heading[2])}
         </Tag>,
       );
@@ -55,28 +64,29 @@ export function MarkdownProse({ text }: { text: string }) {
     }
 
     if (isTableStart(i)) {
-      const headers = splitTableCells(trimmed);
+      const headers = withStableKeys(splitTableCells(trimmed), (h) => `th:${h}`);
       i += 2;
-      const rows: string[][] = [];
+      const rawRows: string[][] = [];
       while (i < lines.length && isTableRow(lines[i] ?? '')) {
-        rows.push(splitTableCells(lines[i] ?? ''));
+        rawRows.push(splitTableCells(lines[i] ?? ''));
         i += 1;
       }
+      const rows = withStableKeys(rawRows, (r) => r.join('|'));
       blocks.push(
-        <div key={`tbl-${i}`} className="overflow-x-auto rounded-xl border border-border-subtle bg-surface-panel">
+        <div key={nextBlockKey('tbl', headers.map((h) => h.item).join('|'))} className="overflow-x-auto rounded-xl border border-border-subtle bg-surface-panel">
           <table className="w-full border-collapse text-left text-xs">
             <thead className="border-b border-border-subtle bg-surface-muted/70 text-ink-secondary">
               <tr>
-                {headers.map((h, idx) => (
-                  <th key={idx} className="px-3 py-2 font-semibold">{renderInlineMarkdown(h)}</th>
+                {headers.map(({ item: h, key }) => (
+                  <th key={key} className="px-3 py-2 font-semibold">{renderInlineMarkdown(h)}</th>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-border-hairline tabular-nums">
-              {rows.map((row, rIdx) => (
-                <tr key={rIdx}>
-                  {row.map((cell, cIdx) => (
-                    <td key={cIdx} className="px-3 py-2 text-ink-primary">{renderInlineMarkdown(cell)}</td>
+              {rows.map(({ item: row, key: rowKey }) => (
+                <tr key={rowKey}>
+                  {withStableKeys(row, (c) => `td:${c}`).map(({ item: cell, key: cellKey }) => (
+                    <td key={cellKey} className="px-3 py-2 text-ink-primary">{renderInlineMarkdown(cell)}</td>
                   ))}
                 </tr>
               ))}
@@ -93,9 +103,10 @@ export function MarkdownProse({ text }: { text: string }) {
         items.push((lines[i] ?? '').trim().replace(/^[-*]\s+/, ''));
         i += 1;
       }
+      const keyedItems = withStableKeys(items, (item) => `li:${item}`);
       blocks.push(
-        <ul key={`ul-${i}`} className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-primary">
-          {items.map((item, idx) => <li key={idx}>{renderInlineMarkdown(item)}</li>)}
+        <ul key={nextBlockKey('ul', items[0] ?? '')} className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-primary">
+          {keyedItems.map(({ item, key }) => <li key={key}>{renderInlineMarkdown(item)}</li>)}
         </ul>,
       );
       continue;
@@ -107,9 +118,10 @@ export function MarkdownProse({ text }: { text: string }) {
         items.push((lines[i] ?? '').trim().replace(/^\d+\.\s+/, ''));
         i += 1;
       }
+      const keyedItems = withStableKeys(items, (item) => `oli:${item}`);
       blocks.push(
-        <ol key={`ol-${i}`} className="list-decimal space-y-1 pl-5 text-sm leading-relaxed text-ink-primary">
-          {items.map((item, idx) => <li key={idx}>{renderInlineMarkdown(item)}</li>)}
+        <ol key={nextBlockKey('ol', items[0] ?? '')} className="list-decimal space-y-1 pl-5 text-sm leading-relaxed text-ink-primary">
+          {keyedItems.map(({ item, key }) => <li key={key}>{renderInlineMarkdown(item)}</li>)}
         </ol>,
       );
       continue;
@@ -121,9 +133,10 @@ export function MarkdownProse({ text }: { text: string }) {
         quoteLines.push((lines[i] ?? '').trim().replace(/^>\s?/, ''));
         i += 1;
       }
+      const quoteText = quoteLines.join(' ');
       blocks.push(
-        <blockquote key={`bq-${i}`} className="border-l-2 border-accent-border pl-3 text-xs leading-relaxed text-ink-secondary">
-          {renderInlineMarkdown(quoteLines.join(' '))}
+        <blockquote key={nextBlockKey('bq', quoteText)} className="border-l-2 border-accent-border pl-3 text-xs leading-relaxed text-ink-secondary">
+          {renderInlineMarkdown(quoteText)}
         </blockquote>,
       );
       continue;
@@ -143,9 +156,10 @@ export function MarkdownProse({ text }: { text: string }) {
       paraLines.push(lines[i] ?? '');
       i += 1;
     }
+    const paraText = paraLines.join('\n');
     blocks.push(
-      <p key={`p-${i}`} className="whitespace-pre-line text-sm leading-relaxed text-ink-primary">
-        {renderInlineMarkdown(paraLines.join('\n'))}
+      <p key={nextBlockKey('p', paraText)} className="whitespace-pre-line text-sm leading-relaxed text-ink-primary">
+        {renderInlineMarkdown(paraText)}
       </p>,
     );
   }

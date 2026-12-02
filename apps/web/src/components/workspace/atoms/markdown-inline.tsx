@@ -1,20 +1,24 @@
 import type { ReactNode } from 'react';
+import { withStableKeys } from '@/lib/react-keys';
 
 const SAFE_URL_RE = /^https?:\/\//i;
 
 export function renderInlineMarkdown(text: string): ReactNode[] {
-  const tokens = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`|\[[^\]]+\]\([^)]+\))/g);
-  return tokens.map((token, idx) => {
+  const tokens = withStableKeys(
+    text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`\n]+`|\[[^\]]+\]\([^)]+\))/g),
+    (token) => token,
+  );
+  return tokens.map(({ item: token, key }) => {
     if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-ink-primary">
+        <strong key={key} className="font-semibold text-ink-primary">
           {token.slice(2, -2)}
         </strong>
       );
     }
     if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
       return (
-        <em key={idx} className="italic text-ink-primary">
+        <em key={key} className="italic text-ink-primary">
           {token.slice(1, -1)}
         </em>
       );
@@ -22,7 +26,7 @@ export function renderInlineMarkdown(text: string): ReactNode[] {
     if (token.startsWith('`') && token.endsWith('`') && token.length > 2) {
       return (
         <code
-          key={idx}
+          key={key}
           className="rounded-md border border-border-hairline bg-surface-muted px-1.5 py-0.5 font-mono text-[12px] text-ink-primary"
         >
           {token.slice(1, -1)}
@@ -33,7 +37,7 @@ export function renderInlineMarkdown(text: string): ReactNode[] {
     if (linkMatch && SAFE_URL_RE.test(linkMatch[2])) {
       return (
         <a
-          key={idx}
+          key={key}
           href={linkMatch[2]}
           target="_blank"
           rel="noopener noreferrer"

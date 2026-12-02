@@ -178,12 +178,10 @@ export function useBatchJob(params: {
   }, [activeJob, latestProgress, realtime.connectionStatus, submittingJob]);
 
   const dismissJob = useCallback(() => {
-    setActiveJob((prev) => {
-      if (prev?.filingId) dismissedFilingRef.current.add(prev.filingId);
-      return null;
-    });
+    if (activeFilingId) dismissedFilingRef.current.add(activeFilingId);
+    setActiveJob(null);
     setSubmittingJob(null);
-  }, []);
+  }, [activeFilingId]);
 
   return {
     activeJob,

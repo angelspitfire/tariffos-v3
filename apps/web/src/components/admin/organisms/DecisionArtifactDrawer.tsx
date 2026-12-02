@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { AdminAiQualityArtifactDetail } from '@tariffos/shared-types';
 import { X } from 'lucide-react';
+import { withStableKeys } from '@/lib/react-keys';
 
 interface RgiStepLike {
   rule?: string;
@@ -130,8 +131,8 @@ export function DecisionArtifactDrawer({
             {flags.length > 0 && (
               <div className="space-y-1.5">
                 <div className="font-semibold text-ink-secondary">Alertas y Flags ({flags.length})</div>
-                {flags.map((flag, idx) => (
-                  <div key={idx} className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px]">
+                {withStableKeys(flags, (flag) => `${flag.type ?? ''}:${flag.title ?? ''}:${flag.text ?? ''}`).map(({ item: flag, key }) => (
+                  <div key={key} className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-[11px]">
                     <div className="font-semibold text-amber-300">{flag.title ?? flag.type ?? 'Aviso'}</div>
                     {flag.text && <div className="text-ink-secondary">{flag.text}</div>}
                   </div>
@@ -144,10 +145,10 @@ export function DecisionArtifactDrawer({
               {rgiSteps.length === 0 ? (
                 <p className="text-[11px] text-ink-muted">Sin pasos RGI registrados en sustento.</p>
               ) : (
-                rgiSteps.map((step, idx) => (
-                  <div key={idx} className="rounded-lg border border-border-hairline p-2.5 space-y-1">
+                withStableKeys(rgiSteps, (step) => `${step.rule ?? 'paso'}:${step.note ?? ''}`).map(({ item: step, key }, stepIdx) => (
+                  <div key={key} className="rounded-lg border border-border-hairline p-2.5 space-y-1">
                     <div className="font-mono font-bold text-accent-ink">
-                      {step.rule ?? `Paso ${idx + 1}`} {step.note ? `· ${step.note}` : ''}
+                      {step.rule ?? `Paso ${stepIdx + 1}`} {step.note ? `· ${step.note}` : ''}
                     </div>
                     {step.conclusion && <div className="text-ink-primary">{step.conclusion}</div>}
                   </div>

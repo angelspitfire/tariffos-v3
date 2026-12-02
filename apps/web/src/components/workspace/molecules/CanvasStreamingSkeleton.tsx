@@ -133,9 +133,13 @@ export function CanvasStreamingSkeleton({ pending }: { pending: PendingCanvasArt
             ))}
           </div>
           <div className="rounded-card border border-border-subtle bg-surface-panel p-4 space-y-3">
-            {['w-2/3', 'w-1/2', 'w-3/5'].map((w, idx) => (
-              <div key={idx} className="flex items-center justify-between gap-4 border-b border-border-hairline pb-2.5 last:border-none last:pb-0">
-                <SkeletonLine widthClass={w} />
+            {([
+              { id: 'calc-row-1', width: 'w-2/3' },
+              { id: 'calc-row-2', width: 'w-1/2' },
+              { id: 'calc-row-3', width: 'w-3/5' },
+            ] as const).map((row) => (
+              <div key={row.id} className="flex items-center justify-between gap-4 border-b border-border-hairline pb-2.5 last:border-none last:pb-0">
+                <SkeletonLine widthClass={row.width} />
                 <div className="h-3 w-16 animate-pulse rounded-full bg-surface-muted motion-reduce:animate-none" />
               </div>
             ))}

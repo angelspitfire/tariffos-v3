@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import type { A2UIBatchItem, A2UIComparisonCandidate } from '@tariffos/shared-types';
+import { withStableKeys } from '@/lib/react-keys';
 import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
 import { RgiDecisionDiagram } from './RgiDecisionDiagram';
 
@@ -65,11 +66,11 @@ export function BatchItemAlternativesPanel({
             Códigos alternos y descartados ({altCandidates.length + extraRejected.length})
           </div>
           <div className="grid grid-cols-1 gap-1.5">
-            {altCandidates.map((alt, idx) => {
+            {withStableKeys(altCandidates, (alt) => `cand-${alt.hsCode}-${alt.title}`).map(({ item: alt, key }) => {
               const isSelected = currentHsCode === alt.hsCode;
               return (
                 <div
-                  key={`cand-${alt.hsCode}-${idx}`}
+                  key={key}
                   className="flex items-start justify-between gap-2 rounded-lg border border-border-subtle bg-surface-muted/60 px-2.5 py-2 text-xs"
                 >
                   <div className="min-w-0 space-y-0.5">
@@ -96,11 +97,11 @@ export function BatchItemAlternativesPanel({
               );
             })}
 
-            {visibleRejected.map((rej, idx) => {
+            {withStableKeys(visibleRejected, (rej) => `rej-${rej.hsCode}-${rej.rule ?? ''}`).map(({ item: rej, key }) => {
               const isSelected = currentHsCode === rej.hsCode;
               return (
                 <div
-                  key={`rej-${rej.hsCode}-${idx}`}
+                  key={key}
                   className="flex items-start justify-between gap-2 rounded-lg border border-border-hairline bg-surface-muted/40 px-2.5 py-1.5 text-xs"
                 >
                   <div className="min-w-0 space-y-0.5">

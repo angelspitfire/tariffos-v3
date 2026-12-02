@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CanvasArtifactItem } from '@/lib/workspace/canvas-artifacts';
 
 const CLOSE_BUTTON_INSET_PX = 22;
@@ -10,7 +10,9 @@ export function useTabClosePositions(openTabs: readonly CanvasArtifactItem[]) {
   const tablistRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   const openTabsRef = useRef(openTabs);
-  openTabsRef.current = openTabs;
+  useEffect(() => {
+    openTabsRef.current = openTabs;
+  }, [openTabs]);
   const [closeLefts, setCloseLefts] = useState<Record<string, number>>({});
 
   const signature = openTabs.map((t) => `${t.key}:${t.pending ? 1 : 0}:${t.code}`).join('|');
