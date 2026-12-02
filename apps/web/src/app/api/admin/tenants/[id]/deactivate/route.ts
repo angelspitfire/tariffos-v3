@@ -76,16 +76,18 @@ export async function POST(
 
   if (input.banSoleMembers && existing.memberships.length > 0) {
     const supabaseAdmin = createSupabaseAdminClient();
-    for (const member of existing.memberships) {
-      const otherMemberships = await prisma.membership.count({
-        where: { userId: member.userId, tenantId: { not: id } },
-      });
-      if (otherMemberships === 0) {
-        await supabaseAdmin.auth.admin.updateUserById(member.userId, {
-          ban_duration: '876000h',
+    await Promise.all(
+      existing.memberships.map(async (member) => {
+        const otherMemberships = await prisma.membership.count({
+          where: { userId: member.userId, tenantId: { not: id } },
         });
-      }
-    }
+        if (otherMemberships === 0) {
+          await supabaseAdmin.auth.admin.updateUserById(member.userId, {
+            ban_duration: '876000h',
+          });
+        }
+      }),
+    );
   }
 
   return Response.json({ mode: 'cloud', tenant: updated }, { status: 200 });

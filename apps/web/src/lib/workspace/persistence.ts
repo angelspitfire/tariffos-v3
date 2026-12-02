@@ -66,10 +66,12 @@ export class DualWritePersistence implements IPersistence {
       });
       const sorted = [...mergedRemote].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       const remoteIds = new Set(sorted.map((t) => t.id));
-      for (const localItem of localThreads) {
-        if (!remoteIds.has(localItem.id)) await bestEffort(() => this.local.deleteThread(localItem.id));
-      }
-      await Promise.all(sorted.map((t) => bestEffort(() => this.local.saveThread(t))));
+      await Promise.all([
+        ...localThreads
+          .filter((localItem) => !remoteIds.has(localItem.id))
+          .map((localItem) => bestEffort(() => this.local.deleteThread(localItem.id))),
+        ...sorted.map((t) => bestEffort(() => this.local.saveThread(t))),
+      ]);
       return sorted;
     } catch {
       return localThreads;
@@ -128,10 +130,12 @@ export class DualWritePersistence implements IPersistence {
     try {
       const remoteItems = await this.cloud.loadSkuPrecedents();
       const remoteIds = new Set(remoteItems.map((p) => p.id));
-      for (const localItem of localItems) {
-        if (!remoteIds.has(localItem.id)) await bestEffort(() => this.local.deleteSkuPrecedent(localItem.id));
-      }
-      await Promise.all(remoteItems.map((p) => bestEffort(() => this.local.saveSkuPrecedent(p))));
+      await Promise.all([
+        ...localItems
+          .filter((localItem) => !remoteIds.has(localItem.id))
+          .map((localItem) => bestEffort(() => this.local.deleteSkuPrecedent(localItem.id))),
+        ...remoteItems.map((p) => bestEffort(() => this.local.saveSkuPrecedent(p))),
+      ]);
       return remoteItems;
     } catch {
       return localItems;

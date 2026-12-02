@@ -75,9 +75,11 @@ export async function POST(
 
   if (input.unbanMembers && existing.memberships.length > 0) {
     const supabaseAdmin = createSupabaseAdminClient();
-    for (const member of existing.memberships) {
-      await supabaseAdmin.auth.admin.updateUserById(member.userId, { ban_duration: 'none' });
-    }
+    await Promise.all(
+      existing.memberships.map((member) =>
+        supabaseAdmin.auth.admin.updateUserById(member.userId, { ban_duration: 'none' }),
+      ),
+    );
   }
 
   return Response.json({ mode: 'cloud', tenant: updated }, { status: 200 });

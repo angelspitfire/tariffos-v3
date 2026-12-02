@@ -87,81 +87,80 @@ export const indexPublishedLegalFn = inngest.createFunction(
       });
 
       const batches = chunkIdsIntoBatches(pendingCodes, LEGAL_INDEX_BATCH_SIZE);
-      let embeddedTariffs = 0;
+      const writtenCounts = await Promise.all(
+        batches.map((hsCodes, idx) =>
+          step.run(`embed-tariff-batch-${idx}`, async () => {
+            const scopedCodes = collectScopedTariffCodes(hsCodes);
+            const scopedRows =
+              scopedCodes.length > 0
+                ? await prisma.nationalTariff.findMany({
+                    where: {
+                      countryCode: data.countryCode,
+                      hsCode: { in: scopedCodes },
+                      isActive: true,
+                      isDerogated: false,
+                    },
+                    select: { hsCode: true, description: true },
+                  })
+                : [];
+            const byCode = new Map(scopedRows.map((r) => [r.hsCode, r.description]));
+            const docs = hsCodes.map((code) => {
+              const self = byCode.get(code) ?? 'Partida arancelaria nacional';
+              return composeDocument(ancestryOf(code, byCode), self).trim() || self;
+            });
+            const vectors = await embedDocuments(docs);
+            const model = embeddingModel();
+            const dims = embeddingDims();
 
-      for (let idx = 0; idx < batches.length; idx += 1) {
-        const hsCodes = batches[idx] ?? [];
-        const written = await step.run(`embed-tariff-batch-${idx}`, async () => {
-          const scopedCodes = collectScopedTariffCodes(hsCodes);
-          const scopedRows =
-            scopedCodes.length > 0
-              ? await prisma.nationalTariff.findMany({
-                  where: {
-                    countryCode: data.countryCode,
-                    hsCode: { in: scopedCodes },
-                    isActive: true,
-                    isDerogated: false,
-                  },
-                  select: { hsCode: true, description: true },
-                })
-              : [];
-          const byCode = new Map(scopedRows.map((r) => [r.hsCode, r.description]));
-          const docs = hsCodes.map((code) => {
-            const self = byCode.get(code) ?? 'Partida arancelaria nacional';
-            return composeDocument(ancestryOf(code, byCode), self).trim() || self;
-          });
-          const vectors = await embedDocuments(docs);
-          const model = embeddingModel();
-          const dims = embeddingDims();
+            const ids: string[] = [];
+            const countryCodes: string[] = [];
+            const codes: string[] = [];
+            const models: string[] = [];
+            const dimsList: number[] = [];
+            const documents: string[] = [];
+            const vectorLiterals: string[] = [];
 
-          const ids: string[] = [];
-          const countryCodes: string[] = [];
-          const codes: string[] = [];
-          const models: string[] = [];
-          const dimsList: number[] = [];
-          const documents: string[] = [];
-          const vectorLiterals: string[] = [];
+            for (let k = 0; k < hsCodes.length; k += 1) {
+              const code = hsCodes[k];
+              const vec = vectors[k];
+              const doc = docs[k];
+              if (!code || !vec || !doc) continue;
+              ids.push(`${data.countryCode}:${code}`);
+              countryCodes.push(data.countryCode);
+              codes.push(code);
+              models.push(model);
+              dimsList.push(dims);
+              documents.push(doc);
+              vectorLiterals.push(toVectorLiteral(vec));
+            }
 
-          for (let k = 0; k < hsCodes.length; k += 1) {
-            const code = hsCodes[k];
-            const vec = vectors[k];
-            const doc = docs[k];
-            if (!code || !vec || !doc) continue;
-            ids.push(`${data.countryCode}:${code}`);
-            countryCodes.push(data.countryCode);
-            codes.push(code);
-            models.push(model);
-            dimsList.push(dims);
-            documents.push(doc);
-            vectorLiterals.push(toVectorLiteral(vec));
-          }
-
-          if (codes.length > 0) {
-            await prisma.$executeRaw(Prisma.sql`
-              INSERT INTO "TariffNodeEmbedding"
-                ("id", "countryCode", "hsCode", "model", "dims", "document", "embedding", "createdAt", "updatedAt")
-              SELECT u.id, u.country_code, u.hs_code, u.model, u.dims, u.document, u.vec::vector, now(), now()
-              FROM UNNEST(
-                ${ids}::text[],
-                ${countryCodes}::text[],
-                ${codes}::text[],
-                ${models}::text[],
-                ${dimsList}::integer[],
-                ${documents}::text[],
-                ${vectorLiterals}::text[]
-              ) AS u(id, country_code, hs_code, model, dims, document, vec)
-              ON CONFLICT ("countryCode", "hsCode") DO UPDATE SET
-                "document" = EXCLUDED."document",
-                "embedding" = EXCLUDED."embedding",
-                "model" = EXCLUDED."model",
-                "dims" = EXCLUDED."dims",
-                "updatedAt" = now()
-            `);
-          }
-          return codes.length;
-        });
-        embeddedTariffs += written;
-      }
+            if (codes.length > 0) {
+              await prisma.$executeRaw(Prisma.sql`
+                INSERT INTO "TariffNodeEmbedding"
+                  ("id", "countryCode", "hsCode", "model", "dims", "document", "embedding", "createdAt", "updatedAt")
+                SELECT u.id, u.country_code, u.hs_code, u.model, u.dims, u.document, u.vec::vector, now(), now()
+                FROM UNNEST(
+                  ${ids}::text[],
+                  ${countryCodes}::text[],
+                  ${codes}::text[],
+                  ${models}::text[],
+                  ${dimsList}::integer[],
+                  ${documents}::text[],
+                  ${vectorLiterals}::text[]
+                ) AS u(id, country_code, hs_code, model, dims, document, vec)
+                ON CONFLICT ("countryCode", "hsCode") DO UPDATE SET
+                  "document" = EXCLUDED."document",
+                  "embedding" = EXCLUDED."embedding",
+                  "model" = EXCLUDED."model",
+                  "dims" = EXCLUDED."dims",
+                  "updatedAt" = now()
+              `);
+            }
+            return codes.length;
+          }),
+        ),
+      );
+      const embeddedTariffs = writtenCounts.reduce((acc, n) => acc + n, 0);
 
       return { kind: 'tariff' as const, embeddedTariffs };
     }
@@ -183,34 +182,34 @@ export const indexPublishedLegalFn = inngest.createFunction(
     });
 
     const batches = chunkIdsIntoBatches(chunkIds, LEGAL_INDEX_BATCH_SIZE);
-    let embeddedChunks = 0;
+    const writtenCounts = await Promise.all(
+      batches.map((batchIds, idx) =>
+        step.run(`embed-legal-batch-${idx}`, async () => {
+          const chunks = await prisma.legalKnowledgeChunk.findMany({
+            where: { id: { in: batchIds } },
+            select: { id: true, heading: true, content: true },
+            orderBy: { chunkIndex: 'asc' },
+          });
+          if (chunks.length === 0) return 0;
 
-    for (let idx = 0; idx < batches.length; idx += 1) {
-      const batchIds = batches[idx] ?? [];
-      const written = await step.run(`embed-legal-batch-${idx}`, async () => {
-        const chunks = await prisma.legalKnowledgeChunk.findMany({
-          where: { id: { in: batchIds } },
-          select: { id: true, heading: true, content: true },
-          orderBy: { chunkIndex: 'asc' },
-        });
-        if (chunks.length === 0) return 0;
-
-        const docs = chunks.map((c) => `${c.heading}\n${c.content}`.trim());
-        const vectors = await embedDocuments(docs);
-        for (let k = 0; k < chunks.length; k += 1) {
-          const chunk = chunks[k];
-          const vec = vectors[k];
-          if (!chunk || !vec) continue;
-          await prisma.$executeRaw(Prisma.sql`
-            UPDATE "LegalKnowledgeChunk"
-            SET "embedding" = ${toVectorLiteral(vec)}::vector
-            WHERE "id" = ${chunk.id}
-          `);
-        }
-        return chunks.length;
-      });
-      embeddedChunks += written;
-    }
+          const docs = chunks.map((c) => `${c.heading}\n${c.content}`.trim());
+          const vectors = await embedDocuments(docs);
+          await Promise.all(
+            chunks.map((chunk, k) => {
+              const vec = vectors[k];
+              if (!vec) return Promise.resolve();
+              return prisma.$executeRaw(Prisma.sql`
+                UPDATE "LegalKnowledgeChunk"
+                SET "embedding" = ${toVectorLiteral(vec)}::vector
+                WHERE "id" = ${chunk.id}
+              `);
+            }),
+          );
+          return chunks.length;
+        }),
+      ),
+    );
+    const embeddedChunks = writtenCounts.reduce((acc, n) => acc + n, 0);
 
     return { kind: 'legal' as const, embeddedChunks, skippedEmbeddings: false };
   },

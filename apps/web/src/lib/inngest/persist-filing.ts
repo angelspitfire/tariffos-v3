@@ -22,37 +22,38 @@ export async function persistFilingLinesAndUsage(params: {
   if (!process.env.DATABASE_URL) return { persisted: 0 };
 
   const tenantDb = db.forTenant(tenantId);
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    await tenantDb.filingLine.upsert({
-      where: { filingId_lineNumber: { filingId, lineNumber: i + 1 } },
-      update: {
-        description: line.product,
-        hsCode: line.hsCode,
-        confidence: line.confidencePct / 100,
-        status: mapLineStatus(line),
-        cifValue: line.duties.cif,
-        taxBreakdown: line.duties,
-        rgiSteps: line.rgiSteps,
-        candidates: line.alternatives,
-        rawResult: line,
-      },
-      create: {
-        tenantId,
-        filingId,
-        lineNumber: i + 1,
-        description: line.product,
-        hsCode: line.hsCode,
-        confidence: line.confidencePct / 100,
-        status: mapLineStatus(line),
-        cifValue: line.duties.cif,
-        taxBreakdown: line.duties,
-        rgiSteps: line.rgiSteps,
-        candidates: line.alternatives,
-        rawResult: line,
-      },
-    });
-  }
+  await Promise.all(
+    lines.map((line, i) =>
+      tenantDb.filingLine.upsert({
+        where: { filingId_lineNumber: { filingId, lineNumber: i + 1 } },
+        update: {
+          description: line.product,
+          hsCode: line.hsCode,
+          confidence: line.confidencePct / 100,
+          status: mapLineStatus(line),
+          cifValue: line.duties.cif,
+          taxBreakdown: line.duties,
+          rgiSteps: line.rgiSteps,
+          candidates: line.alternatives,
+          rawResult: line,
+        },
+        create: {
+          tenantId,
+          filingId,
+          lineNumber: i + 1,
+          description: line.product,
+          hsCode: line.hsCode,
+          confidence: line.confidencePct / 100,
+          status: mapLineStatus(line),
+          cifValue: line.duties.cif,
+          taxBreakdown: line.duties,
+          rgiSteps: line.rgiSteps,
+          candidates: line.alternatives,
+          rawResult: line,
+        },
+      }),
+    ),
+  );
 
   if (lines.length > 0) {
     const totalInput = lines.reduce((sum, line) => sum + (line.tokenUsage?.inputTokens ?? 0), 0);
