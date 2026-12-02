@@ -9,7 +9,11 @@ import type {
   StreamProgressEvent,
 } from '@tariffos/shared-types';
 import { resolveDefaultCanvasTab } from './canvas-tabs';
-import { extractWorkspaceAttachments } from './attachment-upload';
+import {
+  createExtractingPlaceholders,
+  extractWorkspaceAttachments,
+  mergeExtractedAttachmentPlaceholders,
+} from './attachment-upload';
 import { classifyStream } from './classify-client';
 import { applyApprovalPolicyToEnvelope } from './dossier-approval-policy';
 import type { WorkspaceAttachment, WorkspaceMessage, WorkspaceThread, WorkspaceToast } from './types';
@@ -171,37 +175,21 @@ export function useWorkspaceClassification({
     ]
   );
 
-  const addFiles = useCallback(async (files: FileList) => {
+  const addFiles = useCallback(async (files: FileList | readonly File[]) => {
     const fileList = Array.from(files);
     if (fileList.length === 0) return;
 
-    const baseTime = Date.now();
-    const placeholders: WorkspaceAttachment[] = fileList.map((file, idx) => ({
-      id: `att-${baseTime}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
-      name: file.name,
-      mimeType: file.type || 'application/octet-stream',
-      sizeBytes: file.size,
-      status: 'extracting',
-    }));
-    const placeholderIds = new Set(placeholders.map((p) => p.id));
-
+    const placeholders = createExtractingPlaceholders(fileList);
     setPendingAttachments((prev) => [...prev, ...placeholders]);
 
-    const extracted = await extractWorkspaceAttachments(files);
-    setPendingAttachments((prev) => {
-      const stillPending = new Set(prev.map((item) => item.id));
-      const completed = extracted.map((item, idx) => ({
-        ...item,
-        id: placeholders[idx]?.id ?? item.id,
-        status: 'ready' as const,
-      }));
-      const completedById = new Map(completed.map((item) => [item.id, item]));
-      return prev.map((item) =>
-        placeholderIds.has(item.id) && stillPending.has(item.id)
-          ? (completedById.get(item.id) ?? { ...item, status: 'ready' as const })
-          : item,
+    let extracted: WorkspaceAttachment[] = [];
+    try {
+      extracted = await extractWorkspaceAttachments(fileList);
+    } finally {
+      setPendingAttachments((prev) =>
+        mergeExtractedAttachmentPlaceholders(prev, placeholders, extracted),
       );
-    });
+    }
   }, []);
 
   return {

@@ -33,7 +33,11 @@ export function EveMessageItem({
   const timestamp = message.createdAt
     ? message.createdAt.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' })
     : '';
-  const text = extractMessagePlainText(message.content);
+  const text = useMemo(() => extractMessagePlainText(message.content), [message.content]);
+  const parsedUserDisplay = useMemo(
+    () => (message.role === 'user' ? parseEveUserDisplay(text) : null),
+    [message.role, text],
+  );
 
   const toolItems = useMemo(() => extractToolActivityItems(message.content), [message.content]);
 
@@ -60,7 +64,7 @@ export function EveMessageItem({
   );
 
   if (message.role === 'user') {
-    const { displayText, attachmentNames } = parseEveUserDisplay(text);
+    const { displayText, attachmentNames } = parsedUserDisplay ?? { displayText: '', attachmentNames: [] };
     const filePartNames = message.content
       .filter(
         (part): part is Extract<typeof part, { type: 'file' }> & { filename?: string } =>

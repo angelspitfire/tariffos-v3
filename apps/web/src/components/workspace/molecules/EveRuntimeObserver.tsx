@@ -42,6 +42,9 @@ export function EveRuntimeObserver({
   const messages = useAuiState((s) => s.thread.messages);
   const isRunning = useAuiState((s) => s.thread.isRunning);
   const seenEnvelopesRef = useRef<Map<string, string>>(new Map());
+  const msgCacheRef = useRef<
+    Map<string, { content: unknown; jurisdictionId: string; mode: ApprovalWorkflowMode; normalized: WorkspaceMessage; envSig: string | null }>
+  >(new Map());
   const lastSyncSigRef = useRef<string>('');
   const lastPendingRef = useRef<PendingCanvasArtifact[]>([]);
   const lastReportRef = useRef<LiveRuntimeReport | null>(null);
@@ -101,23 +104,44 @@ export function EveRuntimeObserver({
 
     for (const msg of messages) {
       if (msg.role !== 'user' && msg.role !== 'assistant') continue;
-      const mapped = toWorkspaceMessageFromEve({
-        id: msg.id,
-        role: msg.role,
-        createdAt: msg.createdAt,
-        content: msg.content,
-        jurisdictionId,
-      });
+      const cached = msgCacheRef.current.get(msg.id);
+      let normalized: WorkspaceMessage;
+      let envSig: string | null = null;
+      if (
+        cached &&
+        cached.content === msg.content &&
+        cached.jurisdictionId === jurisdictionId &&
+        cached.mode === approvalWorkflowMode
+      ) {
+        normalized = cached.normalized;
+        envSig = cached.envSig;
+      } else {
+        const mapped = toWorkspaceMessageFromEve({
+          id: msg.id,
+          role: msg.role,
+          createdAt: msg.createdAt,
+          content: msg.content,
+          jurisdictionId,
+        });
+        normalized = mapped.envelope
+          ? {
+              ...mapped,
+              envelope: applyApprovalPolicyToEnvelope(mapped.envelope, approvalWorkflowMode),
+            }
+          : mapped;
+        envSig = normalized.role === 'assistant' && normalized.envelope
+          ? JSON.stringify(normalized.envelope)
+          : null;
+        msgCacheRef.current.set(msg.id, {
+          content: msg.content,
+          jurisdictionId,
+          mode: approvalWorkflowMode,
+          normalized,
+          envSig,
+        });
+      }
 
-      const normalized: WorkspaceMessage = mapped.envelope
-        ? {
-            ...mapped,
-            envelope: applyApprovalPolicyToEnvelope(mapped.envelope, approvalWorkflowMode),
-          }
-        : mapped;
-
-      if (normalized.role === 'assistant' && normalized.envelope) {
-        const envSig = JSON.stringify(normalized.envelope);
+      if (normalized.role === 'assistant' && normalized.envelope && envSig) {
         if (seenEnvelopesRef.current.get(normalized.id) !== envSig) {
           seenEnvelopesRef.current.set(normalized.id, envSig);
           onEnvelopeDiscoveredRef.current?.(normalized);

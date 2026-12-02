@@ -112,4 +112,49 @@ describe('CanvasTabBar', () => {
     expect(screen.getByRole('tab', { name: /Dictamen/i }).getAttribute('tabindex')).toBe('0');
     expect(screen.getByRole('button', { name: 'Cerrar pestaña Dictamen' }).className).not.toContain('top-1/2');
   });
+
+  it('does not re-observe ResizeObserver when openTabs gets a fresh array reference with unchanged signature', () => {
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    const OriginalRO = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class MockRO {
+      observe = observe;
+      unobserve = vi.fn();
+      disconnect = disconnect;
+    } as unknown as typeof ResizeObserver;
+
+    try {
+      const { rerender } = render(
+        <CanvasTabBar
+          openTabs={TABS.map((t) => ({ ...t }))}
+          activeKey="m1:dossier"
+          totalArtifactsCount={2}
+          drawerOpen={false}
+          onSelectTab={vi.fn()}
+          onCloseTab={vi.fn()}
+          onToggleDrawer={vi.fn()}
+        />,
+      );
+
+      const initialCalls = observe.mock.calls.length;
+      expect(initialCalls).toBe(1);
+
+      rerender(
+        <CanvasTabBar
+          openTabs={TABS.map((t) => ({ ...t }))}
+          activeKey="m1:dossier"
+          totalArtifactsCount={2}
+          drawerOpen={false}
+          onSelectTab={vi.fn()}
+          onCloseTab={vi.fn()}
+          onToggleDrawer={vi.fn()}
+        />,
+      );
+
+      expect(observe).toHaveBeenCalledTimes(initialCalls);
+      expect(disconnect).not.toHaveBeenCalled();
+    } finally {
+      globalThis.ResizeObserver = OriginalRO;
+    }
+  });
 });
