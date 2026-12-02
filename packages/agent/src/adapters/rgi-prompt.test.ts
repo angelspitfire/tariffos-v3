@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { budgetLegalNotes, buildRgiSystemPrompt } from './rgi-prompt.js';
+import {
+  budgetLegalNotes,
+  buildRgiSystemPrompt,
+  formatCandidatesForRgiPrompt,
+} from './rgi-prompt.js';
 
 describe('buildRgiSystemPrompt', () => {
   it('enforces strict RGI 6 8/10-digit literal exclusion before specific subitems and residual fallback', () => {
@@ -13,6 +17,9 @@ describe('buildRgiSystemPrompt', () => {
     expect(prompt).toContain('2.90');
     expect(prompt).toContain('1 ml = 1 cm3');
     expect(prompt).toContain('R16');
+    expect(prompt).toContain('frigorías/h');
+    expect(prompt).toContain('.30');
+    expect(prompt).toContain('87.04');
   });
 
   it('includes WCO RGI 3b food assortment rule keeping uncooked pasta kits in 19.02 rather than 21.06', () => {
@@ -47,5 +54,38 @@ describe('budgetLegalNotes', () => {
     );
 
     expect(budgeted.map((n) => n.ref)).toEqual(['Sección XVI Nota 2', 'RGI 3b OMA']);
+  });
+});
+
+describe('formatCandidatesForRgiPrompt', () => {
+  it('sorts budgeted candidates by hsCode ASC and strips retrieval scores and duty noise to prevent anchoring', () => {
+    const formatted = formatCandidatesForRgiPrompt(
+      [
+        {
+          hsCode: '8504.22.00.00',
+          description: 'Transformadores > 650 kVA',
+          adValoremRate: 14,
+          ivaRate: 16,
+          unit: 'u',
+          score: 0.84,
+        },
+        {
+          hsCode: '8504.21.00.00',
+          description: 'Transformadores <= 650 kVA',
+          adValoremRate: 14,
+          ivaRate: 16,
+          unit: 'u',
+          legalRegime: 'RL-3',
+        },
+      ],
+      10,
+    );
+
+    expect(formatted).toEqual([
+      { hsCode: '8504.21.00.00', description: 'Transformadores <= 650 kVA', legalRegime: 'RL-3' },
+      { hsCode: '8504.22.00.00', description: 'Transformadores > 650 kVA' },
+    ]);
+    expect('score' in formatted[0]!).toBe(false);
+    expect('adValoremRate' in formatted[1]!).toBe(false);
   });
 });

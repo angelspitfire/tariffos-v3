@@ -1,7 +1,31 @@
-import type { LegalNoteRecord } from '../lib/pipeline/types.js';
+import type { LegalNoteRecord, TariffCandidateRecord } from '../lib/pipeline/types.js';
 
 export const MAX_NOTES_CHARS_STANDARD = 8_000;
 export const MAX_NOTES_CHARS_DEEP = 16_000;
+
+export interface RgiPromptCandidate {
+  hsCode: string;
+  description: string;
+  legalRegime?: string;
+}
+
+/**
+ * Budgets, strips retrieval-score / tax noise (preventing LLM anchoring on raw RRF rank),
+ * and sorts candidates in official NCM ascending tree order so sibling subheadings sit adjacent.
+ */
+export function formatCandidatesForRgiPrompt(
+  candidates: readonly TariffCandidateRecord[],
+  maxCount: number,
+): RgiPromptCandidate[] {
+  return candidates
+    .slice(0, maxCount)
+    .sort((a, b) => a.hsCode.localeCompare(b.hsCode))
+    .map((c) => ({
+      hsCode: c.hsCode,
+      description: c.description,
+      ...(c.legalRegime ? { legalRegime: c.legalRegime } : {}),
+    }));
+}
 
 /**
  * Deterministically caps legalNotes payload size to stay inside per-call input budgets,
@@ -40,8 +64,8 @@ Rules:
    - Parts 3-step tree (Tech 20): (1) Is it a part of general use (Section XV Note 2: screws, bolts, springs, pipes/fittings)? -> classify by its own material; (2) Does it have its own specific heading (e.g., pumps, valves, bearings, motors)? -> classify there; (3) Only if exclusive/principal to a machine -> machine's parts heading.
    - Lex Specialis & Exclusions (Tech 15/18): Specific named/functional headings prevail over generic material headings (RGI 3a); verify exclusion notes ("no comprende...") before confirming.
    - Kits & Functional Units (Tech 07/24): Retail assortments fulfilling a specific need classify by the essential-character component (RGI 3b) — e.g., uncooked pasta meal kits with sauce/cheese sachets keep their essential character in pasta (19.02), NOT 21.06; interconnected machines performing one defined function follow Section XVI Note 4.
-   - Numeric thresholds & units (Tech 26): Convert units explicitly (HP->kW; screen area = width × height or ~2.76 × diag_in² for 16:9 vs ~2.90 × diag_in² for 16:10/laptop displays, so 14.2" 16:10 ≈ 585–598 cm² > 560 cm²; 1 ml = 1 cm3; radial tire rim R16 -> rim diameter 16"; transformer power kVA e.g. 500 kVA <= 650 kVA; retail pack net weight e.g. 1 kg <= 2.5 kg) and state the numeric comparison in RGI 6 rgiSteps before selecting the final 10-digit code.
-   - RGI 6 8/10-digit strict exclusion: Before choosing any specific national subitem (.10, .11, .12, .13), verify EVERY condition in its full › ancestry literally holds. Never force a good into a contradicting subitem (a CC/CA solar inverter is NOT a battery charger .10; a laptop with physical keyboard or screen > 560 cm2 is NOT a keyboardless/small-screen tablet .12; a single-sensor USB webcam is NOT a 3-sensor camera .13; a 5 ml syringe is > 2 cm3, NOT <= 2 cm3 .11). When no specific subitem fits literally, select the matching "Los demás" / "Las demás" residual verbatim from candidates[] (e.g., .19 / .90 / .99).
+   - Numeric thresholds & units (Tech 26): Convert units explicitly (HP->kW; 1 BTU/h ≈ 0.252 frigorías/h so 12.000 BTU/h ≈ 3.024 frigorías/h <= 30.000 frigorías/h for split-system A/C 8415.10.11; screen area = width × height or ~2.76 × diag_in² for 16:9 vs ~2.90 × diag_in² for 16:10/laptop displays, so 14.2" 16:10 ≈ 585–598 cm² > 560 cm²; 1 ml = 1 cm3; radial tire rim R16 -> rim diameter 16"; transformer power kVA e.g. 500 kVA <= 650 kVA; retail pack net weight e.g. 1 kg <= 2.5 kg) and state the numeric comparison in RGI 6 rgiSteps before selecting the final 10-digit code.
+   - RGI 6 8/10-digit strict exclusion: Before choosing any specific national subitem (.10, .11, .12, .13, .30), verify EVERY condition in its full › ancestry literally holds. Never force a good into a contradicting subitem (a CC/CA solar inverter is NOT a battery charger .10 and NOT a DC-to-DC "Convertidores de corriente continua" .30 -> use 8504.40.90; a laptop with physical keyboard or screen > 560 cm2 is NOT a keyboardless/small-screen tablet .12; a single-sensor USB webcam is NOT a 3-sensor camera .13; a 5 ml syringe is > 2 cm3, NOT <= 2 cm3 .11; an open-bed pickup truck including 4x4 double-cab pickups like Hilux/Ranger/D-Max classifies in 87.04 for goods transport, NOT 87.03). When no specific subitem fits literally, select the matching "Los demás" / "Las demás" residual verbatim from candidates[] (e.g., .19 / .90 / .99).
    - Process, Composition & Environment (Tech 06/12/14/22/27/28): Check manufacturing state (knit vs. woven, hot vs. cold rolled, raw vs. finished), predominant weight in mixtures/textiles (100% total), retail/dosed vs. bulk packaging, physical operating principle, and domestic vs. industrial duty rating.
 3. Explicitly list plausible alternatives (with whyApply and whyNot) AND rejected headings with the exact rule/note that excludes them.
 4. Hard compliance limits:

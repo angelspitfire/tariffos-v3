@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { TariffQueryRewrite } from '../lib/pipeline/types.js';
 import type { RgiLlmRuntimeOverride } from './rgi-llm-adapter.js';
 
-const REWRITE_TIMEOUT_MS = 12_000;
+const REWRITE_TIMEOUT_MS = 35_000;
 const REWRITE_MAX_OUTPUT_TOKENS = 400;
 
 const QueryRewriteSchema = z.object({

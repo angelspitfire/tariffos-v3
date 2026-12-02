@@ -19,6 +19,7 @@ import {
 import {
   budgetLegalNotes,
   buildRgiSystemPrompt,
+  formatCandidatesForRgiPrompt,
   MAX_NOTES_CHARS_DEEP,
   MAX_NOTES_CHARS_STANDARD,
 } from './rgi-prompt.js';
@@ -128,7 +129,7 @@ export function createRgiLlmRunner(runtimeLlm?: RgiLlmRuntimeOverride) {
 
     const maxOutputTokens = input.deepMode ? MAX_OUTPUT_TOKENS_DEEP : MAX_OUTPUT_TOKENS_STANDARD;
     const maxNotesChars = input.deepMode ? MAX_NOTES_CHARS_DEEP : MAX_NOTES_CHARS_STANDARD;
-    const budgetedCandidates = input.candidates.slice(0, MAX_CANDIDATES_FOR_LLM);
+    const budgetedCandidates = formatCandidatesForRgiPrompt(input.candidates, MAX_CANDIDATES_FOR_LLM);
     const budgetedNotes = budgetLegalNotes(input.notes, maxNotesChars);
     const attachments = toInlineImageAttachments(input.item.imageDataUrls);
     const { imageDataUrls: _ignoredImages, ...rawItem } = input.item;
