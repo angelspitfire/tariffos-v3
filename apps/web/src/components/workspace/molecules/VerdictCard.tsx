@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { A2UIVerdictComponent } from '@tariffos/shared-types';
+import { withStableKeys } from '@/lib/react-keys';
 import type { DossierSealState } from '@/lib/workspace/seal-state';
 import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
 import { CopyHsButton } from '../atoms/CopyHsButton';
@@ -28,6 +29,58 @@ interface VerdictCardProps {
 const FOCUS_RING =
   'focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
+function buildVerdictView(
+  verdict: A2UIVerdictComponent,
+  sealState: DossierSealState | undefined,
+  isPreliminary: boolean,
+) {
+  const isSealed = sealState?.status === 'approved';
+  const showPreliminary = isPreliminary && !isSealed;
+  const statusTone = isSealed
+    ? 'text-seal-ink'
+    : showPreliminary
+      ? 'text-amber-900 dark:text-amber-200'
+      : 'text-[var(--color-success)]';
+  const statusLabel = isSealed
+    ? 'Clasificación sellada'
+    : showPreliminary
+      ? 'Orientación preliminar'
+      : 'Clasificación sugerida';
+  const rgiBadges = withStableKeys(
+    Array.from(new Set(verdict.rgiApplied.map((r) => r.trim()).filter(Boolean))).slice(0, 2),
+    (r) => r,
+  );
+  return {
+    showPreliminary,
+    statusTone,
+    statusLabel,
+    rgiBadges,
+    summaryPoints: verdict.executiveSummary ?? [],
+    isLongDesc: verdict.description.length > 210,
+  };
+}
+
+function VerdictMetricsGrid({ verdict }: { verdict: A2UIVerdictComponent }) {
+  return (
+    <div className="mt-3.5 grid grid-cols-3 gap-2.5">
+      <div className="rounded-lg border border-border-hairline bg-surface-muted/70 px-3 py-2">
+        <div className="text-[11px] text-ink-muted">Ad Valorem</div>
+        <div className="mt-0.5 font-mono text-sm font-semibold text-ink-primary tabular-nums">{verdict.adValoremPercent}%</div>
+      </div>
+      <div className="rounded-lg border border-border-hairline bg-surface-muted/70 px-3 py-2">
+        <div className="text-[11px] text-ink-muted">IVA</div>
+        <div className="mt-0.5 font-mono text-sm font-semibold text-ink-primary tabular-nums">{verdict.vatPercent}%</div>
+      </div>
+      <div className="min-w-0 rounded-lg border border-border-hairline bg-surface-muted/70 px-3 py-2">
+        <div className="text-[11px] text-ink-muted">Régimen</div>
+        <div className="mt-0.5 truncate font-mono text-sm font-semibold text-ink-primary tabular-nums" title={verdict.legalRegimeSummary}>
+          {verdict.legalRegimeCode}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function VerdictCard({
   verdict,
   sealState,
@@ -45,39 +98,16 @@ export function VerdictCard({
   onOpenRgi,
 }: VerdictCardProps) {
   const [descExpanded, setDescExpanded] = useState(false);
-  const isSealed = sealState?.status === 'approved';
-  const showPreliminary = isPreliminary && !isSealed;
-  const summaryPoints = verdict.executiveSummary ?? [];
-  const isLongDesc = verdict.description.length > 210;
-  const uniqueRgiBadges = Array.from(
-    new Set(verdict.rgiApplied.map((r) => r.trim()).filter(Boolean)),
-  ).slice(0, 2);
+  const vm = buildVerdictView(verdict, sealState, isPreliminary);
 
   return (
     <section className="@container tos-fade rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-3.5 shadow-card sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <span
-            className={`font-semibold ${
-              isSealed
-                ? 'text-seal-ink'
-                : showPreliminary
-                  ? 'text-amber-900 dark:text-amber-200'
-                  : 'text-[var(--color-success)]'
-            }`}
-          >
-            {isSealed
-              ? 'Clasificación sellada'
-              : showPreliminary
-                ? 'Orientación preliminar'
-                : 'Clasificación sugerida'}
-          </span>
+          <span className={`font-semibold ${vm.statusTone}`}>{vm.statusLabel}</span>
           <ConfidenceBadge label={verdict.confidenceLabel} />
-          {uniqueRgiBadges.map((rgi, idx) => (
-            <span
-              key={`${rgi}-${idx}`}
-              className="rounded-full border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[10px] font-medium text-ink-secondary"
-            >
+          {vm.rgiBadges.map(({ item: rgi, key }) => (
+            <span key={key} className="rounded-full border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[10px] font-medium text-ink-secondary">
               {rgi}
             </span>
           ))}
@@ -98,43 +128,17 @@ export function VerdictCard({
       </div>
 
       <div className="mt-1.5">
-        <p className={`text-sm leading-relaxed text-ink-secondary ${isLongDesc && !descExpanded ? 'line-clamp-3' : ''}`}>
+        <p className={`text-sm leading-relaxed text-ink-secondary ${vm.isLongDesc && !descExpanded ? 'line-clamp-3' : ''}`}>
           {verdict.description}
         </p>
-        {isLongDesc ? (
-          <button
-            type="button"
-            onClick={() => setDescExpanded((prev) => !prev)}
-            className={`mt-1 cursor-pointer rounded text-[11px] font-medium text-accent-ink hover:underline ${FOCUS_RING}`}
-          >
+        {vm.isLongDesc ? (
+          <button type="button" onClick={() => setDescExpanded((p) => !p)} className={`mt-1 cursor-pointer rounded text-[11px] font-medium text-accent-ink hover:underline ${FOCUS_RING}`}>
             {descExpanded ? 'Mostrar menos' : 'Ver designación completa'}
           </button>
         ) : null}
       </div>
 
-      <div className="mt-3.5 grid grid-cols-3 gap-2.5">
-        <div className="rounded-lg border border-border-hairline bg-surface-muted/70 px-3 py-2">
-          <div className="text-[11px] text-ink-muted">Ad Valorem</div>
-          <div className="mt-0.5 font-mono text-sm font-semibold text-ink-primary tabular-nums">
-            {verdict.adValoremPercent}%
-          </div>
-        </div>
-        <div className="rounded-lg border border-border-hairline bg-surface-muted/70 px-3 py-2">
-          <div className="text-[11px] text-ink-muted">IVA</div>
-          <div className="mt-0.5 font-mono text-sm font-semibold text-ink-primary tabular-nums">
-            {verdict.vatPercent}%
-          </div>
-        </div>
-        <div className="min-w-0 rounded-lg border border-border-hairline bg-surface-muted/70 px-3 py-2">
-          <div className="text-[11px] text-ink-muted">Régimen</div>
-          <div
-            className="mt-0.5 truncate font-mono text-sm font-semibold text-ink-primary tabular-nums"
-            title={verdict.legalRegimeSummary}
-          >
-            {verdict.legalRegimeCode}
-          </div>
-        </div>
-      </div>
+      <VerdictMetricsGrid verdict={verdict} />
 
       {verdict.legalRegimeSummary && !hasLegalNotice ? (
         <p className="mt-3 border-t border-border-hairline pt-2.5 text-xs leading-relaxed text-ink-secondary">
@@ -142,18 +146,14 @@ export function VerdictCard({
         </p>
       ) : null}
 
-      <VerdictExecutiveSummary hsCode={verdict.hsCode} points={summaryPoints} />
+      <VerdictExecutiveSummary hsCode={verdict.hsCode} points={vm.summaryPoints} />
 
       <div className="mt-4 border-t border-border-hairline pt-3">
-        {showPreliminary ? (
+        {vm.showPreliminary ? (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
             <span>Confirma los datos pendientes en el chat para cerrar el dictamen.</span>
             {onOpenDossier ? (
-              <button
-                type="button"
-                onClick={onOpenDossier}
-                className={`inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover ${FOCUS_RING}`}
-              >
+              <button type="button" onClick={onOpenDossier} className={`inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover ${FOCUS_RING}`}>
                 Ver borrador
               </button>
             ) : null}
