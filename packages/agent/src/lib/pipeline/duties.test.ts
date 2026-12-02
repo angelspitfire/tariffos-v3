@@ -145,4 +145,15 @@ describe('duties', () => {
     });
     expect(inferred).toEqual({ originCode: 'CN', incoterm: 'CFR' });
   });
+
+  it('uses decimal.js exact HALF_UP rounding without IEEE 754 drift (1.005 -> 1.01)', () => {
+    const res = calculateDeterministicDuties(1.005, {
+      adValoremRate: 100,
+      ivaRate: 0,
+      unit: 'u',
+    });
+    // IEEE 754 Math.round(1.005 * 100) / 100 erroneously yields 1 instead of 1.01
+    expect(res.cif).toBe(1.01);
+    expect(res.arancelAmount).toBe(1.01);
+  });
 });

@@ -407,6 +407,9 @@ importers:
       ai:
         specifier: ^7.0.171
         version: 7.0.181(zod@4.6.7)
+      decimal.js:
+        specifier: ^10.6.0
+        version: 10.6.0
       unpdf:
         specifier: ^2.2.0
         version: 2.2.2(@napi-rs/canvas@1.2.0)(pdfjs-dist@4.10.38)

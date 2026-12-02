@@ -6,10 +6,22 @@ export { createQueryRewriter } from './adapters/query-rewriter-adapter.js';
 export {
   calculateDeterministicDuties,
   calculateFullDuties,
+  calculateCustomsDuties,
+  computeCustomsValuation,
+  assertTemporalValidity,
+  isTemporallyValid,
+  TemporalValidityError,
+  EngineDecimal,
   inferTradeParamsFromContext,
   type DutyEngineInput,
   type DutyEngineResult,
 } from './lib/pipeline/duties.js';
+export * from './lib/pipeline/duty-v2-types.js';
+export type {
+  FiscalContextResolverPort,
+  ResolveExchangeRateParams,
+  ResolveScheduleParams,
+} from './domain/ports/fiscal-context.port.js';
 export {
   ORIGIN_COUNTRIES,
   INCOTERM_RULES,
