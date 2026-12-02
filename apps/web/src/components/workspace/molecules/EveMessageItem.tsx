@@ -2,18 +2,18 @@
 
 import { useMemo } from 'react';
 import { MessagePrimitive, type ThreadMessage, useAuiState } from '@assistant-ui/react';
-import { AlertCircle, FileText, Loader2 } from 'lucide-react';
+import { AlertCircle, FileText } from 'lucide-react';
 import type { ApprovalWorkflowMode } from '@tariffos/shared-types';
 import { extractContextSources } from '@/lib/workspace/context-sources';
 import { applyApprovalPolicyToEnvelope } from '@/lib/workspace/dossier-approval-policy';
 import { parseEveUserDisplay } from '@/lib/workspace/eve-attachments';
 import { extractMessagePlainText, toWorkspaceMessageFromEve } from '@/lib/workspace/eve-message-mapper';
-import { extractToolActivityItems, formatTurnError } from '@/lib/workspace/eve-turn-helpers';
+import { extractReasoningText, extractToolActivityItems, formatTurnError } from '@/lib/workspace/eve-turn-helpers';
 import { ContextSourcePills } from '../atoms/ContextSourcePills';
 import { MarkdownProse } from '../atoms/MarkdownProse';
 import { ThreadInlineCards, type InlineCardActions } from '../organisms/ThreadInlineCards';
+import { AgentThinkingChain } from './AgentThinkingChain';
 import { FollowUpChips } from './FollowUpChips';
-import { ToolActivityList } from './ToolActivityList';
 
 export interface EveMessageItemProps {
   message: ThreadMessage;
@@ -40,6 +40,7 @@ export function EveMessageItem({
   );
 
   const toolItems = useMemo(() => extractToolActivityItems(message.content), [message.content]);
+  const reasoningText = useMemo(() => extractReasoningText(message.content), [message.content]);
 
   const mappedAssistant = useMemo(() => {
     if (message.role !== 'assistant') return null;
@@ -135,17 +136,12 @@ export function EveMessageItem({
           ) : null}
         </div>
 
-        <ToolActivityList items={toolItems} />
-
-        {isRunning && !visibleText && toolItems.length === 0 ? (
-          <div className="inline-flex min-h-7 items-center gap-2 text-xs text-ink-muted" aria-live="polite">
-            <Loader2
-              className="h-3.5 w-3.5 animate-spin text-accent-ink motion-reduce:animate-none"
-              aria-hidden="true"
-            />
-            <span>Analizando consulta…</span>
-          </div>
-        ) : null}
+        <AgentThinkingChain
+          isRunning={isRunning}
+          reasoningText={reasoningText}
+          toolItems={toolItems}
+          hasVisibleText={Boolean(visibleText)}
+        />
 
         {turnError && !visibleText ? (
           <div
