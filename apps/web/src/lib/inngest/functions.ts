@@ -1,6 +1,7 @@
+import type { BatchProgressEvent } from '@tariffos/agent';
+import { createInngestProgressChannel } from '@/lib/realtime/inngest-progress-channel';
 import { executeChunkedBatchPlan } from './batch-executor';
 import { buildBatchSummary } from './batch-helpers';
-import { batchChannel, type BatchProgressEvent } from './channels';
 import { inngest } from './client';
 import { indexPublishedLegalFn } from './legal-indexing-fn';
 import { ingestLegalDocumentFn } from './legal-ingestion-fn';
@@ -33,20 +34,19 @@ export const classifyInvoiceBatchFn = inngest.createFunction(
     const data = event.data as ClassifyBatchEventData;
     const totalRequested = data.items?.length ?? 0;
 
+    const progressChannel = createInngestProgressChannel(step.realtime);
     const publishProgress = async (
       stepId: string,
       payload: Omit<BatchProgressEvent, 'filingId' | 'ts'>,
     ) => {
-      if (!step.realtime?.publish) return;
-      try {
-        await step.realtime.publish(stepId, batchChannel(data.filingId).progress, {
+      await progressChannel.publish(
+        {
           filingId: data.filingId,
           ...payload,
           ts: Date.now(),
-        });
-      } catch {
-        // Realtime broadcast must never fail durable batch classification
-      }
+        },
+        { stepId },
+      );
     };
 
     const failBatch = async (stepId: string, errorMessage: string) => {
