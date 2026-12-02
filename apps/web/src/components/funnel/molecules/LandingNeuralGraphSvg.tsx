@@ -175,6 +175,7 @@ export function LandingNeuralGraphSvg({
               }`}
             >
               <tspan x={stage.x} dy="0">{stage.labelTop}</tspan>
+              {' '}
               <tspan x={stage.x} dy="15">{stage.labelBottom}</tspan>
             </text>
           </g>

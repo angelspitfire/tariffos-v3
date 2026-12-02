@@ -8,6 +8,7 @@ import { useHasMockSession } from '@/lib/funnel/use-funnel-storage';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 import { BrandMark } from '../atoms/BrandMark';
 import { CountryEditionSwitcher } from '../molecules/CountryEditionSwitcher';
+import { LandingSectionNav } from '../molecules/LandingSectionNav';
 
 export interface PublicMarketingShellProps {
   children: ReactNode;
@@ -56,26 +57,7 @@ export function PublicMarketingShell({
             badgeText={activeEditionSlug === 've' ? 'RGI 1 a 6, VE' : 'RGI 1 a 6'}
           />
 
-          <nav
-            aria-label="Navegación principal"
-            className="hidden lg:flex items-center gap-7 text-sm text-ink-secondary"
-          >
-            <a href="#demo" className="hover:text-ink-primary transition-colors whitespace-nowrap py-2">
-              Demo en vivo
-            </a>
-            <a href="#capacidades" className="hover:text-ink-primary transition-colors whitespace-nowrap py-2">
-              Capacidades
-            </a>
-            <a href="#como-funciona" className="hover:text-ink-primary transition-colors whitespace-nowrap py-2">
-              Cómo funciona
-            </a>
-            <a href="#planes" className="hover:text-ink-primary transition-colors whitespace-nowrap py-2">
-              Planes
-            </a>
-            <a href="#faq" className="hover:text-ink-primary transition-colors whitespace-nowrap py-2">
-              Preguntas
-            </a>
-          </nav>
+          <LandingSectionNav />
 
           <div className="flex items-center gap-2 shrink-0">
             {showSwitcher ? (
@@ -110,8 +92,7 @@ export function PublicMarketingShell({
                   aria-label="Iniciar sesión"
                   className="px-3 min-h-[44px] inline-flex items-center rounded-full text-sm font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary transition-colors whitespace-nowrap"
                 >
-                  <span aria-hidden="true" className="sm:hidden">Entrar</span>
-                  <span className="hidden sm:inline">Iniciar sesión</span>
+                  Iniciar sesión
                 </Link>
                 <Link
                   href={

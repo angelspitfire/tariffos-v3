@@ -1,6 +1,6 @@
 # TariffOS v3 — Backlog Vivo de Pendientes
 
-- **Última actualización:** 2026-11-28
+- **Última actualización:** 2026-12-02
 - **Commit base verificado (`origin/main` + Producción):** `8a2d0ff` (Workspace `P1-6`/`P1-7` Fases 1–3, pulido UI, `Tenant.approvalWorkflowMode` + `autoOpenCanvas`, `pnpm check` `173`/`608` en `apps/web`, `pnpm check:db` `44/44` RLS, Playwright `19 passed` y `pnpm smoke:e2e --strict` `0` fallos en `https://tariffos.app`)
 - **Proyecto Supabase:** `avlmnfillieppgqjmawk`
 
@@ -72,6 +72,16 @@
   - [x] **C3 Tareas vivas en segundo plano + renombre «Nueva tarea» (`2026-11-28` · `5bb6868`, `714ac37`):** pool `useActiveTaskPool` + `useWorkspaceTaskBridge` (mantiene vivas hasta 4 sesiones Eve en ejecución al cambiar de hilo o ir a `Procesos` y sincroniza su hilo por ID), indicadores unificados Eve + Inngest en sidebar (`En ejecución` en `ThreadHistoryList`/`ThreadHistoryRow` + pulso en `SidebarRail`), pill `N en curso` en header (`BackgroundTasksPill`), toast con botón `Abrir` al finalizar, actualización global `Nuevo chat` → `Nueva tarea` y E2E [background-live-tasks.spec.ts](file:///Users/afernandez/projects/tariffos-v3/apps/web/e2e/background-live-tasks.spec.ts).
   - [x] **Fase 2 (`2026-11-28` · `4c3ba63`, `3f360bd`):** etiquetado automático por intención al crear tarea (`Consulta`, `Clasificación`, `Valoración`, `Viabilidad`, `Lote`) en sidebar y Procesos (`task-intent.ts`), `Cliente/Ref` inline en la propuesta de `VerdictCard` (`SealProposalBar`), gobernanza de sellado y política por **Capacitado Aduanero** (`REVIEWER`) o Dueño (`canConfigureApprovalPolicy` + guardias en `/api/workspace/profile`, `DossierApprovalBar`, `SidebarAccountFooter`, `SettingsPreferencesTab`), `Mi cola (N)` por rol y acciones directas `Sellar` / `PDF` en `ProcessRowCard` + E2E [workspace-phase2-friction.spec.ts](file:///Users/afernandez/projects/tariffos-v3/apps/web/e2e/workspace-phase2-friction.spec.ts).
   - [x] **Fase 3 (`2026-11-28` · `85b1fc5`, `8a2d0ff`):** pasos visibles del agente multi-etapa en `ToolActivityList` (stepper en vivo + historial vertical colapsable), pills de contexto consultado (`context-sources.ts` + `ContextSourcePills`) en turnos Eve y persistidos, cola operativa inicial (`EmptyStateQueueStrip`) cuando hay procesos pendientes y ritmo de lectura/espaciado del hilo (`max-w-[65ch]`, `gap-7`, `tos-rise`) + E2E [workspace-phase3-rhythm.spec.ts](file:///Users/afernandez/projects/tariffos-v3/apps/web/e2e/workspace-phase3-rhythm.spec.ts).
+
+- [ ] **P1-8 · Cerrar pendientes comerciales, legales y CRO de la landing Haforis (`/ve`)** *(auditoría CRO `2026-12-02`; fixes técnicos de DOM/SEO, copy del Piloto, puente de marca y cápsula SHA-256 ya completados en `feat/haforis-brand-wordmark`)*
+  - **Pendiente (requiere datos comerciales / configuración en Producción):**
+    1. **Activar WhatsApp Comercial en Vercel Production:** configurar `NEXT_PUBLIC_SUPPORT_WHATSAPP` (ej. `58412XXXXXXX`) para habilitar el botón directo ya cableado en `LandingLeadCaptureSection.tsx` vía `buildWhatsAppSupportUrl`.
+    2. **Sincronizar fila `pilot` en BD de Producción (Supabase):** confirmar/actualizar `SubscriptionPlan` (`planId = 'pilot'`) para que su primer bullet refleje `250 clasificaciones completas sin fecha de vencimiento` (eliminando cualquier rastro heredado de `(pago único · 30 días)`).
+    3. **Crear `/terminos` (Términos y Condiciones / SLA + razón social):** redactar y enlazar en `LandingFaqFooter.tsx` y `PublicMarketingShell.tsx` junto a `Privacidad y Seguridad`, incluyendo entidad legal (LLC EE. UU. o RIF VE).
+    4. **Unificar dominio y correo de marca a `haforis.app`:** migrar dominio principal y correo (`soporte@haforis.app`) manteniendo redirección 301 desde `tariffos.app` (actualmente mitigado en footer con `Haforis (antes TariffOS)`).
+    5. **Añadir prueba social verificable:** incorporar 2–3 testimonios con rol/patente y puerto principal (La Guaira, Puerto Cabello, Maiquetía, Valencia) o métricas auditables de despachos validados antes de SIDUNEA.
+    6. **Evaluar bloques ganadores de Stitch (`projects/11130878588612433414`):** decidir si se integran la banda inmersiva oscura de razonamiento RGI + Dictamen PDF (Propuesta 3) y/o la comparativa *Proceso manual vs. Haforis* (Propuesta 2).
+  - **Criterio de cierre:** WhatsApp visible en `/ve`, BD `pilot` sincronizada, `/terminos` publicado y enlazado, dominio unificado y prueba social visible arriba de precios.
 
 ---
 

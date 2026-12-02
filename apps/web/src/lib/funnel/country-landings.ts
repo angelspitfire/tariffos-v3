@@ -62,7 +62,7 @@ export const GLOBAL_LANDING_CONFIG: LandingEditionConfig = {
     },
     {
       q: '¿Cómo funciona el Piloto Operativo de $150 y la activación de planes?',
-      a: 'El Piloto Operativo ($150 pago único) incluye 250 clasificaciones con lotes Excel y dictámenes PDF por 30 días, 100% acreditables a tu primer mes del Plan Agencia ($300/mes), con facturación asistida en menos de 24 horas hábiles.',
+      a: 'El Piloto Operativo ($150 pago único) incluye 250 clasificaciones sin fecha de vencimiento, lotes Excel y dictámenes PDF, 100% acreditables a tu primer mes del Plan Agencia ($300/mes) dentro de los primeros 30 días, con facturación asistida en menos de 24 horas hábiles.',
     },
   ],
 };

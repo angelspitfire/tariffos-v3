@@ -7,16 +7,21 @@ function ScrollWord({
   word,
   range,
   progress,
+  hasTrailingSpace,
 }: {
   word: string;
   range: [number, number];
   progress: MotionValue<number>;
+  hasTrailingSpace: boolean;
 }) {
   const opacity = useTransform(progress, range, [0.22, 1]);
   return (
-    <m.span style={{ opacity }} className="inline-block mr-[0.26em]">
-      {word}
-    </m.span>
+    <>
+      <m.span style={{ opacity }} className="inline-block">
+        {word}
+      </m.span>
+      {hasTrailingSpace ? ' ' : null}
+    </>
   );
 }
 
@@ -49,6 +54,7 @@ export function ScrollRevealStatement({ text, className }: ScrollRevealStatement
             word={word}
             range={[start, end]}
             progress={scrollYProgress}
+            hasTrailingSpace={idx < words.length - 1}
           />
         );
       })}
