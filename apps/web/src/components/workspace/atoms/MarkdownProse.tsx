@@ -14,6 +14,11 @@ export function MarkdownProse({ text }: { text: string }) {
   const blocks: ReactNode[] = [];
   let i = 0;
 
+  const isTableStart = (idx: number): boolean =>
+    isTableRow((lines[idx] ?? '').trim()) &&
+    idx + 1 < lines.length &&
+    isTableDivider(lines[idx + 1] ?? '');
+
   while (i < lines.length) {
     const trimmed = (lines[i] ?? '').trim();
     if (!trimmed) {
@@ -49,7 +54,7 @@ export function MarkdownProse({ text }: { text: string }) {
       continue;
     }
 
-    if (isTableRow(trimmed) && i + 1 < lines.length && isTableDivider(lines[i + 1] ?? '')) {
+    if (isTableStart(i)) {
       const headers = splitTableCells(trimmed);
       i += 2;
       const rows: string[][] = [];
@@ -129,8 +134,12 @@ export function MarkdownProse({ text }: { text: string }) {
       i < lines.length &&
       (lines[i] ?? '').trim() !== '' &&
       !/^(#{1,3}\s+|[-*]\s+|\d+\.\s+|```|>)/.test((lines[i] ?? '').trim()) &&
-      !isTableRow(lines[i] ?? '')
+      !isTableStart(i)
     ) {
+      paraLines.push(lines[i] ?? '');
+      i += 1;
+    }
+    if (paraLines.length === 0) {
       paraLines.push(lines[i] ?? '');
       i += 1;
     }
