@@ -41,6 +41,7 @@ describe('ToolActivityList multi-step agent visibility (Fase 3)', () => {
     const stepper = screen.getByLabelText('Pasos del agente');
     expect(stepper).toHaveTextContent('Arancel consultado');
     expect(stepper).toHaveTextContent('Aplicando RGI 1→6 y notas legales…');
+    expect(stepper.className).toContain('rounded-full');
   });
 
   it('expands settled multi-step tools into an ordered list of steps', async () => {
@@ -59,5 +60,30 @@ describe('ToolActivityList multi-step agent visibility (Fase 3)', () => {
     const list = screen.getByRole('list', { name: /Historial de pasos del agente/i });
     expect(list).toHaveTextContent('Arancel consultado');
     expect(list).toHaveTextContent('Clasificación completada');
+  });
+
+  it('hides recovered intermediate tool errors when a fallback tool succeeds in the same turn and deduplicates repeated errors', () => {
+    const { rerender } = render(
+      <ToolActivityList
+        items={[
+          { toolCallId: 'tc-e1', toolName: 'enqueue_invoice_batch', completed: true, isError: true, args: { fileName: 'Cotizacion.pdf' } },
+          { toolCallId: 'tc-e2', toolName: 'enqueue_invoice_batch', completed: true, isError: true, args: { fileName: 'Cotizacion.pdf' } },
+          { toolCallId: 'tc-ok', toolName: 'analyze_invoice_manifest', completed: true, args: { documentReference: 'Cotizacion.pdf' } },
+        ]}
+      />,
+    );
+
+    expect(screen.queryByText(/Error al encolar factura/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Manifiesto procesado/i)).toBeInTheDocument();
+
+    rerender(
+      <ToolActivityList
+        items={[
+          { toolCallId: 'tc-e1', toolName: 'enqueue_invoice_batch', completed: true, isError: true, args: { fileName: 'Cotizacion.pdf' } },
+          { toolCallId: 'tc-e2', toolName: 'enqueue_invoice_batch', completed: true, isError: true, args: { fileName: 'Cotizacion.pdf' } },
+        ]}
+      />,
+    );
+    expect(screen.getAllByText(/Error al encolar factura/i)).toHaveLength(1);
   });
 });

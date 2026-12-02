@@ -74,10 +74,12 @@ export function mapPayloadToA2UIEnvelope(
         payload.duties.customsFeeRate ??
         DEFAULT_CUSTOMS_FEE_PERCENT,
       statisticalUnit: payload.duties.unit,
-      legalRegimeCode: options.legalRegimeCode ?? (permits[0]?.code ?? 'General'),
+      legalRegimeCode: options.legalRegimeCode ?? (permits.length > 0 ? permits.map((p) => p.code).join(', ') : 'General'),
       legalRegimeSummary:
         options.legalRegimeSummary ??
-        (permits.length > 0 ? permits.map((p) => p.code).join(', ') : 'Libre importación (NMF)'),
+        (permits.length > 0
+          ? permits.map((p) => `${p.code} (${p.organism}): ${p.name}`).join(' · ')
+          : 'Libre importación (NMF)'),
       confidenceLabel: `${payload.confidenceLevel} (${payload.confidencePct}%)`,
       rgiApplied: Array.from(new Set(payload.rgiSteps.map((s) => s.rule.trim()).filter(Boolean))),
       preferredCanvasTab: 'dossier',
@@ -104,13 +106,15 @@ export function mapPayloadToA2UIEnvelope(
     isBlocked ||
     payload.unresolved.some((u) => !u.resolved && u.source === INSUFFICIENT_SPEC_SOURCE);
 
+  const resolvedMerceologicalSheet = options.merceologicalSheet ?? payload.merceologicalSheet;
+
   const envelope: A2UIEnvelope = {
     assistantMessage: buildAssistantMessage(payload, formattedHsCode, isBlocked),
     classificationStatus: needsDetails ? 'needs_details' : 'classified',
     workflowState: needsDetails ? 'proposed_review' : 'classified',
     inlineComponents,
     canvasComponents,
-    ...(options.merceologicalSheet ? { merceologicalSheet: options.merceologicalSheet } : {}),
+    ...(resolvedMerceologicalSheet ? { merceologicalSheet: resolvedMerceologicalSheet } : {}),
     ...(options.webSources?.length ? { webSources: options.webSources } : {}),
     ...(options.reasoningDepth ? { reasoningDepth: options.reasoningDepth } : {}),
   };

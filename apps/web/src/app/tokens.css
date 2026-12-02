@@ -1,6 +1,6 @@
-/* Hallmark · v2.0.0 · built: the project · redesign: polish · genre: modern-minimal · theme: brand */
-/* Hallmark · pre-emit critique: P4 H4 E5 S5 R4 V4 · weakest: R, dropped repeated glass blur, literal colors, and tracked-caps eyebrows */
-/* Hallmark · dismissed 41 · --accent-ink is blue text on light paper, while filled accent buttons use --color-accent-ink (white) over --accent-brand */
+/* Hallmark · v2.0.0 · built: the project · redesign: full · genre: modern-minimal · theme: brand · shape: Workbench · hero: Corridor · nav: edge-aligned · footer: mast · job: sign up · posture: restrained · signature: bespoke [• •] Haforis Stitch Loop vector sculpture with bold 800-weight display type and navy flagship pricing · imagery: interactive [• •] RGI infinity sculpture in hero, live workbench below */
+/* Hallmark · pre-emit critique: P5 H5 E5 S5 R5 V5 · unmistakable Haforis [• •] vector loop hero, strong 800-weight Jakarta display typography, high-contrast ice-to-slate surface rhythm, and deep-navy Agencia centerpiece */
+/* Hallmark · dismissed 41 · --accent-ink is cobalt text on light paper, while filled accent controls use --ink-on-accent (white) over --accent-brand */
 @theme static {
   --text-xs: 0.8125rem;
   --text-sm: 0.875rem;
@@ -33,38 +33,59 @@
   --color-accent: var(--accent-brand);
   --color-accent-ink: oklch(100% 0 0);
   --color-focus: var(--accent-brand);
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-dm-sans), "DM Sans", var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: var(--font-jetbrains), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius-pill: 999px;
-  --shadow-card: 0 12px 32px -18px oklch(20% 0.02 261 / 0.14);
-  --tracking-display: -0.025em;
+  --shadow-card: 0 10px 28px -18px oklch(20% 0.02 261 / 0.12);
+  --tracking-display: -0.022em;
 }
 :root {
   color-scheme: light;
-  --surface-app: oklch(92.6% 0.007 254);
-  --surface-panel: oklch(99.5% 0.001 254);
-  --surface-muted: oklch(96.2% 0.005 254);
-  --surface-subtle: oklch(94.2% 0.008 254);
-  --surface-hover: oklch(91.2% 0.01 254);
+  --surface-app: oklch(96.4% 0.009 254);
+  --surface-panel: oklch(99.8% 0.005 254);
+  --surface-muted: oklch(93.8% 0.013 255);
+  --surface-subtle: oklch(91.5% 0.018 255);
+  --surface-hover: oklch(89.5% 0.02 255);
   --surface-input: oklch(100% 0 0);
-  --surface-inverted: oklch(19% 0.032 264);
-  --surface-inverted-hover: oklch(26% 0.036 262);
-  --surface-tooltip: oklch(19% 0.032 264);
-  --ink-primary: oklch(19% 0.032 264);
-  --ink-secondary: oklch(36% 0.036 258);
-  --ink-muted: oklch(50% 0.034 257);
-  --ink-subtle: oklch(64% 0.028 256);
+  --surface-inverted: oklch(16.5% 0.038 264);
+  --surface-inverted-hover: oklch(24% 0.04 262);
+  --surface-tooltip: oklch(16.5% 0.038 264);
+  --ink-primary: oklch(16% 0.038 264);
+  --ink-secondary: oklch(32% 0.04 260);
+  --ink-muted: oklch(42.5% 0.036 258);
+  --ink-subtle: oklch(47% 0.032 257);
   --ink-on-inverted: oklch(100% 0 0);
+  --ink-on-accent: oklch(100% 0 0);
   --ink-tooltip: oklch(100% 0 0);
-  --border-subtle: oklch(86.5% 0.011 254);
-  --border-hairline: oklch(91.5% 0.008 254);
-  --border-strong: oklch(79.5% 0.016 254);
-  --accent-brand: oklch(45.7% 0.214 261.3);
-  --accent-brand-hover: oklch(42.4% 0.199 265.6);
-  --accent-ink: oklch(45.7% 0.214 261.3);
-  --accent-soft: oklch(45.7% 0.214 261.3 / 0.10);
-  --accent-border: oklch(45.7% 0.214 261.3 / 0.34);
+  --border-subtle: oklch(88% 0.015 255);
+  --border-hairline: oklch(92% 0.01 255);
+  --border-strong: oklch(78% 0.022 256);
+  --accent-brand: oklch(50% 0.245 261);
+  --accent-brand-hover: oklch(44.5% 0.232 263);
+  --accent-ink: oklch(46% 0.23 261);
+  --accent-soft: oklch(50% 0.245 261 / 0.12);
+  --accent-border: oklch(50% 0.245 261 / 0.38);
+  --brand-pill-bg: oklch(16.5% 0.036 264);
+  --brand-pill-dot-white: oklch(99% 0.005 254);
+  --brand-dot-blue: oklch(58% 0.235 260);
+  --ink-navy-muted: oklch(80% 0.018 255);
+  --border-navy: oklch(30% 0.04 262);
+  --navy-card-top: oklch(21.5% 0.052 263);
+  --navy-card-bottom: oklch(13.5% 0.036 265);
+  --shadow-surface-lit: 0 1px 0 0 oklch(100% 0 0 / 0.85) inset, 0 20px 46px -22px oklch(16% 0.04 264 / 0.16), 0 8px 20px -12px oklch(48% 0.2 261 / 0.1);
+  --shadow-navy-lit: 0 1px 0 0 oklch(100% 0 0 / 0.16) inset, 0 28px 56px -18px oklch(48% 0.22 261 / 0.36);
+  --shadow-btn-lit: 0 1px 0 0 oklch(100% 0 0 / 0.25) inset, 0 14px 30px -10px color-mix(in oklab, var(--accent-brand) 58%, transparent);
+  --shadow-btn-lit-hover: 0 1px 0 0 oklch(100% 0 0 / 0.3) inset, 0 18px 36px -10px color-mix(in oklab, var(--accent-brand) 72%, transparent);
+  --sheen-highlight: oklch(100% 0 0 / 0.24);
+  --spotlight-glow: oklch(56% 0.22 254 / 0.14);
+  --point-lo: oklch(68% 0.028 256);
+  --point-mid: oklch(46% 0.055 258);
+  --point-hi: oklch(24% 0.065 262);
+  --wave-indigo: oklch(42% 0.195 276);
+  --wave-cobalt: oklch(51% 0.23 260);
+  --wave-cyan: oklch(60% 0.165 232);
+  --wave-teal: oklch(57% 0.145 196);
   /* Seal (sealed state) follows the single brand accent, like the landing. */
   --seal-ink: var(--accent-ink);
   --seal-ink-soft: var(--accent-soft);
@@ -91,9 +112,9 @@
   --container: 1440px;
   --gutter: 64px;
   --gap-columns: 32px;
-  --section-gap-s: 120px;
-  --section-gap: 144px;
-  --section-gap-l: 176px;
+  --section-gap-s: 76px;
+  --section-gap: 96px;
+  --section-gap-l: 112px;
   --z-base: 1;
   --z-raised: 10;
   --z-dropdown: 100;
@@ -106,35 +127,65 @@
 }
 .dark {
   color-scheme: dark;
-  --surface-app: oklch(14.5% 0.022 264);
-  --surface-panel: oklch(19.5% 0.029 264);
-  --surface-muted: oklch(17.5% 0.026 264);
-  --surface-subtle: oklch(23.5% 0.032 262);
-  --surface-hover: oklch(26% 0.035 262);
-  --surface-input: oklch(16% 0.025 264);
-  --surface-inverted: oklch(29% 0.042 261);
-  --surface-inverted-hover: oklch(34% 0.045 261);
+  --surface-app: oklch(13.2% 0.025 264);
+  --surface-panel: oklch(18.2% 0.031 264);
+  --surface-muted: oklch(15.8% 0.028 264);
+  --surface-subtle: oklch(21.5% 0.034 262);
+  --surface-hover: oklch(25.5% 0.037 262);
+  --surface-input: oklch(15.2% 0.026 264);
+  --surface-inverted: oklch(30% 0.045 261);
+  --surface-inverted-hover: oklch(35% 0.048 261);
   --surface-tooltip: oklch(26% 0.036 262);
-  --ink-primary: oklch(90.5% 0.012 254);
-  --ink-secondary: oklch(78% 0.02 255);
-  --ink-muted: oklch(64% 0.028 256);
-  --ink-subtle: oklch(52% 0.032 257);
-  --ink-on-inverted: oklch(93% 0.01 254);
-  --ink-tooltip: oklch(92% 0.01 254);
-  --border-subtle: oklch(26.5% 0.032 262);
-  --border-hairline: oklch(22.5% 0.029 262);
-  --border-strong: oklch(35.5% 0.038 258);
-  --accent-brand: oklch(54.6% 0.215 262.9);
-  --accent-brand-hover: oklch(62.3% 0.214 259.8);
-  --accent-ink: oklch(72% 0.16 254);
-  --accent-soft: oklch(62.3% 0.214 259.8 / 0.16);
-  --accent-border: oklch(72% 0.16 254 / 0.42);
+  --ink-primary: oklch(95.5% 0.008 254);
+  --ink-secondary: oklch(81% 0.018 255);
+  --ink-muted: oklch(72% 0.024 256);
+  --ink-subtle: oklch(68% 0.028 257);
+  --ink-on-inverted: oklch(96% 0.008 254);
+  --ink-on-accent: oklch(100% 0 0);
+  --ink-tooltip: oklch(94% 0.01 254);
+  --border-subtle: oklch(26.5% 0.034 262);
+  --border-hairline: oklch(22% 0.03 262);
+  --border-strong: oklch(36.5% 0.04 258);
+  --accent-brand: oklch(58% 0.22 260);
+  --accent-brand-hover: oklch(64% 0.21 258);
+  --accent-ink: oklch(75% 0.16 252);
+  --accent-soft: oklch(62.3% 0.214 259.8 / 0.18);
+  --accent-border: oklch(72% 0.16 254 / 0.44);
+  --color-error: oklch(76% 0.16 24);
+  --color-error-soft: oklch(68% 0.18 24 / 0.16);
+  --color-error-border: oklch(72% 0.17 24 / 0.42);
+  --color-success: oklch(74% 0.14 152);
+  --color-success-soft: oklch(66% 0.14 152 / 0.16);
+  --color-success-border: oklch(70% 0.14 152 / 0.38);
   --scrollbar-thumb: oklch(54% 0.04 257 / 0.45);
   --scrollbar-thumb-hover: oklch(69% 0.035 256 / 0.65);
   --surface-canvas: oklch(15.6% 0.03 266);
   --surface-frost: oklch(21.5% 0.032 264 / 0.82);
   --surface-frost-strong: oklch(23% 0.034 264 / 0.94);
   --line-frost: oklch(100% 0 0 / 0.09);
+  --brand-pill-bg: oklch(16% 0.028 262);
+  --brand-pill-dot-white: oklch(98% 0.004 250);
+  --brand-dot-blue: oklch(64% 0.21 256);
+  --ink-navy-muted: oklch(78% 0.02 255);
+  --border-navy: oklch(32% 0.04 262);
+  --navy-card-top: oklch(21.5% 0.052 263);
+  --navy-card-bottom: oklch(13.5% 0.036 265);
+  --shadow-surface-lit: 0 1px 0 0 oklch(100% 0 0 / 0.09) inset, 0 22px 46px -22px oklch(5% 0.02 264 / 0.65), 0 0 0 1px oklch(100% 0 0 / 0.04) inset;
+  --shadow-navy-lit: 0 1px 0 0 oklch(100% 0 0 / 0.14) inset, 0 24px 52px -18px oklch(48% 0.22 261 / 0.42);
+  --shadow-btn-lit: 0 1px 0 0 oklch(100% 0 0 / 0.24) inset, 0 12px 28px -10px color-mix(in oklab, var(--accent-brand) 55%, transparent);
+  --shadow-btn-lit-hover: 0 1px 0 0 oklch(100% 0 0 / 0.28) inset, 0 16px 34px -10px color-mix(in oklab, var(--accent-brand) 68%, transparent);
+  --point-lo: oklch(44% 0.048 258);
+  --point-mid: oklch(72% 0.05 250);
+  --point-hi: oklch(97% 0.012 240);
+  --wave-indigo: oklch(65% 0.19 276);
+  --wave-cobalt: oklch(68% 0.21 258);
+  --wave-cyan: oklch(76% 0.15 228);
+  --wave-teal: oklch(77% 0.14 194);
+}
+.haforis-landing {
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --tracking-display: -0.03em;
 }
 @media print {
   :root,

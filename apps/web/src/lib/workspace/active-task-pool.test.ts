@@ -157,4 +157,36 @@ describe('active-task-pool', () => {
       },
     ]);
   });
+
+  it('extracts queuedBatchJob when Eve completes an enqueue_invoice_batch tool call', () => {
+    const report = extractLiveRuntimeReportFromEve(
+      [
+        {
+          id: 'msg-a-batch',
+          role: 'assistant',
+          content: [
+            {
+              type: 'tool-call',
+              toolCallId: 'tc-batch-1',
+              toolName: 'enqueue_invoice_batch',
+              result: {
+                kind: 'batch_queued',
+                filingId: 'fil-queue-88',
+                fileName: 'manifiesto-88.xlsx',
+                totalItems: 88,
+                executionMode: 'inngest',
+              },
+            },
+          ],
+        },
+      ],
+      false,
+    );
+
+    expect(report.queuedBatchJob).toEqual({
+      filingId: 'fil-queue-88',
+      fileName: 'manifiesto-88.xlsx',
+      totalItems: 88,
+    });
+  });
 });

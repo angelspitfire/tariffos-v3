@@ -2,7 +2,7 @@ import type { EveMessageContent } from '@assistant-ui/eve';
 import type { WorkspaceAttachment } from './types';
 
 const DATA_URL_RE = /^data:([^;]+);base64,(.+)$/;
-const ATTACHMENT_MARKER_RE = /(?:^|\n\n)\[Adjunto:\s*([^\]]+)\]\n[\s\S]*?(?=\n\n\[Adjunto:|$)/g;
+const ATTACHMENT_MARKER_RE = /(?:^|\n\n)\[Adjunto:\s*([^\]]+)\](?:\n[\s\S]*?)?(?=\n\n\[Adjunto:|$)/g;
 
 export interface ParsedEveUserDisplay {
   displayText: string;
@@ -15,9 +15,9 @@ export interface ParsedEveUserDisplay {
  */
 export function parseEveUserDisplay(rawText: string): ParsedEveUserDisplay {
   const attachmentNames: string[] = [];
-  const cleaned = rawText.replace(ATTACHMENT_MARKER_RE, (_match, name: string) => {
-    const trimmedName = name.trim();
-    if (trimmedName) attachmentNames.push(trimmedName);
+  const cleaned = rawText.replace(ATTACHMENT_MARKER_RE, (_match, rawHeader: string) => {
+    const cleanName = rawHeader.split('|')[0]?.trim() ?? '';
+    if (cleanName) attachmentNames.push(cleanName);
     return '';
   });
   return {
@@ -26,9 +26,28 @@ export function parseEveUserDisplay(rawText: string): ParsedEveUserDisplay {
   };
 }
 
+function sanitizeDisplayFilename(name: string): string {
+  return name.replaceAll('[', '(').replaceAll(']', ')').replaceAll('|', '-').trim();
+}
+
+function formatAttachmentHeader(att: WorkspaceAttachment): string {
+  const parts = [sanitizeDisplayFilename(att.name)];
+  if (att.storageKey) {
+    parts.push(`storageKey=${att.storageKey}`);
+    if (att.mimeType) parts.push(`mimeType=${att.mimeType}`);
+  }
+  if (typeof att.estimatedRows === 'number' && att.estimatedRows > 0) {
+    parts.push(`estimatedRows=${att.estimatedRows}`);
+  }
+  if (att.scannedPdf) {
+    parts.push('scannedPdf=true');
+  }
+  return `[Adjunto: ${parts.join(' | ')}]`;
+}
+
 /**
- * Builds an Eve outbound message payload merging pending extracted document text
- * and base64 image attachments as `file` content parts.
+ * Builds an Eve outbound message payload merging pending extracted document text,
+ * signed Storage metadata (`storageKey`), and base64 image attachments as `file` content parts.
  */
 export function buildEvePayloadWithAttachments(
   text: string,
@@ -42,9 +61,7 @@ export function buildEvePayloadWithAttachments(
 
   for (const att of attachments) {
     const extracted = att.extractedText?.trim();
-    if (extracted) {
-      textBlocks.push(`[Adjunto: ${att.name}]\n${extracted}`);
-    }
+    const header = formatAttachmentHeader(att);
     const match = att.imageDataUrl ? DATA_URL_RE.exec(att.imageDataUrl) : null;
     if (match?.[1] && match[2]) {
       fileParts.push({
@@ -53,6 +70,11 @@ export function buildEvePayloadWithAttachments(
         mediaType: match[1],
         filename: att.name,
       });
+    }
+    if (extracted) {
+      textBlocks.push(`${header}\n${extracted}`);
+    } else if (att.storageKey || !(match?.[1] && match[2])) {
+      textBlocks.push(header);
     }
   }
 

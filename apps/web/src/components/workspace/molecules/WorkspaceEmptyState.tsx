@@ -8,13 +8,13 @@ import {
   type SampleBatchDocument,
   type SampleMerchandise,
 } from '@/lib/workspace/jurisdictions';
+import { LupiMascot } from '../atoms/LupiMascot';
 import { EmptyStateQueueStrip, type EmptyStateQueueConfig } from './EmptyStateQueueStrip';
 
 export interface WorkspaceEmptyStateProps {
   emptyQueue?: EmptyStateQueueConfig;
   onFocusComposer: () => void;
   onTriggerUpload: () => void;
-  onTriggerBatchUpload?: () => void;
   onRunSample: (sample: SampleMerchandise) => void;
   onRunBatchSample: (batch: SampleBatchDocument) => void;
 }
@@ -29,7 +29,6 @@ export function WorkspaceEmptyState({
   emptyQueue,
   onFocusComposer,
   onTriggerUpload,
-  onTriggerBatchUpload,
   onRunSample,
   onRunBatchSample,
 }: WorkspaceEmptyStateProps) {
@@ -43,7 +42,10 @@ export function WorkspaceEmptyState({
 
   return (
     <div className="mx-auto my-auto flex max-w-2xl flex-col justify-center space-y-5 py-3">
-      <div className="space-y-1.5 text-center">
+      <div className="space-y-2 text-center">
+        <div className="flex justify-center">
+          <LupiMascot state="idle" size="md" />
+        </div>
         <h1 className="mx-auto text-2xl font-medium tracking-[-0.03em] text-ink-primary [text-wrap:balance] sm:text-3xl">
           ¿Qué mercancía clasificamos hoy?
         </h1>
@@ -69,30 +71,24 @@ export function WorkspaceEmptyState({
             <UploadCloud className="h-4 w-4 shrink-0 text-accent-ink" aria-hidden="true" />
             <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle group-hover:text-accent-ink" aria-hidden="true" />
           </div>
-          <div className="text-xs font-semibold text-ink-primary">Factura, B/L o Ficha PDF</div>
+          <div className="text-xs font-semibold text-ink-primary">Factura, Excel, B/L o PDF</div>
           <p className="text-[11px] leading-relaxed text-ink-muted">
-            Adjunta PDF, imagen o pega capturas (<span className="font-mono">{pasteShortcut}</span>) al hilo.
+            Adjunta PDF, Excel, imagen o pega capturas (<span className="font-mono">{pasteShortcut}</span>) al hilo.
           </p>
         </button>
 
         {firstBatch ? (
           <button
             type="button"
-            onClick={() => (onTriggerBatchUpload ? onTriggerBatchUpload() : onRunBatchSample(firstBatch))}
+            onClick={() => onRunBatchSample(firstBatch)}
             className={WORKFLOW_CARD}
           >
             <div className="flex items-center justify-between gap-2">
               <FileSpreadsheet className="h-4 w-4 shrink-0 text-accent-ink" aria-hidden="true" />
               <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle group-hover:text-accent-ink" aria-hidden="true" />
             </div>
-            <div className="text-xs font-semibold text-ink-primary">
-              {onTriggerBatchUpload ? 'Lote masivo Excel / PDF' : 'Probar lote manifiesto'}
-            </div>
-            <p className="text-[11px] leading-relaxed text-ink-muted">
-              {onTriggerBatchUpload
-                ? 'Procesa facturas extensas (.xlsx, .csv, PDF) con triage en vivo.'
-                : firstBatch.label}
-            </p>
+            <div className="text-xs font-semibold text-ink-primary">Probar lote manifiesto</div>
+            <p className="text-[11px] leading-relaxed text-ink-muted">{firstBatch.label}</p>
           </button>
         ) : null}
       </div>

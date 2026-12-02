@@ -160,8 +160,8 @@ export function DutyCalculatorView({ calculator, jurisdiction, dossier }: DutyCa
           </div>
           {result.antidumpingAmount > 0 ? (
             <div className="flex justify-between py-1.5">
-              <dt className="text-amber-700 dark:text-amber-300">Antidumping ({result.effectiveAntidumpingPercent}%)</dt>
-              <dd className="font-mono font-medium text-amber-700 tabular-nums dark:text-amber-300">{fmt(result.antidumpingAmount)}</dd>
+              <dt className="text-amber-900 dark:text-amber-200">Antidumping ({result.effectiveAntidumpingPercent}%)</dt>
+              <dd className="font-mono font-medium text-amber-900 tabular-nums dark:text-amber-200">{fmt(result.antidumpingAmount)}</dd>
             </div>
           ) : null}
           <div className="flex justify-between py-1.5">

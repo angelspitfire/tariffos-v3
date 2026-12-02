@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   getAuthenticatedUser: vi.fn(),
   resolveCloudTenantContext: vi.fn(),
+  forTenant: vi.fn(),
   membershipFindFirst: vi.fn(),
   paymentFindMany: vi.fn(),
   paymentCreate: vi.fn(),
@@ -19,14 +20,19 @@ vi.mock('@/lib/agent/cloud-session', () => ({
 }));
 
 vi.mock('@tariffos/database', () => ({
-  prisma: {
-    membership: { findFirst: mocks.membershipFindFirst },
-    payment: {
-      findMany: mocks.paymentFindMany,
-      create: mocks.paymentCreate,
-      update: mocks.paymentUpdate,
+  db: {
+    forTenant: (tenantId: string) => {
+      mocks.forTenant(tenantId);
+      return {
+        membership: { findFirst: mocks.membershipFindFirst },
+        payment: {
+          findMany: mocks.paymentFindMany,
+          create: mocks.paymentCreate,
+          update: mocks.paymentUpdate,
+        },
+        tenant: { update: mocks.tenantUpdate },
+      };
     },
-    tenant: { update: mocks.tenantUpdate },
   },
 }));
 

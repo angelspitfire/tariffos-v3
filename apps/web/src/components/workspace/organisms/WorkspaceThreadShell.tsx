@@ -21,7 +21,6 @@ export interface WorkspaceThreadShellProps {
   hasExternalMessages?: boolean;
   batchBanner?: ReactNode;
   emptyQueue?: EmptyStateQueueConfig;
-  onTriggerBatchUpload?: () => void;
   onAddFiles: (files: FileList) => void;
   onRemoveAttachment: (id: string) => void;
   onRunSample: (sample: SampleMerchandise) => void;
@@ -40,7 +39,6 @@ export function WorkspaceThreadShell({
   hasExternalMessages = false,
   batchBanner = null,
   emptyQueue,
-  onTriggerBatchUpload,
   onAddFiles,
   onRemoveAttachment,
   onRunSample,
@@ -71,8 +69,9 @@ export function WorkspaceThreadShell({
         className="hidden"
         onChange={(e) => {
           if (e.target.files?.length) {
-            onAddFiles(e.target.files);
+            const snapshot = Array.from(e.target.files);
             e.target.value = '';
+            onAddFiles(snapshot as unknown as FileList);
           }
         }}
       />
@@ -107,14 +106,13 @@ export function WorkspaceThreadShell({
           </div>
         ) : null}
 
-        <ThreadPrimitive.Viewport className="flex min-w-0 flex-1 flex-col gap-7 overflow-x-hidden overflow-y-auto px-4 pt-6 pb-10 sm:px-6">
+        <ThreadPrimitive.Viewport className="flex min-w-0 flex-1 flex-col gap-7 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable] px-4 pt-6 pb-10 sm:px-6">
           {!hasExternalMessages ? (
             <AuiIf condition={(s) => s.thread.isEmpty}>
               <WorkspaceEmptyState
                 emptyQueue={emptyQueue}
                 onFocusComposer={handleClassifyCardClick}
                 onTriggerUpload={openFilePicker}
-                onTriggerBatchUpload={onTriggerBatchUpload}
                 onRunSample={onRunSample}
                 onRunBatchSample={onRunBatchSample}
               />
@@ -143,7 +141,6 @@ export function WorkspaceThreadShell({
               onRemoveAttachment={onRemoveAttachment}
               onUpdateProfile={onUpdateProfile}
               onTriggerUpload={openFilePicker}
-              onTriggerBatchUpload={onTriggerBatchUpload}
               onNotifyWarning={onNotifyWarning}
             />
           )}

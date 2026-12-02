@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AgencyRole, ApprovalWorkflowMode, CanvasTabType, SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
 import type { WorkspaceToastState } from '@/components/workspace/atoms/WorkspaceToastBanner';
 import { resolveDefaultCanvasTab } from './canvas-tabs';
@@ -14,7 +14,13 @@ import {
   mergeSyncedMessagesIntoThread,
   updateBatchItemInThread,
 } from './thread-mutations';
-import { DEFAULT_USER_PROFILE, type WorkspaceMessage, type WorkspaceThread, type WorkspaceToast } from './types';
+import {
+  DEFAULT_USER_PROFILE,
+  type ActiveThreadBatchJob,
+  type WorkspaceMessage,
+  type WorkspaceThread,
+  type WorkspaceToast,
+} from './types';
 import { useUndoableDelete, type UndoToastAction } from './use-undoable-delete';
 import { useWorkspaceClassification } from './use-workspace-classification';
 import { useWorkspaceHydration } from './use-workspace-hydration';
@@ -40,9 +46,11 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
   const threadsRef = useRef<WorkspaceThread[]>([]);
   const activeThreadIdRef = useRef<string | null>(null);
   const skuRef = useRef<SkuPrecedent[]>([]);
-  threadsRef.current = threads;
-  activeThreadIdRef.current = activeThreadId;
-  skuRef.current = skuPrecedents;
+  useEffect(() => {
+    threadsRef.current = threads;
+    activeThreadIdRef.current = activeThreadId;
+    skuRef.current = skuPrecedents;
+  }, [threads, activeThreadId, skuPrecedents]);
 
   const jurisdiction = useMemo(() => getJurisdictionById(profile.defaultJurisdictionId), [profile.defaultJurisdictionId]);
   const activeThread = useMemo(() => threads.find((t) => t.id === activeThreadId) ?? null, [threads, activeThreadId]);
@@ -87,8 +95,10 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
   });
 
   const updateProfile = useCallback((patch: Partial<UserProfileSettings>) => {
-    setProfile((prev) => { const next = { ...prev, ...patch, updatedAt: new Date().toISOString() }; void persistence.saveUserProfile(next); return next; });
-  }, [persistence]);
+    const next: UserProfileSettings = { ...profile, ...patch, updatedAt: new Date().toISOString() };
+    setProfile(next);
+    void persistence.saveUserProfile(next);
+  }, [persistence, profile]);
 
   const confirmBatchItem = useCallback((lineNumber: number, update: { hsCode: string; adValoremPercent: number; legalRegime: string; answers: Record<string, string> }) => {
     if (!activeThread) return;
@@ -149,13 +159,62 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
     return targetId;
   }, [ensureActiveThreadId, jurisdiction.id, persistThread]);
 
-  const ingestExternalMessage = useCallback((msg: WorkspaceMessage): string => {
-    const targetId = ensureActiveThreadId();
-    const existing = threadsRef.current.find((t) => t.id === targetId) ?? null;
-    persistThread(buildThreadWithExternalMessage(existing, targetId, msg));
-    if (msg.envelope?.canvasComponents.length) { setSelectedCanvasMsgId(msg.id); setActiveTab(resolveDefaultCanvasTab(msg.envelope.canvasComponents)); }
-    return targetId;
-  }, [ensureActiveThreadId, persistThread]);
+  const attachThreadBatchJob = useCallback(
+    (threadId: string, activeBatchJob: ActiveThreadBatchJob): string => {
+      const now = new Date().toISOString();
+      const existing = threadsRef.current.find((t) => t.id === threadId) ?? null;
+      const nextThread: WorkspaceThread = existing
+        ? { ...existing, activeBatchJob, updatedAt: now }
+        : {
+            id: threadId,
+            title: activeBatchJob.fileName,
+            jurisdictionId: jurisdiction.id,
+            status: 'regular',
+            processKind: 'invoice_batch',
+            operationalStatus: 'processing',
+            activeBatchJob,
+            messagesLoaded: true,
+            messages: [],
+            createdAt: now,
+            updatedAt: now,
+          };
+      persistThread(nextThread);
+      if (!activeThreadIdRef.current) {
+        activeThreadIdRef.current = threadId;
+        setActiveThreadId(threadId);
+      }
+      return threadId;
+    },
+    [jurisdiction.id, persistThread],
+  );
+
+  const ingestExternalMessage = useCallback(
+    (msg: WorkspaceMessage, explicitThreadId?: string | null): string => {
+      const targetId = explicitThreadId ?? ensureActiveThreadId();
+      const existing = threadsRef.current.find((t) => t.id === targetId) ?? null;
+      const applyAndPersist = (base: WorkspaceThread | null) => {
+        const updatedThread = buildThreadWithExternalMessage(base, targetId, msg);
+        persistThread({ ...updatedThread, activeBatchJob: null });
+        if (
+          msg.envelope?.canvasComponents.length &&
+          (targetId === activeThreadIdRef.current || !activeThreadIdRef.current)
+        ) {
+          setSelectedCanvasMsgId(msg.id);
+          setActiveTab(resolveDefaultCanvasTab(msg.envelope.canvasComponents));
+        }
+      };
+      if (existing && existing.messagesLoaded === false && typeof persistence.loadThreadDetail === 'function') {
+        void persistence
+          .loadThreadDetail(targetId)
+          .then((loaded) => applyAndPersist(loaded ?? existing))
+          .catch(() => applyAndPersist(existing));
+        return targetId;
+      }
+      applyAndPersist(existing);
+      return targetId;
+    },
+    [ensureActiveThreadId, persistThread, persistence],
+  );
 
   const actorName =
     options?.currentUser?.userId && options.currentUser.userId !== 'local-owner' && options.currentUser.fullName
@@ -179,7 +238,7 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
     setJurisdictionId: (id: string) => updateProfile({ defaultJurisdictionId: id }),
     setApprovalWorkflowMode: (mode: ApprovalWorkflowMode) => updateProfile({ approvalWorkflowMode: mode }),
     updateProfile, startNewThread: () => { activeThreadIdRef.current = null; setActiveThreadId(null); setSelectedCanvasMsgId(null); },
-    deleteThread, clearLocalData, bindEveSessionId, ingestExternalMessage, syncChatMessages,
+    deleteThread, clearLocalData, bindEveSessionId, attachThreadBatchJob, ingestExternalMessage, syncChatMessages,
     confirmBatchItem, saveSku, saveSkuFromMessage, deleteSku, pushToast,
   };
 }

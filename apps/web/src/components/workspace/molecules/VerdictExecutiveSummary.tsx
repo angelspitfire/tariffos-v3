@@ -25,7 +25,7 @@ export function VerdictExecutiveSummary({ hsCode, points }: VerdictExecutiveSumm
   const overallTone = hasHigh
     ? 'text-[var(--color-error)]'
     : hasMedium
-      ? 'text-amber-700 dark:text-amber-400'
+      ? 'text-amber-900 dark:text-amber-200'
       : 'text-[var(--color-success)]';
   const OverallIcon = hasHigh ? ShieldAlert : hasMedium ? AlertTriangle : CheckCircle2;
 
@@ -101,7 +101,7 @@ export function VerdictExecutiveSummary({ hsCode, points }: VerdictExecutiveSumm
               pt.severity === 'high'
                 ? 'text-[var(--color-error)]'
                 : pt.severity === 'medium'
-                  ? 'text-amber-700 dark:text-amber-400'
+                  ? 'text-amber-900 dark:text-amber-200'
                   : 'text-[var(--color-success)]';
             const sevLabel =
               pt.severity === 'high' ? 'Riesgo alto' : pt.severity === 'medium' ? 'Atención' : 'Preventivo';

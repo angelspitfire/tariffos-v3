@@ -409,4 +409,46 @@ describe('eve-message-mapper', () => {
     const dossier = envelope!.canvasComponents.find((c) => c.type === 'dossier');
     expect(dossier?.type === 'dossier' && dossier.reviewStatus).toBe('in_review');
   });
+
+  it('merges a subsequent request_technical_clarification card onto classify_item envelope without losing verdict or dossier', () => {
+    const merged = extractEnvelopeFromToolParts([
+      {
+        type: 'tool-call',
+        toolCallId: 'tc-cls',
+        toolName: 'classify_item',
+        result: { kind: 'envelope', envelope: SAMPLE_ENVELOPE },
+      },
+      {
+        type: 'tool-call',
+        toolCallId: 'tc-clarify',
+        toolName: 'request_technical_clarification',
+        result: {
+          kind: 'envelope',
+          status: 'needs_input',
+          mode: 'questionnaire',
+          title: 'Confirma origen',
+          envelope: {
+            assistantMessage: 'Confirma el origen para afinar preferencias y recaudos:',
+            classificationStatus: 'needs_details',
+            workflowState: 'needs_input',
+            inlineComponents: [
+              {
+                type: 'questionnaire',
+                id: 'q-origin',
+                title: 'Confirma origen',
+                fields: [{ id: 'origin', label: 'País de origen', fieldType: 'select', options: ['Colombia', 'Brasil', 'Otro'] }],
+              },
+            ],
+            canvasComponents: [],
+          },
+        },
+      },
+    ]);
+
+    expect(merged).not.toBeNull();
+    expect(merged?.workflowState).toBe('proposed_review');
+    expect(merged?.classificationStatus).toBe('needs_details');
+    expect(merged?.inlineComponents.map((c) => c.type)).toEqual(['verdict', 'questionnaire']);
+    expect(merged?.canvasComponents.map((c) => c.type)).toEqual(['dossier']);
+  });
 });

@@ -12,6 +12,7 @@ import {
   GroundingSource,
   IncotermCode,
 } from '@tariffos/shared-types';
+import { parseStructuredPermit } from './permit-parser.js';
 
 export const DEFAULT_CUSTOMS_FEE_PERCENT = 1;
 export const DEFAULT_EXCHANGE_RATE = 40;
@@ -42,8 +43,7 @@ export function extractPermitsFromFlags(payload: ClassificationLinePayload): A2U
   return payload.flags.flatMap((flag) => {
     const match = flag.title.match(/OGA Permit:\s*(.+)/i);
     if (!match?.[1]) return [];
-    const code = match[1].trim();
-    return [{ code, name: flag.text, organism: code, mandatory: true }];
+    return [parseStructuredPermit(match[1], flag.text)];
   });
 }
 

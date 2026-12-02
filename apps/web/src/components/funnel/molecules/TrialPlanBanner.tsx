@@ -32,7 +32,7 @@ export function TrialPlanBanner({
         <div className="space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-ink-primary">
-              {plan.name} — {plan.monthlyQuota.toLocaleString('en-US')} clasificaciones completas
+              {plan.name}: {plan.monthlyQuota.toLocaleString('en-US')} clasificaciones completas
             </span>
             <FunnelBadge variant="success">
               {free

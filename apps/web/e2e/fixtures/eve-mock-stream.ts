@@ -1,4 +1,4 @@
-import type { A2UIEnvelope } from '@tariffos/shared-types';
+import { EveToolResultSchema, type A2UIEnvelope } from '@tariffos/shared-types';
 
 /** Builds a v27 NDJSON stream response for `@assistant-ui/eve` mock Playwright routes. */
 export function buildEveNdjsonBody(
@@ -58,7 +58,7 @@ export function buildEveNdjsonBody(
         data: {
           callId: 'call-cls-1',
           outcome: 'completed',
-          output: { line: {}, envelope },
+          output: EveToolResultSchema.parse({ kind: 'envelope', envelope }),
         },
       },
       {

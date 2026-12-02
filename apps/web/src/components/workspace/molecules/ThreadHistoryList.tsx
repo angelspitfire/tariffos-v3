@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, MessageSquare, Search, X } from 'lucide-react';
+import { MessageSquare, Search, X } from 'lucide-react';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
 import { getThreadMeta } from '@/lib/workspace/thread-meta';
 import { groupThreadsForSidebar } from '@/lib/workspace/thread-process-meta';
 import type { WorkspaceThread } from '@/lib/workspace/types';
 import { ThreadHistoryRow } from '../atoms/ThreadHistoryRow';
+import { GroupedHistoryBuckets } from './GroupedHistoryBuckets';
 
 export interface ThreadHistoryListProps {
   threads: readonly WorkspaceThread[];
@@ -17,6 +18,15 @@ export interface ThreadHistoryListProps {
   onDeleteThread: (threadId: string) => void;
   onOpenProcessHub?: () => void;
   onSearchRemote?: (query: string) => void;
+}
+
+function matchThreadSearch(t: WorkspaceThread, cleanQuery: string): boolean {
+  return (
+    t.title.toLowerCase().includes(cleanQuery) ||
+    (t.clientRef ?? '').toLowerCase().includes(cleanQuery) ||
+    (getThreadMeta(t).headline ?? '').toLowerCase().includes(cleanQuery) ||
+    t.messages.some((m) => m.text.toLowerCase().includes(cleanQuery))
+  );
 }
 
 export function ThreadHistoryList({
@@ -36,24 +46,17 @@ export function ThreadHistoryList({
     () => (liveTaskByThreadId?.size ? threads.filter((t) => liveTaskByThreadId.has(t.id)) : []),
     [liveTaskByThreadId, threads],
   );
-  const runningIds = useMemo(() => new Set(runningThreads.map((t) => t.id)), [runningThreads]);
-  const nonRunningThreads = useMemo(
-    () => (runningIds.size === 0 ? threads : threads.filter((t) => !runningIds.has(t.id))),
-    [runningIds, threads],
-  );
-
+  const nonRunningThreads = useMemo(() => {
+    if (runningThreads.length === 0) return threads;
+    const runningIds = new Set(runningThreads.map((t) => t.id));
+    return threads.filter((t) => !runningIds.has(t.id));
+  }, [runningThreads, threads]);
   const grouped = useMemo(() => groupThreadsForSidebar(nonRunningThreads), [nonRunningThreads]);
   const cleanQuery = query.trim().toLowerCase();
-  const searchHits = useMemo(() => {
-    if (!cleanQuery) return [];
-    return threads.filter(
-      (t) =>
-        t.title.toLowerCase().includes(cleanQuery) ||
-        (t.clientRef ?? '').toLowerCase().includes(cleanQuery) ||
-        (getThreadMeta(t).headline ?? '').toLowerCase().includes(cleanQuery) ||
-        t.messages.some((m) => m.text.toLowerCase().includes(cleanQuery)),
-    );
-  }, [cleanQuery, threads]);
+  const searchHits = useMemo(
+    () => (cleanQuery ? threads.filter((t) => matchThreadSearch(t, cleanQuery)) : []),
+    [cleanQuery, threads],
+  );
 
   if (threads.length === 0 && loading) {
     return (
@@ -68,7 +71,6 @@ export function ThreadHistoryList({
       </div>
     );
   }
-
   if (threads.length === 0) {
     return (
       <div className="px-3 py-8 text-center">
@@ -77,12 +79,6 @@ export function ThreadHistoryList({
       </div>
     );
   }
-
-  const sections = [
-    { label: 'Hoy', items: grouped.buckets.today },
-    { label: 'Ayer', items: grouped.buckets.yesterday },
-    { label: 'Anteriores', items: grouped.buckets.older },
-  ].filter((s) => s.items.length > 0);
 
   return (
     <div className="space-y-2">
@@ -109,76 +105,22 @@ export function ThreadHistoryList({
         ) : (
           <ul className="space-y-0.5">
             {searchHits.map((t) => (
-              <ThreadHistoryRow
-                key={t.id} thread={t} active={t.id === activeThreadId}
-                liveTask={liveTaskByThreadId?.get(t.id)} onSelect={onSelectThread} onDelete={onDeleteThread}
-              />
+              <ThreadHistoryRow key={t.id} thread={t} active={t.id === activeThreadId} liveTask={liveTaskByThreadId?.get(t.id)} onSelect={onSelectThread} onDelete={onDeleteThread} />
             ))}
           </ul>
         )
       ) : (
-        <>
-          {runningThreads.length > 0 ? (
-            <div>
-              <p className="px-2 pb-1 text-[10px] font-semibold tracking-wide text-accent-ink uppercase">En ejecución</p>
-              <ul className="space-y-0.5">
-                {runningThreads.map((t) => (
-                  <ThreadHistoryRow
-                    key={t.id} thread={t} active={t.id === activeThreadId}
-                    liveTask={liveTaskByThreadId?.get(t.id)} onSelect={onSelectThread} onDelete={onDeleteThread}
-                  />
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {sections.length > 0 ? (
-            <div className="space-y-2.5">
-              {sections.map((section) => (
-                <div key={section.label}>
-                  <p className="px-2 pb-1 text-[10px] font-semibold tracking-wide text-ink-subtle uppercase">{section.label}</p>
-                  <ul className="space-y-0.5">
-                    {section.items.map((t) => (
-                      <ThreadHistoryRow key={t.id} thread={t} active={t.id === activeThreadId} onSelect={onSelectThread} onDelete={onDeleteThread} />
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          ) : runningThreads.length === 0 ? (
-            <p className="px-2 py-3 text-center text-[11px] text-ink-muted">Sin procesos activos en curso.</p>
-          ) : null}
-
-          {grouped.recentQuickLookups.length > 0 ? (
-            <div className="border-t border-border-hairline pt-2">
-              <button
-                type="button"
-                aria-expanded={quickOpen}
-                onClick={() => setQuickOpen((p) => !p)}
-                className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-[11px] font-medium text-ink-muted hover:bg-surface-hover hover:text-ink-primary"
-              >
-                <span className="inline-flex items-center gap-1">
-                  {quickOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-                  Consultas rápidas
-                </span>
-                <span className="font-mono text-[10px] tabular-nums">{grouped.recentQuickLookups.length}</span>
-              </button>
-              {quickOpen ? (
-                <ul className="mt-1 space-y-0.5">
-                  {grouped.recentQuickLookups.map((t) => (
-                    <ThreadHistoryRow key={t.id} thread={t} active={t.id === activeThreadId} onSelect={onSelectThread} onDelete={onDeleteThread} />
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ) : null}
-
-          {grouped.sealedCount > 0 && onOpenProcessHub ? (
-            <button type="button" onClick={onOpenProcessHub} className="w-full cursor-pointer rounded-lg border border-border-hairline px-2.5 py-1.5 text-center text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary">
-              Ver {grouped.sealedCount} {grouped.sealedCount === 1 ? 'sellado' : 'sellados'} en Procesos
-            </button>
-          ) : null}
-        </>
+        <GroupedHistoryBuckets
+          runningThreads={runningThreads}
+          grouped={grouped}
+          activeThreadId={activeThreadId}
+          liveTaskByThreadId={liveTaskByThreadId}
+          quickOpen={quickOpen}
+          onToggleQuick={() => setQuickOpen((p) => !p)}
+          onSelectThread={onSelectThread}
+          onDeleteThread={onDeleteThread}
+          onOpenProcessHub={onOpenProcessHub}
+        />
       )}
     </div>
   );

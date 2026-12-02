@@ -51,6 +51,7 @@ test.describe('Multi-Role Team Collaboration & Process Activity', () => {
     await promptBox.fill('Inversor solar híbrido 5 kW 48V MPPT');
     await promptBox.press('Enter');
 
+    await page.getByRole('button', { name: /Mostrar panel Canvas/i }).click();
     await expect(page.getByRole('heading', { name: 'Dictamen Técnico' })).toBeVisible();
     await page.getByRole('button', { name: /Dejar en revisión/i }).click();
     await page.getByPlaceholder(/Nota de cumplimiento/i).fill('Verificar certificado FONDONORMA');

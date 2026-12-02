@@ -1,5 +1,5 @@
 import { buildEndCommit, buildStartCommit, installControllableEveStream } from './fixtures/controllable-eve-stream';
-import { buildZeroCifEnvelope, mockExchangeRatesRoute } from './fixtures/sse-mocks';
+import { buildZeroCifEnvelope, enableAutoOpenCanvas, mockExchangeRatesRoute } from './fixtures/sse-mocks';
 import { expect, test } from './fixtures/strict-page';
 
 test.describe('Background Live Tasks (C3)', () => {
@@ -12,6 +12,7 @@ test.describe('Background Live Tasks (C3)', () => {
     await installControllableEveStream(page);
     await page.goto('/app');
     await expect(page.getByText('Cargando conversaciones…')).toBeHidden({ timeout: 15_000 });
+    await enableAutoOpenCanvas(page);
 
     const envelope = buildZeroCifEnvelope();
     const promptBox = page.getByRole('textbox', { name: /Consulta arancelaria o descripción de mercancía/i });

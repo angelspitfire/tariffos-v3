@@ -5,8 +5,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@tariffos/database', () => ({
-  prisma: {
-    waitlistLead: { upsert: mocks.waitlistUpsert },
+  db: {
+    forSystem: () => ({
+      waitlistLead: { upsert: mocks.waitlistUpsert },
+    }),
   },
 }));
 

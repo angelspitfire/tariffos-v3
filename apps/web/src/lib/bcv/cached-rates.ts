@@ -37,10 +37,12 @@ export interface GetCachedBcvRatesOptions {
   loadTimestampImpl?: typeof getLatestExchangeRateTimestamp;
 }
 
+const CARACAS_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Caracas',
+});
+
 function getCaracasDateString(nowMs: number): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Caracas' }).format(
-    new Date(nowMs),
-  );
+  return CARACAS_DATE_FORMATTER.format(new Date(nowMs));
 }
 
 async function isDbSnapshotStale(

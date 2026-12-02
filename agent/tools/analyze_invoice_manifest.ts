@@ -36,6 +36,7 @@ export interface AnalyzeInvoiceManifestSnapshot {
     webGroundingUsed: number;
   } | null;
   envelope: A2UIEnvelope | null;
+  kind?: 'envelope';
   error?: string;
 }
 
@@ -127,6 +128,7 @@ export async function* executeAnalyzeInvoiceManifest(
   );
 
   yield {
+    kind: 'envelope',
     phase: `Manifiesto procesado (${totalItems} líneas)`,
     documentReference: input.documentReference,
     totalItems,
@@ -166,18 +168,27 @@ export default defineTool({
     return {
       type: 'json',
       value: {
+        uiCanvasShown: true,
         documentReference: output.documentReference,
         totalItems: output.totalItems,
         classifiedCount: items.length - needsReviewCount,
         needsReviewCount,
-        lines: items.map((item) => ({
-          lineNumber: item.lineNumber,
-          skuOrRef: item.skuOrRef,
-          description: item.description,
-          hsCode: item.hsCode,
-          status: item.status,
-          confidencePct: item.confidencePct,
-        })),
+        lines: items.map((item) => {
+          const altCodes = new Set(
+            (item.candidates ?? []).filter((c) => !c.recommended).map((c) => c.hsCode),
+          );
+          for (const rej of item.rejectedAlternatives ?? []) altCodes.add(rej.hsCode);
+          return {
+            lineNumber: item.lineNumber,
+            skuOrRef: item.skuOrRef,
+            description: item.description,
+            hsCode: item.hsCode,
+            status: item.status,
+            confidenceLevel: item.confidenceLevel,
+            confidencePct: item.confidencePct,
+            alternativesCount: altCodes.size,
+          };
+        }),
       },
     };
   },

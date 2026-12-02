@@ -143,4 +143,34 @@ describe('a2ui-batch-mapper', () => {
     expect(envelope.decision?.autoClassifiedCount).toBe(1);
     expect(envelope.decision?.proposedReviewCount).toBe(1);
   });
+
+  it('omits generic merceological boilerplate questions when confidencePct meets threshold (e.g. 92%) and formats unresolved checks cleanly', () => {
+    const batch = makeBatchResult();
+    const transformerLine = {
+      ...batch.lines[0]!,
+      lineId: 'L-TRAFO',
+      product:
+        'Transformador monofásico en pedestal 25 kVA; 13.8 kV / 480–240 V; bobinas Cu/Cu; Z=2.0%; 60 Hz; ONAN; aceite mineral libre de PCB; montaje exterior en poste',
+      hsCode: '8504.21.00.00',
+      confidenceLevel: 'Alto' as const,
+      confidencePct: 92,
+      flags: [{ type: 'warn' as const, title: 'OGA Permit: RL-20 (SENCAMER)', text: 'Constancia COVENIN.' }],
+      unresolved: [
+        {
+          item: 'Verificar si existen resoluciones de salvaguardia o antidumping vigentes para transformadores de origen China',
+          source: 'Compliance',
+          resolved: false,
+        },
+      ],
+    };
+
+    const manifest = mapBatchToA2UIManifest({ lines: [transformerLine], stats: batch.stats });
+    const item = manifest.items[0]!;
+    const questions = (item.clarifyingQuestions ?? []).map((q) => q.question);
+
+    expect(questions.some((q) => /material o materia constitutiva|proporción porcentual|función principal/i.test(q))).toBe(false);
+    expect(questions).toEqual([
+      'Verificar si existen resoluciones de salvaguardia o antidumping vigentes para transformadores de origen China',
+    ]);
+  });
 });

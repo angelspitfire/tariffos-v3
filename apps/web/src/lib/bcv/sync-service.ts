@@ -72,30 +72,42 @@ export async function persistBcvRates(
   }
 
   const prisma = getUnscopedSystemPrisma();
-  for (const q of quotes) {
-    const latestRow = await prisma.exchangeRate.findFirst({
-      where: { pair: q.pair },
-      orderBy: { valueDate: 'desc' },
-      select: { rate: true },
-    });
+  const results = await Promise.all(
+    quotes.map(async (q) => {
+      const latestRow = await prisma.exchangeRate.findFirst({
+        where: { pair: q.pair },
+        orderBy: { valueDate: 'desc' },
+        select: { rate: true },
+      });
 
-    if (!force && !validateRateDelta(latestRow?.rate ?? null, q.rate)) {
-      skipped.push({ quote: q, reason: 'Anomalous >25% rate delta' });
-      continue;
+      if (!force && !validateRateDelta(latestRow?.rate ?? null, q.rate)) {
+        return { kind: 'skipped' as const, quote: q, reason: 'Anomalous >25% rate delta' };
+      }
+
+      const valueDate = toUtcDateOnly(q.valueDate);
+      const upserted = await prisma.exchangeRate.upsert({
+        where: { pair_valueDate: { pair: q.pair, valueDate } },
+        update: { rate: q.rate, source: q.source, updatedAt: new Date() },
+        create: { pair: q.pair, rate: q.rate, valueDate, source: q.source },
+      });
+      return {
+        kind: 'saved' as const,
+        quote: {
+          pair: q.pair,
+          rate: upserted.rate,
+          valueDate: upserted.valueDate.toISOString().slice(0, 10),
+          source: upserted.source,
+        },
+      };
+    }),
+  );
+
+  for (const outcome of results) {
+    if (outcome.kind === 'skipped') {
+      skipped.push({ quote: outcome.quote, reason: outcome.reason });
+    } else {
+      saved.push(outcome.quote);
     }
-
-    const valueDate = toUtcDateOnly(q.valueDate);
-    const upserted = await prisma.exchangeRate.upsert({
-      where: { pair_valueDate: { pair: q.pair, valueDate } },
-      update: { rate: q.rate, source: q.source, updatedAt: new Date() },
-      create: { pair: q.pair, rate: q.rate, valueDate, source: q.source },
-    });
-    saved.push({
-      pair: q.pair,
-      rate: upserted.rate,
-      valueDate: upserted.valueDate.toISOString().slice(0, 10),
-      source: upserted.source,
-    });
   }
 
   if (saved.length > 0) invalidateBcvRateCache();

@@ -127,6 +127,7 @@ describe('Mobile Chat <-> Canvas navigation (Plan 1.3)', () => {
     // Ensure nav is NOT inside a hidden chat column when mobilePane === 'canvas'
     expect(nav.closest('.hidden')).toBeNull();
     expect(loteBtn).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('mock-canvas-pane')).toBeInTheDocument();
 
     // Closing Canvas on mobile returns to Chat without destroying the switcher
     await user.click(screen.getByRole('button', { name: /Cerrar panel de dictamen/i }));

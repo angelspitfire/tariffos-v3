@@ -2,13 +2,24 @@ export {
   classifyInvoiceBatch,
   type GroundingBudget,
 } from './lib/pipeline/orchestrator.js';
+export { createQueryRewriter } from './adapters/query-rewriter-adapter.js';
 export {
   calculateDeterministicDuties,
   calculateFullDuties,
+  calculateCustomsDuties,
+  computeCustomsValuation,
+  assertTemporalValidity,
+  isTemporallyValid,
+  TemporalValidityError,
+  EngineDecimal,
   inferTradeParamsFromContext,
   type DutyEngineInput,
   type DutyEngineResult,
 } from './lib/pipeline/duties.js';
+export * from './domain/ports/index.js';
+export * from './lib/document-ingestion/index.js';
+export * from './lib/merceology-gate/index.js';
+export * from './lib/pipeline/duty-v2-types.js';
 export {
   ORIGIN_COUNTRIES,
   INCOTERM_RULES,
@@ -32,11 +43,16 @@ export {
 export {
   RRF_K,
   DEFAULT_HYBRID_LIMIT,
+  expandSiblingsForRgi,
   fuseHybridTariffCandidates,
   filterLegalNotesByChapter,
   retrieveHybridCandidates,
   type HybridFusionOptions,
 } from './lib/pipeline/hybrid-retrieval.js';
+export {
+  isResidualSubheadingLeaf,
+  selectSubheadingLeavesWithResiduals,
+} from './lib/pipeline/sibling-expansion.js';
 export {
   LOW_CONFIDENCE_REVIEW_THRESHOLD,
   createAgentReviewTrigger,
@@ -78,6 +94,7 @@ export {
   MEDIUM_CONFIDENCE_THRESHOLD,
   type InvoiceItemInput,
   type TariffCandidateRecord,
+  type TariffQueryRewrite,
   type LegalNoteRecord,
   type SkuPrecedentRecord,
   type RgiModelOutput,
@@ -146,6 +163,12 @@ export {
   type EvalSummary,
   type GoldenCase,
 } from './lib/pipeline/eval-metrics.js';
+export {
+  classifyEvalFailure,
+  type EvalFailureClassification,
+  type EvalFailureInput,
+  type EvalFailureStage,
+} from './lib/pipeline/eval-failure.js';
 export {
   ExtractedInvoiceDocumentSchema,
   extractInvoiceItemsWithLlm,

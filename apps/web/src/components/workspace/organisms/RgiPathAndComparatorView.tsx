@@ -1,13 +1,16 @@
 'use client';
 
-import { CheckCircle2, GitBranch, XCircle } from 'lucide-react';
-import type {
-  A2UIComparisonCandidate,
-  A2UIComparisonComponent,
-  A2UIDossierComponent,
-  A2UIHierarchyComponent,
+import { CheckCircle2, XCircle } from 'lucide-react';
+import {
+  formatHsCode,
+  type A2UIComparisonCandidate,
+  type A2UIComparisonComponent,
+  type A2UIDossierComponent,
+  type A2UIHierarchyComponent,
 } from '@tariffos/shared-types';
 import { CopyHsButton } from '../atoms/CopyHsButton';
+import { withStableKeys } from '@/lib/react-keys';
+import { RgiDecisionDiagram } from '../molecules/RgiDecisionDiagram';
 import { HierarchyTreeView } from './HierarchyTreeView';
 
 export interface RgiPathAndComparatorViewProps {
@@ -29,34 +32,18 @@ export function RgiPathAndComparatorView({
 
   return (
     <section className="space-y-4">
-      {rgiSteps.length > 0 ? (
-        <div className="rounded-xl border border-border-subtle bg-surface-panel p-4 space-y-3">
-          <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
-            <GitBranch className="h-3.5 w-3.5 text-accent-ink" aria-hidden="true" />
-            Recorrido RGI (1 → 6)
-          </h3>
-          <ol className="space-y-2.5">
-            {rgiSteps.map((step, idx) => (
-              <li
-                key={`${step.rule}-${idx}`}
-                className="rounded-lg border border-border-hairline bg-surface-muted p-3 text-xs space-y-1"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="shrink-0 whitespace-nowrap font-semibold text-accent-ink">
-                    {step.rule}
-                  </span>
-                  {step.note ? (
-                    <span className="font-mono text-[10px] text-ink-muted">{step.note}</span>
-                  ) : null}
-                </div>
-                <p className="text-ink-secondary">{step.application}</p>
-                {step.conclusion ? (
-                  <p className="font-medium text-ink-primary">{step.conclusion}</p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        </div>
+      {rgiSteps.length > 0 && dossier ? (
+        <RgiDecisionDiagram
+          variant="detailed"
+          hsCode={dossier.hsCode}
+          confidencePct={dossier.confidencePct}
+          rgiSteps={rgiSteps}
+          candidates={candidates}
+          rejectedAlternatives={rejected}
+          flagsCount={dossier.flags?.length ?? 0}
+          unresolvedCount={dossier.unresolved?.length ?? 0}
+          onAdoptCandidate={onAdoptCandidate}
+        />
       ) : null}
 
       {candidates.length > 0 ? (
@@ -119,13 +106,13 @@ export function RgiPathAndComparatorView({
             Alternativas Descartadas
           </h3>
           <ul className="space-y-2 text-xs">
-            {rejected.map((item) => (
+            {withStableKeys(rejected, (item) => `${item.hsCode}:${item.rule}`).map(({ item, key }) => (
               <li
-                key={item.hsCode}
+                key={key}
                 className="rounded-lg border border-border-hairline bg-surface-muted px-3 py-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-semibold text-ink-primary">{item.hsCode}</span>
+                  <span className="font-mono font-semibold text-ink-primary">{formatHsCode(item.hsCode)}</span>
                   <span className="text-[11px] text-ink-muted">{item.rule}</span>
                 </div>
                 <p className="mt-0.5 text-ink-secondary">{item.reason}</p>

@@ -41,19 +41,19 @@ export function useCanvasTabs({
 }: UseCanvasTabsParams) {
   const [state, setState] = useState<TabState>(() => initialTabState(artifacts));
   const stateRef = useRef(state);
-  stateRef.current = state;
   const syncedThreadRef = useRef<string | null>(threadId);
-  const knownMsgIdsRef = useRef<Set<string>>(new Set(artifacts.map((a) => a.messageId)));
+  const knownMsgIdsRef = useRef<Set<string> | null>(null);
   const knownPendingKeysRef = useRef<Set<string>>(new Set());
   const callbacksRef = useRef({ onOpenCanvas, onAllTabsClosed, onArtifactReadyAlert });
-  callbacksRef.current = { onOpenCanvas, onAllTabsClosed, onArtifactReadyAlert };
+  useEffect(() => {
+    callbacksRef.current = { onOpenCanvas, onAllTabsClosed, onArtifactReadyAlert };
+  });
 
   const commitState = useCallback((next: TabState | ((prev: TabState) => TabState)) => {
-    setState((prev) => {
-      const resolved = typeof next === 'function' ? next(prev) : next;
-      stateRef.current = resolved;
-      return resolved;
-    });
+    const resolved = typeof next === 'function' ? next(stateRef.current) : next;
+    if (resolved === stateRef.current) return;
+    stateRef.current = resolved;
+    setState(resolved);
   }, []);
 
   useEffect(() => {
@@ -66,9 +66,13 @@ export function useCanvasTabs({
       return;
     }
 
-    const arrived = artifacts.filter((a) => !knownMsgIdsRef.current.has(a.messageId));
+    if (knownMsgIdsRef.current === null) {
+      knownMsgIdsRef.current = new Set(artifacts.map((a) => a.messageId));
+    }
+    const knownMsgIds = knownMsgIdsRef.current;
+    const arrived = artifacts.filter((a) => !knownMsgIds.has(a.messageId));
     if (arrived.length > 0) {
-      for (const a of arrived) knownMsgIdsRef.current.add(a.messageId);
+      for (const a of arrived) knownMsgIds.add(a.messageId);
       knownPendingKeysRef.current = new Set(pendingArtifacts.map((p) => p.key));
       const emitted = arrived.filter((a) => a.emittedDirectly);
       const addedKeys = (emitted.length > 0 ? emitted : arrived.slice(0, 1)).map((a) => a.key);
@@ -76,7 +80,13 @@ export function useCanvasTabs({
 
       commitState((prev) => {
         const merged = prev.openKeys.filter((k) => !k.startsWith('pending:') && validKeys.has(k));
-        for (const k of addedKeys) if (!merged.includes(k)) merged.push(k);
+        const mergedSet = new Set(merged);
+        for (const k of addedKeys) {
+          if (!mergedSet.has(k)) {
+            mergedSet.add(k);
+            merged.push(k);
+          }
+        }
         const markUnseen = !autoOpenCanvas || !canvasVisible;
         const unseen = markUnseen && !prev.unseenKeys.includes(primary.key)
           ? [...prev.unseenKeys, primary.key]
@@ -95,7 +105,13 @@ export function useCanvasTabs({
       const latestPending = newPending[newPending.length - 1]!;
       commitState((prev) => {
         const merged = prev.openKeys.filter((k) => validKeys.has(k));
-        for (const p of newPending) if (!merged.includes(p.key)) merged.push(p.key);
+        const mergedSet = new Set(merged);
+        for (const p of newPending) {
+          if (!mergedSet.has(p.key)) {
+            mergedSet.add(p.key);
+            merged.push(p.key);
+          }
+        }
         return { openKeys: merged, activeKey: latestPending.key, unseenKeys: prev.unseenKeys };
       });
       if (autoOpenCanvas) callbacksRef.current.onOpenCanvas();

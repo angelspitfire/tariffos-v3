@@ -33,6 +33,19 @@
       { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }
     ],
 
+    // Restrict @assistant-ui/* imports to the workspace chat facade.
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["@assistant-ui/*"],
+            "message": "Import @assistant-ui/* only inside apps/web/src/components/workspace/**, apps/web/src/lib/workspace/**, or apps/web/src/lib/runtime-config.ts."
+          }
+        ]
+      }
+    ],
+
     // Phase 1 harness hardening: catch conditional hooks and a11y gaps as hard errors.
     "react-hooks/rules-of-hooks": "error",
     "jsx-a11y/alt-text": "error",
@@ -57,11 +70,74 @@
 
   "overrides": [
     {
+      "files": [
+        "apps/web/src/components/workspace/**",
+        "apps/web/src/lib/workspace/**",
+        "apps/web/src/lib/runtime-config.ts",
+        "src/components/workspace/**",
+        "src/lib/workspace/**",
+        "src/lib/runtime-config.ts"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/app/api/**/*.ts",
+        "apps/web/src/app/api/**/*.tsx",
+        "src/app/api/**/*.ts",
+        "src/app/api/**/*.tsx"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@tariffos/database",
+                "importNames": ["prisma", "getUnscopedSystemPrisma"],
+                "message": "Use db.forTenant(tenantId) in user API routes (or db.forSystem() only in pre-tenant/admin routes)."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@assistant-ui/*"],
+                "message": "Import @assistant-ui/* only inside apps/web/src/components/workspace/**, apps/web/src/lib/workspace/**, or apps/web/src/lib/runtime-config.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/web/src/app/api/admin/**/*.ts",
+        "apps/web/src/app/api/admin/**/*.tsx",
+        "src/app/api/admin/**/*.ts",
+        "src/app/api/admin/**/*.tsx"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@assistant-ui/*"],
+                "message": "Import @assistant-ui/* only inside apps/web/src/components/workspace/**, apps/web/src/lib/workspace/**, or apps/web/src/lib/runtime-config.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**", "**/__mocks__/**"],
       "rules": {
         "typescript/no-explicit-any": "off",
         "typescript/unbound-method": "off",
-        "vitest/require-mock-type-parameters": "off"
+        "vitest/require-mock-type-parameters": "off",
+        "eslint/no-restricted-imports": "off"
       }
     }
   ],

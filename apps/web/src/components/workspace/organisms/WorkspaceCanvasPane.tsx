@@ -13,15 +13,9 @@ import type {
   UserProfileSettings,
 } from '@tariffos/shared-types';
 import type { ThreadArtifactSummary } from '@/lib/workspace/artifact-versions';
-import {
-  extractCanvasArtifacts,
-  mapCanvasTabToArtifactKind,
-  resolveDefaultOpenKeys,
-  type CanvasArtifactItem,
-  type CanvasArtifactKind,
-} from '@/lib/workspace/canvas-artifacts';
+import type { CanvasArtifactItem, CanvasArtifactKind } from '@/lib/workspace/canvas-artifacts';
+import { resolveCanvasPaneState } from '@/lib/workspace/canvas-pane-state';
 import type { PendingCanvasArtifact } from '@/lib/workspace/canvas-streaming';
-import { resolveEffectiveCanvasTab } from '@/lib/workspace/canvas-tabs';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { CanvasArtifactDrawer } from '../molecules/CanvasArtifactDrawer';
 import { CanvasArtifactRenderer } from '../molecules/CanvasArtifactRenderer';
@@ -65,57 +59,56 @@ export interface WorkspaceCanvasPaneProps {
   onCloseCanvas?: () => void;
 }
 
+const EMPTY_ARTIFACTS: readonly ThreadArtifactSummary[] = [];
+const EMPTY_UNSEEN_KEYS: readonly string[] = [];
+
+function CanvasEmptyState() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center p-8 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
+        <Scale className="h-6 w-6" aria-hidden="true" />
+      </div>
+      <h2 className="mt-3 text-sm font-semibold text-ink-primary">Canvas de Dictamen y Liquidación CIF</h2>
+      <p className="mt-1 max-w-sm text-xs leading-relaxed text-ink-muted">
+        Describe una mercancía o carga una factura comercial en esta tarea para generar automáticamente el dictamen RGI, el cálculo CIF y el triage de lote.
+      </p>
+    </div>
+  );
+}
+
 export function WorkspaceCanvasPane({
   components, messages, activeTab, jurisdiction, profile, agencyRole, teamMembers,
   assignedToUserId, processEvents, onSelectTab, onApproveDossier, onRequestDossierReview,
   onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onChangeWorkflowMode,
-  onReevaluateSpecs, artifacts = [], activeArtifactId = null, onSelectArtifact,
-  canvasArtifacts, openTabs, activeArtifactKey, activePending = null, unseenArtifactKeys = [],
+  onReevaluateSpecs, artifacts = EMPTY_ARTIFACTS, activeArtifactId = null, onSelectArtifact,
+  canvasArtifacts, openTabs, activeArtifactKey, activePending = null, unseenArtifactKeys = EMPTY_UNSEEN_KEYS,
   onSelectArtifactTab, onCloseArtifactTab, onOpenArtifactFromDrawer,
   isFullscreen, onToggleFullscreen, onCloseCanvas,
 }: WorkspaceCanvasPaneProps) {
   const [timelineOpen, setTimelineOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const pane = resolveCanvasPaneState({
+    components, messages, activeTab, jurisdictionId: jurisdiction.id,
+    activeArtifactId, canvasArtifacts, openTabs, activeArtifactKey,
+  });
 
-  const syntheticArtifacts = canvasArtifacts ?? extractCanvasArtifacts(
-    messages ?? (components.length > 0 ? [{ id: activeArtifactId ?? 'canvas-current', role: 'assistant', text: '', createdAt: '', jurisdictionId: jurisdiction.id, envelope: { inlineComponents: [], canvasComponents: [...components] } as unknown as WorkspaceMessage['envelope'] }] : []),
-  );
-  const fallbackKind = mapCanvasTabToArtifactKind(resolveEffectiveCanvasTab(components, activeTab));
-  const fallbackMatch = syntheticArtifacts.find((a) => (!activeArtifactId || a.messageId === activeArtifactId) && a.kind === fallbackKind) ?? syntheticArtifacts[0] ?? null;
-  const defaultKeys = resolveDefaultOpenKeys(syntheticArtifacts);
-  const effectiveOpenTabs = openTabs ?? syntheticArtifacts.filter((a) => defaultKeys.includes(a.key) || a.key === fallbackMatch?.key);
-  const resolvedActiveItem = (activeArtifactKey ? syntheticArtifacts.find((a) => a.key === activeArtifactKey) : undefined) ?? fallbackMatch;
-
-  const targetComponents = (resolvedActiveItem && !resolvedActiveItem.pending ? messages?.find((m) => m.id === resolvedActiveItem.messageId)?.envelope?.canvasComponents : undefined) ?? components;
-  const resolvedTab = resolveEffectiveCanvasTab(targetComponents, resolvedActiveItem?.kind ?? activeTab);
-
-  if (components.length === 0 && effectiveOpenTabs.length === 0 && !activePending) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center p-8 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
-          <Scale className="h-6 w-6" aria-hidden="true" />
-        </div>
-        <h2 className="mt-3 text-sm font-semibold text-ink-primary">Canvas de Dictamen y Liquidación CIF</h2>
-        <p className="mt-1 max-w-sm text-xs leading-relaxed text-ink-muted">
-          Describe una mercancía o carga una factura comercial en esta tarea para generar automáticamente el dictamen RGI, el cálculo CIF y el triage de lote.
-        </p>
-      </div>
-    );
+  if (components.length === 0 && pane.effectiveOpenTabs.length === 0 && !activePending) {
+    return <CanvasEmptyState />;
   }
 
   return (
     <div className="flex h-full flex-col overflow-hidden bg-surface-panel">
       <CanvasTabBar
-        openTabs={effectiveOpenTabs}
-        activeKey={resolvedActiveItem?.key ?? null}
+        openTabs={pane.effectiveOpenTabs}
+        activeKey={pane.resolvedActiveItem?.key ?? null}
         unseenKeys={unseenArtifactKeys}
-        totalArtifactsCount={syntheticArtifacts.length}
+        totalArtifactsCount={pane.syntheticArtifacts.length}
         drawerOpen={drawerOpen}
         versionsCount={artifacts.length}
         isFullscreen={isFullscreen}
         onSelectTab={(key) => {
           if (onSelectArtifactTab) return onSelectArtifactTab(key);
-          const item = syntheticArtifacts.find((a) => a.key === key);
+          const item = pane.syntheticArtifacts.find((a) => a.key === key);
           if (item) {
             onSelectTab(item.kind);
             if (item.messageId !== activeArtifactId) onSelectArtifact?.(item.messageId);
@@ -131,9 +124,9 @@ export function WorkspaceCanvasPane({
       <div className="relative flex-1 overflow-y-auto">
         <CanvasArtifactDrawer
           open={drawerOpen}
-          artifacts={syntheticArtifacts}
-          openKeys={effectiveOpenTabs.map((t) => t.key)}
-          activeKey={resolvedActiveItem?.key ?? null}
+          artifacts={pane.syntheticArtifacts}
+          openKeys={pane.effectiveOpenTabs.map((t) => t.key)}
+          activeKey={pane.resolvedActiveItem?.key ?? null}
           onSelectArtifact={(art) => {
             if (onOpenArtifactFromDrawer) onOpenArtifactFromDrawer(art.messageId, art.kind);
             else { onSelectTab(art.kind); onSelectArtifact?.(art.messageId); }
@@ -141,12 +134,12 @@ export function WorkspaceCanvasPane({
           onClose={() => setDrawerOpen(false)}
         />
         <CanvasArtifactRenderer
-          renderKey={activePending?.key ?? resolvedActiveItem?.key ?? resolvedTab}
-          activeTab={resolvedTab}
+          renderKey={activePending?.key ?? pane.resolvedActiveItem?.key ?? pane.resolvedTab}
+          activeTab={pane.resolvedTab}
           pendingArtifact={activePending}
-          components={targetComponents}
+          components={pane.targetComponents}
           messages={messages}
-          activeArtifactId={resolvedActiveItem?.messageId ?? activeArtifactId}
+          activeArtifactId={pane.resolvedActiveItem?.messageId ?? activeArtifactId}
           jurisdiction={jurisdiction}
           profile={profile}
           workflowMode={profile.approvalWorkflowMode}
@@ -162,7 +155,11 @@ export function WorkspaceCanvasPane({
           onSaveSignature={onSaveSignature}
           onExportPdf={onExportPdf}
           onConfirmBatchItem={onConfirmBatchItem}
-          onOpenRgi={() => (onOpenArtifactFromDrawer ? onOpenArtifactFromDrawer(resolvedActiveItem?.messageId ?? null, 'rgi_comparator') : onSelectTab('rgi_comparator'))}
+          onOpenRgi={() =>
+            onOpenArtifactFromDrawer
+              ? onOpenArtifactFromDrawer(pane.resolvedActiveItem?.messageId ?? null, 'rgi_comparator')
+              : onSelectTab('rgi_comparator')
+          }
         />
       </div>
 

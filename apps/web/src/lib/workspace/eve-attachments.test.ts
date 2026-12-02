@@ -55,4 +55,61 @@ describe('buildEvePayloadWithAttachments', () => {
       attachmentNames: ['solo.pdf'],
     });
   });
+
+  it('serializes storageKey metadata for heavy/scanned attachments and keeps display chips clean', () => {
+    const attachments: WorkspaceAttachment[] = [
+      {
+        id: 'att-heavy',
+        name: 'factura-184.xlsx',
+        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        sizeBytes: 240_000,
+        storageKey: 'tenant-ve/123-factura-184.xlsx',
+        estimatedRows: 184,
+        extractedText: 'SKU | Descripcion\nT-1 | Transformador 25kVA',
+      },
+      {
+        id: 'att-scan',
+        name: 'bl-escaneado.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 1_900_000,
+        storageKey: 'tenant-ve/124-bl-escaneado.pdf',
+        scannedPdf: true,
+      },
+    ];
+
+    const payload = buildEvePayloadWithAttachments('Clasifica el manifiesto', attachments);
+    expect(Array.isArray(payload)).toBe(true);
+    const textPart = Array.isArray(payload) ? payload[0] : null;
+    expect(textPart && 'text' in textPart ? textPart.text : '').toContain(
+      '[Adjunto: factura-184.xlsx | storageKey=tenant-ve/123-factura-184.xlsx | mimeType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet | estimatedRows=184]',
+    );
+    expect(textPart && 'text' in textPart ? textPart.text : '').toContain(
+      '[Adjunto: bl-escaneado.pdf | storageKey=tenant-ve/124-bl-escaneado.pdf | mimeType=application/pdf | scannedPdf=true]',
+    );
+
+    const parsed = parseEveUserDisplay(textPart && 'text' in textPart ? textPart.text : '');
+    expect(parsed).toEqual({
+      displayText: 'Clasifica el manifiesto',
+      attachmentNames: ['factura-184.xlsx', 'bl-escaneado.pdf'],
+    });
+  });
+
+  it('retains [Adjunto: ...] header when extraction/storage fails and sanitizes brackets/pipes in filenames', () => {
+    const attachments: WorkspaceAttachment[] = [
+      {
+        id: 'att-fallback',
+        name: 'factura [v2] | copia.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 500_000,
+      },
+    ];
+    const payload = buildEvePayloadWithAttachments('Clasifica esto', attachments);
+    const textPart = Array.isArray(payload) ? payload[0] : null;
+    const raw = textPart && 'text' in textPart ? textPart.text : '';
+    expect(raw).toContain('[Adjunto: factura (v2) - copia.pdf]');
+    expect(parseEveUserDisplay(raw)).toEqual({
+      displayText: 'Clasifica esto',
+      attachmentNames: ['factura (v2) - copia.pdf'],
+    });
+  });
 });

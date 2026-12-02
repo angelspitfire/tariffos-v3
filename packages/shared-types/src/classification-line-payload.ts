@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { A2UIMerceologicalSheetSchema } from './a2ui-merceology.js';
 
 export const RgiStepSchema = z.object({
   rule: z.string(),
@@ -91,6 +92,21 @@ export const ClassificationLinePayloadSchema = z.object({
   verifiedAgainstDb: z.boolean(),
   modelUsed: z.string(),
   auditMeta: AuditArtifactMetaSchema.optional(),
+  merceologicalSheet: A2UIMerceologicalSheetSchema.optional(),
+  merceologyGate: z
+    .object({
+      status: z.literal('NEEDS_MERCEOLOGY_HITL'),
+      safeLockedPrefix: z.string().nullable(),
+      blockingReason: z.enum([
+        'OPAQUE_PART_NUMBER_ONLY',
+        'PROHIBITED_GENERIC_TERM',
+        'UNRESOLVED_TARIFF_BRANCH_SPLIT',
+        'SET_OR_ASSORTMENT_MISSING_BREAKDOWN',
+      ]),
+      missingAxes: z.array(z.string()),
+      requestDatasheetUpload: z.boolean(),
+    })
+    .optional(),
   tokenUsage: z
     .object({
       inputTokens: z.number().int().nonnegative(),

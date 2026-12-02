@@ -4,6 +4,8 @@ import {
   isLoopbackOrigin,
   resolveBrowserAuthOrigin,
   resolveServerAuthOrigin,
+  sanitizeNextPath,
+  sanitizeRelativeNextPath,
 } from './auth-origin';
 
 describe('auth-origin', () => {
@@ -58,6 +60,20 @@ describe('auth-origin', () => {
     expect(buildAuthCallbackUrl('https://tariffos.app', '//evil.example')).toBe(
       'https://tariffos.app/auth/callback?next=%2Fapp',
     );
+    expect(buildAuthCallbackUrl('https://tariffos.app', '/\\evil.example')).toBe(
+      'https://tariffos.app/auth/callback?next=%2Fapp',
+    );
+  });
+
+  it('strictly validates relative next paths against backslash, protocol, and control-char open redirects', () => {
+    expect(sanitizeRelativeNextPath('/onboarding?plan=pilot&cycle=monthly#step1')).toBe(
+      '/onboarding?plan=pilot&cycle=monthly#step1',
+    );
+    expect(sanitizeRelativeNextPath('https://evil.example/phish')).toBeNull();
+    expect(sanitizeRelativeNextPath('//evil.example')).toBeNull();
+    expect(sanitizeRelativeNextPath('/\\evil.example')).toBeNull();
+    expect(sanitizeRelativeNextPath('/\t/evil.example')).toBeNull();
+    expect(sanitizeNextPath('/\\evil.example', '/app')).toBe('/app');
   });
 
   it('keeps local loopback origin in development even if NEXT_PUBLIC_SITE_URL points to production', () => {

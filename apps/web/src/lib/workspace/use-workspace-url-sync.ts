@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import type { CanvasTabType } from '@tariffos/shared-types';
 
 const VALID_TABS = new Set<string>([
@@ -39,11 +39,7 @@ export function useWorkspaceUrlSync({
   onHydrateAnalytics,
 }: UseWorkspaceUrlSyncParams): void {
   const hydratedRef = useRef(false);
-
-  useEffect(() => {
-    if (hydratedRef.current || typeof window === 'undefined') return;
-    hydratedRef.current = true;
-
+  const applyFromLocation = useEffectEvent(() => {
     const params = new URLSearchParams(window.location.search);
     const threadParam = params.get('thread');
     const tabParam = params.get('tab');
@@ -52,7 +48,18 @@ export function useWorkspaceUrlSync({
     if (threadParam) onHydrateThread(threadParam);
     if (tabParam && VALID_TABS.has(tabParam)) onHydrateTab(tabParam as CanvasTabType);
     if (viewParam === 'processes' || viewParam === 'analytics') onHydrateAnalytics(true);
-  }, [onHydrateAnalytics, onHydrateTab, onHydrateThread]);
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!hydratedRef.current) {
+      hydratedRef.current = true;
+      applyFromLocation();
+    }
+    const onPopState = () => applyFromLocation();
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   useEffect(() => {
     if (!hydratedRef.current || typeof window === 'undefined') return;

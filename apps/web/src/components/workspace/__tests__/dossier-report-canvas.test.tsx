@@ -94,7 +94,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     expect(screen.getByRole('img', { name: /Diagrama de decisión RGI/i })).toBeInTheDocument();
     expect(screen.getByText('Salvaguardias / AD')).toBeInTheDocument();
     expect(screen.getByText(/Verificar medidas antidumping/i)).toBeInTheDocument();
-    expect(screen.getByText('8414.30.99.00')).toBeInTheDocument();
+    expect(screen.getAllByText('8414.30.99.00').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Confirmar ausencia de chasis remolcable/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Ver comparador completo/i }));

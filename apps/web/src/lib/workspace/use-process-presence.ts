@@ -17,6 +17,59 @@ export interface UseProcessPresenceParams {
   currentUser: AgencyMemberSummary | null;
 }
 
+function subscribeProcessPresenceChannel(
+  threadId: string,
+  currentUser: Pick<AgencyMemberSummary, 'userId' | 'fullName'>,
+  onPeersChange: (peers: ProcessPresencePeer[]) => void,
+): (() => void) | null {
+  let supabase: ReturnType<typeof createSupabaseBrowserClient>;
+  try {
+    supabase = createSupabaseBrowserClient();
+  } catch {
+    return null;
+  }
+
+  let active = true;
+  const ch = supabase.channel(`process:${threadId}`, {
+    config: { presence: { key: currentUser.userId } },
+  });
+
+  ch.on('presence', { event: 'sync' }, () => {
+    if (!active) return;
+    const state = ch.presenceState<ProcessPresencePeer>();
+    const list: ProcessPresencePeer[] = [];
+    for (const [key, entries] of Object.entries(state)) {
+      if (key === currentUser.userId || !Array.isArray(entries) || entries.length === 0) continue;
+      const first = entries[0];
+      if (first?.fullName) {
+        list.push({
+          userId: key,
+          fullName: first.fullName,
+          initials: first.initials || getInitials(first.fullName),
+        });
+      }
+    }
+    onPeersChange(list);
+  });
+
+  ch.subscribe((status) => {
+    if (active && status === 'SUBSCRIBED') {
+      void ch.track({
+        userId: currentUser.userId,
+        fullName: currentUser.fullName,
+        initials: getInitials(currentUser.fullName),
+      });
+    }
+  });
+
+  return () => {
+    active = false;
+    onPeersChange([]);
+    void ch.unsubscribe();
+    void supabase.removeChannel(ch);
+  };
+}
+
 /**
  * Joins a lightweight Supabase Realtime Presence channel (`process:<id>`)
  * to show non-blocking awareness badges when another agency member views the same process.
@@ -34,56 +87,16 @@ export function useProcessPresence({
       return;
     }
 
-    let channel: ReturnType<ReturnType<typeof createSupabaseBrowserClient>['channel']> | null = null;
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const ch = supabase.channel(`process:${threadId}`, {
-        config: { presence: { key: currentUser.userId } },
-      });
-      channel = ch;
-
-      ch.on('presence', { event: 'sync' }, () => {
-        const state = ch.presenceState<ProcessPresencePeer>();
-        const list: ProcessPresencePeer[] = [];
-        for (const [key, entries] of Object.entries(state)) {
-          if (key === currentUser.userId || !Array.isArray(entries) || entries.length === 0) continue;
-          const first = entries[0];
-          if (first?.fullName) {
-            list.push({
-              userId: key,
-              fullName: first.fullName,
-              initials: first.initials || getInitials(first.fullName),
-            });
-          }
-        }
-        setPeers(list);
-      });
-
-      ch.subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          void ch.track({
-            userId: currentUser.userId,
-            fullName: currentUser.fullName,
-            initials: getInitials(currentUser.fullName),
-          });
-        }
-      });
-
-      return () => {
-        setPeers([]);
-        void supabase.removeChannel(ch);
-      };
-    } catch {
+    const unsubscribe = subscribeProcessPresenceChannel(
+      threadId,
+      { userId: currentUser.userId, fullName: currentUser.fullName },
+      setPeers,
+    );
+    if (!unsubscribe) {
       setPeers([]);
-      if (channel) {
-        try {
-          void channel.unsubscribe();
-        } catch {
-          // Ignore teardown errors when env/realtime is unconfigured.
-        }
-      }
-      return undefined;
+      return;
     }
+    return unsubscribe;
   }, [cloud, currentUser?.fullName, currentUser?.userId, threadId]);
 
   return peers;

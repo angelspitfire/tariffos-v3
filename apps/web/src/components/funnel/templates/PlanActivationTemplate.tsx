@@ -36,6 +36,41 @@ export interface PlanActivationTemplateProps {
   billingPort?: IBillingActivationPort;
 }
 
+function resolveInitialCycle(
+  plan: SubscriptionPlanConfig | undefined,
+  fallback: SubscriptionBillingCycle,
+): SubscriptionBillingCycle {
+  if (plan && isPlanAnnualOnly(plan)) return 'annual';
+  if (plan && isPlanOneTime(plan)) return 'monthly';
+  return fallback;
+}
+
+function resolveActivationPricing(
+  activePlan: SubscriptionPlanConfig | undefined,
+  billingCycle: SubscriptionBillingCycle,
+  payments: readonly ManualPaymentRecord[],
+) {
+  const activeAnnualOnly = activePlan ? isPlanAnnualOnly(activePlan) : false;
+  const activeOneTime = activePlan ? isPlanOneTime(activePlan) : false;
+  const effectiveCycle: SubscriptionBillingCycle = activeOneTime
+    ? 'monthly'
+    : activeAnnualOnly
+      ? 'annual'
+      : billingCycle;
+  const rawExpectedAmount = !activePlan
+    ? 0
+    : activeOneTime || effectiveCycle !== 'annual'
+      ? activePlan.monthlyPriceUsd
+      : activePlan.annualPriceUsd;
+  const pilotCredit = computeEligiblePilotCredit(payments);
+  const appliedPilotCredit = activePlan?.planId === 'agencia' && pilotCredit ? pilotCredit : null;
+  const expectedAmount = appliedPilotCredit
+    ? Math.max(0, rawExpectedAmount - appliedPilotCredit.amountUsd)
+    : rawExpectedAmount;
+
+  return { activeAnnualOnly, effectiveCycle, rawExpectedAmount, appliedPilotCredit, expectedAmount };
+}
+
 export function PlanActivationTemplate({
   plans = SAAS_PLANS,
   initialPlanId,
@@ -59,12 +94,8 @@ export function PlanActivationTemplate({
 
   const [planId, setPlanId] = useState(fallbackPlanId);
   const [recommendedPlanId, setRecommendedPlanId] = useState<string | null>(null);
-  const [billingCycle, setBillingCycle] = useState<SubscriptionBillingCycle>(
-    initialPlanObj && isPlanAnnualOnly(initialPlanObj)
-      ? 'annual'
-      : initialPlanObj && isPlanOneTime(initialPlanObj)
-        ? 'monthly'
-        : initialCycle,
+  const [billingCycle, setBillingCycle] = useState<SubscriptionBillingCycle>(() =>
+    resolveInitialCycle(initialPlanObj, initialCycle),
   );
   const [payments, setPayments] = useState<ManualPaymentRecord[]>([]);
   const [showRecommender, setShowRecommender] = useState(!initialPlanId);
@@ -87,25 +118,10 @@ export function PlanActivationTemplate({
   }, [port]);
 
   const activePlan = paidPlans.find((p) => p.planId === planId) ?? paidPlans[0];
-  const activeAnnualOnly = activePlan ? isPlanAnnualOnly(activePlan) : false;
-  const activeOneTime = activePlan ? isPlanOneTime(activePlan) : false;
-  const effectiveCycle: SubscriptionBillingCycle = activeOneTime
-    ? 'monthly'
-    : activeAnnualOnly
-      ? 'annual'
-      : billingCycle;
-  const rawExpectedAmount = activePlan
-    ? activeOneTime
-      ? activePlan.monthlyPriceUsd
-      : effectiveCycle === 'annual'
-        ? activePlan.annualPriceUsd
-        : activePlan.monthlyPriceUsd
-    : 0;
-  const pilotCredit = useMemo(() => computeEligiblePilotCredit(payments), [payments]);
-  const appliedPilotCredit = activePlan?.planId === 'agencia' && pilotCredit ? pilotCredit : null;
-  const expectedAmount = appliedPilotCredit
-    ? Math.max(0, rawExpectedAmount - appliedPilotCredit.amountUsd)
-    : rawExpectedAmount;
+  const pricing = resolveActivationPricing(activePlan, billingCycle, payments);
+  const defaultPayerName =
+    initialPayerName || profile?.companyName || profile?.fullName || session?.fullName;
+  const defaultPayerEmail = initialPayerEmail || session?.email;
 
   const handleSelectPlan = (plan: SubscriptionPlanConfig) => {
     setPlanId(plan.planId);
@@ -157,21 +173,21 @@ export function PlanActivationTemplate({
             paidPlans={paidPlans}
             selectedPlanId={planId}
             recommendedPlanId={recommendedPlanId}
-            effectiveCycle={effectiveCycle}
-            activeAnnualOnly={activeAnnualOnly}
+            effectiveCycle={pricing.effectiveCycle}
+            activeAnnualOnly={pricing.activeAnnualOnly}
             activePlan={activePlan}
             onSelectPlan={handleSelectPlan}
             onChangeCycle={setBillingCycle}
           />
           <PlanActivationForm
-            key={`${planId}-${effectiveCycle}`}
+            key={`${planId}-${pricing.effectiveCycle}`}
             activePlan={activePlan}
-            effectiveCycle={effectiveCycle}
-            rawAmount={rawExpectedAmount}
-            expectedAmount={expectedAmount}
-            appliedPilotCredit={appliedPilotCredit}
-            defaultPayerName={initialPayerName || profile?.companyName || profile?.fullName || session?.fullName}
-            defaultPayerEmail={initialPayerEmail || session?.email}
+            effectiveCycle={pricing.effectiveCycle}
+            rawAmount={pricing.rawExpectedAmount}
+            expectedAmount={pricing.expectedAmount}
+            appliedPilotCredit={pricing.appliedPilotCredit}
+            defaultPayerName={defaultPayerName}
+            defaultPayerEmail={defaultPayerEmail}
             isSubmitting={isSubmitting}
             onSubmitPayment={handleSubmitPayment}
           />

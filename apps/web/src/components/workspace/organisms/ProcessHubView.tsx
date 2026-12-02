@@ -31,8 +31,10 @@ const BOARD_COLUMNS: ReadonlyArray<{ status: 'needs_input' | 'processing' | 'in_
   { status: 'approved', title: 'Sellados' },
 ];
 
+const EMPTY_TEAM_MEMBERS: readonly AgencyMemberSummary[] = [];
+
 export function ProcessHubView({
-  threads, agencyRole = 'OWNER', approvalWorkflowMode = 'agent_decides', currentUserId, teamMembers = [],
+  threads, agencyRole = 'OWNER', approvalWorkflowMode = 'agent_decides', currentUserId, teamMembers = EMPTY_TEAM_MEMBERS,
   onQuickSealProcess, onExportProcessPdf, onOpenProcess, onArchiveProcess, onNewThread, onClose,
 }: ProcessHubViewProps) {
   const [viewMode, setViewMode] = useState<'table' | 'board'>('table');
@@ -76,6 +78,11 @@ export function ProcessHubView({
   }, [clientFilter, currentUserId, includeArchived, kindFilter, myQueueIds, myQueueOnly, query, scopeFilter, statusFilter, threads]);
 
   const toggleStatusFilter = (status: OperationalStatus) => setStatusFilter((curr) => (curr === status ? 'all' : status));
+  const handleToggleMyQueue = () => {
+    const next = !myQueueOnly;
+    setMyQueueOnly(next);
+    if (next) setStatusFilter('all');
+  };
 
   return (
     <div className="flex h-full flex-col bg-surface-app">
@@ -114,7 +121,7 @@ export function ProcessHubView({
           onChangeClient={setClientFilter} includeArchived={includeArchived} onChangeArchived={setIncludeArchived}
           showScopeBar={teamMembers.length > 0 || agencyRole === 'ANALYST'}
           myQueueOnly={myQueueOnly} myQueueCount={myQueueThreads.length}
-          onToggleMyQueue={() => setMyQueueOnly((prev) => { if (!prev) setStatusFilter('all'); return !prev; })}
+          onToggleMyQueue={handleToggleMyQueue}
         />
 
         {filtered.length === 0 ? (

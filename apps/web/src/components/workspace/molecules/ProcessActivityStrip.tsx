@@ -2,6 +2,7 @@
 
 import { History } from 'lucide-react';
 import type { ProcessActivityAction, ProcessActivityEvent } from '@tariffos/shared-types';
+import { formatShortTime } from '@/lib/workspace/format-time';
 
 export interface ProcessActivityStripProps {
   events?: readonly ProcessActivityEvent[];
@@ -27,10 +28,7 @@ export function ProcessActivityStrip({ events = [] }: ProcessActivityStripProps)
       </h3>
       <ul className="mt-2 space-y-1.5">
         {recent.map((evt) => {
-          const time = new Date(evt.createdAt).toLocaleTimeString('es-VE', {
-            hour: '2-digit',
-            minute: '2-digit',
-          });
+          const time = formatShortTime(evt.createdAt);
           return (
             <li
               key={evt.id}

@@ -132,6 +132,151 @@ describe('Phase 2: Multi-jurisdiction exemptions, statistical unit, section note
     expect(envelope.workflowState).toBe('proposed_review');
   });
 
+  it('does not treat inferred merceological attributes as confirmed specs in applyInsufficientSpecGuard', async () => {
+    const valve10: TariffCandidateRecord = {
+      hsCode: '8481.10.00.00',
+      description: 'Válvulas reductoras de presión',
+      adValoremRate: 14,
+      ivaRate: 16,
+      unit: 'u',
+      score: 0.68,
+    };
+    const valve80: TariffCandidateRecord = {
+      hsCode: '8481.80.99.00',
+      description: 'Los demás artículos de grifería y órganos similares',
+      adValoremRate: 14,
+      ivaRate: 16,
+      unit: 'u',
+      score: 0.66,
+    };
+
+    const inferredPorts: PipelinePorts = {
+      findSkuPrecedent: vi.fn().mockResolvedValue(null),
+      searchTariffCandidates: vi.fn().mockResolvedValue([valve10, valve80]),
+      getLegalNotes: vi.fn().mockResolvedValue([]),
+      verifyHsCode: vi.fn().mockResolvedValue(valve80),
+      fetchWebSpecs: vi.fn().mockResolvedValue(null),
+      runRgiReasoning: vi.fn().mockResolvedValue({
+        hsCode: '8481.80.99.00',
+        confidenceLevel: 'Alto',
+        confidencePct: 95,
+        confidenceReason: 'Inferred attributes',
+        rgiSteps: [],
+        alternatives: [],
+        rejected: [],
+        flags: [],
+        unresolved: [],
+        merceologicalAttributes: {
+          naturaleza_materia: { value: 'Bronce', provenance: 'inferred' },
+          funcion_uso: { value: 'Control de flujo industrial', provenance: 'inferred' },
+          principio_funcionamiento: { value: 'Mecánico', provenance: 'inferred' },
+        },
+        modelUsed: 'reasoning-model',
+      }),
+    };
+
+    const inferredRes = await classifyInvoiceBatch(
+      [{ lineId: 'L-INF', description: 'Industrial Control Valve Mod. VX-90', originCountry: 'US', cifValue: 4500 }],
+      inferredPorts,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(inferredRes.lines[0]?.confidencePct).toBeLessThan(85);
+    expect(inferredRes.lines[0]?.unresolved.length).toBeGreaterThanOrEqual(1);
+    expect(inferredRes.lines[0]?.unresolved[0]?.item).toContain('naturaleza / materia constitutiva');
+    expect(inferredRes.lines[0]?.unresolved[0]?.item).toContain('principio de funcionamiento / mecanismo');
+
+    const userInputPorts: PipelinePorts = {
+      ...inferredPorts,
+      runRgiReasoning: vi.fn().mockResolvedValue({
+        hsCode: '8481.80.99.00',
+        confidenceLevel: 'Alto',
+        confidencePct: 95,
+        confidenceReason: 'User-confirmed attributes',
+        rgiSteps: [],
+        alternatives: [],
+        rejected: [],
+        flags: [],
+        unresolved: [],
+        merceologicalAttributes: {
+          naturaleza_materia: { value: 'Bronce', provenance: 'user_input' },
+          funcion_uso: { value: 'Control de flujo industrial', provenance: 'user_input' },
+          principio_funcionamiento: { value: 'Mecánico', provenance: 'user_input' },
+        },
+        modelUsed: 'reasoning-model',
+      }),
+    };
+
+    const userRes = await classifyInvoiceBatch(
+      [{ lineId: 'L-USR', description: 'Industrial Control Valve Mod. VX-90', originCountry: 'US', cifValue: 4500 }],
+      userInputPorts,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(userRes.lines[0]?.confidencePct).toBe(95);
+    expect(userRes.lines[0]?.confidenceLevel).toBe('Alto');
+  });
+
+  it('preserves user_input provenance for explicit short descriptions when LLM marks detected attributes as inferred', async () => {
+    const pump10: TariffCandidateRecord = {
+      hsCode: '8413.70.10.00',
+      description: 'Bombas centrífugas eléctricas',
+      adValoremRate: 14,
+      ivaRate: 16,
+      unit: 'u',
+      score: 0.72,
+    };
+    const pump81: TariffCandidateRecord = {
+      hsCode: '8413.81.00.00',
+      description: 'Las demás bombas para líquidos',
+      adValoremRate: 14,
+      ivaRate: 16,
+      unit: 'u',
+      score: 0.65,
+    };
+
+    const ports: PipelinePorts = {
+      findSkuPrecedent: vi.fn().mockResolvedValue(null),
+      searchTariffCandidates: vi.fn().mockResolvedValue([pump10, pump81]),
+      getLegalNotes: vi.fn().mockResolvedValue([]),
+      verifyHsCode: vi.fn().mockResolvedValue(pump10),
+      fetchWebSpecs: vi.fn().mockResolvedValue(null),
+      runRgiReasoning: vi.fn().mockResolvedValue({
+        hsCode: '8413.70.10.00',
+        confidenceLevel: 'Alto',
+        confidencePct: 95,
+        confidenceReason: 'Bomba centrífuga eléctrica de acero inoxidable',
+        rgiSteps: [],
+        alternatives: [],
+        rejected: [],
+        flags: [],
+        unresolved: [],
+        merceologicalAttributes: {
+          naturaleza_materia: { value: 'Acero inoxidable', provenance: 'inferred' },
+          funcion_uso: { value: 'Bombeo industrial de líquidos', provenance: 'inferred' },
+          principio_funcionamiento: { value: 'Centrífugo eléctrico 220V', provenance: 'inferred' },
+        },
+        modelUsed: 'reasoning-model',
+      }),
+    };
+
+    const res = await classifyInvoiceBatch(
+      [
+        {
+          lineId: 'L-PUMP-EXPLICIT',
+          description: 'Bomba centrífuga eléctrica 220V de acero inoxidable para bombeo industrial',
+          originCountry: 'US',
+          cifValue: 3200,
+        },
+      ],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(res.lines[0]?.confidencePct).toBe(95);
+    expect(res.lines[0]?.confidenceLevel).toBe('Alto');
+  });
+
   it('prioritizes Section exclusionary notes before Chapter notes when budgeting legal notes (Test 4)', () => {
     const notes = [
       { ref: 'Capítulo 84 (Nota 1)', text: 'A'.repeat(7950), chapter: '84' },

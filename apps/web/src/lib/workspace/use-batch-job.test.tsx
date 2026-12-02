@@ -182,4 +182,182 @@ describe('useBatchJob', () => {
     const dossier = emittedMsg.envelope.canvasComponents[0];
     expect(dossier).toMatchObject({ type: 'dossier', reviewStatus: 'in_review' });
   });
+
+  it('memoizes bannerState reference across unrelated re-renders while job state is unchanged', async () => {
+    mocks.isCloudModeEnabled.mockReturnValue(true);
+    mocks.submitBatchFile.mockResolvedValueOnce({
+      filingId: 'fil-memo-1',
+      queued: true,
+      totalItems: 3,
+      fileName: 'memo.pdf',
+      envelope: null,
+    });
+
+    const { result, rerender } = renderHook(
+      ({ deepMode }: { deepMode: boolean }) =>
+        useBatchJob({
+          jurisdiction: VE_JURISDICTION,
+          deepMode,
+          onBatchCompleted: vi.fn(),
+          pushToast: vi.fn(),
+        }),
+      { initialProps: { deepMode: false } },
+    );
+
+    await act(async () => {
+      await result.current.startBatchUpload(new File(['a'], 'memo.pdf'));
+    });
+
+    const firstBanner = result.current.bannerState;
+    expect(firstBanner).not.toBeNull();
+    rerender({ deepMode: true });
+    expect(result.current.bannerState).toBe(firstBanner);
+  });
+
+  it('attaches to an existing queued filingId (e.g. from Eve or F5 reload), settles with feedback message, and passes targetThreadId', async () => {
+    const manifestEnvelope: A2UIEnvelope = {
+      assistantMessage: 'Lote procesado: 2 ítems (1 clasificados, 1 requieren triage).',
+      classificationStatus: 'needs_details',
+      workflowState: 'proposed_review',
+      inlineComponents: [],
+      canvasComponents: [
+        {
+          type: 'batch_manifest',
+          id: 'fil-eve-99',
+          title: 'Lote: factura-99.xlsx',
+          currencyCode: 'USD',
+          items: [
+            {
+              lineNumber: 1,
+              skuOrRef: 'A-1',
+              description: 'Café molido 500g',
+              sourceDoc: 'factura-99.xlsx',
+              quantityText: '10 u',
+              hsCode: '0901.21.00.20',
+              adValoremPercent: 40,
+              vatPercent: 16,
+              legalRegime: 'RL-5',
+              currencyCode: 'USD',
+              fobValue: 500,
+              status: 'classified',
+              confidenceLevel: 'Alto',
+              confidencePct: 95,
+              confidenceReason: 'Exacto',
+              clarifyingQuestions: [],
+              rejectedAlternatives: [],
+            },
+            {
+              lineNumber: 2,
+              skuOrRef: 'B-2',
+              description: 'Transformador eléctrico',
+              sourceDoc: 'factura-99.xlsx',
+              quantityText: '2 u',
+              hsCode: '8504.21.00.00',
+              adValoremPercent: 14,
+              vatPercent: 16,
+              legalRegime: 'RL-20',
+              currencyCode: 'USD',
+              fobValue: 2500,
+              status: 'needs_review',
+              confidenceLevel: 'Medio',
+              confidencePct: 68,
+              confidenceReason: 'Falta potencia nominal kVA',
+              clarifyingQuestions: [
+                {
+                  id: 'q-kva',
+                  question: '¿Cuál es la potencia en kVA?',
+                  fieldKey: 'power_kva',
+                  inputType: 'text',
+                },
+              ],
+              rejectedAlternatives: [],
+            },
+          ],
+        },
+      ],
+    };
+
+    mocks.fetchBatchResult.mockResolvedValueOnce({
+      filingId: 'fil-eve-99',
+      status: 'Completed',
+      totalLines: 2,
+      envelope: manifestEnvelope,
+    });
+
+    const onBatchCompleted = vi.fn();
+    const { result } = renderHook(() =>
+      useBatchJob({
+        jurisdiction: VE_JURISDICTION,
+        deepMode: false,
+        onBatchCompleted,
+        pushToast: vi.fn(),
+      }),
+    );
+
+    await act(async () => {
+      result.current.attachBatchJob({
+        filingId: 'fil-eve-99',
+        fileName: 'factura-99.xlsx',
+        totalItems: 2,
+        threadId: 'thr-99',
+      });
+      await Promise.resolve();
+    });
+
+    expect(onBatchCompleted).toHaveBeenCalledTimes(1);
+    const [msg, targetThreadId] = onBatchCompleted.mock.calls[0] as [
+      { text: string; id: string },
+      string | null | undefined,
+    ];
+    expect(targetThreadId).toBe('thr-99');
+    expect(msg.id).toBe('msg-batch-fil-eve-99');
+    expect(msg.text).toContain('1');
+    expect(msg.text).toContain('Transformador eléctrico');
+    expect(msg.text).toContain('kVA');
+  });
+
+  it('prevents re-attaching a dismissed filingId and keeps activeJob alive on transient fetch errors', async () => {
+    mocks.fetchBatchResult
+      .mockRejectedValueOnce(new Error('502 Bad Gateway'))
+      .mockResolvedValue({ filingId: 'fil-transient-1', status: 'In progress', totalLines: 0, envelope: null });
+
+    const pushToast = vi.fn();
+    const { result } = renderHook(() =>
+      useBatchJob({
+        jurisdiction: VE_JURISDICTION,
+        deepMode: false,
+        onBatchCompleted: vi.fn(),
+        pushToast,
+      }),
+    );
+
+    await act(async () => {
+      result.current.attachBatchJob({
+        filingId: 'fil-transient-1',
+        fileName: 'transient.xlsx',
+        totalItems: 10,
+        threadId: 'thr-t1',
+      });
+      await Promise.resolve();
+    });
+
+    expect(result.current.activeJob?.filingId).toBe('fil-transient-1');
+    expect(pushToast).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      result.current.dismissJob();
+    });
+    expect(result.current.activeJob).toBeNull();
+
+    await act(async () => {
+      result.current.attachBatchJob({
+        filingId: 'fil-transient-1',
+        fileName: 'transient.xlsx',
+        totalItems: 10,
+        threadId: 'thr-t1',
+      });
+      await Promise.resolve();
+    });
+    expect(result.current.activeJob).toBeNull();
+  });
 });

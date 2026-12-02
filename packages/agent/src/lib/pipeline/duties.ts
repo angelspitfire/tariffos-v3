@@ -1,4 +1,5 @@
 import type { DeterministicDuties } from '@tariffos/shared-types';
+import { EngineDecimal, roundToPolicy, toNonNegativeDecimal, type EngineDecimalValue } from './duty-valuation.js';
 import type { DutyEngineInput, DutyEngineResult } from './duty-types.js';
 import { INCOTERM_RULES, resolvePreferentialTreatment } from './trade-preferences.js';
 import { evaluateTradeRemedies } from './trade-remedies.js';
@@ -6,67 +7,67 @@ import type { TariffCandidateRecord } from './types.js';
 
 export type { DutyEngineInput, DutyEngineResult } from './duty-types.js';
 export { inferTradeParamsFromContext } from './trade-context.js';
+export { calculateCustomsDuties } from './duty-engine.js';
+export {
+  assertTemporalValidity, computeCustomsValuation, EngineDecimal, isTemporallyValid, TemporalValidityError,
+} from './duty-valuation.js';
+export * from './duty-v2-types.js';
 
-const PERCENT_DIVISOR = 100;
+const ZERO = new EngineDecimal(0);
+const ONE = new EngineDecimal(1);
+const HUNDRED = new EngineDecimal(100);
 const CURRENCY_DECIMALS = 2;
 const RATE_DECIMALS = 4;
-const MIN_EXCHANGE_RATE = 0.0001;
-const MAX_DISCOUNT_PERCENT = 100;
+const MIN_EXCHANGE_RATE = new EngineDecimal('0.0001');
 
-function roundNumber(value: number, decimals: number): number {
-  const factor = 10 ** decimals;
-  return Math.round(value * factor) / factor;
+function roundMoney(value: EngineDecimalValue): number {
+  return roundToPolicy(value, CURRENCY_DECIMALS, 'HALF_UP').toNumber();
 }
 
-function clampNonNegative(value: number): number {
-  return Number.isFinite(value) ? Math.max(0, value) : 0;
+function roundRate(value: EngineDecimalValue): number {
+  return roundToPolicy(value, RATE_DECIMALS, 'HALF_UP').toNumber();
+}
+
+function pctOf(base: EngineDecimalValue, ratePct: EngineDecimalValue): EngineDecimalValue {
+  return base.times(ratePct).dividedBy(HUNDRED);
 }
 
 /**
  * Pure deterministic customs duty calculator for single-line pipeline payloads
- * (never delegated to an LLM).
+ * backed by exact `decimal.js` arithmetic (never delegated to an LLM).
  */
 export function calculateDeterministicDuties(
   cifValue: number,
   tariff: Pick<
     TariffCandidateRecord,
-    | 'adValoremRate'
-    | 'baseAdValoremRate'
-    | 'tariffExceptionCode'
-    | 'ivaRate'
-    | 'unit'
-    | 'customsFeeRate'
-    | 'isBK'
-    | 'isBIT'
-    | 'activeExemption'
+    'adValoremRate' | 'baseAdValoremRate' | 'tariffExceptionCode' | 'ivaRate' | 'unit' | 'customsFeeRate' | 'isBK' | 'isBIT' | 'activeExemption'
   >,
 ): DeterministicDuties {
-  const safeCif = clampNonNegative(cifValue);
-  const arancelAmount = roundNumber(safeCif * (tariff.adValoremRate / PERCENT_DIVISOR), CURRENCY_DECIMALS);
-  const hasCustomsFee = typeof tariff.customsFeeRate === 'number';
-  const customsFeeRate = hasCustomsFee ? clampNonNegative(tariff.customsFeeRate!) : undefined;
-  const customsFeeAmount =
-    customsFeeRate !== undefined
-      ? roundNumber(safeCif * (customsFeeRate / PERCENT_DIVISOR), CURRENCY_DECIMALS)
-      : 0;
-  const ivaBase = safeCif + arancelAmount + customsFeeAmount;
-  const ivaAmount = roundNumber(ivaBase * (tariff.ivaRate / PERCENT_DIVISOR), CURRENCY_DECIMALS);
-  const totalTaxes = roundNumber(arancelAmount + customsFeeAmount + ivaAmount, CURRENCY_DECIMALS);
-  const landedCost = roundNumber(safeCif + totalTaxes, CURRENCY_DECIMALS);
+  const safeCif = toNonNegativeDecimal(cifValue);
+  const arancelDec = roundToPolicy(pctOf(safeCif, toNonNegativeDecimal(tariff.adValoremRate)), CURRENCY_DECIMALS, 'HALF_UP');
+  const customsFeeRateDec = typeof tariff.customsFeeRate === 'number' ? toNonNegativeDecimal(tariff.customsFeeRate) : undefined;
+  const customsFeeDec = customsFeeRateDec !== undefined
+    ? roundToPolicy(pctOf(safeCif, customsFeeRateDec), CURRENCY_DECIMALS, 'HALF_UP')
+    : ZERO;
+
+  const ivaBase = safeCif.plus(arancelDec).plus(customsFeeDec);
+  const ivaDec = roundToPolicy(pctOf(ivaBase, toNonNegativeDecimal(tariff.ivaRate)), CURRENCY_DECIMALS, 'HALF_UP');
+  const totalTaxesDec = roundToPolicy(arancelDec.plus(customsFeeDec).plus(ivaDec), CURRENCY_DECIMALS, 'HALF_UP');
+  const landedCostDec = roundToPolicy(safeCif.plus(totalTaxesDec), CURRENCY_DECIMALS, 'HALF_UP');
 
   return {
-    cif: roundNumber(safeCif, CURRENCY_DECIMALS),
+    cif: roundMoney(safeCif),
     adValoremRate: tariff.adValoremRate,
-    arancelAmount,
+    arancelAmount: arancelDec.toNumber(),
     ivaRate: tariff.ivaRate,
-    ivaAmount,
+    ivaAmount: ivaDec.toNumber(),
     unit: tariff.unit,
-    ...(customsFeeRate !== undefined
+    ...(customsFeeRateDec !== undefined
       ? {
-          customsFeeRate,
-          customsFeeAmount,
-          totalTaxes,
-          landedCost,
+          customsFeeRate: customsFeeRateDec.toNumber(),
+          customsFeeAmount: customsFeeDec.toNumber(),
+          totalTaxes: totalTaxesDec.toNumber(),
+          landedCost: landedCostDec.toNumber(),
         }
       : {}),
     ...(typeof tariff.baseAdValoremRate === 'number'
@@ -80,19 +81,19 @@ export function calculateDeterministicDuties(
 }
 
 /**
- * Full deterministic customs valuation and duty calculator supporting
- * Incoterms (EXW/FOB/CFR/CIF/DDP), US CBP FOB valuation, preferential trade
- * agreements, antidumping remedies, customs service fee waivers, and exemptions.
+ * Full deterministic customs valuation and duty calculator backed by `decimal.js`
+ * supporting Incoterms (EXW/FOB/CFR/CIF/DDP), US CBP FOB valuation, preferential
+ * trade agreements, antidumping remedies, customs fee waivers, and exemptions.
  */
 export function calculateFullDuties(input: DutyEngineInput): DutyEngineResult {
   const rule = INCOTERM_RULES[input.incoterm];
-  const invoiceAmount = clampNonNegative(input.invoiceAmount);
+  const invoiceDec = toNonNegativeDecimal(input.invoiceAmount);
   const isUsCbp = input.jurisdictionId === 'us-htsus';
 
-  const addedOriginCharges = rule.includesOriginCharges ? 0 : clampNonNegative(input.originChargesAmount);
-  const addedFreight = isUsCbp || rule.includesFreight ? 0 : clampNonNegative(input.freightAmount);
-  const addedInsurance = isUsCbp || rule.includesInsurance ? 0 : clampNonNegative(input.insuranceAmount);
-  const customsValue = invoiceAmount + addedOriginCharges + addedFreight + addedInsurance;
+  const addedOriginDec = rule.includesOriginCharges ? ZERO : toNonNegativeDecimal(input.originChargesAmount);
+  const addedFreightDec = isUsCbp || rule.includesFreight ? ZERO : toNonNegativeDecimal(input.freightAmount);
+  const addedInsuranceDec = isUsCbp || rule.includesInsurance ? ZERO : toNonNegativeDecimal(input.insuranceAmount);
+  const customsValueDec = invoiceDec.plus(addedOriginDec).plus(addedFreightDec).plus(addedInsuranceDec);
 
   const valuationBasisLabel = isUsCbp
     ? 'Customs Value (FOB / Transaction Value CBP)'
@@ -104,23 +105,26 @@ export function calculateFullDuties(input: DutyEngineInput): DutyEngineResult {
     hsCode: input.hsCode,
   });
 
-  const baseAdValoremPercent = clampNonNegative(input.baseAdValoremPercent);
-  const effectiveDiscountPercent = input.applyExemption
-    ? MAX_DISCOUNT_PERCENT
+  const baseAdValoremDec = toNonNegativeDecimal(input.baseAdValoremPercent);
+  const rawDiscountDec = input.applyExemption
+    ? HUNDRED
     : input.hasCertificateOfOrigin && agreement.hasAgreement
-      ? Math.min(
-          MAX_DISCOUNT_PERCENT,
-          clampNonNegative(input.preferentialDiscountOverridePercent ?? agreement.discountPercent),
-        )
-      : 0;
+      ? toNonNegativeDecimal(input.preferentialDiscountOverridePercent ?? agreement.discountPercent)
+      : ZERO;
+  const effectiveDiscountDec = rawDiscountDec.greaterThan(HUNDRED) ? HUNDRED : rawDiscountDec;
 
-  const effectiveAdValoremPercent = input.applyExemption
-    ? 0
-    : roundNumber(baseAdValoremPercent * (1 - effectiveDiscountPercent / PERCENT_DIVISOR), RATE_DECIMALS);
+  const effectiveAdValoremDec = input.applyExemption
+    ? ZERO
+    : roundToPolicy(
+        baseAdValoremDec.times(ONE.minus(effectiveDiscountDec.dividedBy(HUNDRED))),
+        RATE_DECIMALS,
+        'HALF_UP',
+      );
 
-  const adValoremNmfAmount = customsValue * (baseAdValoremPercent / PERCENT_DIVISOR);
-  const adValoremAmount = customsValue * (effectiveAdValoremPercent / PERCENT_DIVISOR);
-  const preferentialSavingsAmount = Math.max(0, adValoremNmfAmount - adValoremAmount);
+  const adValoremNmfDec = pctOf(customsValueDec, baseAdValoremDec);
+  const adValoremDec = pctOf(customsValueDec, effectiveAdValoremDec);
+  const savingsDiff = adValoremNmfDec.minus(adValoremDec);
+  const preferentialSavingsDec = savingsDiff.greaterThan(ZERO) ? savingsDiff : ZERO;
 
   const remedies = evaluateTradeRemedies({
     jurisdictionId: input.jurisdictionId,
@@ -128,50 +132,58 @@ export function calculateFullDuties(input: DutyEngineInput): DutyEngineResult {
     hsCode: input.hsCode,
   });
 
-  const effectiveAntidumpingPercent = input.applyAntidumping ? clampNonNegative(input.antidumpingPercent) : 0;
-  const antidumpingAmount = customsValue * (effectiveAntidumpingPercent / PERCENT_DIVISOR);
+  const effectiveAntidumpingDec = input.applyAntidumping
+    ? toNonNegativeDecimal(input.antidumpingPercent)
+    : ZERO;
+  const antidumpingDec = pctOf(customsValueDec, effectiveAntidumpingDec);
 
   const mpfWaived = Boolean(isUsCbp && input.hasCertificateOfOrigin && agreement.waivesCustomsFee);
-  const effectiveCustomsFeePercent = mpfWaived ? 0 : clampNonNegative(input.customsFeePercent);
-  const customsFeeAmount = customsValue * (effectiveCustomsFeePercent / PERCENT_DIVISOR);
+  const effectiveCustomsFeeDec = mpfWaived ? ZERO : toNonNegativeDecimal(input.customsFeePercent);
+  const customsFeeDec = pctOf(customsValueDec, effectiveCustomsFeeDec);
 
-  const effectiveVatPercent = input.applyExemption ? 0 : clampNonNegative(input.vatPercent);
-  const vatBase = customsValue + adValoremAmount + antidumpingAmount + customsFeeAmount;
-  const vatAmount = vatBase * (effectiveVatPercent / PERCENT_DIVISOR);
+  const effectiveVatDec = input.applyExemption ? ZERO : toNonNegativeDecimal(input.vatPercent);
+  const vatBaseDec = customsValueDec.plus(adValoremDec).plus(antidumpingDec).plus(customsFeeDec);
+  const vatDec = pctOf(vatBaseDec, effectiveVatDec);
 
-  const totalTaxes = adValoremAmount + antidumpingAmount + customsFeeAmount + vatAmount;
-  const landedCost = customsValue + totalTaxes;
-  const effectiveTaxBurdenPercent = customsValue > 0 ? (totalTaxes / customsValue) * PERCENT_DIVISOR : 0;
-  const fx = Math.max(MIN_EXCHANGE_RATE, Number(input.exchangeRate) || 1);
+  const totalTaxesDec = adValoremDec.plus(antidumpingDec).plus(customsFeeDec).plus(vatDec);
+  const landedCostDec = customsValueDec.plus(totalTaxesDec);
+  const burdenDec = customsValueDec.greaterThan(ZERO)
+    ? totalTaxesDec.dividedBy(customsValueDec).times(HUNDRED)
+    : ZERO;
+
+  const rawFx = Number.isFinite(input.exchangeRate) && input.exchangeRate > 0 ? input.exchangeRate : 1;
+  const fxDec = new EngineDecimal(rawFx).greaterThan(MIN_EXCHANGE_RATE)
+    ? new EngineDecimal(rawFx)
+    : MIN_EXCHANGE_RATE;
 
   return {
     incoterm: input.incoterm,
-    invoiceAmount,
-    addedOriginCharges,
-    addedFreight,
-    addedInsurance,
-    customsValue,
+    invoiceAmount: invoiceDec.toNumber(),
+    addedOriginCharges: addedOriginDec.toNumber(),
+    addedFreight: addedFreightDec.toNumber(),
+    addedInsurance: addedInsuranceDec.toNumber(),
+    customsValue: customsValueDec.toNumber(),
     valuationBasisLabel,
     agreement,
-    effectiveDiscountPercent,
-    baseAdValoremPercent,
-    effectiveAdValoremPercent,
-    adValoremNmfAmount,
-    adValoremAmount,
-    preferentialSavingsAmount,
-    effectiveAntidumpingPercent,
-    antidumpingAmount,
-    effectiveCustomsFeePercent,
-    customsFeeAmount,
-    vatBase,
-    effectiveVatPercent,
-    vatAmount,
-    totalTaxes,
-    landedCost,
-    effectiveTaxBurdenPercent,
-    localCustomsValue: customsValue * fx,
-    localTotalTaxes: totalTaxes * fx,
-    localLandedCost: landedCost * fx,
+    effectiveDiscountPercent: effectiveDiscountDec.toNumber(),
+    baseAdValoremPercent: baseAdValoremDec.toNumber(),
+    effectiveAdValoremPercent: roundRate(effectiveAdValoremDec),
+    adValoremNmfAmount: adValoremNmfDec.toNumber(),
+    adValoremAmount: adValoremDec.toNumber(),
+    preferentialSavingsAmount: preferentialSavingsDec.toNumber(),
+    effectiveAntidumpingPercent: effectiveAntidumpingDec.toNumber(),
+    antidumpingAmount: antidumpingDec.toNumber(),
+    effectiveCustomsFeePercent: effectiveCustomsFeeDec.toNumber(),
+    customsFeeAmount: customsFeeDec.toNumber(),
+    vatBase: vatBaseDec.toNumber(),
+    effectiveVatPercent: effectiveVatDec.toNumber(),
+    vatAmount: vatDec.toNumber(),
+    totalTaxes: totalTaxesDec.toNumber(),
+    landedCost: landedCostDec.toNumber(),
+    effectiveTaxBurdenPercent: burdenDec.toNumber(),
+    localCustomsValue: customsValueDec.times(fxDec).toNumber(),
+    localTotalTaxes: totalTaxesDec.times(fxDec).toNumber(),
+    localLandedCost: landedCostDec.times(fxDec).toNumber(),
     remedies,
   };
 }

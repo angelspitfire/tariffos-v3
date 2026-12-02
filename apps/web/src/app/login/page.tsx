@@ -17,11 +17,13 @@ async function LoginContent({ searchParams }: LoginPageProps) {
   ]);
   const initialMode = params.mode === 'signup' ? 'signup' : 'signin';
   return (
-    <LoginCard
-      initialMode={initialMode}
-      nextPath={params.next}
-      googleOAuthEnabled={googleOAuthEnabled}
-    />
+    <Suspense fallback={null}>
+      <LoginCard
+        initialMode={initialMode}
+        nextPath={params.next}
+        googleOAuthEnabled={googleOAuthEnabled}
+      />
+    </Suspense>
   );
 }
 

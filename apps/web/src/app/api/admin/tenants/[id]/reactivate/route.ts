@@ -17,8 +17,7 @@ export async function POST(
   const guard = await requireAdmin('tenants:deactivate');
   if (!guard.ok) return guard.response;
 
-  const { id } = await context.params;
-  const rawBody = await parseJsonBody(request);
+  const [{ id }, rawBody] = await Promise.all([context.params, parseJsonBody(request)]);
   if (rawBody === null) return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
 
   const parsed = ReactivateSchema.safeParse(rawBody);
@@ -76,9 +75,11 @@ export async function POST(
 
   if (input.unbanMembers && existing.memberships.length > 0) {
     const supabaseAdmin = createSupabaseAdminClient();
-    for (const member of existing.memberships) {
-      await supabaseAdmin.auth.admin.updateUserById(member.userId, { ban_duration: 'none' });
-    }
+    await Promise.all(
+      existing.memberships.map((member) =>
+        supabaseAdmin.auth.admin.updateUserById(member.userId, { ban_duration: 'none' }),
+      ),
+    );
   }
 
   return Response.json({ mode: 'cloud', tenant: updated }, { status: 200 });

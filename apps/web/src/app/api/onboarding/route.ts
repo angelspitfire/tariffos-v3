@@ -1,7 +1,7 @@
 import {
+  db,
   ensureInternalTariffosPlan,
   isInternalTariffosPlanSlug,
-  prisma,
   UNLIMITED_QUOTA_SENTINEL,
 } from '@tariffos/database';
 import { isPlatformAdminRole, normalizePlatformRole } from '@/lib/admin/permissions';
@@ -63,15 +63,16 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: 'Authentication required' }, { status: 401 });
   }
 
+  const systemDb = db.forSystem();
   const normalizedEmail = user.email?.trim().toLowerCase() ?? null;
   const adminEntry = normalizedEmail
-    ? await prisma.platformAdmin?.findUnique({
+    ? await systemDb.platformAdmin?.findUnique({
         where: { email: normalizedEmail },
         select: { role: true, isActive: true },
       })
     : null;
 
-  const profile = await prisma.userProfile.upsert({
+  const profile = await systemDb.userProfile.upsert({
     where: { id: user.id },
     update: {
       fullName: data.fullName,
@@ -102,7 +103,7 @@ export async function POST(request: Request): Promise<Response> {
     isPlatformAdminRole(normalizePlatformRole(profile?.role)) ||
     isBootstrapAdminEmail(normalizedEmail);
 
-  const existingMembership = await prisma.membership.findFirst({
+  const existingMembership = await systemDb.membership.findFirst({
     where: { userId: user.id },
     select: {
       tenantId: true,
@@ -111,13 +112,13 @@ export async function POST(request: Request): Promise<Response> {
   });
 
   const normalizedCountry = data.countryCode.trim().toUpperCase();
-  const seededCountry = await prisma.country?.findUnique({
+  const seededCountry = await systemDb.country?.findUnique({
     where: { code: normalizedCountry },
     select: { code: true },
   });
   const resolvedCountryCode = seededCountry?.code ?? 'VE';
 
-  const internalPlan = isPlatformAdmin ? await ensureInternalTariffosPlan(prisma) : null;
+  const internalPlan = isPlatformAdmin ? await ensureInternalTariffosPlan(systemDb) : null;
   const safeRequestedSlug = isInternalTariffosPlanSlug(data.selectedPlanId)
     ? 'pilot'
     : data.selectedPlanId;
@@ -129,18 +130,18 @@ export async function POST(request: Request): Promise<Response> {
       !existingMembership.tenant?.planId);
 
   const selectedPlan = shouldResolvePlan
-    ? ((await prisma.plan?.findUnique({
+    ? ((await systemDb.plan?.findUnique({
         where: { name: safeRequestedSlug },
         select: { id: true, classificationLimit: true },
       })) ??
-      (await prisma.plan?.findUnique({
+      (await systemDb.plan?.findUnique({
         where: { name: 'pilot' },
         select: { id: true, classificationLimit: true },
       })))
     : null;
 
   const tenant = existingMembership
-    ? await prisma.tenant.update({
+    ? await systemDb.tenant.update({
         where: { id: existingMembership.tenantId },
         data: {
           name: data.companyName,
@@ -161,7 +162,7 @@ export async function POST(request: Request): Promise<Response> {
             : {}),
         },
       })
-    : await prisma.tenant.create({
+    : await systemDb.tenant.create({
         data: {
           name: data.companyName,
           taxId: data.taxId,

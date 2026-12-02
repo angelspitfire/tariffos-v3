@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import { Calculator, FileSpreadsheet, FileText } from 'lucide-react';
 import type { PendingCanvasArtifact } from '@/lib/workspace/canvas-streaming';
 
@@ -27,7 +27,7 @@ export function CanvasStreamingSkeleton({ pending }: { pending: PendingCanvasArt
   const clampedPct = typeof pending.progressPct === 'number' ? Math.max(4, Math.min(100, Math.round(pending.progressPct))) : null;
 
   return (
-    <motion.div
+    <m.div
       role="status"
       aria-busy="true"
       aria-live="polite"
@@ -64,7 +64,7 @@ export function CanvasStreamingSkeleton({ pending }: { pending: PendingCanvasArt
               className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted"
             >
               <div
-                className="h-full rounded-full bg-accent-brand transition-all duration-300"
+                className="h-full rounded-full bg-accent-brand transition-[width] duration-300"
                 style={{ width: `${clampedPct}%` }}
               />
             </div>
@@ -133,9 +133,13 @@ export function CanvasStreamingSkeleton({ pending }: { pending: PendingCanvasArt
             ))}
           </div>
           <div className="rounded-card border border-border-subtle bg-surface-panel p-4 space-y-3">
-            {['w-2/3', 'w-1/2', 'w-3/5'].map((w, idx) => (
-              <div key={idx} className="flex items-center justify-between gap-4 border-b border-border-hairline pb-2.5 last:border-none last:pb-0">
-                <SkeletonLine widthClass={w} />
+            {([
+              { id: 'calc-row-1', width: 'w-2/3' },
+              { id: 'calc-row-2', width: 'w-1/2' },
+              { id: 'calc-row-3', width: 'w-3/5' },
+            ] as const).map((row) => (
+              <div key={row.id} className="flex items-center justify-between gap-4 border-b border-border-hairline pb-2.5 last:border-none last:pb-0">
+                <SkeletonLine widthClass={row.width} />
                 <div className="h-3 w-16 animate-pulse rounded-full bg-surface-muted motion-reduce:animate-none" />
               </div>
             ))}
@@ -159,6 +163,6 @@ export function CanvasStreamingSkeleton({ pending }: { pending: PendingCanvasArt
           ))}
         </div>
       ) : null}
-    </motion.div>
+    </m.div>
   );
 }

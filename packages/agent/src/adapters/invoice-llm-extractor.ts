@@ -56,7 +56,7 @@ const INVOICE_EXTRACTION_PROMPT = `You are a customs brokerage commercial-invoic
 Extract all physical merchandise line items and document header metadata from the provided invoice text and/or attached document/image.
 Rules:
 1. Extract ONLY commercial merchandise lines; ignore company headers, bank instructions, subtotals, tax totals, freight/insurance summary rows, and signatures.
-2. Preserve key merceological specs inside description (brand, model, voltage/wattage, capacity, material, dimensions).
+2. Preserve all merceological specs inside description: brand, model, constituent material & composition %, manufacturing process (knit/woven, rolled, forged), commercial presentation & net weight/volume per package (retail vs. bulk), measurable ratings (kW, HP, V, cm3, ml, mm), and operating environment (domestic vs. industrial). If the invoice prints a vendor HS code, append it only as "(SUPPLIER HS: xxxx.xx)" rather than treating it as verified.
 3. Use ISO 3166-1 alpha-2 uppercase country codes for originCountry when visible (e.g. "CN", "US", "DE"), otherwise null.
 4. cifValue must be the numeric line total value (>= 0) without currency symbols, or null if absent.
 5. Keep output strictly concise JSON matching the schema — no markdown or prose.`;

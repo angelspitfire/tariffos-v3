@@ -1,4 +1,4 @@
-import { billingService, isInternalTariffosPlanSlug, prisma } from '@tariffos/database';
+import { billingService, db, isInternalTariffosPlanSlug } from '@tariffos/database';
 import { SAAS_PLANS, type ClientCurrentUsageSnapshot } from '@tariffos/shared-types';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import { extractPlanFeaturesMeta } from '@/lib/admin/http-helpers';
@@ -36,7 +36,8 @@ export async function GET(): Promise<Response> {
     return Response.json({ error: auth.error }, { status: auth.status });
   }
 
-  const tenant = await prisma.tenant.findUnique({
+  const tenantDb = db.forTenant(auth.context.tenantId);
+  const tenant = await tenantDb.tenant.findUnique({
     where: { id: auth.context.tenantId },
     select: {
       id: true,
@@ -75,7 +76,7 @@ export async function GET(): Promise<Response> {
   const latestPaymentRow =
     !isUnlimited && tenant.billingStatus === 'PAST_DUE'
       ? await Promise.resolve(
-          prisma.payment?.findFirst({
+          tenantDb.payment?.findFirst({
             where: { tenantId: tenant.id },
             orderBy: { createdAt: 'desc' },
             select: { status: true, referenceCode: true, planId: true, rejectionReason: true },

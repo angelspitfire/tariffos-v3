@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { UploadCloud } from 'lucide-react';
 import type { IngestionSourceFormat, LegalDocumentType } from '@tariffos/shared-types';
 import { FunnelCard } from '@/components/funnel/atoms/FunnelCard';
@@ -32,13 +32,13 @@ export function LegalDocumentUploadCard({ countryCode, onUpload }: LegalDocument
   const [validFromDate, setValidFromDate] = useState('2026-01-01');
   const [sourceFormat, setSourceFormat] = useState<IngestionSourceFormat>('markdown');
   const [content, setContent] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+  const fileRef = useRef<File | null>(null);
   const [replaceSameDate, setReplaceSameDate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleFileChange = (nextFile: File | null) => {
-    setFile(nextFile);
+    fileRef.current = nextFile;
     if (!nextFile) return;
     setSourceFormat(inferFormat(nextFile.name));
     if (!title.trim()) setTitle(nextFile.name.replace(/\.[^.]+$/, ''));
@@ -55,17 +55,17 @@ export function LegalDocumentUploadCard({ countryCode, onUpload }: LegalDocument
         hierarchyPath: hierarchyPath.trim(),
         title: title.trim(),
         sourceFormat,
-        sourceFile: file?.name,
+        sourceFile: fileRef.current?.name,
         officialDocumentNumber: officialDocumentNumber.trim() || undefined,
         decreeNumber: decreeNumber.trim() || undefined,
         validFromDate,
         replaceSameDate,
-        content: file ? undefined : content,
-        file,
+        content: fileRef.current ? undefined : content,
+        file: fileRef.current,
       });
       setTitle('');
       setContent('');
-      setFile(null);
+      fileRef.current = null;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error cargando borrador');
     } finally {

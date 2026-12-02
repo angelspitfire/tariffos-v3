@@ -2,6 +2,7 @@
 
 import { FileText } from 'lucide-react';
 import { extractContextSources } from '@/lib/workspace/context-sources';
+import { formatShortTime } from '@/lib/workspace/format-time';
 import { parseEveUserDisplay } from '@/lib/workspace/eve-attachments';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { ContextSourcePills } from '../atoms/ContextSourcePills';
@@ -17,14 +18,9 @@ export interface WorkspaceMessageBubbleProps {
 export function WorkspaceMessageBubble({
   message,
   inlineActions,
-  authorLabel = 'TariffOS',
+  authorLabel = 'Haforis',
 }: WorkspaceMessageBubbleProps) {
-  const timestamp = message.createdAt
-    ? new Date(message.createdAt).toLocaleTimeString('es-VE', {
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : '';
+  const timestamp = formatShortTime(message.createdAt);
 
   if (message.role === 'user') {
     const { displayText, attachmentNames } = parseEveUserDisplay(message.text);
@@ -58,7 +54,7 @@ export function WorkspaceMessageBubble({
             </div>
           ) : null}
           {timestamp ? (
-            <div className="text-right font-mono text-[10px] text-ink-on-inverted/65 tabular-nums">
+            <div className="text-right font-mono text-[10px] text-ink-on-inverted/85 tabular-nums">
               {timestamp}
             </div>
           ) : null}
@@ -73,12 +69,12 @@ export function WorkspaceMessageBubble({
   });
 
   return (
-    <div className="tos-rise mx-auto flex w-full max-w-2xl items-start gap-3">
+    <div className="tos-fade mx-auto flex w-full max-w-2xl items-start gap-3">
       <div
         aria-hidden="true"
         className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-inverted text-xs font-semibold text-ink-on-inverted"
       >
-        T
+        H
       </div>
       <div className="min-w-0 flex-1 space-y-2.5">
         <div className="flex items-center gap-2 text-xs text-ink-muted">

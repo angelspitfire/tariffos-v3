@@ -40,7 +40,7 @@ export function FunnelInput({
     <div className={cn('space-y-1.5', containerClassName)}>
       <label
         htmlFor={fieldId}
-        className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
+        className="block text-xs font-semibold text-ink-muted"
       >
         {label}
       </label>
@@ -97,7 +97,7 @@ export function FunnelSelect({
     <div className={cn('space-y-1.5', containerClassName)}>
       <label
         htmlFor={fieldId}
-        className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
+        className="block text-xs font-semibold text-ink-muted"
       >
         {label}
       </label>
@@ -127,7 +127,7 @@ export function FunnelTextarea({
     <div className={cn('space-y-1.5', containerClassName)}>
       <label
         htmlFor={fieldId}
-        className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
+        className="block text-xs font-semibold text-ink-muted"
       >
         {label}
       </label>

@@ -8,7 +8,7 @@ test.describe('@prod-readonly Production Read-Only Sanity', () => {
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const recommenderBtn = page.getByRole('button', {
-      name: /No sabes qué plan elegir/i,
+      name: /Recomendar plan/i,
     });
     if (await recommenderBtn.isVisible()) {
       await recommenderBtn.click();

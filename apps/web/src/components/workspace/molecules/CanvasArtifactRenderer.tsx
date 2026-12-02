@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
+import { m, useReducedMotion } from 'framer-motion';
 import type {
   A2UICanvasComponent,
   AgencyMemberSummary,
@@ -70,7 +70,7 @@ export function CanvasArtifactRenderer({
   }
 
   return (
-    <motion.div
+    <m.div
       key={renderKey}
       initial={reduceMotion ? false : { opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
@@ -103,6 +103,6 @@ export function CanvasArtifactRenderer({
       ) : null}
 
       {activeTab === 'regulatory_diff' ? <RegulatoryDiffView jurisdiction={jurisdiction} dossier={dossier} /> : null}
-    </motion.div>
+    </m.div>
   );
 }

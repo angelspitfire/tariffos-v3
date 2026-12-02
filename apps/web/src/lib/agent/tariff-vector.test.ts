@@ -6,8 +6,14 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@tariffos/database', () => ({
   Prisma: {
+    empty: { sql: '', values: [] },
     sql: (strings: TemplateStringsArray, ...values: unknown[]) => ({
-      sql: strings.join('?'),
+      sql: strings.reduce((acc, part, idx) => {
+        const val = values[idx];
+        const nested =
+          val && typeof val === 'object' && 'sql' in val ? String((val as { sql: string }).sql) : '?';
+        return acc + part + (idx < values.length ? nested : '');
+      }, ''),
       values,
     }),
   },
@@ -77,5 +83,24 @@ describe('searchTariffCandidatesVector', () => {
         isBIT: true,
       },
     ]);
+  });
+
+  it('excludes Chapter 98 on commercial imports unless special regime terms are present', async () => {
+    const embedding = new Array(768).fill(0.01);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ data: [{ embedding }] }), { status: 200 }),
+      ),
+    );
+    mocks.queryRaw.mockResolvedValue([]);
+
+    await searchTariffCandidatesVector('VE', 'resina polietileno pebd', 12);
+    const commercialSql = (mocks.queryRaw.mock.calls[0]?.[0] as { sql?: string } | undefined)?.sql;
+    expect(commercialSql).toContain(`NOT LIKE '98%'`);
+
+    await searchTariffCandidatesVector('VE', 'menaje de casa usado', 12);
+    const specialSql = (mocks.queryRaw.mock.calls[1]?.[0] as { sql?: string } | undefined)?.sql;
+    expect(specialSql).not.toContain(`NOT LIKE '98%'`);
   });
 });

@@ -1,4 +1,4 @@
-import { prisma, recordAdminAudit } from '@tariffos/database';
+import { prisma, recordAdminAudit, type Prisma } from '@tariffos/database';
 import { UpdateLlmSettingsBodySchema } from '@tariffos/shared-types';
 import { parseJsonBody, requireAdmin } from '@/lib/admin/http-helpers';
 import {
@@ -63,8 +63,8 @@ export async function PUT(request: Request): Promise<Response> {
     } else {
       await recordAdminAudit(prisma, {
         ...auditEntry,
-        beforeState: JSON.parse(JSON.stringify(change.before)),
-        afterState: JSON.parse(JSON.stringify(change.after)),
+        beforeState: structuredClone(change.before) as unknown as Prisma.InputJsonValue,
+        afterState: structuredClone(change.after) as unknown as Prisma.InputJsonValue,
       });
     }
 

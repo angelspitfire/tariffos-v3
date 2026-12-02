@@ -9,7 +9,7 @@ Usa este procedimiento cuando el usuario pegue una lista de mercancías, tabla d
 ## 1. Conteo y ruteo por volumen
 - **1 solo ítem:** no uses esta skill; carga `ve-rgi-classification` y ejecuta `classify_item`.
 - **2 a 25 ítems:** extrae cada línea con sus campos limpios (`sku`, `description`, `originCountry`, `cifValue`) y llama directamente a **`analyze_invoice_manifest`**. Esto transmite progreso en vivo y abre el tab **Lote** del Canvas sin obligar al usuario a subir un archivo aparte ni esperar polling.
-- **Más de 25 ítems:** informa al usuario que el manifiesto supera el límite interactivo en chat (25 líneas) y guíalo a usar el botón **Lote masivo Excel / PDF** (en el compositor `+` o pantalla inicial) para procesarlo de forma asíncrona en segundo plano.
+- **Más de 25 ítems o PDF escaneado (`storageKey`):** invoca directamente **`enqueue_invoice_batch`** pasando el `storageKey` exacto del encabezado del adjunto (sin inventar rutas), `fileName` y `estimatedItems`, para procesarlo en segundo plano en este mismo hilo.
 
 ## 2. Normalización de líneas antes de llamar a `analyze_invoice_manifest`
 - Conserva códigos SKU/parte y descripciones técnicas completas (material, potencia, capacidad, uso) por línea.
@@ -18,5 +18,5 @@ Usa este procedimiento cuando el usuario pegue una lista de mercancías, tabla d
 - Asigna un `documentReference` legible (ej. número de factura, B/L o nombre del archivo adjunto).
 
 ## 3. Presentación del resultado
-- Resume cuántas líneas se procesaron, cuántas quedaron **clasificadas automáticamente** y cuántas quedaron en **`needs_review`** (triage pendiente).
+- Resume cuántas líneas se procesaron, cuántas quedaron **clasificadas con confianza alta** y cuántas quedaron **pendientes de revisión** (sin exponer enums internos).
 - Invita al usuario a abrir la pestaña **Lote** del Canvas y usar **Iniciar Triage rápido** para resolver las líneas pendientes con avance automático.

@@ -1,10 +1,12 @@
 'use client';
 
 import { AlertTriangle, CheckSquare, Info, Square, XCircle } from 'lucide-react';
-import type {
-  A2UIClassificationFlag,
-  A2UIRejectedAlternative,
+import {
+  formatHsCode,
+  type A2UIClassificationFlag,
+  type A2UIRejectedAlternative,
 } from '@tariffos/shared-types';
+import { withStableKeys } from '@/lib/react-keys';
 
 export interface DossierComplianceSectionProps {
   flags?: readonly A2UIClassificationFlag[];
@@ -33,11 +35,11 @@ export function DossierComplianceSection({
             Flags de medidas y cumplimiento ({flags.length})
           </h3>
           <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {flags.map((flag, idx) => {
+            {withStableKeys(flags, (flag) => `${flag.type}:${flag.title}`).map(({ item: flag, key }) => {
               const isWarn = flag.type === 'warn';
               return (
                 <div
-                  key={`${flag.title}-${idx}`}
+                  key={key}
                   className={
                     isWarn
                       ? 'rounded-lg border border-amber-500/35 bg-amber-500/8 p-3 text-xs text-amber-950 dark:text-amber-100'
@@ -82,10 +84,10 @@ export function DossierComplianceSection({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-hairline">
-                {rejectedAlternatives.map((item) => (
-                  <tr key={item.hsCode}>
+                {withStableKeys(rejectedAlternatives, (item) => `${item.hsCode}:${item.rule}`).map(({ item, key }) => (
+                  <tr key={key}>
                     <td className="py-2 pr-3 font-mono font-semibold whitespace-nowrap text-ink-primary">
-                      {item.hsCode}
+                      {formatHsCode(item.hsCode)}
                     </td>
                     <td className="py-2 pr-3 text-ink-secondary">{item.reason}</td>
                     <td className="py-2 whitespace-nowrap text-ink-muted">{item.rule}</td>

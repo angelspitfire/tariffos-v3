@@ -1,31 +1,72 @@
 'use client';
 
-import { ArrowRight, GitBranch } from 'lucide-react';
-import type { A2UIRgiPathStep } from '@tariffos/shared-types';
+import { useId, useState } from 'react';
+import { GitBranch } from 'lucide-react';
+import type {
+  A2UIComparisonCandidate,
+  A2UIRejectedAlternative,
+  A2UIRgiPathStep,
+} from '@tariffos/shared-types';
+import { buildRgiSvgLayout } from '@/lib/workspace/rgi-diagram-layout';
+import { buildRgiDiagramModel } from '@/lib/workspace/rgi-diagram-model';
+import { RgiSelectedNodeBar, type SelectedRgiGraphNode } from './RgiSelectedNodeBar';
+import { RgiSvgGraphNodes } from './RgiSvgGraphNodes';
 
 export interface RgiDecisionDiagramProps {
   hsCode: string;
   confidencePct?: number;
   rgiSteps: readonly A2UIRgiPathStep[];
+  candidates?: readonly A2UIComparisonCandidate[];
+  rejectedAlternatives?: readonly A2UIRejectedAlternative[];
   flagsCount?: number;
   unresolvedCount?: number;
+  variant?: 'compact' | 'detailed';
   onOpenRgi?: () => void;
+  onAdoptCandidate?: (candidate: A2UIComparisonCandidate) => void;
   embedded?: boolean;
 }
+
+const MAX_COMPACT_STEPS = 4;
+const MAX_COMPACT_BRANCHES = 2;
+const MAX_DETAILED_BRANCHES = 4;
 
 export function RgiDecisionDiagram({
   hsCode,
   confidencePct,
   rgiSteps,
+  candidates,
+  rejectedAlternatives,
   flagsCount = 0,
   unresolvedCount = 0,
+  variant = 'compact',
   onOpenRgi,
+  onAdoptCandidate,
   embedded = false,
 }: RgiDecisionDiagramProps) {
+  const uid = useId().replace(/:/g, '');
+  const [selectedId, setSelectedId] = useState<string>('terminal-winning');
+
   if (rgiSteps.length === 0) return null;
 
-  const visibleSteps = rgiSteps.slice(0, 4);
-  const showFlagsNode = flagsCount > 0 || unresolvedCount > 0;
+  const isDetailed = variant === 'detailed';
+  const model = buildRgiDiagramModel({
+    hsCode,
+    confidencePct,
+    rgiSteps: isDetailed ? rgiSteps : rgiSteps.slice(0, MAX_COMPACT_STEPS),
+    candidates,
+    rejectedAlternatives,
+  });
+  const layout = buildRgiSvgLayout(model, isDetailed ? MAX_DETAILED_BRANCHES : MAX_COMPACT_BRANCHES);
+  const glowId = `rgi-glow-${uid}`;
+  const winArrowId = `rgi-arrow-win-${uid}`;
+  const divArrowId = `rgi-arrow-div-${uid}`;
+
+  const allNodes: SelectedRgiGraphNode[] = [
+    ...layout.stepNodes,
+    layout.terminalNode,
+    ...layout.branchNodes,
+  ];
+  const selectedNode = allNodes.find((n) => n.id === selectedId) ?? layout.terminalNode;
 
   return (
     <section
@@ -36,10 +77,16 @@ export function RgiDecisionDiagram({
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
-          <GitBranch className="h-3.5 w-3.5 text-accent-ink" aria-hidden="true" />
-          Diagrama de decisión RGI
-        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
+            <GitBranch className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            {isDetailed ? 'Recorrido RGI (1 → 6)' : 'Diagrama de decisión RGI'}
+          </h3>
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-200">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.85)]" aria-hidden="true" />
+            Ruta óptima iluminada
+          </span>
+        </div>
         {onOpenRgi ? (
           <button
             type="button"
@@ -51,61 +98,60 @@ export function RgiDecisionDiagram({
         ) : null}
       </div>
 
-      <div className="@container mt-3">
-        <div
+      <div className="mt-3 overflow-x-auto rounded-xl border border-border-hairline bg-surface-muted/45 p-2 [background-image:radial-gradient(color-mix(in_srgb,var(--color-border-strong)_45%,transparent)_1px,transparent_1px)] [background-size:14px_14px]">
+        <svg
           role="img"
-          aria-label={`Diagrama de decisión RGI de ${hsCode}`}
-          className="flex flex-wrap items-stretch gap-2"
+          aria-label={`Diagrama de decisión RGI de ${model.winningCode}`}
+          viewBox={`0 0 ${layout.width} ${layout.height}`}
+          style={{ minWidth: `${Math.min(layout.width, 620)}px` }}
+          className="block h-auto w-full select-none"
         >
-          {visibleSteps.map((step, idx) => (
-            <div key={`${step.rule}-${idx}`} className="flex min-w-0 flex-1 basis-36 items-center gap-2">
-              <div className="flex h-full w-full flex-col justify-center rounded-lg border border-border-subtle bg-surface-muted/70 px-3 py-2">
-                <div className="font-mono text-[11px] font-semibold text-ink-primary">
-                  {step.rule}
-                </div>
-                <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-ink-secondary">
-                  {step.conclusion ?? step.application}
-                </div>
-              </div>
-              <ArrowRight
-                className="hidden h-3.5 w-3.5 shrink-0 text-ink-muted @sm:block"
-                aria-hidden="true"
-              />
-            </div>
+          <defs>
+            <filter id={glowId} x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="2.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <marker id={winArrowId} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#10b981" />
+            </marker>
+            <marker id={divArrowId} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M 0 2 L 8 5 L 0 8 z" className="fill-ink-subtle" />
+            </marker>
+          </defs>
+
+          {layout.edges.map((edge) => (
+            <path
+              key={edge.id}
+              d={edge.d}
+              fill="none"
+              data-winning-edge={edge.isWinningPath ? 'true' : 'false'}
+              stroke={edge.isWinningPath ? '#10b981' : undefined}
+              strokeWidth={edge.isWinningPath ? 2.5 : 1.3}
+              strokeDasharray={edge.isWinningPath ? undefined : '4 3'}
+              filter={edge.isWinningPath ? `url(#${glowId})` : undefined}
+              markerEnd={`url(#${edge.isWinningPath ? winArrowId : divArrowId})`}
+              className={edge.isWinningPath ? '' : 'stroke-border-strong opacity-80'}
+            />
           ))}
 
-          <div className="flex min-w-0 flex-1 basis-40 items-center gap-2">
-            <div className="flex h-full w-full flex-col justify-center rounded-lg border border-emerald-600/50 bg-emerald-500/10 px-3 py-2 dark:border-emerald-400/50">
-              <div
-                translate="no"
-                className="font-mono text-xs font-bold tracking-tight text-emerald-800 dark:text-emerald-200"
-              >
-                {hsCode}
-              </div>
-              <div className="mt-0.5 text-[11px] font-medium text-emerald-700 tabular-nums dark:text-emerald-300">
-                {confidencePct !== undefined ? `Confianza ${confidencePct}%` : 'Partida final'}
-              </div>
-            </div>
-            {showFlagsNode ? (
-              <ArrowRight
-                className="hidden h-3.5 w-3.5 shrink-0 text-ink-muted @sm:block"
-                aria-hidden="true"
-              />
-            ) : null}
-          </div>
-
-          {showFlagsNode ? (
-            <div className="flex min-w-0 flex-1 basis-36 flex-col justify-center rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2">
-              <div className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">
-                Flags y Alcance
-              </div>
-              <div className="mt-0.5 text-[11px] text-amber-800 tabular-nums dark:text-amber-300">
-                {flagsCount} alertas, {unresolvedCount} pend.
-              </div>
-            </div>
-          ) : null}
-        </div>
+          <RgiSvgGraphNodes
+            layout={layout}
+            selectedId={selectedNode.id}
+            glowId={glowId}
+            onSelect={setSelectedId}
+          />
+        </svg>
       </div>
+
+      <RgiSelectedNodeBar
+        node={selectedNode}
+        flagsCount={flagsCount}
+        unresolvedCount={unresolvedCount}
+        onAdoptCandidate={onAdoptCandidate}
+      />
     </section>
   );
 }

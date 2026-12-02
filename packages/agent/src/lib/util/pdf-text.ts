@@ -29,6 +29,8 @@ export async function extractPdfPagesFromBuffer(
     extracted = await extractText(pdf, { mergePages: false });
   } catch {
     return { pages: [], totalPages: 0 };
+  } finally {
+    await (pdf as { destroy?: () => Promise<void> }).destroy?.().catch(() => undefined);
   }
 
   const rawPages = Array.isArray(extracted.text) ? extracted.text : [extracted.text];

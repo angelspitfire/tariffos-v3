@@ -1,12 +1,23 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { UserProfileSettings } from '@tariffos/shared-types';
 
 const MIN_CHAT_PCT = 32;
 const MAX_CHAT_PCT = 68;
 const KEYBOARD_STEP_PCT = 4;
 const WIDE_VIEWPORT_PX = 1280;
+
+const subscribeViewport = (listener: () => void) => {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('resize', listener);
+  return () => window.removeEventListener('resize', listener);
+};
+
+const getWideViewportSnapshot = () =>
+  typeof window === 'undefined' ? true : window.innerWidth >= WIDE_VIEWPORT_PX;
+
+const getWideViewportServerSnapshot = () => true;
 
 /** Manages responsive sidebar, split-pane resizing, theme toggle, and workspace modals. */
 export function useWorkspaceShellLayout(params: {
@@ -16,9 +27,7 @@ export function useWorkspaceShellLayout(params: {
   themePreference: UserProfileSettings['themePreference'];
   onSaveTheme: (theme: 'light' | 'dark') => void;
 }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [canvasDismissed, setCanvasDismissed] = useState(params.autoOpenCanvas === false);
   const [canvasFullscreen, setCanvasFullscreen] = useState(false);
   const [skuModalOpen, setSkuModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
@@ -26,35 +35,67 @@ export function useWorkspaceShellLayout(params: {
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [mobilePane, setMobilePane] = useState<'chat' | 'canvas'>('chat');
   const [chatWidthPct, setChatWidthPct] = useState(46);
-  const [isDark, setIsDark] = useState(false);
+
+  const canvasContextKey = `${params.activeThreadId ?? ''}:${params.hasCanvas ? '1' : '0'}:${params.autoOpenCanvas === false ? '0' : '1'}`;
+  const defaultDismissed = params.autoOpenCanvas === false;
+  const [dismissedState, setDismissedState] = useState<{ key: string; value: boolean } | null>(null);
+  const canvasDismissed =
+    dismissedState?.key === canvasContextKey ? dismissedState.value : defaultDismissed;
+
+  const setCanvasDismissed = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      setDismissedState((prev) => {
+        const current = prev?.key === canvasContextKey ? prev.value : defaultDismissed;
+        return {
+          key: canvasContextKey,
+          value: typeof next === 'function' ? next(current) : next,
+        };
+      });
+    },
+    [canvasContextKey, defaultDismissed],
+  );
 
   const showCanvas = params.hasCanvas && !canvasDismissed;
+  const isWideViewport = useSyncExternalStore(
+    subscribeViewport,
+    getWideViewportSnapshot,
+    getWideViewportServerSnapshot,
+  );
+  const sidebarContextKey = `${canvasContextKey}:${showCanvas ? 'c1' : 'c0'}:${isWideViewport ? 'w' : 'n'}`;
+  const defaultSidebarOpen = !(showCanvas && !isWideViewport);
+  const [sidebarState, setSidebarState] = useState<{ key: string; value: boolean } | null>(null);
+  const sidebarOpen =
+    sidebarState?.key === sidebarContextKey ? sidebarState.value : defaultSidebarOpen;
+
+  const setSidebarOpen = useCallback(
+    (next: boolean | ((prev: boolean) => boolean)) => {
+      setSidebarState((prev) => {
+        const current = prev?.key === sidebarContextKey ? prev.value : defaultSidebarOpen;
+        return {
+          key: sidebarContextKey,
+          value: typeof next === 'function' ? next(current) : next,
+        };
+      });
+    },
+    [sidebarContextKey, defaultSidebarOpen],
+  );
+
+  const [themeOverride, setThemeOverride] = useState<{
+    base: UserProfileSettings['themePreference'];
+    dark: boolean;
+  } | null>(null);
+  const isDark =
+    themeOverride?.base === params.themePreference
+      ? themeOverride.dark
+      : params.themePreference === 'dark';
 
   useEffect(() => {
-    if (params.autoOpenCanvas === false) {
-      setCanvasDismissed(true);
-      return;
-    }
-    setCanvasDismissed(false);
-    if (params.hasCanvas && window.innerWidth < WIDE_VIEWPORT_PX) setSidebarOpen(false);
-  }, [params.activeThreadId, params.hasCanvas, params.autoOpenCanvas]);
-
-  useEffect(() => {
-    if (!showCanvas) return;
-    const onResize = () => window.innerWidth < WIDE_VIEWPORT_PX && setSidebarOpen(false);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, [showCanvas]);
-
-  useEffect(() => {
-    const dark = params.themePreference === 'dark';
-    setIsDark(dark);
-    document.documentElement.classList.toggle('dark', dark);
-  }, [params.themePreference]);
+    document.documentElement.classList.toggle('dark', isDark);
+  }, [isDark]);
 
   const handleToggleTheme = () => {
     const nextDark = !isDark;
-    setIsDark(nextDark);
+    setThemeOverride({ base: params.themePreference, dark: nextDark });
     document.documentElement.classList.toggle('dark', nextDark);
     params.onSaveTheme(nextDark ? 'dark' : 'light');
   };

@@ -1,7 +1,9 @@
 import type {
   ActiveExemption,
+  AttributeProvenance,
   ClassificationLinePayload,
   ComplianceFlag,
+  MerceologicalAttributeKey,
   RgiStep,
   ClassificationAlternative,
   RejectedAlternative,
@@ -13,6 +15,7 @@ export { HIGH_CONFIDENCE_THRESHOLD, MEDIUM_CONFIDENCE_THRESHOLD } from './thresh
 
 export const DEFAULT_MAX_WEB_GROUNDING_STANDARD = 12;
 export const SHORT_DESCRIPTION_WORD_THRESHOLD = 4;
+export const MAX_CANDIDATES_FOR_LLM = 36;
 
 export interface InvoiceItemInput {
   lineId: string;
@@ -67,11 +70,20 @@ export interface RgiModelOutput {
   rejected: RejectedAlternative[];
   flags: ComplianceFlag[];
   unresolved: UnresolvedItem[];
+  merceologicalAttributes?: Partial<
+    Record<MerceologicalAttributeKey, { value: string; provenance: AttributeProvenance }>
+  >;
   modelUsed: string;
   tokenUsage?: {
     inputTokens: number;
     outputTokens: number;
   };
+}
+
+export interface TariffQueryRewrite {
+  saDescription: string;
+  candidateHeadings4: string[];
+  saTerms: string[];
 }
 
 /** Hexagonal ports injected into the unified classification pipeline. */
@@ -80,6 +92,10 @@ export interface PipelinePorts {
   findSkuPrecedent: (tenantId: string, skuOrDesc: string) => Promise<SkuPrecedentRecord | null>;
   searchTariffCandidates: (countryCode: string, query: string) => Promise<TariffCandidateRecord[]>;
   searchVectorCandidates?: (countryCode: string, query: string) => Promise<TariffCandidateRecord[]>;
+  rewriteQueryForTariff?: (input: {
+    description: string;
+    countryCode: string;
+  }) => Promise<TariffQueryRewrite | null>;
   expandSiblingSubheadings?: (
     countryCode: string,
     hsPrefixes: string[],
@@ -93,8 +109,10 @@ export interface PipelinePorts {
     webContext?: string;
     deepMode: boolean;
     countryCode?: string;
+    correctionFeedback?: string;
   }) => Promise<RgiModelOutput>;
   fetchWebSpecs?: (query: string) => Promise<string | null>;
+  evaluateMerceologyGate?: (prompt: string) => Promise<unknown>;
 }
 
 export interface PipelineRunOptions {

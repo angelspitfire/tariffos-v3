@@ -8,7 +8,7 @@ export default defineTool({
   description:
     'Recalculate deterministic CIF valuation, customs service fees, preferential discounts, antidumping, and landed cost in USD and VES without re-running tariff classification.',
   inputSchema: z.object({
-    jurisdictionId: z.string().default('ve-seniat'),
+    jurisdictionId: z.string().trim().min(1),
     hsCode: z.string().min(4),
     originCode: z.string().default('CN'),
     incoterm: IncotermSchema.default('FOB'),
@@ -63,6 +63,7 @@ export default defineTool({
     });
 
     return {
+      kind: 'calculator_patch' as const,
       ...breakdown,
       breakdown,
       exchangeRate,

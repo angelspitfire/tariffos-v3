@@ -23,7 +23,7 @@ const PILL_STYLES: Record<WorkspacePillVariant, { defaultLabel: string; tone: st
   },
   in_review: {
     defaultLabel: 'En revisión',
-    tone: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30',
+    tone: 'bg-amber-500/10 text-amber-900 dark:text-amber-200 border-amber-500/30',
   },
   approved: {
     defaultLabel: 'Aprobado y sellado',
@@ -35,7 +35,7 @@ const PILL_STYLES: Record<WorkspacePillVariant, { defaultLabel: string; tone: st
   },
   needs_review: {
     defaultLabel: 'Requiere revisión',
-    tone: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30',
+    tone: 'bg-amber-500/10 text-amber-900 dark:text-amber-200 border-amber-500/30',
   },
   info: {
     defaultLabel: 'Informativo',
@@ -43,7 +43,7 @@ const PILL_STYLES: Record<WorkspacePillVariant, { defaultLabel: string; tone: st
   },
   warning: {
     defaultLabel: 'Atención OGA',
-    tone: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30',
+    tone: 'bg-amber-500/10 text-amber-900 dark:text-amber-200 border-amber-500/30',
   },
   restricted: {
     defaultLabel: 'Restringido',

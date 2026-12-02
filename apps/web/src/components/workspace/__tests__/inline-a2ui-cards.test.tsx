@@ -11,6 +11,8 @@ import type {
 } from '@tariffos/shared-types';
 import { buildDefaultMerceologicalSheet } from '@/lib/workspace/merceological-helpers';
 import { VerdictCard } from '../molecules/VerdictCard';
+import { StatusPill } from '../atoms/StatusPill';
+import { ThreadInlineCards } from '../organisms/ThreadInlineCards';
 import { MerceologicalSheetCard } from '../molecules/MerceologicalSheetCard';
 import { QuestionnaireCard } from '../molecules/QuestionnaireCard';
 import { DisambiguationCard } from '../molecules/DisambiguationCard';
@@ -193,7 +195,7 @@ describe('Inline A2UI cards', () => {
     await user.type(screen.getByPlaceholderText('220V'), '440');
     expect(screen.getByText('2/2')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Enviar respuestas/i }));
+    await user.click(screen.getByRole('button', { name: /Continuar/i }));
     expect(onSubmit).toHaveBeenCalledWith({ power: '750 W - 75 kW', voltage: '440' });
   });
 
@@ -410,5 +412,127 @@ describe('Inline A2UI cards', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Cuestionario técnico' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Elige la opción correcta' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Aviso normativo SENCAMER' })).toBeInTheDocument();
+  });
+
+  it('collapses warning LegalNoticeCard when defaultCollapsed is set and expands cleanly on click', async () => {
+    const user = userEvent.setup();
+    const warnNotice: A2UILegalNoticeComponent = {
+      type: 'legal_notice',
+      id: 'ln-collapsed',
+      severity: 'warning',
+      authority: 'SENIAT / OGA',
+      title: 'OGA Permit: RL-5',
+      summary: 'Requisito previo al despacho para 0901.21.00.20.',
+      requiredPermits: [
+        { code: 'RL-5', organism: 'MPPS (Salud)', name: 'Certificado Sanitario', mandatory: true },
+        { code: 'RL-6', organism: 'MPP Agricultura', name: 'Permiso Sanitario', mandatory: true },
+      ],
+    };
+
+    render(<LegalNoticeCard component={warnNotice} defaultCollapsed />);
+    expect(screen.queryByText('Requisito previo al despacho para 0901.21.00.20.')).not.toBeInTheDocument();
+    const trigger = screen.getByRole('button', { name: /RL-5, RL-6/i });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await user.click(trigger);
+    expect(screen.getByText('Certificado Sanitario')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Contraer aviso normativo/i })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('QuestionnaireCard renders nothing when fields array is empty', () => {
+    const { container } = render(
+      <QuestionnaireCard
+        component={{ type: 'questionnaire', id: 'q-empty', title: 'Afinemos detalles', fields: [] }}
+        onSubmit={vi.fn()}
+      />,
+    );
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('VerdictCard shows preliminary guidance without SealProposalBar when isPreliminary and hides duplicate summary when hasLegalNotice', () => {
+    const onOpenDossier = vi.fn();
+    render(
+      <VerdictCard
+        verdict={sampleVerdict}
+        canSeal
+        isPreliminary
+        hasLegalNotice
+        onOpenDossier={onOpenDossier}
+      />,
+    );
+
+    expect(screen.getByText('Orientación preliminar')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sellar y exportar/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('Certificado SENCAMER aplicable')).not.toBeInTheDocument();
+    expect(screen.getByText('Orientación preliminar').closest('section')?.className).toContain('tos-fade');
+    expect(screen.getByText('Orientación preliminar').closest('section')?.className).not.toContain('tos-rise');
+    screen.getByRole('button', { name: /Ver borrador/i }).click();
+    expect(onOpenDossier).toHaveBeenCalledTimes(1);
+  });
+
+  it('StatusPill uses high-contrast amber ink tokens (WCAG 2 AA >= 4.5:1) for in_review, needs_review, and warning', () => {
+    render(
+      <div>
+        <StatusPill variant="in_review" />
+        <StatusPill variant="needs_review" />
+        <StatusPill variant="warning" />
+      </div>,
+    );
+
+    for (const label of ['En revisión', 'Requiere revisión', 'Atención OGA']) {
+      const pill = screen.getByText(label);
+      expect(pill.className).toContain('text-amber-900');
+      expect(pill.className).toContain('dark:text-amber-200');
+      expect(pill.className).not.toContain('text-amber-700');
+    }
+  });
+
+  it('ThreadInlineCards renders VerdictCard as Orientación preliminar without seal CTA when dossier.unresolved is non-empty', () => {
+    render(
+      <ThreadInlineCards
+        message={{
+          id: 'm-unres-1',
+          role: 'assistant',
+          text: 'Tengo una orientación preliminar.',
+          createdAt: '2026-12-01T12:00:00.000Z',
+          jurisdictionId: 've-seniat',
+          envelope: {
+            assistantMessage: 'Orientación preliminar',
+            classificationStatus: 'classified',
+            workflowState: 'classified',
+            inlineComponents: [sampleVerdict],
+            canvasComponents: [
+              {
+                type: 'dossier',
+                id: 'dos-unres-1',
+                title: 'Dictamen Técnico',
+                hsCode: sampleVerdict.hsCode,
+                officialDescription: sampleVerdict.description,
+                jurisdictionName: 'Venezuela (SENIAT)',
+                rgiSteps: [],
+                legalNotes: [],
+                technicalSpecs: [],
+                permits: [],
+                unresolved: ['País de origen específico por confirmar'],
+              },
+            ],
+          },
+        }}
+        actions={{
+          canSeal: true,
+          onOpenCanvasTab: vi.fn(),
+          onExportPdf: vi.fn(),
+          onSaveSku: vi.fn(),
+          onSubmitSheet: vi.fn(),
+          onAcceptTentative: vi.fn(),
+          onSubmitQuestionnaire: vi.fn(),
+          onSelectDisambiguation: vi.fn(),
+          onSealAndExport: vi.fn(),
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Orientación preliminar')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sellar y exportar/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /Ver borrador/i })).toBeInTheDocument();
   });
 });

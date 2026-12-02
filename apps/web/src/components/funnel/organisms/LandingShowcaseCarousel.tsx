@@ -6,6 +6,8 @@ import { SHOWCASE_CARDS } from '@/lib/funnel/showcase-data';
 
 export function LandingShowcaseCarousel() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const activeCard = SHOWCASE_CARDS[activeIndex] ?? SHOWCASE_CARDS[0];
+  const ActiveIcon = activeCard.icon;
 
   const handlePrev = () => {
     setActiveIndex((prev) => (prev === 0 ? SHOWCASE_CARDS.length - 1 : prev - 1));
@@ -16,10 +18,10 @@ export function LandingShowcaseCarousel() {
   };
 
   return (
-    <section id="capacidades" className="py-20 sm:py-28">
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="text-center max-w-2xl mx-auto space-y-3">
-          <h2 className="text-[clamp(2rem,3vw+0.8rem,3.25rem)] font-medium tracking-[-0.03em] text-ink-primary leading-[1.08] [text-wrap:balance] mx-auto">
+    <section id="capacidades" className="py-[var(--section-gap)] bg-surface-app">
+      <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 space-y-12">
+        <div className="text-center max-w-3xl mx-auto space-y-3">
+          <h2 className="haforis-section-title text-ink-primary [text-wrap:balance] mx-auto">
             Más rigor técnico que cualquier clasificador genérico
           </h2>
           <p className="text-base text-ink-secondary leading-relaxed">
@@ -27,122 +29,138 @@ export function LandingShowcaseCarousel() {
           </p>
         </div>
 
-        <div className="space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {SHOWCASE_CARDS.map((card, idx) => {
-              const Icon = card.icon;
-              const isFocused = idx === activeIndex;
-              return (
-                <button
-                  key={card.id}
-                  type="button"
-                  aria-label={card.title}
-                  onClick={() => setActiveIndex(idx)}
-                  className={`group text-left rounded-[24px] p-6 sm:p-7 border cursor-pointer flex flex-col justify-between gap-6 tos-card-lift ${
-                    isFocused
-                      ? 'bg-surface-panel border-accent-brand/60 ring-1 ring-accent-brand/20 tos-comet-border'
-                      : 'bg-surface-panel border-border-subtle'
-                  }`}
-                >
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {card.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-black/[0.045] dark:bg-white/[0.07] text-ink-secondary"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2.5">
-                        <Icon className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />
-                        <h3 className="text-lg font-semibold tracking-tight text-ink-primary leading-snug">
-                          {card.title}
-                        </h3>
-                      </div>
-                      <p className="text-sm text-ink-secondary leading-relaxed">
-                        {card.description}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="pt-4 border-t border-border-hairline flex items-end justify-between gap-4">
-                    <div className="space-y-1 min-w-0">
-                      <div className="text-xs font-medium text-ink-muted">
-                        {card.metricLabel}
-                      </div>
-                      <div className="font-mono text-xl font-bold text-ink-primary tabular-nums">
-                        {card.metricValue}
-                      </div>
-                      <div className="text-xs font-medium text-accent-ink">
-                        {card.metricDelta}
-                      </div>
-                    </div>
-
-                    <div aria-hidden="true" className="flex items-end gap-1.5 h-12 shrink-0">
-                      {card.bars.map((val, bIdx) => (
-                        <span
-                          key={bIdx}
-                          style={{ height: `${Math.max(20, val)}%` }}
-                          className={`w-2 rounded-full transition-colors ${
-                            bIdx === card.bars.length - 1
-                              ? 'bg-accent-brand'
-                              : bIdx >= card.bars.length - 3
-                              ? 'bg-accent-brand/45'
-                              : 'bg-black/[0.10] dark:bg-white/[0.14]'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label="Módulo anterior"
-              className="w-9 h-9 rounded-full inline-flex items-center justify-center bg-white/75 dark:bg-white/[0.06] border border-black/[0.07] dark:border-white/[0.09] text-ink-secondary hover:text-ink-primary transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
-            </button>
-
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start border-t border-border-subtle pt-8">
+          <div className="lg:col-span-5 space-y-5 min-w-0">
             <div
               role="tablist"
               aria-label="Indicadores de módulo"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-white/70 dark:bg-white/[0.05] border border-black/[0.06] dark:border-white/[0.08]"
+              className="divide-y divide-border-hairline border-b border-border-hairline"
             >
-              {SHOWCASE_CARDS.map((card, idx) => (
-                <button
-                  key={card.id}
-                  type="button"
-                  role="tab"
-                  onClick={() => setActiveIndex(idx)}
-                  aria-label={`Ver ${card.title}`}
-                  aria-selected={idx === activeIndex}
-                  className={`h-2 rounded-full transition-colors duration-200 cursor-pointer ${
-                    idx === activeIndex
-                      ? 'w-6 bg-accent-brand'
-                      : 'w-2 bg-border-strong hover:bg-ink-muted'
-                  }`}
-                />
-              ))}
+              {SHOWCASE_CARDS.map((card, idx) => {
+                const isSelected = idx === activeIndex;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    role="tab"
+                    id={`showcase-tab-${card.id}`}
+                    aria-controls="showcase-detail-panel"
+                    onClick={() => setActiveIndex(idx)}
+                    aria-label={card.title}
+                    aria-selected={isSelected}
+                    className={`w-full min-h-[54px] py-3.5 pl-4 pr-3 flex items-center justify-between gap-4 text-left border-l-2 transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'border-l-accent-brand bg-surface-panel text-ink-primary'
+                        : 'border-l-transparent text-ink-secondary hover:text-ink-primary hover:bg-surface-panel'
+                    }`}
+                  >
+                    <span className="flex items-baseline gap-4 min-w-0">
+                      <span
+                        className={`font-mono text-xs tabular-nums shrink-0 ${
+                          isSelected ? 'font-semibold text-accent-ink' : 'text-ink-muted'
+                        }`}
+                      >
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span
+                        className={`text-sm sm:text-base leading-snug ${
+                          isSelected ? 'font-semibold' : 'font-normal'
+                        }`}
+                      >
+                        {card.title}
+                      </span>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`w-2 h-2 rounded-full shrink-0 transition-colors ${
+                        isSelected ? 'bg-accent-brand' : 'bg-border-strong'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
             </div>
 
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label="Siguiente módulo"
-              className="w-9 h-9 rounded-full inline-flex items-center justify-center bg-white/75 dark:bg-white/[0.06] border border-black/[0.07] dark:border-white/[0.09] text-ink-secondary hover:text-ink-primary transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label="Módulo anterior"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center bg-surface-panel border border-border-subtle text-ink-secondary hover:text-ink-primary hover:bg-surface-hover transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label="Siguiente módulo"
+                className="w-11 h-11 rounded-full inline-flex items-center justify-center bg-surface-panel border border-border-subtle text-ink-secondary hover:text-ink-primary hover:bg-surface-hover transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+              <span className="pl-2 font-mono text-xs tabular-nums text-ink-muted">
+                {String(activeIndex + 1).padStart(2, '0')} / {String(SHOWCASE_CARDS.length).padStart(2, '0')}
+              </span>
+            </div>
+          </div>
+
+          <div
+            id="showcase-detail-panel"
+            role="tabpanel"
+            aria-labelledby={`showcase-tab-${activeCard.id}`}
+            className="lg:col-span-7 haforis-surface-lit rounded-lg border border-border-subtle border-t-2 border-t-accent-brand p-6 sm:p-10 space-y-8 min-w-0"
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div className="inline-flex items-center gap-2.5 text-sm font-medium text-accent-ink">
+                  <ActiveIcon className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span>{activeCard.metricLabel}</span>
+                </div>
+                <svg className="w-8 h-8 -rotate-90 shrink-0" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                  <circle cx="16" cy="16" r="12" className="stroke-border-subtle" strokeWidth="3" />
+                  <circle
+                    cx="16"
+                    cy="16"
+                    r="12"
+                    className="stroke-accent-brand"
+                    strokeWidth="3"
+                    strokeDasharray="75.4"
+                    strokeDashoffset={Math.round(75.4 * (1 - (activeIndex + 2) / 8))}
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </div>
+
+              <h3 className="haforis-display text-[clamp(2rem,3vw+0.5rem,3rem)] text-ink-primary tabular-nums">
+                {activeCard.metricValue}
+              </h3>
+
+              <p className="text-base sm:text-lg text-ink-secondary leading-relaxed max-w-[54ch]">
+                {activeCard.description}
+              </p>
+            </div>
+
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 border-t border-border-hairline">
+              <div className="space-y-1">
+                <dt className="text-xs text-ink-muted">Alcance operativo</dt>
+                <dd className="text-sm font-medium text-ink-primary">
+                  {activeCard.metricDelta}
+                </dd>
+              </div>
+              <div className="space-y-2">
+                <dt className="text-xs text-ink-muted">Normativa y formatos</dt>
+                <dd className="flex flex-wrap gap-1.5">
+                  {activeCard.tags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="px-2.5 py-1 rounded-full text-xs bg-surface-muted border border-border-hairline text-ink-secondary"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+            </dl>
           </div>
         </div>
       </div>

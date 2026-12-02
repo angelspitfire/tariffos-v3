@@ -27,11 +27,13 @@ describe('SEO technical metadata, sitemap, robots, and JSON-LD', () => {
 
   it('builds OpenGraph and Twitter metadata alongside canonical/hreflang alternates for /ve', () => {
     const meta = buildLandingMetadata(VE_LANDING_CONFIG);
+    expect(meta.title).toContain('Haforis');
     expect(meta.title).toContain('5.198');
     expect(meta.openGraph).toMatchObject({
       title: VE_LANDING_CONFIG.seoTitle,
       description: VE_LANDING_CONFIG.seoDescription,
       url: '/ve',
+      siteName: 'Haforis',
       locale: 'es_VE',
       type: 'website',
     });
@@ -46,6 +48,7 @@ describe('SEO technical metadata, sitemap, robots, and JSON-LD', () => {
     expect(graph['@context']).toBe('https://schema.org');
     expect(graph['@graph']).toHaveLength(2);
     expect(graph['@graph'][0]['@type']).toBe('SoftwareApplication');
+    expect(graph['@graph'][0].name).toBe('Haforis');
     expect(graph['@graph'][1]['@type']).toBe('FAQPage');
     expect(graph['@graph'][1].mainEntity).toHaveLength(VE_LANDING_CONFIG.faqItems.length);
   });

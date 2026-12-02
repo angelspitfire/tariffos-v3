@@ -16,7 +16,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 
-export const ADMIN_NAV_ITEMS = [
+const ADMIN_NAV_ITEMS = [
   { href: '/admin', label: 'Resumen', icon: LayoutDashboard, exact: true },
   { href: '/admin/leads', label: 'Leads', icon: Inbox, exact: false },
   { href: '/admin/plans', label: 'Planes', icon: Layers, exact: false },

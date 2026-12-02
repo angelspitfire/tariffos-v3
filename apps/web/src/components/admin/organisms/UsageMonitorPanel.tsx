@@ -58,7 +58,11 @@ export function UsageMonitorPanel() {
             min={2025}
             max={2035}
             value={year}
-            onChange={(e) => setYear(Number(e.target.value))}
+            onChange={(e) => {
+              if (e.target.value === '') return;
+              const parsed = Number(e.target.value);
+              if (Number.isFinite(parsed)) setYear(parsed);
+            }}
             className="w-24 rounded-lg border border-border-strong bg-surface-input px-2.5 py-1.5 font-mono text-ink-primary"
           />
         </div>

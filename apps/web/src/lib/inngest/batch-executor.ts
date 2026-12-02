@@ -6,9 +6,9 @@ import {
   type InvoiceItemInput,
 } from '@tariffos/agent';
 import type { ClassificationLinePayload } from '@tariffos/shared-types';
-import { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride } from '@/lib/admin/llm-settings';
-import { createPrismaPipelinePorts } from '@/lib/agent/prisma-ports';
-import { resolvePipelineFlags, toPipelinePortFlagOverrides } from '@/lib/flags/pipeline-flags';
+import { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride } from '../admin/llm-settings';
+import { createPrismaPipelinePorts } from '../agent/prisma-ports';
+import { resolvePipelineFlags, toPipelinePortFlagOverrides } from '../flags/pipeline-flags';
 import { chunkItems, DEFAULT_MICRO_BATCH_SIZE } from './batch-helpers';
 
 export interface BatchChunkDoneContext {

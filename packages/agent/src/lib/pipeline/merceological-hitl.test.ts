@@ -93,4 +93,22 @@ describe('merceological-hitl', () => {
     expect(gate.workflowState).toBe('classified');
     expect(gate.clarifyingQuestions).toEqual([]);
   });
+
+  it('extracts electrical/industrial specs (Cu/Cu, transformer, ONAN) and skips generic % composition boilerplate', () => {
+    const sheet = buildMerceologicalSheet({
+      description:
+        'Transformador monofásico en pedestal 25 kVA; 13.8 kV / 480–240 V; bobinas Cu/Cu; Z=2.0%; 60 Hz; ONAN; aceite mineral libre de PCB; montaje exterior en poste',
+    });
+
+    const attrMap = Object.fromEntries(sheet.attributes.map((a) => [a.key, a.value]));
+    expect(attrMap.naturaleza_materia).toMatch(/cobre|cu\/cu|aceite mineral/i);
+    expect(attrMap.funcion_uso).toMatch(/transformador|pedestal|montaje/i);
+    expect(attrMap.principio_funcionamiento).toMatch(/monof[aá]sic|onan/i);
+    expect(attrMap.especificaciones_tecnicas).toContain('25 kVA');
+
+    const gate = evaluateHitlGate({ sheet, confidencePct: 68 });
+    expect(
+      gate.clarifyingQuestions.some((q) => /proporción porcentual de materiales/i.test(q.question)),
+    ).toBe(false);
+  });
 });

@@ -10,6 +10,7 @@ export * from './a2ui-inline.js';
 export * from './a2ui-batch.js';
 export * from './a2ui-canvas.js';
 export * from './a2ui-envelope.js';
+export * from './eve-tool-result.js';
 export * from './billing.js';
 export * from './admin.js';
 export * from './admin-ops.js';

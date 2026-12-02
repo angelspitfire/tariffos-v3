@@ -16,7 +16,7 @@ export function ReceiptFileField({ fileName, onFileSelected }: ReceiptFileFieldP
     <div className="space-y-1.5">
       <label
         htmlFor="receipt-upload"
-        className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted"
+        className="block text-xs font-semibold text-ink-muted"
       >
         Comprobante de pago (opcional)
       </label>

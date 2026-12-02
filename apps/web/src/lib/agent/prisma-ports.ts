@@ -1,6 +1,7 @@
 import { prisma } from '@tariffos/database';
 import {
   chapterToSectionPath,
+  createQueryRewriter,
   createRgiLlmRunner,
   createWebSpecsFetcher,
   defaultProvider,
@@ -23,7 +24,7 @@ import { searchTariffCandidatesVector } from './tariff-vector';
 import { findTenantSkuPrecedent } from './tier0-lookup';
 
 const MAX_SEARCH_CANDIDATES = 12;
-const MAX_LEGAL_NOTES = 12;
+const MAX_LEGAL_NOTES = 16;
 
 function buildHsCodeLookupVariants(hsCode: string): string[] {
   const trimmed = hsCode.trim();
@@ -67,6 +68,7 @@ function buildHsScopeVariants(hsPrefix: string): string[] {
 export interface PrismaPipelinePortOptions {
   decisionProviderOverride?: DecisionProviderMode;
   webSearchProviderOverride?: WebSearchProviderOverride;
+  rethrowRewriteErrors?: boolean;
 }
 
 /**
@@ -124,6 +126,10 @@ export function createPrismaPipelinePorts(
     expandSiblingSubheadings: (countryCode, prefixes) =>
       fetchSiblingSubheadings(countryCode, prefixes),
 
+    rewriteQueryForTariff: createQueryRewriter(runtimeLlm, {
+      rethrowOnError: options?.rethrowRewriteErrors,
+    }),
+
     async getLegalNotes(countryCode: string, hsPrefix: string): Promise<LegalNoteRecord[]> {
       const chapter = hsPrefix.replace(/[^0-9]/g, '').slice(0, 2);
       if (!chapter) return [];
@@ -151,10 +157,19 @@ export function createPrismaPipelinePorts(
           parent: { select: { hierarchyPath: true } },
         },
         orderBy: [{ chunkIndex: 'asc' }, { id: 'asc' }],
-        take: MAX_LEGAL_NOTES,
+        take: MAX_LEGAL_NOTES * 2,
       });
 
-      return chunks.map((chunk) => {
+      const scopeSet = new Set(scopeVariants);
+      const sortedChunks = chunks
+        .sort((a, b) => {
+          const aScoped = a.scope?.some((s) => scopeSet.has(s)) ? 0 : 1;
+          const bScoped = b.scope?.some((s) => scopeSet.has(s)) ? 0 : 1;
+          return aScoped - bScoped;
+        })
+        .slice(0, MAX_LEGAL_NOTES);
+
+      return sortedChunks.map((chunk) => {
         const ref = chunk.ruleNumber
           ? `${chunk.heading} (Nota ${chunk.ruleNumber})`
           : chunk.heading;

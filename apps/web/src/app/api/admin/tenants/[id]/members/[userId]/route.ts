@@ -12,8 +12,10 @@ export async function DELETE(
   const guard = await requireAdmin('tenants:deactivate');
   if (!guard.ok) return guard.response;
 
-  const { id: tenantId, userId } = await context.params;
-  const rawBody = await parseJsonBody(request);
+  const [{ id: tenantId, userId }, rawBody] = await Promise.all([
+    context.params,
+    parseJsonBody(request),
+  ]);
   if (rawBody === null) return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
 
   const parsed = OffboardUserInputSchema.safeParse(rawBody);

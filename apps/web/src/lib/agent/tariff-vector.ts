@@ -2,6 +2,7 @@ import { Prisma, prisma } from '@tariffos/database';
 import type { TariffCandidateRecord } from '@tariffos/agent';
 import { formatHsCode } from '@tariffos/shared-types';
 import { embedQueryVectorWithAiClient, type QueryEmbeddingFn } from './query-embedding';
+import { allowsChapter98 } from './tariff-fts-terms';
 
 const DEFAULT_DIMS = 768;
 const DEFAULT_VECTOR_LIMIT = 12;
@@ -33,6 +34,9 @@ export async function searchTariffCandidatesVector(
 
   const dims = vec.length;
   const vecLiteral = `[${vec.join(',')}]`;
+  const ch98Clause = allowsChapter98(trimmed)
+    ? Prisma.empty
+    : Prisma.sql`AND nt."hsCode" NOT LIKE '98%'`;
 
   try {
     const rows =
@@ -56,6 +60,7 @@ export async function searchTariffCandidatesVector(
               AND e."dims" = 768
               AND nt."isActive" = true
               AND nt."isDerogated" = false
+              ${ch98Clause}
             ORDER BY (e."embedding")::vector(768) <=> ${vecLiteral}::vector(768) ASC
             LIMIT ${limit}
           `)
@@ -78,6 +83,7 @@ export async function searchTariffCandidatesVector(
               AND e."dims" = ${dims}
               AND nt."isActive" = true
               AND nt."isDerogated" = false
+              ${ch98Clause}
             ORDER BY e."embedding" <=> ${vecLiteral}::vector ASC
             LIMIT ${limit}
           `);

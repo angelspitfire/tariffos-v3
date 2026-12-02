@@ -82,9 +82,38 @@ export function resolveServerAuthOrigin(request: Request): string {
   return FALLBACK_PRODUCTION_ORIGIN;
 }
 
+const RELATIVE_ORIGIN_ANCHOR = 'https://tariffos.local';
+
+function hasControlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
+
+export function sanitizeRelativeNextPath(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
+    return null;
+  }
+  if (hasControlChars(trimmed)) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed, RELATIVE_ORIGIN_ANCHOR);
+    if (parsed.origin !== RELATIVE_ORIGIN_ANCHOR) {
+      return null;
+    }
+    return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+  } catch {
+    return null;
+  }
+}
+
 export function sanitizeNextPath(raw: string | null | undefined, fallback = '/app'): string {
-  if (!raw) return fallback;
-  return raw.startsWith('/') && !raw.startsWith('//') ? raw : fallback;
+  return sanitizeRelativeNextPath(raw) ?? fallback;
 }
 
 export function buildAuthCallbackUrl(origin: string, nextPath: string): string {

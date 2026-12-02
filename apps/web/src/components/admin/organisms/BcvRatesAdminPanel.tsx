@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { FunnelCard } from '@/components/funnel/atoms/FunnelCard';
+import { withStableKeys } from '@/lib/react-keys';
 import { adminFetchJson } from '@/lib/admin/admin-fetch';
 
 interface RateRecord {
@@ -161,8 +162,8 @@ export function BcvRatesAdminPanel() {
       {history.length > 0 && (
         <div className="text-xs border-t border-border-hairline pt-3 space-y-1">
           <div className="font-semibold text-ink-secondary">Últimos registros</div>
-          {history.slice(0, 5).map((row, idx) => (
-            <div key={row.id ?? `${row.pair}-${row.valueDate}-${idx}`} className="flex justify-between text-ink-muted font-mono text-[11px]">
+          {withStableKeys(history.slice(0, 5), (row) => row.id ?? `${row.pair}-${row.valueDate}-${row.source}`).map(({ item: row, key }) => (
+            <div key={key} className="flex justify-between text-ink-muted font-mono text-[11px]">
               <span>{row.pair} · {row.valueDate} ({row.source})</span>
               <span className="text-ink-primary font-semibold">Bs. {row.rate.toFixed(4)}</span>
             </div>

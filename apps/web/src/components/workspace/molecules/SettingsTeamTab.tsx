@@ -46,14 +46,19 @@ export function SettingsTeamTab({
     }
     setBusy(true);
     setFeedback(null);
-    const res = await onInvite(clean, inviteRole);
-    setBusy(false);
-    if (!res.ok) {
-      setFeedback(res.error ?? 'No se pudo enviar la invitación.');
-      return;
+    try {
+      const res = await onInvite(clean, inviteRole);
+      if (!res.ok) {
+        setFeedback(res.error ?? 'No se pudo enviar la invitación.');
+        return;
+      }
+      setEmail('');
+      setFeedback(`Invitación enviada a ${clean}.`);
+    } catch {
+      setFeedback('No se pudo enviar la invitación.');
+    } finally {
+      setBusy(false);
     }
-    setEmail('');
-    setFeedback(`Invitación enviada a ${clean}.`);
   };
 
   return (

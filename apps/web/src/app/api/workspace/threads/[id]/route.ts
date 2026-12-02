@@ -13,6 +13,10 @@ import {
   parseSessionMeta,
   ThreadPatchSchema,
 } from '@/lib/workspace/thread-api-helpers';
+import {
+  attachLiveFilingsToThreads,
+  findLiveBatchFilings,
+} from '@/lib/workspace/thread-filing-hydration';
 
 function resolvePatchAction(patch: {
   operationalStatus?: string;
@@ -44,7 +48,10 @@ export async function GET(
     return Response.json({ error: 'Forbidden' }, { status: 403 });
   }
 
-  return Response.json({ thread: mapSessionRowToWorkspaceThread(session, true) });
+  const mapped = mapSessionRowToWorkspaceThread(session, true);
+  const liveFilings = await findLiveBatchFilings(db.forTenant(auth.context.tenantId), auth.context.tenantId);
+  const [hydrated] = attachLiveFilingsToThreads([mapped], [session], liveFilings);
+  return Response.json({ thread: hydrated ?? mapped });
 }
 
 export async function PATCH(
@@ -118,6 +125,7 @@ export async function PATCH(
         jurisdictionId: existingMeta.jurisdictionId,
         status: nextStatus,
         ...(existingMeta.eveSessionId ? { eveSessionId: existingMeta.eveSessionId } : {}),
+        ...(existingMeta.activeBatchJob ? { activeBatchJob: existingMeta.activeBatchJob } : {}),
         ...(boundedEvents.length > 0 ? { events: boundedEvents } : {}),
       })
     : undefined;

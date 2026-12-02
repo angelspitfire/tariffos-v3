@@ -126,7 +126,11 @@ export function CountrySelectorBar({
               min={6}
               max={12}
               value={digits}
-              onChange={(e) => setDigits(Number(e.target.value))}
+              onChange={(e) => {
+                if (e.target.value === '') return;
+                const parsed = Number(e.target.value);
+                if (Number.isFinite(parsed)) setDigits(parsed);
+              }}
               className="w-16 rounded-lg border border-border-strong bg-surface-app px-2 py-1.5 text-xs"
             />
             <input

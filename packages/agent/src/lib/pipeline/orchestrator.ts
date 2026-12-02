@@ -1,16 +1,18 @@
-import { formatHsCode, type ClassificationLinePayload } from '@tariffos/shared-types';
-import { calculateDeterministicDuties } from './duties.js';
+import type { ClassificationLinePayload } from '@tariffos/shared-types';
 import { deduplicateInvoiceItems } from './dedup.js';
 import { expandSiblingsForRgi, filterLegalNotesByChapter, retrieveHybridCandidates } from './hybrid-retrieval.js';
-import { applyInsufficientSpecGuard } from './insufficient-spec-guard.js';
 import {
-  appendAuditUnresolved, buildProhibitedPayload, buildTier0Payload, buildTier1Payload,
-  canUseTier1FastPath, hasRichAttachedSpecs, isShortDescription, mergeTariffFlags, projectToLine,
+  buildProhibitedPayload, buildTier0Payload, buildTier1Payload,
+  canUseTier1FastPath, hasRichAttachedSpecs, isShortDescription, projectToLine,
 } from './orchestrator-helpers.js';
+import {
+  buildTier2Payload, rescueCandidatesWithQueryRewrite, runTier2WithVerification,
+} from './orchestrator-tier2.js';
+import { runMerceologySufficiencyGate } from '../merceology-gate/hitl-payload.js';
 import { runCompliancePreGate } from './pre-gate.js';
 import { auditTariffAgainstOfficialSchedule } from './tariff-validator.js';
 import {
-  DEFAULT_MAX_WEB_GROUNDING_STANDARD, HIGH_CONFIDENCE_THRESHOLD,
+  DEFAULT_MAX_WEB_GROUNDING_STANDARD,
   type BatchPipelineResult, type InvoiceItemInput, type PipelinePorts, type PipelineRunOptions,
 } from './types.js';
 
@@ -54,6 +56,12 @@ async function classifyUniqueItem(
     }
   }
 
+  // 3b. Fast 0-token Merceological Sufficiency Gate when web grounding is not configured
+  if (!ports.fetchWebSpecs) {
+    const blocked = await runMerceologySufficiencyGate(item, item.description, candidates, ports.evaluateMerceologyGate);
+    if (blocked) return blocked;
+  }
+
   const topCandidate = candidates[0];
   if (topCandidate && canUseTier1FastPath(candidates)) {
     const verified = await ports.verifyHsCode(options.countryCode, topCandidate.hsCode);
@@ -63,7 +71,15 @@ async function classifyUniqueItem(
     }
   }
 
-  // 4. Optional Web Grounding (bounded in Standard mode, skipped when specs are already attached)
+  // 4. Optional SA Query Rewrite rescue when initial retrieval has low confidence (brands / English jargon)
+  const effectiveCandidates = await rescueCandidatesWithQueryRewrite(
+    item,
+    candidates,
+    ports,
+    options.countryCode,
+  );
+
+  // 4b. Optional Web Grounding (bounded in Standard mode, skipped when specs are already attached)
   let webContext: string | undefined;
   const needsGrounding =
     Boolean(options.deepMode) ||
@@ -74,9 +90,15 @@ async function classifyUniqueItem(
     webContext = (await ports.fetchWebSpecs(item.description)) ?? undefined;
   }
 
+  if (ports.fetchWebSpecs) {
+    const enriched = webContext ? `${item.description} ${webContext}` : item.description;
+    const blocked = await runMerceologySufficiencyGate(item, enriched, effectiveCandidates, ports.evaluateMerceologyGate);
+    if (blocked) return blocked;
+  }
+
   // 5. Tier 2: Expand sibling 6-digit subheadings, RGI 1 -> 6 Reasoning, Legal Notes & Audit
   options.onProgress?.({ stage: 'rgi_reasoning', label: 'Aplicando recorrido RGI 1 → 6', progressPct: 72 });
-  const rgiCandidates = await expandSiblingsForRgi(ports, options.countryCode, candidates);
+  const rgiCandidates = await expandSiblingsForRgi(ports, options.countryCode, effectiveCandidates);
 
   const topCandidates = rgiCandidates.slice(0, MAX_CANDIDATES_FOR_NOTES);
   const prefixes = [...new Set(topCandidates.map((c) => c.hsCode.slice(0, 4)))];
@@ -86,58 +108,24 @@ async function classifyUniqueItem(
     topCandidates.map((c) => c.hsCode),
   );
 
-  const rawRgi = await ports.runRgiReasoning({
+  const { rgi, verified, audit } = await runTier2WithVerification({
     item,
-    candidates: rgiCandidates,
+    rgiCandidates,
     notes,
     webContext,
-    deepMode: Boolean(options.deepMode),
-    countryCode: options.countryCode,
+    ports,
+    options,
   });
-  const rgi = applyInsufficientSpecGuard(item, rawRgi, rgiCandidates, webContext);
 
-  options.onProgress?.({ stage: 'verifying_tariff', label: 'Verificando código en Arancel Oficial y tributos', progressPct: 90 });
-  const verified = await ports.verifyHsCode(options.countryCode, rgi.hsCode);
-  const audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: rgi.hsCode }, verified);
-  const fallbackRecord = verified ?? {
-    hsCode: rgi.hsCode,
-    description: 'Unverified HS code — manual tariff check required',
-    adValoremRate: 0,
-    ivaRate: 0,
-    unit: item.unit ?? 'u',
-  };
-
-  const formattedHsCode = formatHsCode(fallbackRecord.hsCode);
-  const flags = mergeTariffFlags(rgi.flags, fallbackRecord, audit, {
+  return buildTier2Payload({
+    item,
+    rgi,
+    verified,
+    audit,
+    rgiCandidates,
     countryCode: options.countryCode,
-    originCountry: item.originCountry,
+    webContext,
   });
-  const unresolved = appendAuditUnresolved(rgi.unresolved, formattedHsCode, audit);
-  const isVerified = Boolean(verified && audit.codeDigitsMatch);
-  const confidencePct = isVerified
-    ? rgi.confidencePct
-    : Math.min(rgi.confidencePct, HIGH_CONFIDENCE_THRESHOLD - 1);
-
-  return {
-    lineId: item.lineId,
-    product: item.description,
-    hsCode: formattedHsCode,
-    officialDescription: fallbackRecord.description,
-    originCountry: item.originCountry,
-    confidenceLevel: isVerified ? rgi.confidenceLevel : 'Medio',
-    confidencePct,
-    confidenceReason: rgi.confidenceReason,
-    rgiSteps: rgi.rgiSteps,
-    alternatives: rgi.alternatives.map((alt) => ({ ...alt, code: formatHsCode(alt.code) })),
-    rejected: rgi.rejected.map((rej) => ({ ...rej, code: formatHsCode(rej.code) })),
-    flags,
-    unresolved,
-    duties: calculateDeterministicDuties(item.cifValue, fallbackRecord),
-    tierUsed: 'tier2_rgi',
-    verifiedAgainstDb: isVerified,
-    modelUsed: rgi.modelUsed,
-    ...(rgi.tokenUsage ? { tokenUsage: rgi.tokenUsage } : {}),
-  };
 }
 
 /**

@@ -17,7 +17,7 @@ const WORDMARK_SIZE = {
   md: 'text-[15px]',
 } as const;
 
-/** TariffOS logo: dark pill with a white and a brand-blue dot, plus the wordmark. */
+/** Haforis logo: dark pill with a white and a brand-blue dot, plus the wordmark. */
 export function BrandMark({
   href = '/',
   showBadge = true,
@@ -27,17 +27,20 @@ export function BrandMark({
   return (
     <Link
       href={href}
-      aria-label="TariffOS, ir al inicio"
+      aria-label="Haforis, ir al inicio"
       className="inline-flex items-center gap-2 text-ink-primary whitespace-nowrap shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-brand"
     >
       <span
-        className={`${PILL_SIZE[size]} rounded-full bg-surface-inverted text-ink-on-inverted inline-flex items-center gap-1 shrink-0`}
+        className={`${PILL_SIZE[size]} rounded-full bg-brand-pill-bg border border-border-strong inline-flex items-center gap-1 shrink-0`}
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-current" />
-        <span className="w-1.5 h-1.5 rounded-full bg-accent-brand dark:bg-sky-400" />
+        <span className="w-1.5 h-1.5 rounded-full bg-brand-pill-dot-white" />
+        <span className="w-1.5 h-1.5 rounded-full bg-brand-dot-blue" />
       </span>
-      <span className={`${WORDMARK_SIZE[size]} font-semibold tracking-tight text-ink-primary`}>
-        TariffOS
+      <span
+        translate="no"
+        className={`${WORDMARK_SIZE[size]} font-semibold tracking-tight text-ink-primary`}
+      >
+        Haforis
       </span>
       {showBadge ? (
         <span

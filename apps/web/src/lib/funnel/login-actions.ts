@@ -4,6 +4,7 @@ import {
   buildAuthCallbackUrl,
   resolveBrowserAuthOrigin,
   sanitizeNextPath,
+  sanitizeRelativeNextPath,
 } from './auth-origin';
 import {
   readMockProfile,
@@ -14,9 +15,10 @@ import { validateSignupCredentials } from './password-policy';
 
 export type AuthTab = 'signin' | 'signup';
 
-export function resolveSafeNext(raw: string | null): string | null {
-  if (!raw) return null;
-  return raw.startsWith('/') && !raw.startsWith('//') ? raw : null;
+export { sanitizeRelativeNextPath };
+
+export function resolveSafeNext(raw: string | null | undefined): string | null {
+  return sanitizeRelativeNextPath(raw);
 }
 
 export function parseBillingCycle(raw: string | null): SubscriptionBillingCycle {

@@ -13,13 +13,10 @@ export interface BackgroundTasksPillProps {
 export function BackgroundTasksPill({ tasks, onSelectTask }: BackgroundTasksPillProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const isOpen = open && tasks.length > 0;
 
   useEffect(() => {
-    if (tasks.length === 0) setOpen(false);
-  }, [tasks.length]);
-
-  useEffect(() => {
-    if (!open) return;
+    if (!isOpen) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     const onDown = (e: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
@@ -30,7 +27,7 @@ export function BackgroundTasksPill({ tasks, onSelectTask }: BackgroundTasksPill
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('mousedown', onDown);
     };
-  }, [open]);
+  }, [isOpen]);
 
   if (tasks.length === 0) return null;
 
@@ -41,7 +38,7 @@ export function BackgroundTasksPill({ tasks, onSelectTask }: BackgroundTasksPill
       <button
         type="button"
         onClick={() => setOpen((p) => !p)}
-        aria-expanded={open}
+        aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label={ariaLabel}
         className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full border border-accent-border bg-accent-soft px-2.5 text-[11px] font-semibold text-accent-ink transition-colors hover:bg-accent-soft/80 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
@@ -51,7 +48,7 @@ export function BackgroundTasksPill({ tasks, onSelectTask }: BackgroundTasksPill
         <ChevronDown className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
       </button>
 
-      {open ? (
+      {isOpen ? (
         <div
           role="menu"
           aria-label="Tareas activas en segundo plano"

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Camera, FilePlus2, FileSpreadsheet, Globe, PanelRightOpen, Search } from 'lucide-react';
+import { Camera, FilePlus2, Globe, PanelRightOpen, Search } from 'lucide-react';
 import type { UserProfileSettings } from '@tariffos/shared-types';
 
 export type ComposerMenuKind = 'attach' | 'tools' | null;
@@ -14,7 +14,6 @@ export interface ComposerMenusProps {
   profile: UserProfileSettings;
   onClose: () => void;
   onTriggerUpload: () => void;
-  onTriggerBatchUpload?: () => void;
   onUpdateProfile: (patch: Partial<UserProfileSettings>) => void;
   onOpenCamera: () => void;
 }
@@ -24,7 +23,6 @@ export function ComposerMenus({
   profile,
   onClose,
   onTriggerUpload,
-  onTriggerBatchUpload,
   onUpdateProfile,
   onOpenCamera,
 }: ComposerMenusProps) {
@@ -53,28 +51,10 @@ export function ComposerMenus({
         >
           <FilePlus2 className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" aria-hidden="true" />
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-ink-primary">Subir archivos o fotos</div>
-            <div className="text-[11px] text-ink-muted">Adjuntar ficha técnica al chat actual</div>
+            <div className="text-xs font-semibold text-ink-primary">Subir factura, Excel, PDF o foto</div>
+            <div className="text-[11px] text-ink-muted">Fichas, manifiestos y escaneos directo en el hilo</div>
           </div>
         </button>
-
-        {onTriggerBatchUpload ? (
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              onClose();
-              onTriggerBatchUpload();
-            }}
-            className={`flex w-full cursor-pointer items-start gap-2.5 rounded-lg p-2.5 text-left transition-colors hover:bg-surface-hover ${FOCUS_RING}`}
-          >
-            <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" aria-hidden="true" />
-            <div className="min-w-0">
-              <div className="text-xs font-semibold text-ink-primary">Procesar lote masivo</div>
-              <div className="text-[11px] text-ink-muted">Factura Excel, CSV, PDF o foto (VL)</div>
-            </div>
-          </button>
-        ) : null}
 
         <button
           type="button"

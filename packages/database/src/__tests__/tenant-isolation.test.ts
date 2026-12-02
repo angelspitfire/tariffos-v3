@@ -157,4 +157,52 @@ describe('db.forTenant / db.forSystem', () => {
     expect(executedRaw.some((s) => s.includes('tariffos_app'))).toBe(true);
     expect(executedRaw.some((s) => s.includes('app.current_tenant') && s.includes('tenant-123'))).toBe(true);
   });
+
+  it('dispatches model queries onto the active RLS transaction client instead of root query()', async () => {
+    const txFindMany = vi.fn(async (args: Record<string, unknown>) => [{ id: 'tx-row', args }]);
+    const rootQuerySpy = vi.fn(async () => [{ id: 'leaked-root-row' }]);
+
+    const fakeTx = {
+      $executeRaw: vi.fn(async () => 0),
+      $queryRaw: vi.fn(async () => []),
+      payment: {
+        findMany: txFindMany,
+      },
+    };
+
+    const fakeBase = {
+      $transaction: vi.fn(async (fn: (tx: typeof fakeTx) => Promise<unknown>) => fn(fakeTx)),
+      $extends: vi.fn((ext: {
+        query: {
+          $allModels: {
+            $allOperations: (ctx: {
+              model?: string;
+              operation: string;
+              args: Record<string, unknown>;
+              query: (a: Record<string, unknown>) => Promise<unknown>;
+            }) => Promise<unknown>;
+          };
+        };
+      }) => ({
+        payment: {
+          findMany: (args: Record<string, unknown> = {}) =>
+            ext.query.$allModels.$allOperations({
+              model: 'Payment',
+              operation: 'findMany',
+              args,
+              query: rootQuerySpy,
+            }),
+        },
+      })),
+    };
+
+    const tenantDb = createTenantClientWithBase(fakeBase as never, 'tenant-abc') as unknown as {
+      payment: { findMany: (a?: Record<string, unknown>) => Promise<unknown[]> };
+    };
+
+    const rows = await tenantDb.payment.findMany({ take: 10 });
+    expect(txFindMany).toHaveBeenCalledWith({ take: 10, where: { tenantId: 'tenant-abc' } });
+    expect(rootQuerySpy).not.toHaveBeenCalled();
+    expect(rows).toHaveLength(1);
+  });
 });

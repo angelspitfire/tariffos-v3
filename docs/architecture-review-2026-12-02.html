@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architecture review for tariffos-v3 (2026-12-02)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+      mermaid.initialize({
+        startOnLoad: true,
+        theme: "neutral",
+        securityLevel: "loose",
+        flowchart: { curve: "basis", htmlLabels: true },
+        sequence: { actorMargin: 28, messageMargin: 24, boxMargin: 6 }
+      });
+    </script>
+    <style>
+      .seam { stroke-dasharray: 5 4; }
+      .leak { stroke: #dc2626; }
+      .deep {
+        background: linear-gradient(135deg, #0f172a, #1e293b);
+        box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.55);
+      }
+      .mermaid svg { height: auto; max-height: 340px; width: 100%; }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-slate-900 font-sans antialiased">
+    <main class="max-w-5xl mx-auto px-6 py-12 space-y-12">
+      <!-- Header -->
+      <header class="border-b border-stone-300 pb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-slate-500 font-mono">2026-12-02 · HEAD 34ee2c9 · ADR Aprobado</p>
+          <h1 class="text-3xl font-serif font-semibold tracking-tight text-slate-900 mt-1">tariffos-v3</h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-700 bg-white border border-stone-200 rounded-lg px-4 py-2.5 shadow-2xs">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block w-3.5 h-3.5 rounded-sm border border-slate-400 bg-white"></span>
+            módulo
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block w-5 border-t-2 border-dashed border-slate-500"></span>
+            seam
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block w-5 border-t-2 border-red-600 relative">
+              <span class="absolute -right-0.5 -top-1 text-red-600 text-[10px] leading-none">▸</span>
+            </span>
+            fuga (leakage)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="inline-block w-3.5 h-3.5 rounded-sm bg-slate-900 border-2 border-slate-950"></span>
+            módulo profundo
+          </span>
+        </div>
+      </header>
+
+      <!-- Candidates -->
+      <section id="candidates" class="space-y-10">
+
+        <!-- CANDIDATE 1: Mermaid flowchart -->
+        <article id="candidate-1" class="rounded-xl border border-stone-200 bg-white p-6 md:p-8 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <h2 class="text-xl font-serif font-semibold text-slate-900">
+              1. Consolidar los 6 llamadores de clasificación y cortar los imports cruzados de <code class="font-mono text-base">agent/</code>
+            </h2>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-900 text-emerald-300">Prioridad 1 · Crítico</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">Strong</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-stone-100 text-slate-700 border border-stone-200">ports &amp; adapters</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-stone-100 text-slate-700 border border-stone-200">in-process</span>
+            </div>
+          </div>
+
+          <div class="font-mono text-xs text-slate-600 bg-stone-50 border border-stone-200 rounded-lg px-3.5 py-2.5 space-y-1">
+            <div>agent/tools/{classify_item,analyze_invoice_manifest,enqueue_invoice_batch,calculate_duties,get_bcv_rate,search_tariff,verify_hs_code}.ts</div>
+            <div>agent/{model-resolver.ts,lib/tenant-auth.ts} · packages/ai-client/src/config.ts · apps/web/src/lib/admin/llm-settings.ts</div>
+            <div>apps/web/src/lib/agent/{authorized-classify,prisma-ports,envelope-builder,cloud-session}.ts · apps/web/src/app/api/classify-stream/route.ts</div>
+            <div>apps/web/src/lib/inngest/batch-executor.ts</div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <!-- BEFORE -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[320px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-slate-500 mb-2">Antes · 6 rutas divergentes e imports relativos</div>
+              <div class="rounded border border-stone-200 bg-white p-2 flex-1 flex items-center justify-center overflow-hidden">
+                <pre class="mermaid">
+flowchart LR
+  C1["Eve classify_item"] -->|"../../apps/web"| AUTH["authorized-classify"]
+  C2["Eve analyze_manifest"] -. "omite cuota + audit" .-> PORTS["prisma-ports"]
+  C3["classify-stream"] -. "pierde auditMeta" .-> PORTS
+  C4["batch-executor"] -. "dedup x2" .-> PORTS
+  CFG1["model-resolver"] -. "caché aislada" .-> CFG2["llm-settings"]
+  AUTH --> PORTS
+  classDef leak stroke:#dc2626,stroke-width:2px,color:#991b1b,fill:#fef2f2;
+  class C2,C3,C4,CFG1 leak;
+                </pre>
+              </div>
+              <div class="text-[11px] text-red-700 font-medium mt-2">
+                Fuga activa: <code class="font-mono">analyze_invoice_manifest</code> clasifica hasta 25 ítems en Cloud sin cuota ni <code class="font-mono">DecisionArtifact</code>
+              </div>
+            </div>
+
+            <!-- AFTER -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[320px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-emerald-700 mb-2">Después · Un módulo profundo compartido</div>
+              <div class="rounded border border-stone-200 bg-white p-2 flex-1 flex items-center justify-center overflow-hidden">
+                <pre class="mermaid">
+flowchart LR
+  E1["Eve classify_item"] --> EXEC["Ejecución Autorizada de Clasificación"]
+  E2["Eve analyze_manifest"] --> EXEC
+  B1["Inngest Lotes"] --> EXEC
+  S1["Ruta Stream"] --> EXEC
+  EXEC -. "seam" .-> L["Adaptador Live (Prisma + LLM + Cuota + Audit)"]
+  EXEC -. "seam" .-> O["Adaptador Offline Único"]
+  classDef deep fill:#0f172a,stroke:#020617,color:#f8fafc,stroke-width:3px;
+  class EXEC deep;
+                </pre>
+              </div>
+              <div class="text-[11px] text-emerald-800 font-medium mt-2">
+                Cero imports <code class="font-mono">../../apps/web</code>; cuota, flags, LLM y auditoría en un solo lugar
+              </div>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-sm">
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Problema</span>
+              Seis llamadores re-arman clasificación y siete herramientas de Eve importan <code class="font-mono text-xs">../../apps/web/src/lib/*</code>, dejando a <code class="font-mono text-xs">analyze_invoice_manifest</code> sin control de cuota ni auditoría, a <code class="font-mono text-xs">classify-stream</code> sin <code class="font-mono text-xs">auditMeta</code> y la resolución de modelos LLM partida en tres cachés incoherentes.
+            </div>
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Solución</span>
+              Alojar <code class="font-mono text-xs">executeAuthorizedClassification</code> (1..N líneas) en <code class="font-mono text-xs">packages/agent/src/application/</code> y el ensamblador compartido (Prisma + cuota + caché LLM + <code class="font-mono text-xs">DecisionArtifact</code>) en <code class="font-mono text-xs">packages/runtime</code> (<code class="font-mono text-xs">@tariffos/runtime</code>) consumido por <code class="font-mono text-xs">agent/</code> y <code class="font-mono text-xs">apps/web</code>.
+            </div>
+          </div>
+
+          <ul class="grid sm:grid-cols-2 gap-2 text-xs text-slate-700 pt-1">
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span><strong>locality:</strong> cuota, flags, LLM y auditoría juntos</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span><strong>leverage:</strong> una interfaz para Eve, lotes y stream</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Cierra bypass de facturación en manifiestos de chat</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Elimina deduplicación doble y ~280 LOC repetidos</span></li>
+          </ul>
+
+          <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs text-emerald-950">
+            <strong>Verificación / Test:</strong> Test de integración confirmando rechazo por cuota agotada y emisión de <code class="font-mono">DecisionArtifact</code> + <code class="font-mono">auditMeta</code> tanto en 1 ítem como en manifiestos de 2–25 líneas, invalidación inmediata de caché LLM tras <code class="font-mono">saveLlmRuntimeConfig</code> y regla en <code class="font-mono">.oxlintrc.jsonc</code> bloqueando imports <code class="font-mono">agent/ → apps/web</code>.
+          </div>
+        </article>
+
+        <!-- CANDIDATE 2: Hand-built editorial islands vs unified core -->
+        <article id="candidate-2" class="rounded-xl border border-stone-200 bg-white p-6 md:p-8 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <h2 class="text-xl font-serif font-semibold text-slate-900">
+              2. Conectar los motores v2 huérfanos (Tributos, Ingesta y Suficiencia Merceológica) y retirar v1
+            </h2>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-900 text-emerald-300">Prioridad 2 · Funcional</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">Strong</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-stone-100 text-slate-700 border border-stone-200">in-process</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-stone-100 text-slate-700 border border-stone-200">ports &amp; adapters</span>
+            </div>
+          </div>
+
+          <div class="font-mono text-xs text-slate-600 bg-stone-50 border border-stone-200 rounded-lg px-3.5 py-2.5 space-y-1">
+            <div>packages/agent/src/lib/pipeline/{duties,duty-engine,duty-valuation,orchestrator,merceological-hitl}.ts</div>
+            <div>packages/agent/src/lib/document-ingestion/* (487 LOC) · packages/agent/src/lib/merceology-gate/* (583 LOC)</div>
+            <div>packages/agent/src/domain/ports/{fiscal-context,structured-extraction,batch-repository,progress-channel}.port.ts</div>
+            <div>apps/web/src/lib/inngest/{batch-file-extractor,batch-request-parser}.ts · apps/web/src/lib/agent/prisma-repository-adapters.ts</div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <!-- BEFORE -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[330px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-slate-500">Antes · ~1.900 LOC v2 desconectados junto a v1 activo</div>
+              <div class="flex-1 flex flex-col justify-center gap-2.5 py-2">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="rounded border border-dashed border-amber-400 bg-amber-50/60 p-2.5 space-y-1">
+                    <div class="text-[10px] uppercase tracking-wider font-semibold text-amber-900">Islas v2 (0 llamadores prod)</div>
+                    <ul class="text-[11px] font-mono text-amber-900 space-y-0.5">
+                      <li>· duty-engine v2 (555 LOC)</li>
+                      <li>· doc-ingestion v2 (487 LOC)</li>
+                      <li>· repo-adapters (stubs rotos)</li>
+                      <li>· supabase-progress (0 uso)</li>
+                    </ul>
+                  </div>
+                  <div class="rounded border border-red-300 bg-red-50/50 p-2.5 space-y-1">
+                    <div class="text-[10px] uppercase tracking-wider font-semibold text-red-800">Rutas v1 en producción</div>
+                    <ul class="text-[11px] font-mono text-red-800 space-y-0.5">
+                      <li>· duties.ts (.toNumber sin round)</li>
+                      <li>· invoice-llm-extractor (sin math)</li>
+                      <li>· /api/batch extrae antes de cuota</li>
+                      <li>· 6 puertas HITL paralelas</li>
+                    </ul>
+                  </div>
+                </div>
+                <div class="rounded border border-red-300 bg-white p-2.5 space-y-1">
+                  <div class="flex items-center justify-between text-[10px] uppercase tracking-wider font-semibold text-red-700">
+                    <span>Merceology Gate v2 medio conectado</span>
+                    <span class="font-mono">3 fugas activas</span>
+                  </div>
+                  <div class="text-[11px] text-slate-700">
+                    1) <code class="font-mono text-[10px]">fetchWebSpecs</code> habilita bypass en Tier 1 ·
+                    2) colisión <code class="font-mono text-[10px]">pre_gate_blocked</code> marca ítems ambiguos como contrabando ·
+                    3) <code class="font-mono text-[10px]">evaluateMerceologyGate</code> sin adaptador
+                  </div>
+                </div>
+              </div>
+              <div class="text-[11px] text-red-700 font-medium">Tests pasan sobre islas v2 mientras producción ejecuta v1</div>
+            </div>
+
+            <!-- AFTER -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[330px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-emerald-700">Después · Módulos v2 como única implementación viva</div>
+              <div class="flex-1 flex flex-col justify-center gap-3 py-2">
+                <div class="deep rounded-lg border-2 border-slate-950 p-4 text-stone-100 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs uppercase tracking-wider font-semibold text-emerald-300">Núcleo Determinista y Merceológico v2</span>
+                    <span class="text-[10px] font-mono text-slate-400">sin duplicados v1</span>
+                  </div>
+                  <div class="space-y-1.5 text-[11px] text-slate-200">
+                    <div class="bg-slate-800/85 rounded px-2.5 py-1.5 flex justify-between">
+                      <span>Tributos decimal.js + vigencia temporal</span>
+                      <span class="font-mono text-emerald-300">navegador + servidor</span>
+                    </div>
+                    <div class="bg-slate-800/85 rounded px-2.5 py-1.5 flex justify-between">
+                      <span>Ingesta híbrida + Gate matemático post-cuota</span>
+                      <span class="font-mono text-emerald-300">Inngest diferido</span>
+                    </div>
+                    <div class="bg-slate-800/85 rounded px-2.5 py-1.5 flex justify-between">
+                      <span>Gate merceológico antes de Tier 1 (<code class="font-mono">pending_merceology</code>)</span>
+                      <span class="font-mono text-emerald-300">candidatas reales</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="border-t-2 border-dashed border-slate-400 relative">
+                  <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-stone-50 px-2 text-[10px] font-mono uppercase tracking-wider text-slate-600">seams con adaptadores reales</span>
+                </div>
+                <div class="rounded border border-slate-300 bg-white px-3 py-2 text-[11px] text-slate-700 flex justify-between">
+                  <span>Eliminados: <code class="font-mono">prisma-repository-adapters</code> y extractores/HITL v1</span>
+                  <span class="font-mono text-emerald-700">0 código muerto</span>
+                </div>
+              </div>
+              <div class="text-[11px] text-emerald-800 font-medium">Tests de unidad e integración verifican el mismo motor que corre en vivo</div>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-sm">
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Problema</span>
+              Los módulos v2 de tributos, ingesta documental y puertos tienen cero llamadores en producción (o stubs rotos), mientras el gate merceológico se salta en Tier 1, reutiliza el estado <code class="font-mono text-xs">pre_gate_blocked</code> y <code class="font-mono text-xs">POST /api/batch</code> extrae PDFs síncronamente antes de validar cuota.
+            </div>
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Solución</span>
+              Enrutar todos los llamadores hacia los motores v2 de tributos e ingesta diferida post-cuota, ejecutar el gate merceológico antes de Tier 1 con estado propio <code class="font-mono text-xs">pending_merceology</code> y opciones estructuradas, y borrar los stubs y duplicados v1.
+            </div>
+          </div>
+
+          <ul class="grid sm:grid-cols-2 gap-2 text-xs text-slate-700 pt-1">
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span><strong>leverage:</strong> ~1.900 LOC v2 pasan a producción real</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span><strong>locality:</strong> un motor de tributos, uno de ingesta, un gate</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Elimina flotantes sin redondear y falsos bloqueos</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Corta consumo VLM previo al chequeo de cuota</span></li>
+          </ul>
+
+          <div class="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs text-amber-900">
+            <strong>Alineación con especificaciones (<code class="font-mono">DUTY_ENGINE_V2_SPEC</code>, <code class="font-mono">DOCUMENT_INGESTION_VLM_SPEC</code>, <code class="font-mono">MERCEOLOGY_SUFFICIENCY_GATE_SPEC</code>):</strong> no reabre esas decisiones; completa su cableado real y poda los seams hipotéticos de un solo adaptador.
+          </div>
+
+          <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs text-emerald-950">
+            <strong>Verificación / Test:</strong> Tests de integración validando paridad decimal + <code class="font-mono">calculationSnapshot</code> entre Canvas/Eve/lotes, rechazo <code class="font-mono">402/429</code> en <code class="font-mono">POST /api/batch</code> con 0 llamadas al extractor LLM/VLM, emisión de <code class="font-mono">tierUsed === 'pending_merceology'</code> antes de Tier 1 (<code class="font-mono">--suite=traps &gt;= 93%</code>) y mapeo puente compatible en switches actuales de UI antes de Fase 2.
+          </div>
+        </article>
+
+        <!-- CANDIDATE 3: Mermaid sequenceDiagram -->
+        <article id="candidate-3" class="rounded-xl border border-stone-200 bg-white p-6 md:p-8 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <h2 class="text-xl font-serif font-semibold text-slate-900">
+              3. Unificar el estado Hilo/Canvas y proteger las mutaciones del operador frente a Eve
+            </h2>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-stone-100">Prioridad 4 · Fusionado con #4</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">Strong</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-stone-100 text-slate-700 border border-stone-200">in-process</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-stone-100 text-slate-700 border border-stone-200">local-substitutable</span>
+            </div>
+          </div>
+
+          <div class="font-mono text-xs text-slate-600 bg-stone-50 border border-stone-200 rounded-lg px-3.5 py-2.5 space-y-1">
+            <div>apps/web/src/lib/workspace/{use-workspace-state,use-canvas-tabs,use-workspace-canvas-controller,canvas-pane-state,thread-mutations,eve-observer-sync}.ts</div>
+            <div>apps/web/src/components/workspace/molecules/{EveRuntimeObserver,EveMessageItem}.tsx · organisms/{BatchItemInspector,RgiPathAndComparatorView}.tsx</div>
+            <div>apps/web/src/components/workspace/organisms/AssistantThreadSurface.tsx · lib/workspace/{use-workspace-classification,classify-client,offline-*}.ts</div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <!-- BEFORE -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[340px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-slate-500 mb-2">Antes · Doble almacén pisa sellos y apunta al ítem erróneo</div>
+              <div class="rounded border border-stone-200 bg-white p-2 flex-1 flex items-center justify-center overflow-x-auto">
+                <pre class="mermaid">
+sequenceDiagram
+  actor Op as Agente Aduanal
+  participant Tab as useCanvasTabs
+  participant WS as useWorkspaceState
+  participant Eve as EveRuntimeObserver
+  Op->>Tab: Selecciona pestaña Dictamen #1
+  Note over Tab,WS: selectedCanvasMsgId queda en #2
+  Op->>WS: Aprobar expediente
+  WS-->>WS: Sella Dictamen #2 por error
+  Eve->>WS: Nuevo turno (mergeSyncedMessages)
+  WS-->>WS: Sobrescribe envelope y borra sello
+                </pre>
+              </div>
+              <div class="text-[11px] text-red-700 font-medium mt-2">
+                Además: <code class="font-mono">BatchItemInspector</code> descarta la ficha editada y ~950 LOC no-Eve siguen en sombra
+              </div>
+            </div>
+
+            <!-- AFTER -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[340px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-emerald-700 mb-2">Después · Sesión única con overlay inmutable de mutaciones</div>
+              <div class="rounded border border-stone-200 bg-white p-2 flex-1 flex items-center justify-center overflow-x-auto">
+                <pre class="mermaid">
+sequenceDiagram
+  actor Op as Agente Aduanal
+  participant Mod as Sesión + Canvas Profundo
+  participant Eve as Eve Stream
+  Eve->>Mod: Emite mensaje y artefactos (1 parseo)
+  Op->>Mod: Selecciona pestaña Dictamen #1
+  Op->>Mod: Aprobar / editar ficha
+  Mod-->>Mod: Guarda overlay por messageId activo
+  Eve->>Mod: Siguiente turno
+  Mod-->>Mod: Re-aplica overlay (sello intacto)
+                </pre>
+              </div>
+              <div class="text-[11px] text-emerald-800 font-medium mt-2">
+                Una sola selección activa; cero pérdida de sellos o fichas; -950 LOC heredados
+              </div>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-sm">
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Problema</span>
+              Tres modelos paralelos de selección en el Canvas hacen que aprobar selle otro expediente distinto al visible, <code class="font-mono text-xs">mergeSyncedMessagesIntoThread</code> pisa sellos y triajes en el siguiente turno de Eve, <code class="font-mono text-xs">BatchItemInspector</code> ignora la ficha editada y la arquitectura previa a Eve sigue instanciándose sin uso.
+            </div>
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Solución</span>
+              Consolidar pestañas del Canvas, parseo único de Eve y un overlay autoritativo de mutaciones del operador en un solo módulo profundo de sesión, retirando <code class="font-mono text-xs">AssistantThreadSurface</code> y el clasificador offline del navegador.
+            </div>
+          </div>
+
+          <ul class="grid sm:grid-cols-2 gap-2 text-xs text-slate-700 pt-1">
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span><strong>locality:</strong> selección de pestaña y acción apuntan al mismo ID</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Sellos y ediciones de lote sobreviven nuevos turnos</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Tests puros de estado sin montar seis mocks de hooks</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Elimina ~950 LOC de chat/offline en sombra</span></li>
+          </ul>
+
+          <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs text-emerald-950">
+            <strong>Verificación / Test:</strong> Test determinista de estado confirmando que activar la pestaña #1 y aprobar sella #1 (nunca #2), que un nuevo turno de Eve preserva <code class="font-mono">reviewStatus: 'approved'</code> y los 7 atributos de <code class="font-mono">MerceologicalSheetCard</code>, y que <code class="font-mono">AssistantThreadSurface</code> desaparece del árbol.
+          </div>
+        </article>
+
+        <!-- CANDIDATE 4: Mass diagram (interface vs implementation) -->
+        <article id="candidate-4" class="rounded-xl border border-stone-200 bg-white p-6 md:p-8 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <h2 class="text-xl font-serif font-semibold text-slate-900">
+              4. Colapsar la cascada pasamanos de <code class="font-mono text-base">Workspace*Slot</code> (21–38 props) detrás de un seam estrecho
+            </h2>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-800 text-stone-100">Prioridad 5 · Fusionado con #3</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">Strong</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-stone-100 text-slate-700 border border-stone-200">in-process</span>
+            </div>
+          </div>
+
+          <div class="font-mono text-xs text-slate-600 bg-stone-50 border border-stone-200 rounded-lg px-3.5 py-2.5 space-y-1">
+            <div>apps/web/src/components/workspace/templates/WorkspaceSplitShell.tsx · organisms/{WorkspaceMainBody,WorkspaceCanvasPane,EveThreadSurface}.tsx</div>
+            <div>apps/web/src/components/workspace/molecules/{WorkspaceCanvasSlot,WorkspaceSidebarSlot,WorkspaceThreadSlot,WorkspaceModalsSlot,CanvasArtifactRenderer}.tsx</div>
+            <div>apps/web/src/lib/workspace/{use-workspace-shell-controller,use-workspace-state,use-workspace-hydration,use-workspace-process-actions}.ts</div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <!-- BEFORE: Mass diagram -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[320px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-slate-500">Antes · Interfaz tan ancha como la implementación</div>
+              <div class="flex-1 flex flex-col justify-center gap-2.5 py-2">
+                <div class="grid grid-cols-4 gap-2 items-end h-48 pt-2">
+                  <div class="flex flex-col h-full justify-end gap-1">
+                    <div class="bg-red-100 border border-red-400 rounded-t px-1.5 py-2 text-center h-28 flex flex-col justify-center">
+                      <span class="text-[10px] font-mono font-semibold text-red-900">38 props</span>
+                      <span class="text-[9px] text-red-700">interfaz</span>
+                    </div>
+                    <div class="bg-white border border-slate-300 rounded-b px-1.5 py-1 text-center h-8 flex items-center justify-center">
+                      <span class="text-[9px] font-mono text-slate-600">12 LOC</span>
+                    </div>
+                    <div class="text-[9px] uppercase tracking-wider text-center font-semibold text-slate-600 truncate">CanvasSlot</div>
+                  </div>
+                  <div class="flex flex-col h-full justify-end gap-1">
+                    <div class="bg-red-100 border border-red-400 rounded-t px-1.5 py-2 text-center h-24 flex flex-col justify-center">
+                      <span class="text-[10px] font-mono font-semibold text-red-900">33 props</span>
+                      <span class="text-[9px] text-red-700">interfaz</span>
+                    </div>
+                    <div class="bg-white border border-slate-300 rounded-b px-1.5 py-1 text-center h-12 flex items-center justify-center">
+                      <span class="text-[9px] font-mono text-slate-600">layout</span>
+                    </div>
+                    <div class="text-[9px] uppercase tracking-wider text-center font-semibold text-slate-600 truncate">CanvasPane</div>
+                  </div>
+                  <div class="flex flex-col h-full justify-end gap-1">
+                    <div class="bg-amber-100 border border-amber-400 rounded-t px-1.5 py-2 text-center h-20 flex flex-col justify-center">
+                      <span class="text-[10px] font-mono font-semibold text-amber-900">25 props</span>
+                      <span class="text-[9px] text-amber-800">interfaz</span>
+                    </div>
+                    <div class="bg-white border border-slate-300 rounded-b px-1.5 py-1 text-center h-9 flex items-center justify-center">
+                      <span class="text-[9px] font-mono text-slate-600">re-mapeo</span>
+                    </div>
+                    <div class="text-[9px] uppercase tracking-wider text-center font-semibold text-slate-600 truncate">ThreadSlot</div>
+                  </div>
+                  <div class="flex flex-col h-full justify-end gap-1">
+                    <div class="bg-red-100 border border-red-400 rounded-t px-1.5 py-2 text-center h-28 flex flex-col justify-center">
+                      <span class="text-[10px] font-mono font-semibold text-red-900">38 campos</span>
+                      <span class="text-[9px] text-red-700">refs mutables</span>
+                    </div>
+                    <div class="bg-white border border-slate-300 rounded-b px-1.5 py-1 text-center h-10 flex items-center justify-center">
+                      <span class="text-[9px] font-mono text-slate-600">estado</span>
+                    </div>
+                    <div class="text-[9px] uppercase tracking-wider text-center font-semibold text-slate-600 truncate">wsState</div>
+                  </div>
+                </div>
+                <div class="rounded border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] text-red-800 text-center">
+                  Fuga estructural: 5 archivos en <code class="font-mono">molecules/</code> importan <code class="font-mono">organisms/*</code>
+                </div>
+              </div>
+              <div class="text-[11px] text-red-700 font-medium">Cambiar una acción del expediente exige editar 6 archivos en cadena</div>
+            </div>
+
+            <!-- AFTER: Mass diagram -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[320px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-emerald-700">Después · Interfaz corta sobre implementación profunda</div>
+              <div class="flex-1 flex flex-col justify-center gap-3 py-2">
+                <div class="rounded border border-emerald-400 bg-emerald-50/70 px-3 py-2 flex items-center justify-between">
+                  <span class="text-xs uppercase tracking-wider font-semibold text-emerald-950">Interfaz de Contextos de Workspace</span>
+                  <span class="text-[10px] font-mono text-emerald-800">estrecha · sin pasamanos</span>
+                </div>
+                <div class="border-t-2 border-dashed border-slate-400 relative">
+                  <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-stone-50 px-2 text-[10px] font-mono uppercase tracking-wider text-slate-600">seam de acciones y lectura</span>
+                </div>
+                <div class="deep rounded-lg border-2 border-slate-950 p-4 text-stone-100 space-y-2.5 flex-1 flex flex-col justify-center">
+                  <div class="flex justify-between items-center">
+                    <span class="text-xs uppercase tracking-wider font-semibold text-emerald-300">Composición Directa (&lt;= 200 LOC por archivo)</span>
+                    <span class="text-[10px] font-mono text-slate-400">-4 módulos *Slot</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-300">
+                    <div class="bg-slate-800/80 rounded px-2.5 py-1.5"><code class="font-mono">WorkspaceSplitShell</code> monta vistas sin reenviar 38 props</div>
+                    <div class="bg-slate-800/80 rounded px-2.5 py-1.5"><code class="font-mono">DossierView</code> y <code class="font-mono">BatchManifest</code> consumen acciones directo</div>
+                    <div class="bg-slate-800/80 rounded px-2.5 py-1.5">Un solo pase de <code class="font-mono">deriveWorkspaceShellView</code></div>
+                    <div class="bg-slate-800/80 rounded px-2.5 py-1.5">Jerarquía Atomic Design respetada sin inversiones</div>
+                  </div>
+                </div>
+              </div>
+              <div class="text-[11px] text-emerald-800 font-medium">Pasa la prueba de borrado: eliminar los *Slot concentra complejidad</div>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-sm">
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Problema</span>
+              Los recortes recientes por conteo de líneas introdujeron cuatro módulos <code class="font-mono text-xs">Workspace*Slot</code> e intermediarios en <code class="font-mono text-xs">molecules/</code> que importan <code class="font-mono text-xs">organisms/*</code>, reenvían entre 21 y 38 propiedades sin ocultar decisiones y acoplan hooks mediante refs mutables.
+            </div>
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Solución</span>
+              Eliminar los módulos pasamanos <code class="font-mono text-xs">Workspace*Slot</code> en el mismo movimiento que el candidato #3 y exponer dos contextos estrechos consumidos directamente por los módulos visuales hoja.
+            </div>
+          </div>
+
+          <ul class="grid sm:grid-cols-2 gap-2 text-xs text-slate-700 pt-1">
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span><strong>locality:</strong> cambiar una acción toca 1–2 módulos, no 6</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>La interfaz se encoge; desaparecen ~450 LOC pasamanos</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Corrige inversión Atomic Design (<code class="font-mono">molecules</code> → <code class="font-mono">organisms</code>)</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Cumple &lt;= 200 LOC por cohesión real, no por corte mecánico</span></li>
+          </ul>
+
+          <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs text-emerald-950">
+            <strong>Verificación / Test:</strong> Guardrail estático en <code class="font-mono">scripts/check.mjs</code> prohibiendo imports desde <code class="font-mono">molecules/</code> hacia <code class="font-mono">organisms/</code> o <code class="font-mono">templates/</code>, un solo pase por render de <code class="font-mono">deriveWorkspaceShellView</code> y suites E2E de pestañas/mobile en verde.
+          </div>
+        </article>
+
+        <!-- CANDIDATE 5: Cross-section bands (RLS & db.forTenant) -->
+        <article id="candidate-5" class="rounded-xl border border-stone-200 bg-white p-6 md:p-8 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <h2 class="text-xl font-serif font-semibold text-slate-900">
+              5. Profundizar el seam multi-tenant <code class="font-mono text-base">db.forTenant</code> (reglas <code class="font-mono text-base">GLOBAL</code>, lotes y <code class="font-mono text-base">$queryRaw</code>)
+            </h2>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-900 text-emerald-300">Prioridad 3 · Seguridad y Escala</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800 border border-emerald-200">Strong</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-stone-100 text-slate-700 border border-stone-200">local-substitutable</span>
+            </div>
+          </div>
+
+          <div class="font-mono text-xs text-slate-600 bg-stone-50 border border-stone-200 rounded-lg px-3.5 py-2.5 space-y-1">
+            <div>packages/database/src/{tenant-extension,tenant-models,billing}.ts · packages/database/src/__tests__/{tenant-isolation,rls}.test.ts</div>
+            <div>apps/web/src/lib/agent/tier0-lookup.ts · apps/web/src/lib/inngest/persist-filing.ts</div>
+            <div>apps/web/src/app/api/workspace/threads/[id]/route.ts · .oxlintrc.jsonc</div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <!-- BEFORE -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[320px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-slate-500">Antes · Cuatro fugas en el aislamiento por tenant</div>
+              <div class="flex-1 flex flex-col justify-center gap-2 py-2">
+                <div class="h-12 border-l-4 border-red-500 bg-white rounded-r px-3 flex items-center justify-between text-xs">
+                  <span class="font-medium"><code class="font-mono">injectTenantArgs</code> en Tier 0</span>
+                  <span class="font-mono text-[10px] text-red-600">anula reglas GLOBAL en SQL</span>
+                </div>
+                <div class="h-12 border-l-4 border-red-500 bg-white rounded-r px-3 flex items-center justify-between text-xs">
+                  <span class="font-medium"><code class="font-mono">persistFilingLinesAndUsage</code></span>
+                  <span class="font-mono text-[10px] text-red-600">200 tx concurrentes en pool=5</span>
+                </div>
+                <div class="h-12 border-l-4 border-red-500 bg-white rounded-r px-3 flex items-center justify-between text-xs">
+                  <span class="font-medium"><code class="font-mono">TenantDbClient.$queryRaw</code></span>
+                  <span class="font-mono text-[10px] text-red-600">expuesto en rol BYPASSRLS</span>
+                </div>
+                <div class="h-12 border-l-4 border-amber-500 bg-white rounded-r px-3 flex items-center justify-between text-xs">
+                  <span class="font-medium"><code class="font-mono">threads/[id]/route.ts</code> + oxlint</span>
+                  <span class="font-mono text-[10px] text-amber-700">usa db.forSystem() sin bloqueo</span>
+                </div>
+              </div>
+              <div class="text-[11px] text-red-700 font-medium">Mocks en <code class="font-mono">tier0-lookup.test.ts</code> ocultaron la pérdida de reglas GLOBAL</div>
+            </div>
+
+            <!-- AFTER -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[320px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-emerald-700">Después · Seam multi-tenant hermético y transaccional</div>
+              <div class="flex-1 flex flex-col justify-center gap-3 py-2">
+                <div class="h-11 border-l-4 border-slate-400 bg-white rounded-r px-3 flex items-center justify-between text-xs">
+                  <span class="font-medium">Rutas de usuario + Lotes + Tier 0</span>
+                  <span class="font-mono text-[10px] text-slate-600">lint prohíbe db.forSystem()</span>
+                </div>
+                <div class="border-t-2 border-dashed border-slate-400 relative">
+                  <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-stone-50 px-2 text-[10px] font-mono uppercase tracking-wider text-slate-600">seam db.forTenant</span>
+                </div>
+                <div class="deep border-l-4 border-emerald-400 rounded-r-lg p-4 text-stone-100 space-y-1.5">
+                  <div class="text-xs uppercase tracking-wider font-semibold text-emerald-300">Cliente Multi-Tenant Profundo</div>
+                  <div class="text-[11px] text-slate-300">· Predicado compartido <code class="font-mono">[tenantId, 'GLOBAL']</code> en lecturas autorizadas</div>
+                  <div class="text-[11px] text-slate-300">· <code class="font-mono">$queryRaw</code> / <code class="font-mono">$executeRaw</code> bloqueados a favor de <code class="font-mono">$tenantQueryRaw</code></div>
+                  <div class="text-[11px] text-slate-300">· Persistencia de lote agrupada en 1 sola <code class="font-mono">$tenantTransaction</code></div>
+                </div>
+              </div>
+              <div class="text-[11px] text-emerald-800 font-medium">Tests sobre Postgres real verifican reglas GLOBAL y RLS sin mocks</div>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-sm">
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Problema</span>
+              <code class="font-mono text-xs">injectTenantArgs</code> fuerza <code class="font-mono text-xs">AND tenantId = X</code> y deja mudas las reglas <code class="font-mono text-xs">GLOBAL</code> en Tier 0, <code class="font-mono text-xs">persist-filing.ts</code> dispara una transacción interactiva por línea sobre un pool de 5 conexiones, y tanto <code class="font-mono text-xs">$queryRaw</code> como <code class="font-mono text-xs">db.forSystem()</code> siguen accesibles en rutas de usuario.
+            </div>
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Solución</span>
+              Soportar modelos con lectura <code class="font-mono text-xs">GLOBAL</code> dentro de <code class="font-mono text-xs">tenant-extension.ts</code>, ocultar <code class="font-mono text-xs">$queryRaw</code> no acotado, envolver <code class="font-mono text-xs">persistFilingLinesAndUsage</code> en <code class="font-mono text-xs">$tenantTransaction</code> y restringir <code class="font-mono text-xs">forSystem()</code> mediante guardia estática.
+            </div>
+          </div>
+
+          <ul class="grid sm:grid-cols-2 gap-2 text-xs text-slate-700 pt-1">
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span><strong>locality:</strong> invariantes RLS concentradas en un módulo</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Restaura reglas <code class="font-mono">GLOBAL</code> en Tier 0</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Baja 200 transacciones por factura a 1</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span>Elimina lecturas cross-tenant en <code class="font-mono">threads/[id]</code></span></li>
+          </ul>
+
+          <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs text-emerald-950">
+            <strong>Verificación / Test:</strong> Test de integración contra Postgres real (sin mocks de <code class="font-mono">db.forTenant</code>) validando lectura de regla <code class="font-mono">GLOBAL</code> + bloqueo cross-tenant, escritura masiva por lotes de 200 líneas en 1 sola <code class="font-mono">$tenantTransaction</code> (<code class="font-mono">timeout: 15_000</code>, sin bucle de 200 <code class="font-mono">.upsert()</code>), fallo explícito de <code class="font-mono">$queryRaw</code> y bloqueo lint de <code class="font-mono">db.forSystem()</code>.
+          </div>
+        </article>
+
+        <!-- CANDIDATE 6: Hand-built boxes-and-arrows (Admin & Plans) -->
+        <article id="candidate-6" class="rounded-xl border border-stone-200 bg-white p-6 md:p-8 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <h2 class="text-xl font-serif font-semibold text-slate-900">
+              6. Extraer un módulo profundo de Administración y Planes detrás de dos adaptadores reales
+            </h2>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-900 text-amber-100">Fase 0 (Parche 30m) + Prioridad 6</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200">Worth exploring</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-stone-100 text-slate-700 border border-stone-200">local-substitutable</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-stone-100 text-slate-700 border border-stone-200">ports &amp; adapters</span>
+            </div>
+          </div>
+
+          <div class="font-mono text-xs text-slate-600 bg-stone-50 border border-stone-200 rounded-lg px-3.5 py-2.5 space-y-1">
+            <div>apps/web/src/app/api/admin/**/route.ts (18 rutas) · apps/web/src/app/api/admin/plans/[id]/route.ts</div>
+            <div>apps/web/src/lib/admin/{http-helpers,offline-store,admin-fetch}.ts · apps/web/src/lib/funnel/{billing-port,billing-local-store}.ts</div>
+            <div>apps/web/src/components/admin/organisms/{AdminBillingPageClient,RecordManualPaymentModal}.tsx</div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            <!-- BEFORE -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[300px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-slate-500">Antes · Bifurcación repetida y pérdida de metadatos</div>
+              <div class="flex-1 flex flex-col justify-center gap-3 py-2">
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="rounded border border-red-300 bg-red-50/50 p-2.5">
+                    <div class="text-[10px] uppercase tracking-wider font-semibold text-red-800">PATCH plans/[id]</div>
+                    <div class="text-[11px] text-red-800 mt-1">Lee 14 claves de <code class="font-mono">Plan.features</code> pero guarda 7 + <code class="font-mono">monthlyPriceUsd</code> (borra 7 claves leídas, incluido <code class="font-mono">sortOrder</code>).</div>
+                  </div>
+                  <div class="rounded border border-red-300 bg-red-50/50 p-2.5">
+                    <div class="text-[10px] uppercase tracking-wider font-semibold text-red-800">Pagos Offline Admin</div>
+                    <div class="text-[11px] text-red-800 mt-1">Modal escribe en <code class="font-mono">globalThis</code> del servidor; cola lee <code class="font-mono">localStorage</code> del navegador.</div>
+                  </div>
+                </div>
+                <div class="rounded border border-amber-300 bg-white px-3 py-2 text-[11px] text-amber-900 text-center">
+                  18 rutas <code class="font-mono">/api/admin/*</code> repiten <code class="font-mono">if (!isCloudModeEnabled())</code> + auditoría manual
+                </div>
+              </div>
+              <div class="text-[11px] text-red-700 font-medium">Rutas <code class="font-mono">[id]/route.ts</code> sin tests directos</div>
+            </div>
+
+            <!-- AFTER -->
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 flex flex-col justify-between min-h-[300px]">
+              <div class="text-xs uppercase tracking-wider font-semibold text-emerald-700">Después · Codec simétrico y dos adaptadores coherentes</div>
+              <div class="flex-1 flex flex-col justify-center gap-3 py-2">
+                <div class="deep rounded-lg border-2 border-slate-950 p-3.5 text-stone-100 space-y-1.5">
+                  <div class="text-xs uppercase tracking-wider font-semibold text-emerald-300">Módulo de Administración y Codec de Planes</div>
+                  <div class="text-[11px] text-slate-300">· Serialización bidireccional intacta de las 14 claves de <code class="font-mono">Plan.features</code></div>
+                  <div class="text-[11px] text-slate-300">· Auditoría y activación de pagos separadas del embudo público</div>
+                </div>
+                <div class="border-t-2 border-dashed border-slate-400 relative">
+                  <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-stone-50 px-2 text-[10px] font-mono uppercase tracking-wider text-slate-600">seam de almacenamiento admin</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="rounded border border-slate-300 bg-white px-3 py-2">
+                    <div class="text-xs font-semibold">Adaptador Prisma</div>
+                    <div class="text-[10px] font-mono text-slate-500">Cloud producción</div>
+                  </div>
+                  <div class="rounded border border-emerald-400 bg-emerald-50/40 px-3 py-2">
+                    <div class="text-xs font-semibold text-emerald-950">Adaptador En-Memoria</div>
+                    <div class="text-[10px] font-mono text-emerald-800">Offline + tests rápidos</div>
+                  </div>
+                </div>
+              </div>
+              <div class="text-[11px] text-emerald-800 font-medium">Dos adaptadores reales justifican el seam</div>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 text-sm">
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Problema</span>
+              Dieciocho rutas administrativas duplican el condicional Cloud/Offline, <code class="font-mono text-xs">PATCH /api/admin/plans/[id]</code> destruye siete de las 14 claves leídas en <code class="font-mono text-xs">Plan.features</code> (<code class="font-mono text-xs">allowBatch</code>, <code class="font-mono text-xs">creditableDays</code>, <code class="font-mono text-xs">oneTimeOnly</code>, <code class="font-mono text-xs">customPricing</code>, <code class="font-mono text-xs">unlimited</code>, <code class="font-mono text-xs">internalOnly</code>, <code class="font-mono text-xs">sortOrder</code>) y el registro manual de pagos offline escribe y lee en almacenes distintos.
+            </div>
+            <div class="bg-stone-50 rounded-lg p-3.5 border border-stone-200">
+              <span class="text-xs uppercase tracking-wider font-semibold text-slate-500 block mb-1">Solución</span>
+              Aplicar primero el parche rápido al codec preservador (<code class="font-mono text-xs">{ ...rawJson, ...knownFields }</code> con las 15 claves conocidas) y al almacén de pagos offline, y luego consolidar reglas administrativas detrás de dos adaptadores reales (Prisma e in-memory).
+            </div>
+          </div>
+
+          <ul class="grid sm:grid-cols-2 gap-2 text-xs text-slate-700 pt-1">
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span><span><strong>locality:</strong> lectura y escritura de planes en un codec</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span><span>Dos adaptadores reales eliminan 18 condicionales</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span><span>Unifica la cola de pagos offline de extremo a extremo</span></li>
+            <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span><span>Tests ejercitan reglas sin levantar rutas HTTP</span></li>
+          </ul>
+
+          <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs text-emerald-950">
+            <strong>Verificación / Test:</strong> Test round-trip sobre <code class="font-mono">PATCH /api/admin/plans/[id]</code> preservando las 15 claves conocidas + passthrough de claves desconocidas en <code class="font-mono">Plan.features</code> (sin asertar <code class="font-mono">Object.keys().length</code> fijo), y test offline confirmando que un pago manual registrado aparece de inmediato en <code class="font-mono">AdminBillingQueue</code>.
+          </div>
+        </article>
+
+      </section>
+
+      <!-- Execution Order & Top Recommendation -->
+      <section id="top-recommendation" class="pt-2 space-y-6">
+        <div class="deep rounded-2xl border-2 border-slate-950 p-6 md:p-8 text-stone-100 space-y-5">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="space-y-1.5 max-w-3xl">
+              <span class="text-xs font-mono uppercase tracking-widest text-emerald-300">Orden de ejecución aprobado (ADR)</span>
+              <h2 class="text-2xl font-serif font-semibold text-white">
+                Fase 0 (Parche #6) → Bloque Backend (<code class="font-mono text-lg">#1 → #5 → #2</code>) → Bloque Frontend (<code class="font-mono text-lg">#3 + #4</code>)
+              </h2>
+            </div>
+            <a
+              href="#candidate-1"
+              class="shrink-0 inline-flex items-center justify-center rounded-lg bg-emerald-400 px-4 py-2.5 text-xs font-mono font-semibold uppercase tracking-wider text-slate-950 hover:bg-emerald-300 transition-colors"
+            >
+              Ver candidato #1 ↑
+            </a>
+          </div>
+          <div class="grid md:grid-cols-3 gap-3 text-xs text-slate-200">
+            <div class="rounded-lg bg-slate-800/90 border border-slate-700 p-3.5 space-y-1">
+              <div class="font-mono uppercase tracking-wider text-amber-300 font-semibold">1. Parche Rápido (~30m)</div>
+              <p class="text-slate-300">Merge preservador (<code class="font-mono">{ ...rawJson, ...knownFields }</code>, 15 claves conocidas) en <code class="font-mono">PATCH /api/admin/plans/[id]</code> y alinear pagos manuales offline (#6).</p>
+            </div>
+            <div class="rounded-lg bg-slate-800/90 border border-slate-700 p-3.5 space-y-1">
+              <div class="font-mono uppercase tracking-wider text-emerald-300 font-semibold">2. Backend &amp; Datos (#1 → #5 → #2)</div>
+              <p class="text-slate-300"><code class="font-mono">executeAuthorizedClassification</code> en <code class="font-mono">@tariffos/agent</code> + <code class="font-mono">@tariffos/runtime</code> (#1), blindaje <code class="font-mono">db.forTenant</code> con bulk upsert (#5) y motores v2 + puente UI <code class="font-mono">pending_merceology</code> (#2).</p>
+            </div>
+            <div class="rounded-lg bg-slate-800/90 border border-slate-700 p-3.5 space-y-1">
+              <div class="font-mono uppercase tracking-wider text-sky-300 font-semibold">3. Frontend Fusionado (#3 + #4)</div>
+              <p class="text-slate-300">Unificar sesión/Canvas con overlay inmutable de mutaciones (#3) y eliminar los <code class="font-mono">Workspace*Slot</code> con dos contextos estrechos (#4).</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

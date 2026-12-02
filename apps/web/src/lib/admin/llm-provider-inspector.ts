@@ -120,7 +120,7 @@ export async function fetchProviderModels(
         promptPerMillionUsd: promptUsd,
         completionPerMillionUsd: completionUsd,
         isFree,
-        supportsTools: (m.supported_parameters ?? []).includes('tools'),
+        supportsTools: new Set(m.supported_parameters ?? []).has('tools'),
       };
     });
     return applyFilters(entries, opts);

@@ -12,16 +12,17 @@ import { getAuthenticatedUser } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
-interface ActivatePlanPageProps {
-  searchParams: Promise<{
-    plan?: string;
-    cycle?: string;
-    preview?: string;
-  }>;
+interface ActivatePlanSearchParams {
+  plan?: string;
+  cycle?: string;
+  preview?: string;
 }
 
-async function ActivatePlanContent({ searchParams }: ActivatePlanPageProps) {
-  const params = await searchParams;
+interface ActivatePlanPageProps {
+  searchParams: Promise<ActivatePlanSearchParams>;
+}
+
+async function resolveActivatePlanProps(params: ActivatePlanSearchParams) {
   const allowPreview = params.preview === '1' || params.preview === 'true';
   const redirectTarget = await resolveCloudFunnelGateRedirect({
     route: 'activate-plan',
@@ -33,6 +34,7 @@ async function ActivatePlanContent({ searchParams }: ActivatePlanPageProps) {
   if (redirectTarget) {
     redirect(redirectTarget);
   }
+
   const cloudMode = isCloudModeEnabled();
   const [plans, user, adminAuth] = await Promise.all([
     loadPublicPlans(),
@@ -44,29 +46,29 @@ async function ActivatePlanContent({ searchParams }: ActivatePlanPageProps) {
     ? await prisma.membership
         .findFirst({
           where: { userId: user.id },
-          select: {
-            name: true,
-            tenant: {
-              select: {
-                name: true,
-                plan: { select: { name: true } },
-              },
-            },
-          },
+          select: { name: true, tenant: { select: { name: true, plan: { select: { name: true } } } } },
         })
         .catch(() => null)
     : null;
-  const initialPayerEmail = user?.email ?? undefined;
+
   const metaName = user?.user_metadata?.full_name;
+  const fallbackName = typeof metaName === 'string' && metaName.trim() ? metaName.trim() : undefined;
   const initialPayerName =
-    membership?.tenant?.name?.trim() ||
-    membership?.name?.trim() ||
-    (typeof metaName === 'string' && metaName.trim() ? metaName.trim() : undefined);
-  const initialPlanId = params.plan ?? membership?.tenant?.plan?.name ?? undefined;
+    membership?.tenant?.name?.trim() || membership?.name?.trim() || fallbackName;
+  const initialCycle: SubscriptionBillingCycle = params.cycle === 'annual' ? 'annual' : 'monthly';
 
-  const cycle: SubscriptionBillingCycle =
-    params.cycle === 'annual' ? 'annual' : 'monthly';
+  return {
+    isSuperAdmin,
+    plans,
+    initialPlanId: params.plan ?? membership?.tenant?.plan?.name ?? undefined,
+    initialCycle,
+    initialPayerName,
+    initialPayerEmail: user?.email ?? undefined,
+  };
+}
 
+async function ActivatePlanContent({ searchParams }: ActivatePlanPageProps) {
+  const { isSuperAdmin, ...templateProps } = await resolveActivatePlanProps(await searchParams);
   return (
     <>
       {isSuperAdmin ? (
@@ -76,13 +78,7 @@ async function ActivatePlanContent({ searchParams }: ActivatePlanPageProps) {
           </div>
         </div>
       ) : null}
-      <PlanActivationTemplate
-        plans={plans}
-        initialPlanId={initialPlanId}
-        initialCycle={cycle}
-        initialPayerName={initialPayerName}
-        initialPayerEmail={initialPayerEmail}
-      />
+      <PlanActivationTemplate {...templateProps} />
     </>
   );
 }

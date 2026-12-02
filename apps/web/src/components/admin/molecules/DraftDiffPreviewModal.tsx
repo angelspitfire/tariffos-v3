@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import type { LegalDraftDiff } from '@tariffos/shared-types';
+import { withStableKeys } from '@/lib/react-keys';
 
 export interface DraftDiffPreviewModalProps {
   diff: LegalDraftDiff;
@@ -16,14 +18,37 @@ export function DraftDiffPreviewModal({
   onClose,
   onConfirmPublish,
 }: DraftDiffPreviewModalProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const handleClose = useEffectEvent(onClose);
+
+  useEffect(() => {
+    const el = dialogRef.current;
+    if (!el) return;
+    if (!el.open) {
+      if (typeof el.showModal === 'function') el.showModal();
+      else el.setAttribute('open', '');
+    }
+    const handleBackdropClick = (e: MouseEvent) => {
+      if (e.target === el) handleClose();
+    };
+    el.addEventListener('click', handleBackdropClick);
+    return () => {
+      el.removeEventListener('click', handleBackdropClick);
+      if (el.open && typeof el.close === 'function') el.close();
+    };
+  }, []);
+
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-label="Preview de impacto y publicación"
-      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      className="m-auto w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl border border-border-subtle bg-surface-panel p-5 shadow-xl backdrop:bg-black/50"
     >
-      <div className="max-w-2xl w-full max-h-[85vh] overflow-y-auto rounded-2xl border border-border-subtle bg-surface-panel p-5 space-y-4 shadow-xl">
+      <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-ink-primary">
@@ -100,8 +125,8 @@ export function DraftDiffPreviewModal({
           <div className="space-y-2">
             <div className="text-xs font-semibold text-ink-primary">Muestra de cambios</div>
             <div className="space-y-1.5 max-h-44 overflow-y-auto">
-              {diff.sampleChanges.map((item, idx) => (
-                <div key={`${item.heading}-${idx}`} className="rounded-lg border border-border-subtle bg-surface-app p-2 text-xs">
+              {withStableKeys(diff.sampleChanges, (item) => `${item.status}:${item.heading}:${item.ruleNumber ?? ''}`).map(({ item, key }) => (
+                <div key={key} className="rounded-lg border border-border-subtle bg-surface-app p-2 text-xs">
                   <span className="font-bold uppercase text-[10px] mr-2 text-accent-ink">{item.status}</span>
                   <span className="font-semibold text-ink-primary">{item.heading}</span>
                   {item.ruleNumber && <span className="text-ink-muted ml-1">(Nota/Art. {item.ruleNumber})</span>}
@@ -152,6 +177,6 @@ export function DraftDiffPreviewModal({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

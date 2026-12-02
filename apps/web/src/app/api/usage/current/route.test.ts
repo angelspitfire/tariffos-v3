@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   resolveCloudTenantContext: vi.fn<() => Promise<unknown>>(),
+  forTenant: vi.fn<(tenantId: string) => void>(),
   tenantFindUnique: vi.fn<() => Promise<unknown>>(),
   paymentFindFirst: vi.fn<() => Promise<unknown>>(),
   getCurrentMonthUsage: vi.fn<() => Promise<unknown>>(),
@@ -16,9 +17,14 @@ vi.mock('@tariffos/database', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tariffos/database')>();
   return {
     ...actual,
-    prisma: {
-      tenant: { findUnique: mocks.tenantFindUnique },
-      payment: { findFirst: mocks.paymentFindFirst },
+    db: {
+      forTenant: (tenantId: string) => {
+        mocks.forTenant(tenantId);
+        return {
+          tenant: { findUnique: mocks.tenantFindUnique },
+          payment: { findFirst: mocks.paymentFindFirst },
+        };
+      },
     },
     billingService: {
       getCurrentMonthUsage: mocks.getCurrentMonthUsage,

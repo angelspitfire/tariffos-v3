@@ -15,8 +15,7 @@ export async function PATCH(
   const guard = await requireAdmin('plans:manage');
   if (!guard.ok) return guard.response;
 
-  const { id } = await context.params;
-  const rawBody = await parseJsonBody(request);
+  const [{ id }, rawBody] = await Promise.all([context.params, parseJsonBody(request)]);
   if (rawBody === null) {
     return Response.json({ error: 'Invalid JSON payload' }, { status: 400 });
   }

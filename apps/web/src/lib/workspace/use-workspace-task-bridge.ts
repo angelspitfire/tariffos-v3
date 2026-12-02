@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { buildUnifiedLiveTasks, type UnifiedLiveTask } from './active-task-pool';
+import { buildUnifiedLiveTasks, type QueuedBatchRef, type UnifiedLiveTask } from './active-task-pool';
 import { mergePendingCanvasArtifacts } from './canvas-streaming';
 import type { WorkspaceMessage, WorkspaceThread, WorkspaceToast } from './types';
 import { useActiveTaskPool } from './use-active-task-pool';
@@ -17,16 +17,21 @@ interface UseWorkspaceTaskBridgeParams {
   bindEveSessionId: (sessionId: string, explicitThreadId?: string) => string;
   syncChatMessages: (synced: readonly WorkspaceMessage[], latestCanvasMsgId: string | null, explicitThreadId?: string) => string;
   onJumpToThread: (id: string) => void;
+  onBatchQueued?: (threadId: string | null, slotKey: string, job: QueuedBatchRef) => void;
   pushToast: (title: string, variant?: WorkspaceToast['variant'], action?: { actionLabel: string; onAction: () => void; durationMs?: number }) => void;
 }
 
 /** Coordinates active & background Eve task slots, unified live indicators, and completion toasts. */
 export function useWorkspaceTaskBridge({
   threads, visibleThreads, activeThreadId, analyticsOpen, showDemoFallback, batchBanner,
-  bindEveSessionId, syncChatMessages, onJumpToThread, pushToast,
+  bindEveSessionId, syncChatMessages, onJumpToThread, onBatchQueued, pushToast,
 }: UseWorkspaceTaskBridgeParams) {
   const jumpRef = useRef(onJumpToThread);
-  jumpRef.current = onJumpToThread;
+  const queuedRef = useRef(onBatchQueued);
+  useEffect(() => {
+    jumpRef.current = onJumpToThread;
+    queuedRef.current = onBatchQueued;
+  });
 
   const taskPool = useActiveTaskPool({
     onBackgroundTaskCompleted: (slot, report) => {
@@ -34,6 +39,9 @@ export function useWorkspaceTaskBridge({
       const shortTitle = title.length > 32 ? `${title.slice(0, 31)}…` : title;
       const label = report.hasFinishedCanvas ? `Dictamen listo en «${shortTitle}»` : `Tarea completada: «${shortTitle}»`;
       pushToast(label, 'success', slot.threadId ? { actionLabel: 'Abrir', onAction: () => jumpRef.current(slot.threadId!), durationMs: 6000 } : undefined);
+    },
+    onBatchQueued: (slot, job) => {
+      queuedRef.current?.(slot.threadId ?? null, slot.slotKey, job);
     },
   });
 
@@ -59,12 +67,19 @@ export function useWorkspaceTaskBridge({
     return map;
   }, [liveTasks]);
   const backgroundTasks = useMemo(
-    () => liveTasks.filter((t) => analyticsOpen || (t.kind === 'eve' ? t.slotKey !== activeSlotKey : false)),
-    [activeSlotKey, analyticsOpen, liveTasks],
+    () =>
+      liveTasks.filter(
+        (t) =>
+          analyticsOpen ||
+          (t.kind === 'eve' ? t.slotKey !== activeSlotKey : Boolean(t.threadId && t.threadId !== activeThreadId)),
+      ),
+    [activeSlotKey, activeThreadId, analyticsOpen, liveTasks],
   );
+  const activeBatchBanner =
+    batchBanner && (!batchBanner.threadId || batchBanner.threadId === activeThreadId) ? batchBanner : null;
   const pendingArtifacts = useMemo(
-    () => mergePendingCanvasArtifacts(taskPool.activePendingArtifacts, batchBanner),
-    [batchBanner, taskPool.activePendingArtifacts],
+    () => mergePendingCanvasArtifacts(taskPool.activePendingArtifacts, activeBatchBanner),
+    [activeBatchBanner, taskPool.activePendingArtifacts],
   );
 
   const handleSessionIdDiscovered = useCallback((slotKey: string, sid: string) => {

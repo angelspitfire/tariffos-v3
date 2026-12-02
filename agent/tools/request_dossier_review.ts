@@ -16,6 +16,7 @@ export const RequestDossierReviewInputSchema = z.object({
 export type RequestDossierReviewInput = z.infer<typeof RequestDossierReviewInputSchema>;
 
 export interface RequestDossierReviewResult extends AgentReviewTrigger {
+  kind: 'dossier_review_patch';
   hsCode: string;
   reviewStatus: DossierReviewStatus;
 }
@@ -30,6 +31,7 @@ export async function executeRequestDossierReview(
   });
 
   return {
+    kind: 'dossier_review_patch',
     ...trigger,
     hsCode: input.hsCode,
     reviewStatus: 'in_review',

@@ -1,11 +1,45 @@
 'use client';
 
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Globe, X } from 'lucide-react';
 import { getCountryLandingBySlug } from '@/lib/funnel/country-landings';
 
 const DISMISSED_STORAGE_KEY = 'tariffos_geo_banner_dismissed_v1';
+const dismissedListeners = new Set<() => void>();
+let fallbackDismissed = false;
+
+function subscribeGeoBannerDismissed(listener: () => void): () => void {
+  dismissedListeners.add(listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    dismissedListeners.delete(listener);
+    window.removeEventListener('storage', listener);
+  };
+}
+
+function getGeoBannerDismissedSnapshot(): boolean {
+  try {
+    return window.sessionStorage.getItem(DISMISSED_STORAGE_KEY) === '1' || fallbackDismissed;
+  } catch {
+    return fallbackDismissed;
+  }
+}
+
+function getGeoBannerDismissedServerSnapshot(): boolean {
+  return false;
+}
+
+function markGeoBannerDismissed(): void {
+  try {
+    window.sessionStorage.setItem(DISMISSED_STORAGE_KEY, '1');
+  } catch {
+    fallbackDismissed = true;
+  }
+  for (const listener of dismissedListeners) {
+    listener();
+  }
+}
 
 export interface GeoCountrySuggestionBannerProps {
   detectedCountryCode?: string | null;
@@ -14,14 +48,11 @@ export interface GeoCountrySuggestionBannerProps {
 export function GeoCountrySuggestionBanner({
   detectedCountryCode,
 }: GeoCountrySuggestionBannerProps) {
-  const [dismissed, setDismissed] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return window.sessionStorage.getItem(DISMISSED_STORAGE_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const dismissed = useSyncExternalStore(
+    subscribeGeoBannerDismissed,
+    getGeoBannerDismissedSnapshot,
+    getGeoBannerDismissedServerSnapshot,
+  );
 
   const normalized = detectedCountryCode?.trim().toLowerCase() ?? '';
   const targetEdition = normalized ? getCountryLandingBySlug(normalized) : null;
@@ -31,12 +62,7 @@ export function GeoCountrySuggestionBanner({
   }
 
   const handleDismiss = () => {
-    setDismissed(true);
-    try {
-      window.sessionStorage.setItem(DISMISSED_STORAGE_KEY, '1');
-    } catch {
-      // Ignore storage errors in private browsing.
-    }
+    markGeoBannerDismissed();
   };
 
   return (

@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import type { A2UIBatchItem, A2UIBatchManifestComponent, JurisdictionConfig } from '@tariffos/shared-types';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
 import { CopyHsButton } from '../atoms/CopyHsButton';
+import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
 import { StatusPill } from '../atoms/StatusPill';
 import { BatchTriageToolbar, type BatchStatusFilter } from '../molecules/BatchTriageToolbar';
 import { BatchItemInspector, type BatchItemConfirmation } from './BatchItemInspector';
@@ -25,19 +26,21 @@ export function BatchManifestTriageView({
   onItemsChange,
 }: BatchManifestTriageViewProps) {
   const source = manifest ?? component;
-  const [items, setItems] = useState<A2UIBatchItem[]>(() => source?.items ?? []);
+  const [editsState, setEditsState] = useState<{
+    source: A2UIBatchManifestComponent | undefined;
+    overrides: Record<number, Partial<A2UIBatchItem>>;
+  }>({ source, overrides: {} });
   const [selectedLine, setSelectedLine] = useState<number | null>(() => source?.items[0]?.lineNumber ?? null);
   const [triageMode, setTriageMode] = useState(false);
   const [statusFilter, setStatusFilter] = useState<BatchStatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  useEffect(() => {
-    const nextItems = source?.items ?? [];
-    setItems(nextItems);
-    setSelectedLine((prev) =>
-      prev !== null && nextItems.some((item) => item.lineNumber === prev) ? prev : (nextItems[0]?.lineNumber ?? null),
+  const items = useMemo(() => {
+    const activeOverrides = editsState.source === source ? editsState.overrides : {};
+    return (source?.items ?? []).map((item) =>
+      activeOverrides[item.lineNumber] ? { ...item, ...activeOverrides[item.lineNumber] } : item,
     );
-  }, [source]);
+  }, [editsState, source]);
 
   const pendingItems = useMemo(() => items.filter((item) => item.status === 'needs_review'), [items]);
 
@@ -66,20 +69,24 @@ export function BatchManifestTriageView({
   };
 
   const handleConfirmItem = (lineNumber: number, update: BatchItemConfirmation) => {
+    const itemOverride: Partial<A2UIBatchItem> = {
+      hsCode: update.hsCode,
+      adValoremPercent: update.adValoremPercent,
+      legalRegime: update.legalRegime,
+      operatorAnswers: update.answers,
+      status: 'classified',
+      workflowItemState: 'classified',
+    };
     const nextItems: A2UIBatchItem[] = items.map((item) =>
-      item.lineNumber === lineNumber
-        ? {
-            ...item,
-            hsCode: update.hsCode,
-            adValoremPercent: update.adValoremPercent,
-            legalRegime: update.legalRegime,
-            operatorAnswers: update.answers,
-            status: 'classified',
-            workflowItemState: 'classified',
-          }
-        : item,
+      item.lineNumber === lineNumber ? { ...item, ...itemOverride } : item,
     );
-    setItems(nextItems);
+    setEditsState((prev) => ({
+      source,
+      overrides: {
+        ...(prev.source === source ? prev.overrides : {}),
+        [lineNumber]: itemOverride,
+      },
+    }));
     onConfirmItem?.(lineNumber, update);
     onItemsChange?.(nextItems);
 
@@ -118,7 +125,7 @@ export function BatchManifestTriageView({
       />
 
       {triageMode && pendingItems.length > 0 ? (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
           Modo Triage activo: confirma el ítem actual para avanzar automáticamente al siguiente pendiente ({pendingItems.length} restantes).
         </div>
       ) : null}
@@ -139,6 +146,7 @@ export function BatchManifestTriageView({
                 <th className="px-3 py-2">#</th>
                 <th className="px-3 py-2">Mercancía / SKU</th>
                 <th className="px-3 py-2">Partida SA</th>
+                <th className="px-3 py-2">Confianza</th>
                 <th className="px-3 py-2">AV</th>
                 <th className="px-3 py-2">FOB</th>
                 <th className="px-3 py-2">Estado</th>
@@ -164,6 +172,13 @@ export function BatchManifestTriageView({
                       {item.skuOrRef ? <div className="font-mono text-[10px] text-ink-muted">{item.skuOrRef}</div> : null}
                     </td>
                     <td className="px-3 py-2"><CopyHsButton hsCode={item.hsCode} size="sm" /></td>
+                    <td className="px-3 py-2">
+                      {item.confidenceLevel || typeof item.confidencePct === 'number' ? (
+                        <ConfidenceBadge label={item.confidenceLevel} pct={item.confidencePct} />
+                      ) : (
+                        <span className="text-ink-muted">—</span>
+                      )}
+                    </td>
                     <td className="px-3 py-2 font-mono tabular-nums">{item.adValoremPercent}%</td>
                     <td className="px-3 py-2 font-mono tabular-nums">
                       {formatCurrencyAmount(item.currencyCode, item.fobValue, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}

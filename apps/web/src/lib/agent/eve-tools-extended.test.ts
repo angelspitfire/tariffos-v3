@@ -11,14 +11,27 @@ import analyzeManifestTool, {
   AnalyzeInvoiceManifestInputSchema,
   executeAnalyzeInvoiceManifest,
 } from '../../../../../agent/tools/analyze_invoice_manifest';
+import classifyItemTool, {
+  ClassifyItemInputSchema,
+  executeClassifyItem,
+  formatProgressPhase,
+} from '../../../../../agent/tools/classify_item';
 
 const REPO_ROOT = resolve(__dirname, '../../../../..');
 
 describe('Eve instructions & modular skills on disk', () => {
   it('defines conversational multi-turn rules in agent/instructions.md without unnecessary tool calls', () => {
     const instructions = readFileSync(resolve(REPO_ROOT, 'agent/instructions.md'), 'utf8');
+    expect(instructions).toContain('Haforis');
+    expect(instructions).not.toMatch(/Cero preámbulos/i);
     expect(instructions).toMatch(/saludos|conceptuales/i);
     expect(instructions).toMatch(/sin invocar herramientas innecesarias/i);
+    expect(instructions).toMatch(/socrátic|1–2 preguntas|1 o 2 preguntas/i);
+    expect(instructions).toMatch(/always_review|draft_ai|needs_details/);
+    expect(instructions).toMatch(/sin repetir.*código|sin muros de texto|1 frase breve/i);
+    expect(instructions).toMatch(/prohibido escribir preguntas numeradas/i);
+    expect(instructions).toMatch(/el modo de aprobación/i);
+    expect(instructions).toMatch(/no repitas la tabla del lote/i);
     expect(instructions).toContain('ve-rgi-classification');
     expect(instructions).toContain('cif-duty-liquidation');
     expect(instructions).toContain('chat-manifest-analysis');
@@ -66,6 +79,13 @@ describe('Eve request_technical_clarification tool (HITL)', () => {
         },
       ],
     });
+
+    const parsedDefault = RequestTechnicalClarificationInputSchema.parse({
+      message: 'Cuéntame si el motor es monofásico o trifásico.',
+    });
+    expect(parsedDefault.title).toBe('Afinemos un par de detalles');
+    const emptyFormResult = await executeRequestTechnicalClarification(parsedDefault);
+    expect(emptyFormResult.envelope.inlineComponents).toEqual([]);
 
     const result = await executeRequestTechnicalClarification(parsed);
     expect(result.status).toBe('needs_input');
@@ -153,6 +173,18 @@ describe('Eve analyze_invoice_manifest tool (streaming without polling)', () => 
     expect(envelope.canvasComponents.some((c) => c.type === 'batch_manifest')).toBe(true);
     expect(envelope.inlineComponents.some((c) => c.type === 'document_summary')).toBe(true);
     expect(analyzeManifestTool.description).toMatch(/2 to 25|manifest/i);
+
+    const toModelOutput = (
+      analyzeManifestTool as unknown as {
+        toModelOutput?: (output: unknown) => { type: string; value: Record<string, unknown> };
+      }
+    ).toModelOutput;
+    const serialized = toModelOutput?.(finalSnap);
+    expect(serialized?.type).toBe('json');
+    expect(serialized?.value).toMatchObject({ uiCanvasShown: true, totalItems: 2 });
+    const serializedLines = serialized?.value.lines as Array<Record<string, unknown>>;
+    expect(serializedLines[0]).toHaveProperty('alternativesCount');
+    expect(serializedLines[0]).toHaveProperty('confidenceLevel');
   });
 });
 
@@ -185,5 +217,86 @@ describe('Eve calculate_duties tool calculatorComponent output', () => {
     const calc = A2UICalculatorComponentSchema.parse(out.calculatorComponent);
     expect(calc.hsCode).toBe('8471.30.90.90');
     expect(calc.suggestedExchangeRate).toBe(45);
+  });
+
+  it('requires jurisdictionId in inputSchema instead of defaulting to ve-seniat', () => {
+    const schema = (
+      calculateDutiesTool as unknown as {
+        inputSchema: { safeParse: (input: unknown) => { success: boolean } };
+      }
+    ).inputSchema;
+
+    expect(
+      schema.safeParse({
+        hsCode: '8471.30.90.90',
+        invoiceAmount: 1000,
+        baseAdValoremPercent: 16,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      schema.safeParse({
+        jurisdictionId: '   ',
+        hsCode: '8471.30.90.90',
+        invoiceAmount: 1000,
+        baseAdValoremPercent: 16,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      schema.safeParse({
+        jurisdictionId: 'co-dian',
+        hsCode: '8471.30.90.90',
+        invoiceAmount: 1000,
+        baseAdValoremPercent: 16,
+      }).success,
+    ).toBe(true);
+  });
+});
+
+describe('Eve classify_item streaming progress and non-default origin', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('defaults originCountry to empty string instead of CN and streams preliminary phases before final envelope', async () => {
+    vi.stubEnv('DATABASE_URL', '');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', '');
+
+    const parsed = ClassifyItemInputSchema.parse({
+      description: 'Café arábica tostado y molido 500g',
+    });
+    expect(parsed.originCountry).toBe('');
+
+    const snapshots: Array<Record<string, unknown>> = [];
+    for await (const snap of executeClassifyItem(parsed, {
+      auth: { current: { principalId: 'local', authenticator: 'local-dev' } },
+    })) {
+      snapshots.push(snap as unknown as Record<string, unknown>);
+    }
+
+    expect(snapshots.length).toBeGreaterThanOrEqual(2);
+    expect(snapshots[0]?.envelope).toBeNull();
+    expect(typeof snapshots[0]?.phase).toBe('string');
+
+    const finalSnap = snapshots[snapshots.length - 1];
+    expect(finalSnap?.line).toBeTruthy();
+    expect(A2UIEnvelopeSchema.parse(finalSnap?.envelope).inlineComponents[0]?.type).toBe('verdict');
+    expect((classifyItemTool as unknown as { label?: { delta?: unknown } }).label?.delta).toBeTypeOf('function');
+    expect(formatProgressPhase({ stage: 'verifying_tariff', label: 'raw', progressPct: 90 })).toBe(
+      'Verificando código y recaudos oficiales…',
+    );
+
+    const toModelOutput = (
+      classifyItemTool as unknown as {
+        toModelOutput?: (output: unknown) => { type: string; value: Record<string, unknown> };
+      }
+    ).toModelOutput;
+    expect(toModelOutput).toBeTypeOf('function');
+    const serialized = toModelOutput?.(finalSnap);
+    expect(serialized?.type).toBe('json');
+    expect(serialized?.value).toMatchObject({ uiCardShown: true });
+    expect(serialized?.value).not.toHaveProperty('reviewStatus');
   });
 });

@@ -19,15 +19,20 @@ vi.mock('@/lib/supabase/server', () => ({
 
 vi.mock('@tariffos/database', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tariffos/database')>();
+  const mockClient = {
+    platformAdmin: { findUnique: mocks.platformAdminFindUnique },
+    userProfile: { upsert: mocks.userProfileUpsert },
+    membership: { findFirst: mocks.membershipFindFirst, create: mocks.membershipCreate },
+    plan: { findUnique: mocks.planFindUnique, upsert: mocks.planUpsert },
+    tenant: { update: mocks.tenantUpdate, create: mocks.tenantCreate },
+    country: { findUnique: mocks.countryFindUnique },
+  };
   return {
     ...actual,
-    prisma: {
-      platformAdmin: { findUnique: mocks.platformAdminFindUnique },
-      userProfile: { upsert: mocks.userProfileUpsert },
-      membership: { findFirst: mocks.membershipFindFirst, create: mocks.membershipCreate },
-      plan: { findUnique: mocks.planFindUnique, upsert: mocks.planUpsert },
-      tenant: { update: mocks.tenantUpdate, create: mocks.tenantCreate },
-      country: { findUnique: mocks.countryFindUnique },
+    prisma: mockClient,
+    db: {
+      forSystem: () => mockClient,
+      forTenant: () => mockClient,
     },
   };
 });

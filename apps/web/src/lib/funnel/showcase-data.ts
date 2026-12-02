@@ -37,7 +37,7 @@ export const SHOWCASE_CARDS: readonly ShowcaseCardData[] = [
     id: 'lotes',
     title: 'Procesamiento por Lotes y Sábana Pre-SIDUNEA',
     description:
-      'Sube facturas multipágina o manifiestos completos en Excel/CSV. TariffOS clasifica cada línea a 10 dígitos, consolida Unidades Físicas y prioriza los ítems que requieren criterio del clasificador.',
+      'Sube facturas multipágina o manifiestos completos en Excel/CSV. Haforis clasifica cada línea a 10 dígitos, consolida Unidades Físicas y prioriza los ítems que requieren criterio del clasificador.',
     tags: ['Excel XLSX', 'Sábana Pre-SIDUNEA', 'Revisión priorizada'],
     metricLabel: 'Entrada masiva',
     metricValue: 'Sábana XLSX / CSV',
@@ -83,7 +83,7 @@ export const SHOWCASE_CARDS: readonly ShowcaseCardData[] = [
   },
   {
     id: 'jurisdiccion',
-    title: 'Regímenes Legales (RL 1–21), COMEX y Exoneraciones',
+    title: 'Regímenes Legales (RL 1 al 21), COMEX y Exoneraciones',
     description:
       'Cruza cada partida contra restricciones sanitarias, SENCAMER, licencias, condición BK/BIT y decretos de exoneración vigentes, alertando requisitos de Certificado COMEX (RL 9) antes del embarque.',
     tags: ['RL 1 al 21', 'Permiso COMEX', 'BK / BIT'],

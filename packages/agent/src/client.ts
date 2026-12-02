@@ -1,8 +1,19 @@
 export {
   calculateDeterministicDuties,
   calculateFullDuties,
+  calculateCustomsDuties,
+  computeCustomsValuation,
+  assertTemporalValidity,
+  isTemporallyValid,
+  TemporalValidityError,
+  DutyCalculationResultSchema,
   type DutyEngineInput,
   type DutyEngineResult,
+  type DutyCalculationResult,
+  type TaxStepTrace,
+  type CommercialItemValuationInput,
+  type JurisdictionScheduleSnapshot,
+  type ExchangeRateSnapshot,
 } from './lib/pipeline/duties.js';
 export { inferTradeParamsFromContext } from './lib/pipeline/trade-context.js';
 export {

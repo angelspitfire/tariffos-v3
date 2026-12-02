@@ -2,10 +2,14 @@ import { digits } from '../util/code.js';
 
 export interface GoldenCase {
   id: string;
+  block?: string;
+  expectedBehavior?: 'classify' | 'clarify';
   query: string;
-  expectedHs4: string;
-  expectedHs6: string;
-  expectedHs10: string;
+  expectedHs4: string | null;
+  expectedHs6: string | null;
+  expectedHs10: string | null;
+  acceptableHs10?: string[];
+  missingCriticalParams?: string[];
   notes?: string;
 }
 
@@ -13,6 +17,7 @@ export interface EvalCaseResult {
   id: string;
   query: string;
   expectedHs10: string;
+  acceptableHs10?: string[];
   predictedHs: string | null;
   retrievedHsCodes: string[];
   latencyMs: number;
@@ -83,13 +88,22 @@ export function summarizeEvalResults(results: EvalCaseResult[]): EvalSummary {
   const latencies: number[] = [];
 
   for (const r of results) {
-    if (matchPrefixDigits(r.predictedHs, r.expectedHs10, 4)) hit4 += 1;
-    if (matchPrefixDigits(r.predictedHs, r.expectedHs10, 6)) hit6 += 1;
-    if (matchPrefixDigits(r.predictedHs, r.expectedHs10, 10)) hit10 += 1;
-    if (r.retrievedHsCodes.slice(0, 5).some((c) => matchPrefixDigits(c, r.expectedHs10, 6))) {
+    const validTargets = [r.expectedHs10, ...(r.acceptableHs10 ?? [])];
+    if (validTargets.some((t) => matchPrefixDigits(r.predictedHs, t, 4))) hit4 += 1;
+    if (validTargets.some((t) => matchPrefixDigits(r.predictedHs, t, 6))) hit6 += 1;
+    if (validTargets.some((t) => matchPrefixDigits(r.predictedHs, t, 10))) hit10 += 1;
+    if (
+      r.retrievedHsCodes
+        .slice(0, 5)
+        .some((c) => validTargets.some((t) => matchPrefixDigits(c, t, 6)))
+    ) {
       recall5 += 1;
     }
-    if (r.retrievedHsCodes.slice(0, 10).some((c) => matchPrefixDigits(c, r.expectedHs10, 6))) {
+    if (
+      r.retrievedHsCodes
+        .slice(0, 10)
+        .some((c) => validTargets.some((t) => matchPrefixDigits(c, t, 6)))
+    ) {
       recall10 += 1;
     }
     latencies.push(r.latencyMs);

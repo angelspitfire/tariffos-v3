@@ -5,7 +5,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), "DM Sans", var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-surface-app: var(--surface-app);
@@ -23,6 +24,7 @@
   --color-ink-muted: var(--ink-muted);
   --color-ink-subtle: var(--ink-subtle);
   --color-ink-on-inverted: var(--ink-on-inverted);
+  --color-ink-on-accent: var(--ink-on-accent);
   --color-ink-tooltip: var(--ink-tooltip);
 
   --color-border-subtle: var(--border-subtle);
@@ -42,6 +44,9 @@
   --color-surface-frost: var(--surface-frost);
   --color-surface-frost-strong: var(--surface-frost-strong);
   --color-line-frost: var(--line-frost);
+  --color-brand-pill-bg: var(--brand-pill-bg);
+  --color-brand-pill-dot-white: var(--brand-pill-dot-white);
+  --color-brand-dot-blue: var(--brand-dot-blue);
 
   /* Shape scale: pill (rounded-full) · surface 22 · card 14 · field 10 */
   --radius-surface: 22px;
@@ -49,8 +54,8 @@
   --radius-field: 10px;
 
   /* Elevation scale shared by landing and workspace */
-  --shadow-elev-1: 0 8px 24px -16px rgb(15 23 42 / 0.14);
-  --shadow-elev-2: 0 14px 36px -18px rgb(15 23 42 / 0.2);
+  --shadow-elev-1: 0 8px 24px -16px oklch(19% 0.032 264 / 0.14);
+  --shadow-elev-2: 0 14px 36px -18px oklch(19% 0.032 264 / 0.2);
 }
 
 @keyframes tos-rise {
@@ -61,6 +66,15 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes tos-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -121,6 +135,10 @@
 @layer utilities {
   .tos-rise {
     animation: tos-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-fade {
+    animation: tos-fade 180ms ease-out both;
   }
 
   .tos-stamp {
@@ -194,8 +212,8 @@
     width: 45%;
     height: 2px;
     border-radius: 999px;
-    background: linear-gradient(90deg, transparent, #38bdf8 55%, var(--accent-brand));
-    animation: tos-comet-sweep 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--accent-brand) 48%, var(--surface-panel)) 55%, color-mix(in oklab, var(--accent-brand) 68%, transparent));
+    animation: tos-comet-sweep 7.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     pointer-events: none;
   }
 
@@ -211,28 +229,173 @@
     top: 0;
     height: 36%;
     border-radius: 999px;
-    background: linear-gradient(180deg, transparent, #38bdf8 60%, var(--accent-brand));
+    background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--accent-brand) 72%, var(--surface-panel)) 60%, var(--accent-brand));
     animation: tos-flow-drop 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
   .tos-live-dot {
     animation: tos-node-pulse 2.6s ease-in-out infinite;
   }
+
+  .haforis-landing {
+    font-family: var(--font-body);
+  }
+
+  .haforis-display {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.028em;
+    line-height: 1.06;
+  }
+
+  .haforis-hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.55rem, 4.3vw + 0.65rem, 4.25rem);
+    font-weight: 500;
+    letter-spacing: -0.032em;
+    line-height: 1.06;
+  }
+
+  .haforis-section-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.95rem, 2.5vw + 0.85rem, 3.05rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+
+  .haforis-card-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.18rem, 0.6vw + 0.9rem, 1.4rem);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.24;
+  }
+
+  .haforis-section-seam {
+    height: 1px;
+    width: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--border-subtle) 18%,
+      color-mix(in oklab, var(--accent-brand) 26%, var(--border-subtle)) 50%,
+      var(--border-subtle) 82%,
+      transparent 100%
+    );
+  }
+
+  .haforis-wordmark-emboss {
+    color: color-mix(in oklab, var(--ink-primary) 12%, transparent);
+  }
+
+  .haforis-hero-light {
+    background-image:
+      radial-gradient(ellipse 84% 64% at 50% -8%, color-mix(in oklab, var(--accent-brand) 16%, transparent), transparent 70%),
+      radial-gradient(ellipse 52% 42% at 86% 24%, color-mix(in oklab, var(--wave-cyan) 14%, transparent), transparent 70%),
+      radial-gradient(ellipse 46% 38% at 12% 28%, color-mix(in oklab, var(--accent-brand) 9%, transparent), transparent 72%);
+  }
+
+  .dark .haforis-hero-light {
+    background-image:
+      radial-gradient(ellipse 84% 64% at 50% -8%, color-mix(in oklab, var(--accent-brand) 28%, transparent), transparent 70%),
+      radial-gradient(ellipse 52% 42% at 86% 24%, color-mix(in oklab, var(--wave-cyan) 18%, transparent), transparent 70%),
+      radial-gradient(ellipse 46% 38% at 12% 28%, color-mix(in oklab, var(--accent-brand) 12%, transparent), transparent 72%);
+  }
+
+  .haforis-band-lit {
+    background-image: radial-gradient(ellipse 76% 54% at 50% 0%, color-mix(in oklab, var(--accent-brand) 9%, transparent), transparent 74%);
+  }
+
+  .dark .haforis-band-lit {
+    background-image: radial-gradient(ellipse 76% 54% at 50% 0%, color-mix(in oklab, var(--accent-brand) 16%, transparent), transparent 74%);
+  }
+
+  .haforis-surface-lit {
+    background-image: linear-gradient(180deg, var(--surface-panel) 0%, color-mix(in oklab, var(--surface-panel) 94%, var(--surface-muted)) 100%);
+    box-shadow: var(--shadow-surface-lit);
+  }
+
+  .dark .haforis-surface-lit {
+    background-image: linear-gradient(180deg, color-mix(in oklab, var(--surface-panel) 94%, white 6%) 0%, var(--surface-panel) 100%);
+    box-shadow: var(--shadow-surface-lit);
+  }
+
+  .haforis-card-interactive {
+    transition:
+      transform 220ms var(--ease-out),
+      box-shadow 240ms ease,
+      border-color 220ms ease;
+  }
+
+  .haforis-card-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      var(--shadow-elev-2),
+      0 0 0 1px color-mix(in oklab, var(--accent-brand) 18%, transparent);
+  }
+
+  .haforis-navy-lit {
+    background-image:
+      radial-gradient(ellipse 90% 55% at 50% 0%, color-mix(in oklab, var(--accent-brand) 32%, transparent), transparent 70%),
+      linear-gradient(165deg, var(--navy-card-top) 0%, var(--navy-card-bottom) 100%);
+    box-shadow: var(--shadow-navy-lit);
+  }
+
+  .haforis-btn-lit {
+    position: relative;
+    overflow: hidden;
+    background-image: linear-gradient(180deg, color-mix(in oklab, var(--accent-brand) 86%, white 14%) 0%, var(--accent-brand) 100%);
+    box-shadow: var(--shadow-btn-lit);
+    transition:
+      transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 200ms ease,
+      filter 180ms ease;
+  }
+
+  .haforis-btn-lit:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow: var(--shadow-btn-lit-hover);
+  }
+
+  .haforis-cta-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 25%, var(--sheen-highlight) 50%, transparent 75%);
+    transform: translateX(-120%);
+    transition: transform 520ms var(--ease-out);
+    pointer-events: none;
+  }
+
+  .haforis-cta-sheen:hover::after {
+    transform: translateX(120%);
+  }
+
+  .vantage-cloud-mask {
+    -webkit-mask-image: radial-gradient(ellipse 88% 86% at 50% 50%, var(--ink-primary) 64%, transparent 100%);
+    mask-image: radial-gradient(ellipse 88% 86% at 50% 50%, var(--ink-primary) 64%, transparent 100%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tos-rise,
+  .tos-fade,
   .tos-stamp,
   .tos-live-dot {
     animation: none;
   }
   .tos-comet-border::before,
-  .tos-flow-track::after {
+  .tos-flow-track::after,
+  .haforis-cta-sheen::after {
     animation: none;
     display: none;
   }
   .tos-card-lift:hover,
-  .tos-btn-glow:hover {
+  .tos-btn-glow:hover,
+  .haforis-btn-lit:hover,
+  .haforis-card-interactive:hover {
     transform: none;
   }
 }
@@ -249,6 +412,16 @@
   body {
     background-color: var(--surface-app);
     color: var(--ink-primary);
+    line-height: 1.6;
+  }
+
+  section[id] {
+    scroll-margin-top: 84px;
+  }
+
+  a,
+  button {
+    touch-action: manipulation;
   }
 
   .tabular-nums {

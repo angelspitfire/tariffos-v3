@@ -319,4 +319,59 @@ describe('Canvas views and controls', () => {
     expect(invoiceInput).toHaveValue('2450');
     expect(screen.getByTestId('kpi-cif-value').textContent).toContain('3,450.00');
   });
+
+  it('BatchManifestTriageView displays confidence badges (even for high confidence) and allows applying alternative HS codes in BatchItemInspector', async () => {
+    const user = userEvent.setup();
+    const richBatch = {
+      ...sampleBatch,
+      items: [
+        {
+          ...sampleBatch.items[0]!,
+          confidenceLevel: 'Alto' as const,
+          confidencePct: 92,
+          confidenceReason: 'Subpartida 8504.40 por convertidor estático MPPT.',
+          candidates: [
+            {
+              hsCode: '8504.40.90.00',
+              title: 'Los demás convertidores estáticos',
+              adValoremPercent: 10,
+              vatPercent: 16,
+              legalRegime: 'Principal',
+              confidenceLevel: 'Alto' as const,
+              confidencePct: 92,
+              whyApply: 'Convertidor estático DC/AC MPPT.',
+              whyNot: '—',
+              recommended: true,
+            },
+            {
+              hsCode: '8504.40.10.00',
+              title: 'Fuentes de alimentación estabilizadas',
+              adValoremPercent: 14,
+              vatPercent: 16,
+              legalRegime: 'Alternativa',
+              confidenceLevel: 'Medio' as const,
+              confidencePct: 35,
+              whyApply: 'Regulación de tensión DC',
+              whyNot: 'No incorpora etapa inversora AC solar',
+              recommended: false,
+            },
+          ],
+          rejectedAlternatives: [
+            { hsCode: '8504.21.00.00', reason: 'Aplica solo a transformadores de dieléctrico líquido.', rule: 'RGI 1' },
+          ],
+        },
+        ...sampleBatch.items.slice(1),
+      ],
+    };
+
+    render(<BatchManifestTriageView manifest={richBatch} />);
+
+    expect(screen.getAllByText(/92%/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/Subpartida 8504\.40 por convertidor estático MPPT\./)).toBeInTheDocument();
+    expect(screen.getByText('8504.40.10.00')).toBeInTheDocument();
+    expect(screen.getByText('8504.21.00.00')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Aplicar 8504\.40\.10\.00/i }));
+    expect((screen.getByDisplayValue('8504.40.10.00') as HTMLInputElement).name).toBe('hsCode');
+  });
 });

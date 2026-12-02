@@ -15,15 +15,15 @@ export function mergeTariffFlags(
   if (verified.prohibited) {
     flags.unshift({
       type: 'blocking',
-      title: 'Prohibited Tariff Code',
-      text: `Official tariff marks ${formattedCode} as prohibited/restricted.`,
+      title: 'Código arancelario prohibido / restringido',
+      text: `El arancel oficial marca ${formattedCode} como prohibido o restringido.`,
     });
   }
   for (const permit of verified.permits ?? []) {
     flags.push({
       type: 'warn',
       title: `OGA Permit: ${permit}`,
-      text: `Required regulatory clearance (${permit}) for ${formattedCode}.`,
+      text: `Requisito previo al despacho para ${formattedCode}.`,
     });
   }
   if (verified.isBK) {
@@ -61,14 +61,15 @@ export function mergeTariffFlags(
     }
   }
 
-  if (tradeContext?.originCountry) {
+  const originCode = tradeContext?.originCountry?.trim();
+  if (originCode) {
     const jurisdictionId =
-      tradeContext.countryCode === 'VE' || !tradeContext.countryCode
+      tradeContext?.countryCode === 'VE' || !tradeContext?.countryCode
         ? 've-seniat'
         : tradeContext.countryCode.toLowerCase();
     for (const remedy of evaluateTradeRemedies({
       jurisdictionId,
-      originCode: tradeContext.originCountry,
+      originCode,
       hsCode: formattedCode,
     })) {
       flags.push({ type: 'warn', title: remedy.title, text: remedy.description });

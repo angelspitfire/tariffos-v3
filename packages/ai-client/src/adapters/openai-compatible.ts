@@ -24,7 +24,7 @@ import {
   resolveProvider,
   type LlmProvider,
 } from '../config.js';
-import { createNvidiaTransportFetch } from './nvidia-fetch.js';
+import { createNvidiaTransportFetch, createOpenRouterTransportFetch, NEMOTRON_MODEL_PREFIX } from './nvidia-fetch.js';
 import { abortSignalFor, repairJson, resolvePrompt } from './prompt-helpers.js';
 import { reportCallUsage } from './usage-helpers.js';
 
@@ -66,12 +66,13 @@ export class OpenAICompatibleAdapter implements LlmProviderPort {
   private static defaultFactory(override?: LlmRuntimeOverride): ProviderLike {
     const provider = override?.provider ?? resolveProvider();
     const isNvidia = provider === 'nvidia';
+    const customFetch = isNvidia ? createNvidiaTransportFetch() : provider === 'openrouter' ? createOpenRouterTransportFetch() : undefined;
     return createOpenAICompatible({
       name: PROVIDER_NAME,
       baseURL: resolveBaseUrlForProvider(provider, override?.baseUrl),
       apiKey: override?.apiKey ?? resolveApiKeyForProvider(provider),
       supportsStructuredOutputs: !isNvidia,
-      ...(isNvidia ? { fetch: createNvidiaTransportFetch() } : {}),
+      ...(customFetch ? { fetch: customFetch } : {}),
     });
   }
 
@@ -114,7 +115,8 @@ export class OpenAICompatibleAdapter implements LlmProviderPort {
     schema: ZodType<T>,
     options: GenerateCallOptions = {},
   ): Promise<T> {
-    if (this.activeProvider() === 'nvidia') {
+    const modelId = options.model ?? resolveModel();
+    if (this.activeProvider() === 'nvidia' || NEMOTRON_MODEL_PREFIX.test(modelId)) {
       const raw = await this.generateText(prompt, options);
       return validateJson(repairJson(raw), schema);
     }

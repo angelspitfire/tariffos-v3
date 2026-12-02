@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
+import { UserProfileSettingsSchema, type SkuPrecedent, type UserProfileSettings } from '@tariffos/shared-types';
 import { IndexedDBAdapter } from '../indexeddb-adapter';
 import { DualWritePersistence, type IPersistence, normalizeSkuKey } from '../persistence';
-import type { WorkspaceThread } from '../types';
+import { DEFAULT_USER_PROFILE, type WorkspaceThread } from '../types';
 
 const SAMPLE_THREAD: WorkspaceThread = {
   id: 'thread-1',
@@ -215,5 +215,18 @@ describe('IndexedDBAdapter and DualWritePersistence', () => {
     expect(merged[0]?.messagesLoaded).toBe(true);
     expect(merged[0]?.messages).toHaveLength(1);
     expect(merged[0]?.messages[0]?.text).toBe('Ecógrafo portátil Doppler');
+  });
+
+  it('defaults autoOpenCanvas to false in DEFAULT_USER_PROFILE and UserProfileSettingsSchema for progressive disclosure', () => {
+    expect(DEFAULT_USER_PROFILE.autoOpenCanvas).toBe(false);
+    const parsed = UserProfileSettingsSchema.parse({
+      fullName: 'Test',
+      email: 't@example.com',
+      role: 'Agente',
+      companyName: 'Haforis',
+      brokerLicense: 'L-1',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    });
+    expect(parsed.autoOpenCanvas).toBe(false);
   });
 });

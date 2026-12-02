@@ -29,7 +29,6 @@ export interface WorkspaceThreadSlotProps {
   readOnlyReason: string | null;
   batchBanner?: ReactNode;
   emptyQueue?: EmptyStateQueueConfig;
-  onTriggerBatchUpload?: () => void;
   onAddFiles: (files: FileList) => void;
   onRemoveAttachment: (id: string) => void;
   onConsumeAttachments: () => WorkspaceAttachment[];
@@ -47,7 +46,7 @@ export interface WorkspaceThreadSlotProps {
 export function WorkspaceThreadSlot({
   slots, activeSlotKey, threadsById, overrideMessages, overrideEveSessionId,
   jurisdictionId, countryCode, skuPrecedents, pendingAttachments, profile, inlineActions,
-  readOnlyReason, batchBanner = null, emptyQueue, onTriggerBatchUpload, onAddFiles, onRemoveAttachment,
+  readOnlyReason, batchBanner = null, emptyQueue, onAddFiles, onRemoveAttachment,
   onConsumeAttachments, onRunSample, onRunBatchSample, onUpdateProfile, onSessionIdDiscovered,
   onSyncChatMessages, onRuntimeStatus, onRegisterAgentSend, onNotifyWarning,
 }: WorkspaceThreadSlotProps) {
@@ -85,7 +84,6 @@ export function WorkspaceThreadSlot({
               readOnlyReason={readOnlyReason}
               batchBanner={isActive ? batchBanner : null}
               emptyQueue={isActive ? emptyQueue : undefined}
-              onTriggerBatchUpload={onTriggerBatchUpload}
               onAddFiles={onAddFiles}
               onRemoveAttachment={onRemoveAttachment}
               onConsumeAttachments={isActive ? onConsumeAttachments : NOOP_CONSUME}

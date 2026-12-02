@@ -100,7 +100,7 @@ export const UserProfileSettingsSchema = z.object({
   preferredCurrency: z.enum(['USD', 'EUR']).default('USD'),
   detailLevel: z.enum(['concise', 'standard', 'exhaustive']).default('standard'),
   approvalWorkflowMode: ApprovalWorkflowModeSchema.default('agent_decides'),
-  autoOpenCanvas: z.boolean().default(true),
+  autoOpenCanvas: z.boolean().default(false),
   predictiveSearchEnabled: z.boolean().optional(),
   webEnrichmentEnabled: z.boolean().optional(),
   updatedAt: z.string(),

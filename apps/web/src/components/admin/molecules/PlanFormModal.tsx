@@ -10,47 +10,103 @@ export interface PlanFormModalProps {
   onSaved: (plan: AdminPlanRecord) => void;
 }
 
+interface PlanFormValues {
+  name: string;
+  displayName: string;
+  description: string;
+  basePrice: string;
+  annualPriceUsd: string;
+  classificationLimit: string;
+  maxUsers: string;
+  overagePrice: string;
+  allowOverage: boolean;
+  isPublic: boolean;
+  annualOnly: boolean;
+  featuresText: string;
+}
+
+function createInitialPlanValues(initial?: AdminPlanRecord | null): PlanFormValues {
+  return {
+    name: initial?.name ?? '',
+    displayName: initial?.displayName ?? '',
+    description: initial?.description ?? '',
+    basePrice: String(initial?.basePrice ?? 99),
+    annualPriceUsd: String(initial?.annualPriceUsd ?? 990),
+    classificationLimit: String(initial?.classificationLimit ?? 150),
+    maxUsers: String(initial?.maxUsers ?? 3),
+    overagePrice: String(initial?.overagePrice ?? 0),
+    allowOverage: initial?.allowOverage ?? false,
+    isPublic: initial?.isPublic ?? true,
+    annualOnly: initial?.annualOnly ?? false,
+    featuresText: (initial?.features ?? []).join('\n'),
+  };
+}
+
+function buildPlanPayload(values: PlanFormValues, isEdit: boolean) {
+  return {
+    ...(isEdit ? {} : { name: values.name.trim().toLowerCase() }),
+    displayName: values.displayName.trim(),
+    description: values.description.trim() || undefined,
+    basePrice: Number(values.basePrice),
+    annualPriceUsd: Number(values.annualPriceUsd),
+    annualOnly: values.annualOnly,
+    classificationLimit: Number(values.classificationLimit),
+    maxUsers: Number(values.maxUsers),
+    overagePrice: Number(values.overagePrice),
+    allowOverage: values.allowOverage,
+    isPublic: values.isPublic,
+    features: values.featuresText.split('\n').map((l) => l.trim()).filter(Boolean),
+  };
+}
+
+const INPUT_CLS =
+  'w-full rounded-lg border border-border-strong bg-surface-input px-3 py-2 text-ink-primary';
+
+function PlanFormCheckboxes({
+  values,
+  onChange,
+}: {
+  values: PlanFormValues;
+  onChange: <K extends keyof PlanFormValues>(key: K, val: PlanFormValues[K]) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-4 pt-1">
+      <label className="inline-flex items-center gap-2 cursor-pointer">
+        <input type="checkbox" checked={values.isPublic} onChange={(e) => onChange('isPublic', e.target.checked)} />
+        <span className="text-ink-primary font-medium">Visible en landing pública</span>
+      </label>
+      <label className="inline-flex items-center gap-2 cursor-pointer">
+        <input type="checkbox" checked={values.allowOverage} onChange={(e) => onChange('allowOverage', e.target.checked)} />
+        <span className="text-ink-primary font-medium">Permitir overage (${values.overagePrice}/extra)</span>
+      </label>
+      <label className="inline-flex items-center gap-2 cursor-pointer">
+        <input type="checkbox" checked={values.annualOnly} onChange={(e) => onChange('annualOnly', e.target.checked)} />
+        <span className="text-ink-primary font-medium">Solo anual</span>
+      </label>
+    </div>
+  );
+}
+
 export function PlanFormModal({ initial, onClose, onSaved }: PlanFormModalProps) {
   const isEdit = Boolean(initial);
-  const [name, setName] = useState(initial?.name ?? '');
-  const [displayName, setDisplayName] = useState(initial?.displayName ?? '');
-  const [description, setDescription] = useState(initial?.description ?? '');
-  const [basePrice, setBasePrice] = useState(String(initial?.basePrice ?? 99));
-  const [annualPriceUsd, setAnnualPriceUsd] = useState(String(initial?.annualPriceUsd ?? 990));
-  const [classificationLimit, setClassificationLimit] = useState(String(initial?.classificationLimit ?? 150));
-  const [maxUsers, setMaxUsers] = useState(String(initial?.maxUsers ?? 3));
-  const [overagePrice, setOveragePrice] = useState(String(initial?.overagePrice ?? 0));
-  const [allowOverage, setAllowOverage] = useState(initial?.allowOverage ?? false);
-  const [isPublic, setIsPublic] = useState(initial?.isPublic ?? true);
-  const [annualOnly, setAnnualOnly] = useState(initial?.annualOnly ?? false);
-  const [featuresText, setFeaturesText] = useState((initial?.features ?? []).join('\n'));
+  const [values, setValues] = useState<PlanFormValues>(() => createInitialPlanValues(initial));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const setField = <K extends keyof PlanFormValues>(key: K, val: PlanFormValues[K]) => {
+    setValues((prev) => ({ ...prev, [key]: val }));
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setError(null);
     try {
-      const payload = {
-        ...(isEdit ? {} : { name: name.trim().toLowerCase() }),
-        displayName: displayName.trim(),
-        description: description.trim() || undefined,
-        basePrice: Number(basePrice),
-        annualPriceUsd: Number(annualPriceUsd),
-        annualOnly,
-        classificationLimit: Number(classificationLimit),
-        maxUsers: Number(maxUsers),
-        overagePrice: Number(overagePrice),
-        allowOverage,
-        isPublic,
-        features: featuresText.split('\n').map((l) => l.trim()).filter(Boolean),
-      };
       const url = isEdit && initial ? `/api/admin/plans/${initial.id}` : '/api/admin/plans';
       const res = await fetch(url, {
         method: isEdit ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(buildPlanPayload(values, isEdit)),
       });
       const json = (await res.json()) as { plan?: AdminPlanRecord; error?: string };
       if (!res.ok || !json.plan) {
@@ -63,14 +119,12 @@ export function PlanFormModal({ initial, onClose, onSaved }: PlanFormModalProps)
     }
   };
 
-  const inputCls = 'w-full rounded-lg border border-border-strong bg-surface-input px-3 py-2 text-ink-primary';
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
       <div className="w-full max-w-lg rounded-2xl border border-border-subtle bg-surface-panel p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-bold text-ink-primary">
-            {isEdit ? `Editar plan: ${initial?.displayName}` : 'Crear nuevo plan'}
+            {isEdit && initial ? `Editar plan: ${initial.displayName}` : 'Crear nuevo plan'}
           </h2>
           <button type="button" onClick={onClose} aria-label="Cerrar" className="text-ink-muted hover:text-ink-primary cursor-pointer">
             <X className="w-4 h-4" />
@@ -81,60 +135,47 @@ export function PlanFormModal({ initial, onClose, onSaved }: PlanFormModalProps)
           {!isEdit && (
             <label className="block space-y-1">
               <span className="font-semibold text-ink-secondary">Slug identificador</span>
-              <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="ej. broker-vip" className={inputCls} />
+              <input required value={values.name} onChange={(e) => setField('name', e.target.value)} placeholder="ej. broker-vip" className={INPUT_CLS} />
             </label>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="font-semibold text-ink-secondary">Nombre visible</span>
-              <input required value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Broker VIP" className={inputCls} />
+              <input required value={values.displayName} onChange={(e) => setField('displayName', e.target.value)} placeholder="Broker VIP" className={INPUT_CLS} />
             </label>
             <label className="block space-y-1">
               <span className="font-semibold text-ink-secondary">Clasificaciones / mes</span>
-              <input type="number" min={0} required value={classificationLimit} onChange={(e) => setClassificationLimit(e.target.value)} className={`${inputCls} font-mono`} />
+              <input type="number" min={0} required value={values.classificationLimit} onChange={(e) => setField('classificationLimit', e.target.value)} className={`${INPUT_CLS} font-mono`} />
             </label>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <label className="block space-y-1">
               <span className="font-semibold text-ink-secondary">Mensual ($)</span>
-              <input type="number" min={0} step="0.01" value={basePrice} onChange={(e) => setBasePrice(e.target.value)} className={`${inputCls} font-mono`} />
+              <input type="number" min={0} step="0.01" value={values.basePrice} onChange={(e) => setField('basePrice', e.target.value)} className={`${INPUT_CLS} font-mono`} />
             </label>
             <label className="block space-y-1">
               <span className="font-semibold text-ink-secondary">Anual ($)</span>
-              <input type="number" min={0} step="0.01" value={annualPriceUsd} onChange={(e) => setAnnualPriceUsd(e.target.value)} className={`${inputCls} font-mono`} />
+              <input type="number" min={0} step="0.01" value={values.annualPriceUsd} onChange={(e) => setField('annualPriceUsd', e.target.value)} className={`${INPUT_CLS} font-mono`} />
             </label>
             <label className="block space-y-1">
               <span className="font-semibold text-ink-secondary">Máx. usuarios</span>
-              <input type="number" min={1} value={maxUsers} onChange={(e) => setMaxUsers(e.target.value)} className={`${inputCls} font-mono`} />
+              <input type="number" min={1} value={values.maxUsers} onChange={(e) => setField('maxUsers', e.target.value)} className={`${INPUT_CLS} font-mono`} />
             </label>
           </div>
           <label className="block space-y-1">
             <span className="font-semibold text-ink-secondary">Descripción</span>
-            <input value={description} onChange={(e) => setDescription(e.target.value)} className={inputCls} />
+            <input value={values.description} onChange={(e) => setField('description', e.target.value)} className={INPUT_CLS} />
           </label>
-          <div className="flex flex-wrap gap-4 pt-1">
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
-              <span className="text-ink-primary font-medium">Visible en landing pública</span>
-            </label>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={allowOverage} onChange={(e) => setAllowOverage(e.target.checked)} />
-              <span className="text-ink-primary font-medium">Permitir overage (${overagePrice}/extra)</span>
-            </label>
-            <label className="inline-flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={annualOnly} onChange={(e) => setAnnualOnly(e.target.checked)} />
-              <span className="text-ink-primary font-medium">Solo anual</span>
-            </label>
-          </div>
-          {allowOverage && (
+          <PlanFormCheckboxes values={values} onChange={setField} />
+          {values.allowOverage && (
             <label className="block space-y-1">
               <span className="font-semibold text-ink-secondary">Tarifa overage ($)</span>
-              <input type="number" min={0} step="0.01" value={overagePrice} onChange={(e) => setOveragePrice(e.target.value)} className={`${inputCls} font-mono`} />
+              <input type="number" min={0} step="0.01" value={values.overagePrice} onChange={(e) => setField('overagePrice', e.target.value)} className={`${INPUT_CLS} font-mono`} />
             </label>
           )}
           <label className="block space-y-1">
             <span className="font-semibold text-ink-secondary">Beneficios (uno por línea)</span>
-            <textarea rows={3} value={featuresText} onChange={(e) => setFeaturesText(e.target.value)} className={inputCls} />
+            <textarea rows={3} value={values.featuresText} onChange={(e) => setField('featuresText', e.target.value)} className={INPUT_CLS} />
           </label>
           {error && <p className="text-rose-600 dark:text-rose-400 font-medium">{error}</p>}
           <div className="flex justify-end gap-2 pt-2">

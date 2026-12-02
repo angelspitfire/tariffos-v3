@@ -5,8 +5,9 @@ import {
   type LandingEditionConfig,
 } from '@/lib/funnel/country-landings';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
-import { CometSectionDivider } from '../atoms/CometSectionDivider';
-import { ScrollReveal } from '../atoms/ScrollReveal';
+import { serializeSafeJsonLd } from '@/lib/security/safe-json-ld';
+import { ScrollProgressBar } from '../atoms/ScrollProgressBar';
+import { SectionReveal } from '../atoms/SectionReveal';
 import { GeoCountrySuggestionBanner } from '../molecules/GeoCountrySuggestionBanner';
 import { PublicMarketingShell } from '../organisms/PublicMarketingShell';
 import { LandingHero } from '../organisms/LandingHero';
@@ -40,32 +41,41 @@ export function LandingPageTemplate({
     >
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeSafeJsonLd(jsonLd) }}
       />
       {showSwitcher && config.slug === 'global' ? (
         <GeoCountrySuggestionBanner detectedCountryCode={detectedCountryCode} />
       ) : null}
+      <ScrollProgressBar />
       <LandingHero config={config} />
-      <CometSectionDivider />
-      <ScrollReveal>
+      <div aria-hidden="true" className="haforis-section-seam" />
+      <SectionReveal variant="scale">
         <LandingShowcaseCarousel />
-      </ScrollReveal>
-      <CometSectionDivider />
-      <ScrollReveal>
+      </SectionReveal>
+      <div aria-hidden="true" className="haforis-section-seam" />
+      <SectionReveal>
         <LandingWorkflowSection />
-      </ScrollReveal>
-      <CometSectionDivider />
-      <ScrollReveal>
+      </SectionReveal>
+      <div aria-hidden="true" className="haforis-section-seam" />
+      <SectionReveal variant="scale">
         <PricingSection plans={plans} />
-      </ScrollReveal>
-      <CometSectionDivider />
-      <ScrollReveal>
-        <LandingLeadCaptureSection
-          defaultCountry={config.countryCode ?? 'VE'}
-          landingPath={config.canonicalPath}
-        />
-      </ScrollReveal>
-      <LandingFaqFooter config={config} showCountrySwitcher={showSwitcher} />
+      </SectionReveal>
+      <div aria-hidden="true" className="haforis-section-seam" />
+      <LandingFaqFooter
+        config={config}
+        showCountrySwitcher={showSwitcher}
+        beforeFooter={
+          <>
+            <div aria-hidden="true" className="haforis-section-seam" />
+            <SectionReveal>
+              <LandingLeadCaptureSection
+                defaultCountry={config.countryCode ?? 'VE'}
+                landingPath={config.canonicalPath}
+              />
+            </SectionReveal>
+          </>
+        }
+      />
     </PublicMarketingShell>
   );
 }

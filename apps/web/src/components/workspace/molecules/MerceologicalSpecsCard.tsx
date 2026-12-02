@@ -14,30 +14,45 @@ export interface MerceologicalSpecsCardProps {
   embedded?: boolean;
 }
 
+interface DraftSpecRow extends TechnicalSpecItem {
+  id: string;
+}
+
+let specRowSeq = 0;
+function toDraftRows(items: readonly TechnicalSpecItem[]): DraftSpecRow[] {
+  return items.map((s) => {
+    specRowSeq += 1;
+    return { ...s, id: `spec-row-${specRowSeq}` };
+  });
+}
+
 export function MerceologicalSpecsCard({
   specs,
   onReevaluate,
   embedded = false,
 }: MerceologicalSpecsCardProps) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<TechnicalSpecItem[]>(() => specs.map((s) => ({ ...s })));
+  const [draft, setDraft] = useState<DraftSpecRow[]>(() => toDraftRows(specs));
 
   if (specs.length === 0 && !editing) return null;
 
   const handleToggleEdit = () => {
     if (!editing) {
-      setDraft(specs.map((s) => ({ ...s })));
+      setDraft(toDraftRows(specs));
     }
     setEditing((prev) => !prev);
   };
 
   const handleAddParam = () => {
-    setDraft((prev) => [...prev, { key: 'Parámetro', value: '' }]);
+    specRowSeq += 1;
+    setDraft((prev) => [...prev, { id: `spec-row-${specRowSeq}`, key: 'Parámetro', value: '' }]);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = draft.filter((item) => item.key.trim() && item.value.trim());
+    const cleaned = draft
+      .filter((item) => item.key.trim() && item.value.trim())
+      .map(({ key, value }) => ({ key, value }));
     onReevaluate?.(cleaned);
     setEditing(false);
   };
@@ -71,7 +86,7 @@ export function MerceologicalSpecsCard({
           <div className="grid gap-2 sm:grid-cols-2">
             {draft.map((spec, idx) => (
               <div
-                key={`spec-${idx}`}
+                key={spec.id}
                 className="space-y-1 rounded-field border border-border-subtle bg-surface-muted p-2"
               >
                 <input
@@ -81,7 +96,7 @@ export function MerceologicalSpecsCard({
                   aria-label={`Atributo ${idx + 1}`}
                   onChange={(e) =>
                     setDraft((prev) =>
-                      prev.map((item, i) => (i === idx ? { ...item, key: e.target.value } : item)),
+                      prev.map((item) => (item.id === spec.id ? { ...item, key: e.target.value } : item)),
                     )
                   }
                   className="w-full rounded bg-transparent text-[11px] font-medium text-ink-muted focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
@@ -93,7 +108,7 @@ export function MerceologicalSpecsCard({
                   aria-label={`Valor de ${spec.key || `Atributo ${idx + 1}`}`}
                   onChange={(e) =>
                     setDraft((prev) =>
-                      prev.map((item, i) => (i === idx ? { ...item, value: e.target.value } : item)),
+                      prev.map((item) => (item.id === spec.id ? { ...item, value: e.target.value } : item)),
                     )
                   }
                   className="w-full rounded-md border border-border-subtle bg-surface-input px-2 py-1 text-xs text-ink-primary focus:border-accent-brand focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"

@@ -12,7 +12,7 @@ import {
   executePasswordReset,
   parseBillingCycle,
   resolvePostLoginDestination,
-  resolveSafeNext,
+  sanitizeRelativeNextPath,
   type AuthTab,
 } from '@/lib/funnel/login-actions';
 import { validateSignupCredentials } from '@/lib/funnel/password-policy';
@@ -50,7 +50,7 @@ export function LoginCard({ cloudMode, googleOAuthEnabled, initialMode = 'signin
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
 
-  const urlNext = resolveSafeNext(nextPath ?? searchParams.get('next'));
+  const urlNext = sanitizeRelativeNextPath(nextPath) ?? sanitizeRelativeNextPath(searchParams.get('next'));
   const urlPlan = searchParams.get('plan');
   const urlCycle = parseBillingCycle(searchParams.get('cycle'));
   const callbackError = searchParams.get('error');

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { AssistantRuntimeProvider, ThreadPrimitive } from '@assistant-ui/react';
 import { useEveAgentRuntime } from '@assistant-ui/eve';
 import type { ApprovalWorkflowMode, IncotermCode, SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
@@ -42,7 +42,6 @@ export interface EveThreadSurfaceProps {
   readOnlyReason?: string | null;
   batchBanner?: ReactNode;
   emptyQueue?: EmptyStateQueueConfig;
-  onTriggerBatchUpload?: () => void;
   onAddFiles: (files: FileList) => void;
   onRemoveAttachment: (id: string) => void;
   onConsumeAttachments: () => WorkspaceAttachment[];
@@ -58,10 +57,12 @@ export interface EveThreadSurfaceProps {
   onErrorToast: (message: string) => void;
 }
 
+const EMPTY_PERSISTED_MESSAGES: readonly WorkspaceMessage[] = [];
+
 export function EveThreadSurface({
   eveSessionId = null, jurisdictionId, countryCode = 'VE', approvalWorkflowMode, defaultIncoterm = 'FOB',
-  deepMode = false, persistedMessages = [], skuPrecedents, pendingAttachments, profile, inlineActions,
-  readOnlyReason = null, batchBanner = null, emptyQueue, onTriggerBatchUpload, onAddFiles, onRemoveAttachment,
+  deepMode = false, persistedMessages = EMPTY_PERSISTED_MESSAGES, skuPrecedents, pendingAttachments, profile, inlineActions,
+  readOnlyReason = null, batchBanner = null, emptyQueue, onAddFiles, onRemoveAttachment,
   onConsumeAttachments, onRunSample, onRunBatchSample, onUpdateProfile, onSessionIdDiscovered,
   onSyncMessages, onEnvelopeDiscovered, onStreamingActivity, onRuntimeStatus, onRegisterSend, onErrorToast,
 }: EveThreadSurfaceProps) {
@@ -82,11 +83,13 @@ export function EveThreadSurface({
     webEnrichmentEnabled: profile.webEnrichmentEnabled !== false,
     onConsumeAttachments, onSessionIdDiscovered, onErrorToast,
   });
-  contextRef.current = {
-    jurisdictionId, countryCode, defaultIncoterm, deepMode, approvalWorkflowMode,
-    webEnrichmentEnabled: profile.webEnrichmentEnabled !== false,
-    onConsumeAttachments, onSessionIdDiscovered, onErrorToast,
-  };
+  useEffect(() => {
+    contextRef.current = {
+      jurisdictionId, countryCode, defaultIncoterm, deepMode, approvalWorkflowMode,
+      webEnrichmentEnabled: profile.webEnrichmentEnabled !== false,
+      onConsumeAttachments, onSessionIdDiscovered, onErrorToast,
+    };
+  });
 
   const runtime = useEveAgentRuntime({
     baseUrl: getEveBaseUrl() || undefined,
@@ -148,7 +151,6 @@ export function EveThreadSurface({
         hasExternalMessages={persistedMessages.length > 0}
         batchBanner={batchBanner}
         emptyQueue={emptyQueue}
-        onTriggerBatchUpload={onTriggerBatchUpload}
         onAddFiles={onAddFiles}
         onRemoveAttachment={onRemoveAttachment}
         onRunSample={onRunSample}
@@ -159,6 +161,7 @@ export function EveThreadSurface({
         <EveExternalMessages
           messages={persistedMessages}
           hasEveSession={Boolean(eveSessionId)}
+          mode="pre_session"
           inlineActions={inlineActions}
         />
         <ThreadPrimitive.Messages>
@@ -172,6 +175,12 @@ export function EveThreadSurface({
             />
           )}
         </ThreadPrimitive.Messages>
+        <EveExternalMessages
+          messages={persistedMessages}
+          hasEveSession={Boolean(eveSessionId)}
+          mode="post_batch"
+          inlineActions={inlineActions}
+        />
       </WorkspaceThreadShell>
     </AssistantRuntimeProvider>
   );

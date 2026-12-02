@@ -20,7 +20,7 @@ const DisambiguationOptionSchema = z.object({
 
 export const RequestTechnicalClarificationInputSchema = z.object({
   message: z.string().trim().min(4),
-  title: z.string().trim().default('Especificaciones requeridas'),
+  title: z.string().trim().default('Afinemos un par de detalles'),
   mode: z.enum(['questionnaire', 'disambiguation']).default('questionnaire'),
   contextHint: z.string().trim().optional(),
   questions: z.array(ClarificationQuestionSchema).optional(),
@@ -32,6 +32,7 @@ export type RequestTechnicalClarificationInput = z.infer<
 >;
 
 export interface RequestTechnicalClarificationResult {
+  kind: 'envelope';
   status: 'needs_input';
   mode: 'questionnaire' | 'disambiguation';
   title: string;
@@ -43,6 +44,7 @@ export async function executeRequestTechnicalClarification(
 ): Promise<RequestTechnicalClarificationResult> {
   const now = Date.now();
   const isDisambiguation = input.mode === 'disambiguation' && (input.options?.length ?? 0) > 0;
+  const questions = input.questions ?? [];
 
   const inlineComponents = isDisambiguation
     ? [
@@ -54,21 +56,23 @@ export async function executeRequestTechnicalClarification(
           options: input.options ?? [],
         },
       ]
-    : [
-        {
-          type: 'questionnaire' as const,
-          id: `q-${now}`,
-          title: input.title,
-          fields: (input.questions ?? []).map((q) => ({
-            id: q.id,
-            label: q.label,
-            fieldType: q.fieldType,
-            ...(q.options ? { options: q.options } : {}),
-            ...(q.placeholder ? { placeholder: q.placeholder } : {}),
-            ...(q.unit ? { unit: q.unit } : {}),
-          })),
-        },
-      ];
+    : questions.length > 0
+      ? [
+          {
+            type: 'questionnaire' as const,
+            id: `q-${now}`,
+            title: input.title,
+            fields: questions.map((q) => ({
+              id: q.id,
+              label: q.label,
+              fieldType: q.fieldType,
+              ...(q.options ? { options: q.options } : {}),
+              ...(q.placeholder ? { placeholder: q.placeholder } : {}),
+              ...(q.unit ? { unit: q.unit } : {}),
+            })),
+          },
+        ]
+      : [];
 
   const envelope = A2UIEnvelopeSchema.parse({
     assistantMessage: input.message,
@@ -79,6 +83,7 @@ export async function executeRequestTechnicalClarification(
   });
 
   return {
+    kind: 'envelope',
     status: 'needs_input',
     mode: isDisambiguation ? 'disambiguation' : 'questionnaire',
     title: input.title,
@@ -88,12 +93,12 @@ export async function executeRequestTechnicalClarification(
 
 export default defineTool({
   description:
-    'Request decisive technical specifications from the user via an interactive 1-click questionnaire or numbered disambiguation card before classifying. Use when critical attributes that change the HS subheading (power, voltage, material composition, capacity, CAS number) are missing.',
+    'Guide the user in Socratic style with 1 to 2 brief questions or quick-pick options before classifying whenever decisive attributes (power, voltage, material composition, capacity, CAS, domestic vs. industrial) are missing or ambiguous.',
   inputSchema: RequestTechnicalClarificationInputSchema,
   endsTurn: true,
   label: {
-    start: ({ title }) => `Preparando validación técnica: ${title}`,
-    complete: ({ title }) => `Validación solicitada: ${title}`,
+    start: ({ title }) => `Preparando guía técnica: ${title}`,
+    complete: ({ title }) => `Pregunta lista: ${title}`,
   },
   execute: executeRequestTechnicalClarification,
   toModelOutput(output) {

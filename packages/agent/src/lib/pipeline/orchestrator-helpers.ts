@@ -14,6 +14,16 @@ export { mergeTariffFlags } from './tariff-flags.js';
 const TIER1_SCORE_GAP_THRESHOLD = 0.25;
 const TIER1_MIN_TOP_SCORE = 0.85;
 const RICH_SPECS_CHAR_THRESHOLD = 160;
+export const UNVERIFIED_CONFIDENCE_CAP = 35;
+
+export function filterAlternativesToVerifiedPool<T extends { code: string }>(
+  alternatives: T[],
+  candidates: TariffCandidateRecord[],
+): T[] {
+  if (candidates.length === 0) return alternatives;
+  const knownDigits = new Set(candidates.map((c) => c.hsCode.replace(/\D/g, '')).filter(Boolean));
+  return alternatives.filter((alt) => knownDigits.has(alt.code.replace(/\D/g, '')));
+}
 
 export function isShortDescription(description: string): boolean {
   return description.trim().split(/\s+/).filter(Boolean).length < SHORT_DESCRIPTION_WORD_THRESHOLD;

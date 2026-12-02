@@ -26,4 +26,16 @@ describe('MarkdownProse', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(screen.getByText('USD 1,000.00')).toBeInTheDocument();
   });
+
+  it('does not hang on partial streaming Markdown table headers or standalone pipe lines', () => {
+    const partialStream = [
+      'Resumen de la factura:',
+      '| # | Mercancía | Partida |',
+    ].join('\n');
+
+    render(<MarkdownProse text={partialStream} />);
+
+    expect(screen.getByText(/Resumen de la factura:/i)).toBeInTheDocument();
+    expect(screen.getByText(/\| # \| Mercancía \| Partida \|/)).toBeInTheDocument();
+  });
 });

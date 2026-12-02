@@ -1,28 +1,23 @@
-import type { InvoiceItemInput } from '@tariffos/agent';
+import type { BatchProgressEvent } from '@tariffos/agent';
+import { createInngestProgressChannel } from '@/lib/realtime/inngest-progress-channel';
 import { executeChunkedBatchPlan } from './batch-executor';
-import type { BatchDocumentMetadata } from './batch-file-extractor';
-import { buildBatchSummary, parseBatchTextToItems } from './batch-helpers';
-import { batchChannel, type BatchProgressEvent } from './channels';
+import { buildBatchSummary } from './batch-helpers';
 import { inngest } from './client';
 import { indexPublishedLegalFn } from './legal-indexing-fn';
 import { ingestLegalDocumentFn } from './legal-ingestion-fn';
 import { persistFilingLinesAndUsage } from './persist-filing';
+import {
+  markWorkerFilingFailed,
+  resolveBatchItemsForWorker,
+  verifyDeferredWorkerQuota,
+  type ClassifyBatchEventData,
+} from './worker-batch-helpers';
+
+export { resolveBatchItemsForWorker, verifyDeferredWorkerQuota, type ClassifyBatchEventData };
 
 const PER_TENANT_CONCURRENCY_LIMIT = 3;
-const GLOBAL_BATCH_CONCURRENCY_LIMIT = 15;
+const GLOBAL_BATCH_CONCURRENCY_LIMIT = 5;
 const BATCH_THROTTLE_LIMIT = 60;
-
-export interface ClassifyBatchEventData {
-  filingId: string;
-  tenantId: string;
-  countryCode: string;
-  deepMode: boolean;
-  items?: InvoiceItemInput[];
-  sourceText?: string;
-  fileName?: string;
-  extractionMethod?: 'deterministic' | 'llm_vl';
-  documentMeta?: BatchDocumentMetadata;
-}
 
 export const classifyInvoiceBatchFn = inngest.createFunction(
   {
@@ -32,30 +27,39 @@ export const classifyInvoiceBatchFn = inngest.createFunction(
       { limit: PER_TENANT_CONCURRENCY_LIMIT, key: 'event.data.tenantId' },
       { limit: GLOBAL_BATCH_CONCURRENCY_LIMIT },
     ],
-    throttle: {
-      limit: BATCH_THROTTLE_LIMIT,
-      period: '1m',
-    },
+    throttle: { limit: BATCH_THROTTLE_LIMIT, period: '1m' },
     triggers: [{ event: 'filing/batch.requested' }],
   },
   async ({ event, step }) => {
     const data = event.data as ClassifyBatchEventData;
     const totalRequested = data.items?.length ?? 0;
 
+    const progressChannel = createInngestProgressChannel(step.realtime);
     const publishProgress = async (
       stepId: string,
       payload: Omit<BatchProgressEvent, 'filingId' | 'ts'>,
     ) => {
-      if (!step.realtime?.publish) return;
-      try {
-        await step.realtime.publish(stepId, batchChannel(data.filingId).progress, {
+      await progressChannel.publish(
+        {
           filingId: data.filingId,
           ...payload,
           ts: Date.now(),
-        });
-      } catch {
-        // Realtime broadcast must never fail durable batch classification
-      }
+        },
+        { stepId },
+      );
+    };
+
+    const failBatch = async (stepId: string, errorMessage: string) => {
+      await markWorkerFilingFailed(data.tenantId, data.filingId);
+      await publishProgress(stepId, {
+        stage: 'failed',
+        label: errorMessage,
+        completedItems: 0,
+        totalItems: 0,
+        progressPct: 100,
+        error: errorMessage,
+      });
+      return { filingId: data.filingId, linesProcessed: 0, summary: buildBatchSummary([]) };
     };
 
     await publishProgress('emit-parsing', {
@@ -66,10 +70,20 @@ export const classifyInvoiceBatchFn = inngest.createFunction(
       progressPct: 5,
     });
 
-    const parsedItems = await step.run('parse-source-document', async () => {
-      if (data.items && data.items.length > 0) return data.items;
-      return data.sourceText ? parseBatchTextToItems(data.sourceText) : [];
-    });
+    const resolvedSource = await step.run('parse-source-document', async () =>
+      resolveBatchItemsForWorker(data),
+    );
+    const parsedItems = resolvedSource.items;
+    if (parsedItems.length === 0) {
+      return failBatch('emit-failed-empty', 'No se encontraron ítems clasificables en el archivo.');
+    }
+
+    const quotaCheck = await step.run('verify-deferred-quota', async () =>
+      verifyDeferredWorkerQuota({ ...data, itemCount: parsedItems.length }),
+    );
+    if (!quotaCheck.allowed) {
+      return failBatch('emit-failed-quota', quotaCheck.error ?? 'Cuota insuficiente para procesar el lote.');
+    }
 
     await publishProgress('emit-deduplicating', {
       stage: 'deduplicating',

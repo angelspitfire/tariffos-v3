@@ -1,5 +1,17 @@
 import { Prisma, ancestryOf, composeDocument, prisma } from '@tariffos/database';
 import type { TariffCandidateRecord } from '@tariffos/agent';
+import {
+  allowsChapter98,
+  buildSpanishOrTsQuery,
+  collectAncestorPrefixes,
+  computeFtsScore,
+  countDirectTermHits,
+  extractHsPrefixHint,
+  extractSearchTerms,
+  type FtsGroupRow,
+} from './tariff-fts-terms';
+
+export { buildSpanishOrTsQuery, extractHsPrefixHint, extractSearchTerms };
 
 const DEFAULT_AD_VALOREM_FALLBACK = 0;
 const DEFAULT_IVA_FALLBACK = 16;
@@ -9,75 +21,6 @@ const FTS_SEED_LIMIT = 10;
 const MAX_EXPANSION_PREFIXES = 6;
 const PRIMARY_GROUP_LEAF_CAP = 8;
 const SECONDARY_GROUP_LEAF_CAP = 4;
-const MAX_QUERY_TERMS = 12;
-const MAX_FTS_SCORE = 0.84;
-const EXACT_HINT_SCORE = 0.95;
-
-const STOP_AND_NOISE_WORDS = new Set([
-  'sin', 'con', 'para', 'por', 'del', 'las', 'los', 'una', 'uno', 'unos', 'unas',
-  'sobre', 'entre', 'que', 'como', 'desde', 'hasta', 'bajo', 'ante', 'tras',
-  'peso', 'pulgadas', 'pulgada', 'cm', 'mm', 'kg', 'litros', 'litro', 'metros',
-  'metro', 'unidad', 'unidades', 'nuevo', 'nueva', 'nuevos', 'usado', 'usada',
-  'marca', 'modelo', 'color', 'tipo', 'serie', 'talla', 'tamano', 'medida',
-]);
-
-interface FtsGroupRow {
-  grp6: string;
-  distinct_terms: number;
-  node_matches: number;
-}
-
-export function extractSearchTerms(query: string): string[] {
-  const normalized = query
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
-  const tokens = normalized.split(/[^a-z0-9]+/).filter(Boolean);
-  const seen = new Set<string>();
-  for (const token of tokens) {
-    if (token.length < 3 || /^\d+$/.test(token) || STOP_AND_NOISE_WORDS.has(token)) continue;
-    seen.add(token);
-    if (seen.size >= MAX_QUERY_TERMS) break;
-  }
-  return Array.from(seen);
-}
-
-export function buildSpanishOrTsQuery(query: string): string | null {
-  const terms = extractSearchTerms(query);
-  return terms.length > 0 ? terms.join(' | ') : null;
-}
-
-export function extractHsPrefixHint(query: string): string | null {
-  const match = query.match(/\b(\d{4}(?:\.\d{2}(?:\.\d{2}(?:\.\d{2})?)?|\d{2,6})?)\b/);
-  if (!match?.[1]) return null;
-  const compact = match[1].replace(/\./g, '');
-  return compact.length >= 4 && compact.length <= 10 ? compact : null;
-}
-
-function collectAncestorPrefixes(codes: string[]): string[] {
-  const prefixes = new Set<string>();
-  for (const code of codes) {
-    for (let len = 4; len < code.length; len += 1) {
-      prefixes.add(code.slice(0, len));
-    }
-  }
-  return Array.from(prefixes);
-}
-
-function computeFtsScore(
-  hsCode: string,
-  hint: string | null,
-  group: FtsGroupRow | undefined,
-  totalTerms: number,
-  rankIndex: number,
-): number {
-  if (hint && hint.length === 10 && hsCode === hint) return EXACT_HINT_SCORE;
-  const termRatio = group && totalTerms > 0 ? group.distinct_terms / totalTerms : 0.35;
-  const nodeBonus = group ? Math.min(0.2, group.node_matches * 0.03) : 0.05;
-  const decay = Math.min(0.25, rankIndex * 0.02);
-  const raw = 0.35 + termRatio * 0.35 + nodeBonus - decay;
-  return Number(Math.max(0.15, Math.min(MAX_FTS_SCORE, raw)).toFixed(4));
-}
 
 export async function searchTariffCandidatesFts(
   countryCode: string,
@@ -86,6 +29,8 @@ export async function searchTariffCandidatesFts(
 ): Promise<TariffCandidateRecord[]> {
   const terms = extractSearchTerms(query);
   const hint = extractHsPrefixHint(query);
+  const allowCh98 = allowsChapter98(query);
+  const ch98Clause = allowCh98 ? Prisma.empty : Prisma.sql`AND nt."hsCode" NOT LIKE '98%'`;
 
   const groupRows: FtsGroupRow[] = terms.length > 0
     ? await prisma.$queryRaw<FtsGroupRow[]>(Prisma.sql`
@@ -100,6 +45,21 @@ export async function searchTariffCandidatesFts(
           WHERE nt."countryCode" = ${countryCode}
             AND nt."isActive" = true
             AND nt."isDerogated" = false
+            ${ch98Clause}
+          UNION
+          SELECT nt."hsCode",
+                 left(nt."hsCode", 6) AS grp6,
+                 terms.term
+          FROM "TariffNodeEmbedding" e
+          JOIN "NationalTariff" nt
+            ON nt."countryCode" = e."countryCode"
+           AND nt."hsCode" = e."hsCode"
+          JOIN terms ON to_tsvector('spanish', translate(e."document", 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN'))
+                        @@ plainto_tsquery('spanish', terms.term)
+          WHERE e."countryCode" = ${countryCode}
+            AND nt."isActive" = true
+            AND nt."isDerogated" = false
+            ${ch98Clause}
         ),
         active_groups AS (
           SELECT DISTINCT grp6 FROM node_hits WHERE length(grp6) = 6
@@ -111,6 +71,7 @@ export async function searchTariffCandidatesFts(
           WHERE nt."countryCode" = ${countryCode}
             AND nt."isActive" = true
             AND nt."isDerogated" = false
+            ${ch98Clause}
             AND length(nt."hsCode") >= 6
         ),
         group_scores AS (
@@ -131,17 +92,15 @@ export async function searchTariffCandidatesFts(
     : [];
 
   const groupMap = new Map<string, FtsGroupRow>();
-  const expansionPrefixes: string[] = [];
-  if (hint) expansionPrefixes.push(hint);
+  const expansionPrefixSet = new Set<string>(hint ? [hint] : []);
 
   for (const row of groupRows) {
     if (!groupMap.has(row.grp6)) groupMap.set(row.grp6, row);
-    if (!expansionPrefixes.includes(row.grp6)) {
-      expansionPrefixes.push(row.grp6);
-    }
-    if (expansionPrefixes.length >= MAX_EXPANSION_PREFIXES) break;
+    expansionPrefixSet.add(row.grp6);
+    if (expansionPrefixSet.size >= MAX_EXPANSION_PREFIXES) break;
   }
 
+  const expansionPrefixes = Array.from(expansionPrefixSet);
   if (expansionPrefixes.length === 0) return [];
 
   const leaves = await prisma.nationalTariff.findMany({
@@ -149,10 +108,11 @@ export async function searchTariffCandidatesFts(
       countryCode,
       isActive: true,
       isDerogated: false,
+      ...(allowCh98 ? {} : { NOT: { hsCode: { startsWith: '98' } } }),
       OR: expansionPrefixes.map((prefix) => ({ hsCode: { startsWith: prefix } })),
     },
     orderBy: { hsCode: 'asc' },
-    take: limit * 5,
+    take: limit * 10,
   });
 
   const leafRows = leaves.filter((row) => row.hsCode.replace(/[^0-9]/g, '').length === 10);
@@ -167,7 +127,15 @@ export async function searchTariffCandidatesFts(
     return { prefix: hsCode.slice(0, 6), idx: expansionPrefixes.length };
   };
 
+  const directHitsByCode = new Map(
+    deduped.map((row) => [row.hsCode, countDirectTermHits(row.description, terms)]),
+  );
+
   deduped.sort((a, b) => {
+    const exactDiff = (hint && b.hsCode === hint ? 1 : 0) - (hint && a.hsCode === hint ? 1 : 0);
+    if (exactDiff !== 0) return exactDiff;
+    const directDiff = (directHitsByCode.get(b.hsCode) ?? 0) - (directHitsByCode.get(a.hsCode) ?? 0);
+    if (directDiff !== 0) return directDiff;
     const ra = matchPrefix(a.hsCode).idx;
     const rb = matchPrefix(b.hsCode).idx;
     if (ra !== rb) return ra - rb;
@@ -190,7 +158,7 @@ export async function searchTariffCandidatesFts(
   const ancestors =
     ancestorCodes.length > 0
       ? await prisma.nationalTariff.findMany({
-          where: { countryCode, hsCode: { in: ancestorCodes }, isActive: true },
+          where: { countryCode, hsCode: { in: ancestorCodes } },
           select: { hsCode: true, description: true },
         })
       : [];

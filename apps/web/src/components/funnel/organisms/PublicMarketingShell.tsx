@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Moon, Sun } from 'lucide-react';
-import { readMockSession } from '@/lib/funnel/funnel-storage';
+import { useHasMockSession } from '@/lib/funnel/use-funnel-storage';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 import { BrandMark } from '../atoms/BrandMark';
 import { CountryEditionSwitcher } from '../molecules/CountryEditionSwitcher';
@@ -25,14 +25,10 @@ export function PublicMarketingShell({
   const showSwitcher = showCountrySwitcher ?? isCountrySwitcherEnabled();
   const [isDark, setIsDark] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [hasSession, setHasSession] = useState(false);
+  const hasSession = useHasMockSession();
 
   useEffect(() => {
-    setHasSession(Boolean(readMockSession()));
-  }, []);
-
-  useEffect(() => {
-    const onScroll = () => setIsScrolled(window.scrollY > 36);
+    const onScroll = () => setIsScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -46,20 +42,23 @@ export function PublicMarketingShell({
   };
 
   return (
-    <div className="min-h-screen bg-surface-app text-ink-primary flex flex-col">
-      <header className="sticky top-0 z-[300] px-3 sm:px-8 pt-4 pb-2 pointer-events-none">
-        <div
-          className={`pointer-events-auto mx-auto flex items-center justify-between gap-2 sm:gap-4 rounded-full px-3 sm:px-5 min-h-14 py-1.5 transition-colors duration-200 ${
-            isScrolled
-              ? 'max-w-[1200px] bg-surface-panel border border-border-strong shadow-card'
-              : 'max-w-[1380px] bg-surface-panel border border-border-subtle'
-          }`}
-        >
-          <BrandMark badgeText={activeEditionSlug === 've' ? 'RGI 1–6 · VE' : 'RGI 1–6'} />
+    <div className="haforis-landing min-h-screen bg-surface-app text-ink-primary flex flex-col">
+      <header
+        className={`sticky top-0 z-[300] border-b transition-colors duration-200 ${
+          isScrolled
+            ? 'bg-surface-panel/92 backdrop-blur-md border-border-subtle'
+            : 'bg-surface-app/88 backdrop-blur-sm border-border-hairline'
+        }`}
+      >
+        <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 min-h-[64px] flex items-center justify-between gap-4">
+          <BrandMark
+            showBadge={false}
+            badgeText={activeEditionSlug === 've' ? 'RGI 1 a 6, VE' : 'RGI 1 a 6'}
+          />
 
           <nav
             aria-label="Navegación principal"
-            className="hidden lg:flex items-center gap-4 xl:gap-5 text-xs font-medium text-ink-secondary"
+            className="hidden lg:flex items-center gap-7 text-sm text-ink-secondary"
           >
             <a href="#demo" className="hover:text-ink-primary transition-colors whitespace-nowrap py-2">
               Demo en vivo
@@ -78,7 +77,7 @@ export function PublicMarketingShell({
             </a>
           </nav>
 
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             {showSwitcher ? (
               <div className="hidden md:block">
                 <CountryEditionSwitcher activeSlug={activeEditionSlug} compact />
@@ -88,7 +87,7 @@ export function PublicMarketingShell({
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              className="w-8 h-8 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-full text-ink-secondary hover:text-ink-primary hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors cursor-pointer"
+              className="w-11 h-11 inline-flex items-center justify-center rounded-full text-ink-secondary hover:text-ink-primary hover:bg-surface-hover transition-colors cursor-pointer"
             >
               {isDark ? (
                 <Sun className="w-4 h-4" aria-hidden="true" />
@@ -99,17 +98,17 @@ export function PublicMarketingShell({
             {hasSession ? (
               <Link
                 href="/app"
-                className="px-3.5 sm:px-4 min-h-[36px] sm:min-h-[38px] inline-flex items-center gap-1.5 rounded-full text-xs font-semibold bg-accent-brand hover:bg-accent-brand-hover text-white transition-colors whitespace-nowrap"
+                className="px-4 min-h-[44px] inline-flex items-center gap-1.5 rounded-full text-sm font-medium border border-border-strong bg-surface-panel hover:bg-surface-hover text-ink-primary transition-colors whitespace-nowrap"
               >
                 <span>Ir al workspace</span>
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </Link>
             ) : (
               <>
                 <Link
                   href="/login"
                   aria-label="Iniciar sesión"
-                  className="px-2 sm:px-3 py-1.5 rounded-full text-xs font-semibold text-ink-secondary hover:bg-black/[0.05] dark:hover:bg-white/[0.08] hover:text-ink-primary transition-colors whitespace-nowrap"
+                  className="px-3 min-h-[44px] inline-flex items-center rounded-full text-sm font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary transition-colors whitespace-nowrap"
                 >
                   <span aria-hidden="true" className="sm:hidden">Entrar</span>
                   <span className="hidden sm:inline">Iniciar sesión</span>
@@ -120,7 +119,7 @@ export function PublicMarketingShell({
                       ? '/onboarding?plan=pilot&cycle=monthly&country=VE'
                       : '/onboarding?plan=pilot&cycle=monthly'
                   }
-                  className="px-3 sm:px-4 min-h-[36px] sm:min-h-[38px] inline-flex items-center rounded-full text-xs font-semibold bg-accent-brand hover:bg-accent-brand-hover text-white transition-colors whitespace-nowrap"
+                  className="px-4 min-h-[44px] inline-flex items-center rounded-full text-sm font-semibold bg-accent-brand hover:bg-accent-brand-hover text-ink-on-accent transition-colors whitespace-nowrap"
                 >
                   Activar Piloto
                 </Link>
@@ -135,20 +134,20 @@ export function PublicMarketingShell({
       </main>
 
       {!hideFooter ? (
-        <footer className="border-t border-border-subtle bg-surface-panel py-6">
-          <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-muted">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-ink-primary">TariffOS</span>
-              <span>· Inteligencia Arancelaria y Comercio Exterior</span>
+        <footer className="border-t border-border-subtle bg-surface-panel py-8">
+          <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 flex flex-wrap items-center justify-between gap-4 text-sm text-ink-muted">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-ink-primary">Haforis</span>
+              <span>Inteligencia Arancelaria y Comercio Exterior</span>
             </div>
-            <div className="flex items-center gap-4">
-              <Link href="/privacidad" className="hover:text-ink-primary transition-colors">
+            <div className="flex flex-wrap items-center gap-5">
+              <Link href="/privacidad" className="hover:text-ink-primary transition-colors whitespace-nowrap">
                 Privacidad y Seguridad
               </Link>
-              <Link href="/activate-plan" className="hover:text-ink-primary transition-colors">
+              <Link href="/activate-plan" className="hover:text-ink-primary transition-colors whitespace-nowrap">
                 Activar plan
               </Link>
-              <span>© 2026 TariffOS</span>
+              <span>© 2026 Haforis</span>
             </div>
           </div>
         </footer>

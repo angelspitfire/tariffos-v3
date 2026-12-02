@@ -1,16 +1,24 @@
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import { DM_Sans, Inter, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { MotionProvider } from '@/components/shared/MotionProvider';
 
 import './globals.css';
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const dmSans = DM_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   display: 'swap',
-  variable: '--font-jakarta',
+  variable: '--font-dm-sans',
+});
+
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  display: 'swap',
+  variable: '--font-inter',
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -20,9 +28,15 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-jetbrains',
 });
 
+const FALLBACK_SITE_URL = 'https://tariffos.app';
+const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+const metadataBase = new URL(
+  configuredSiteUrl && URL.canParse(configuredSiteUrl) ? configuredSiteUrl : FALLBACK_SITE_URL,
+);
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://tariffos.app'),
-  title: 'TariffOS · Clasificación Arancelaria Inteligente',
+  metadataBase,
+  title: 'Haforis · Clasificación Arancelaria Inteligente',
   description: 'Estación de trabajo aduanero y clasificación arancelaria asistida por IA',
 };
 
@@ -34,8 +48,10 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  const isVercelRuntime = process.env.VERCEL === '1';
+
   return (
-    <html lang="es" className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}>
+    <html lang="es" className={`${dmSans.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="bg-surface-app font-sans text-ink-primary antialiased">
         <a
           href="#workspace-main"
@@ -43,9 +59,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Saltar al contenido principal
         </a>
-        {children}
-        <Analytics />
-        <SpeedInsights />
+        <MotionProvider>{children}</MotionProvider>
+        {isVercelRuntime ? (
+          <>
+            <Analytics />
+            <SpeedInsights />
+          </>
+        ) : null}
       </body>
     </html>
   );

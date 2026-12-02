@@ -14,6 +14,10 @@ import {
   ThreadPayloadSchema,
 } from '@/lib/workspace/thread-api-helpers';
 import {
+  attachLiveFilingsToThreads,
+  findLiveBatchFilings,
+} from '@/lib/workspace/thread-filing-hydration';
+import {
   buildTriageInputFromRawMessages,
   resolveEffectiveOperationalStatus,
 } from '@/lib/workspace/thread-api-triage';
@@ -58,22 +62,29 @@ export async function GET(request: Request): Promise<Response> {
     };
     for (const g of grouped) counts[g.operationalStatus] = g._count._all;
 
+    const mapped = pageRows.map((row) => mapSessionRowToWorkspaceThread(row, false));
+    const liveFilings = await findLiveBatchFilings(tenantDb, auth.context.tenantId);
+
     return Response.json({
-      threads: pageRows.map((row) => mapSessionRowToWorkspaceThread(row, false)),
+      threads: attachLiveFilingsToThreads(mapped, pageRows, liveFilings),
       nextCursor,
       counts,
     });
   }
 
-  const sessions = await tenantDb.classificationSession.findMany({
-    where: { tenantId: auth.context.tenantId },
-    include: { messages: { orderBy: { createdAt: 'asc' } } },
-    orderBy: { updatedAt: 'desc' },
-    take: DEFAULT_FULL_TAKE,
-  });
+  const [sessions, liveFilings] = await Promise.all([
+    tenantDb.classificationSession.findMany({
+      where: { tenantId: auth.context.tenantId },
+      include: { messages: { orderBy: { createdAt: 'asc' } } },
+      orderBy: { updatedAt: 'desc' },
+      take: DEFAULT_FULL_TAKE,
+    }),
+    findLiveBatchFilings(tenantDb, auth.context.tenantId),
+  ]);
 
+  const mapped = sessions.map((s) => mapSessionRowToWorkspaceThread(s, true));
   return Response.json({
-    threads: sessions.map((s) => mapSessionRowToWorkspaceThread(s, true)),
+    threads: attachLiveFilingsToThreads(mapped, sessions, liveFilings),
   });
 }
 
@@ -121,12 +132,15 @@ export async function PUT(request: Request): Promise<Response> {
     thread.status === 'archived',
   );
   const existingMeta = parseSessionMeta(existing?.description ?? null);
+  const nextActiveBatch =
+    thread.activeBatchJob !== undefined ? thread.activeBatchJob : existingMeta.activeBatchJob;
   const sessionMeta = JSON.stringify({
     jurisdictionId: thread.jurisdictionId,
     status: thread.status,
     ...(thread.eveSessionId ?? existingMeta.eveSessionId
       ? { eveSessionId: thread.eveSessionId ?? existingMeta.eveSessionId }
       : {}),
+    ...(nextActiveBatch ? { activeBatchJob: nextActiveBatch } : {}),
     ...(existingMeta.events?.length ? { events: existingMeta.events } : {}),
   });
   const effectiveClientRef =
@@ -148,6 +162,7 @@ export async function PUT(request: Request): Promise<Response> {
         ...(effectiveClientRef !== undefined ? { clientRef: effectiveClientRef } : {}),
         ...(effectiveHsCode !== undefined ? { primaryHsCode: effectiveHsCode } : {}),
         ...(effectiveProgress !== undefined ? { itemProgressJson: effectiveProgress } : {}),
+        ...(nextActiveBatch?.filingId ? { filingId: nextActiveBatch.filingId } : {}),
         ...(thread.assignedToUserId !== undefined ? { assignedToUserId: thread.assignedToUserId } : {}),
       },
       create: {
@@ -161,6 +176,7 @@ export async function PUT(request: Request): Promise<Response> {
         clientRef: effectiveClientRef,
         primaryHsCode: effectiveHsCode,
         ...(effectiveProgress !== undefined ? { itemProgressJson: effectiveProgress } : {}),
+        ...(nextActiveBatch?.filingId ? { filingId: nextActiveBatch.filingId } : {}),
         createdByUserId: auth.context.userId,
         assignedToUserId: thread.assignedToUserId ?? null,
       },

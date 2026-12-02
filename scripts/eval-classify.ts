@@ -4,105 +4,192 @@
  * Usage:
  *   pnpm eval:classify --retrieval-only
  *   pnpm eval:classify --full --limit 10
+ *   pnpm eval:classify --full --json
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { EvalCaseResult, GoldenCase } from '@tariffos/agent';
+import { writeEvalReportFiles } from './eval/export-report';
+import { configureEvalPipelinePorts } from './eval/openrouter-fallback';
+import { logProgress, printVisualReport, type EvalReportPayload } from './eval/report';
+import { runStandaloneTrapsReport, runUnclassifiableTrapsSuite } from './eval/trap-runner';
+import {
+  collectEvalMisses, loadEvalGoldenSet, parseEvalFlags, runRetrievalOnlyCases,
+  runWithSingleRetry, sleepMs, summarizeByBlock, summarizeClarifyResults,
+  toClarifyCaseResult, toFailedClarifyCaseResult, type ClarifyCaseResult,
+} from './eval/runner-helpers';
 
 const envPath = path.resolve(process.cwd(), '.env.local');
 if (fs.existsSync(envPath)) {
   process.loadEnvFile?.(envPath);
 }
 
-interface CliFlags {
-  retrievalOnly: boolean;
-  limit?: number;
-  countryCode: string;
-  datasetPath: string;
-}
-
-function parseFlags(argv: string[]): CliFlags {
-  const retrievalOnly = argv.includes('--retrieval-only') || !argv.includes('--full');
-  const limitIdx = argv.indexOf('--limit');
-  const limitVal = limitIdx >= 0 ? Number.parseInt(argv[limitIdx + 1] ?? '', 10) : Number.NaN;
-  const countryIdx = argv.indexOf('--country');
-  const countryCode = (countryIdx >= 0 ? argv[countryIdx + 1] : undefined) || 'VE';
-  const datasetIdx = argv.indexOf('--dataset');
-  const datasetPath =
-    (datasetIdx >= 0 ? argv[datasetIdx + 1] : undefined) || 'scripts/eval/ve-golden-set.json';
-  return {
-    retrievalOnly,
-    limit: Number.isFinite(limitVal) && limitVal > 0 ? limitVal : undefined,
-    countryCode,
-    datasetPath,
-  };
-}
-
-function loadGoldenSet(datasetArg: string, limit?: number): GoldenCase[] {
-  const datasetPath = path.resolve(process.cwd(), datasetArg);
-  const raw = JSON.parse(fs.readFileSync(datasetPath, 'utf8')) as GoldenCase[];
-  return limit ? raw.slice(0, limit) : raw;
-}
+const SAMPLE_MISSES_CAP = 15;
+const CLARIFY_CONFIDENCE_THRESHOLD = 75;
+const MAX_SAMPLE_QUERY_CHARS = 65;
 
 async function main(): Promise<void> {
-  const [{ classifyInvoiceBatch, summarizeEvalResults }, { createPrismaPipelinePorts }] =
-    await Promise.all([
-      import('@tariffos/agent'),
-      import('../apps/web/src/lib/agent/prisma-ports'),
-    ]);
+  const [
+    { classifyInvoiceBatch, resolveEmbeddingModel, rgiModel, summarizeEvalResults },
+    { createPrismaPipelinePorts },
+  ] = await Promise.all([import('@tariffos/agent'), import('../apps/web/src/lib/agent/prisma-ports')]);
+  const flags = parseEvalFlags(process.argv.slice(2));
+  const runStart = performance.now();
+  if (flags.suite === 'traps' && flags.retrievalOnly) {
+    await runStandaloneTrapsReport({ countryCode: flags.countryCode, jsonOutput: flags.jsonOutput, ids: flags.ids, runStart });
+    return;
+  }
+  try {
+  const { totalCasesInFile, cases } = loadEvalGoldenSet(flags.datasetPath, flags.limit, flags.ids);
+  const classifyCases = cases.filter(
+    (c): c is GoldenCase & { expectedHs10: string } =>
+      c.expectedBehavior !== 'clarify' && typeof c.expectedHs10 === 'string' && c.expectedHs10.length > 0,
+  );
+  const clarifyCases = cases.filter((c) => c.expectedBehavior === 'clarify');
+  const { ports, initialModelUsed, getFallbackStats } = configureEvalPipelinePorts(
+    (override) => createPrismaPipelinePorts(override, { rethrowRewriteErrors: true }),
+    {
+      provider: flags.provider,
+      retrievalOnly: flags.retrievalOnly,
+      fallbackOpenRouter: flags.fallbackOpenRouter,
+      baseModel: rgiModel(false),
+      deepModel: rgiModel(true),
+      openRouterApiKey: process.env.OPENROUTER_API_KEY,
+    },
+  );
+  const results: EvalCaseResult[] = flags.retrievalOnly
+    ? await runRetrievalOnlyCases(classifyCases, ports, flags.countryCode)
+    : [];
 
-  const flags = parseFlags(process.argv.slice(2));
-  const cases = loadGoldenSet(flags.datasetPath, flags.limit);
-  const ports = createPrismaPipelinePorts();
-  const results: EvalCaseResult[] = [];
+  let verifiedPct: number | undefined;
+  let modelUsed = flags.retrievalOnly ? resolveEmbeddingModel() : (initialModelUsed ?? rgiModel(false));
+  const classifierCandidatesById = new Map<string, string[]>();
+  const evalPorts = {
+    ...ports,
+    runRgiReasoning: async (input: Parameters<typeof ports.runRgiReasoning>[0]) => {
+      if (!classifierCandidatesById.has(input.item.lineId)) {
+        classifierCandidatesById.set(input.item.lineId, input.candidates.map((c) => c.hsCode));
+      }
+      return ports.runRgiReasoning(input);
+    },
+  };
 
-  for (const item of cases) {
-    const t0 = performance.now();
-    const retrieved = await ports.searchTariffCandidates(flags.countryCode, item.query);
-    let predictedHs: string | null = retrieved[0]?.hsCode ?? null;
-
-    if (!flags.retrievalOnly) {
-      const batch = await classifyInvoiceBatch(
-        [{ lineId: item.id, description: item.query, originCountry: 'CN', cifValue: 1000 }],
-        ports,
-        { tenantId: 'eval-tenant', countryCode: flags.countryCode, deepMode: false },
+  if (!flags.retrievalOnly && classifyCases.length > 0) {
+    let verifiedTotal = 0;
+    for (let i = 0; i < classifyCases.length; i += flags.concurrency) {
+      const chunk = classifyCases.slice(i, i + flags.concurrency);
+      const chunkResults = await Promise.all(
+        chunk.map(async (item) => {
+          const { line, latencyMs } = await runWithSingleRetry(item.id, async () => {
+            const batch = await classifyInvoiceBatch(
+              [{ lineId: item.id, description: item.query, originCountry: 'CN', cifValue: 1000 }],
+              evalPorts,
+              { tenantId: 'eval-tenant', countryCode: flags.countryCode, deepMode: false },
+            );
+            return batch.lines[0];
+          });
+          return { item, line, latencyMs };
+        }),
       );
-      predictedHs = batch.lines[0]?.hsCode ?? null;
+      verifiedTotal += chunkResults.filter((r) => r.line?.verifiedAgainstDb).length;
+      const firstModel = chunkResults.find((r) => r.line?.modelUsed)?.line?.modelUsed;
+      if (firstModel) modelUsed = firstModel;
+      for (const { item, line, latencyMs } of chunkResults) {
+        const retrievedHsCodes =
+          classifierCandidatesById.get(item.id) ??
+          (await ports.searchTariffCandidates(flags.countryCode, item.query).catch(() => [])).map((c) => c.hsCode);
+        results.push({
+          id: item.id,
+          query: item.query,
+          expectedHs10: item.expectedHs10,
+          acceptableHs10: item.acceptableHs10,
+          predictedHs: line?.hsCode ?? null,
+          retrievedHsCodes,
+          latencyMs,
+        });
+      }
+      const avgMs = Math.round(chunkResults.reduce((acc, r) => acc + r.latencyMs, 0) / chunkResults.length);
+      logProgress(Math.min(i + chunk.length, classifyCases.length), classifyCases.length, 'RGI full', `chunk ${avgMs}ms/item`);
+      if (i + flags.concurrency < classifyCases.length) await sleepMs(flags.paceMs);
     }
+    verifiedPct = Number(((verifiedTotal / classifyCases.length) * 100).toFixed(1));
+  }
 
-    results.push({
-      id: item.id,
-      query: item.query,
-      expectedHs10: item.expectedHs10,
-      predictedHs,
-      retrievedHsCodes: retrieved.map((c) => c.hsCode),
-      latencyMs: Math.round(performance.now() - t0),
-    });
+  if (!flags.retrievalOnly && classifyCases.length > 0 && clarifyCases.length > 0) {
+    await sleepMs(flags.paceMs);
+  }
+
+  const clarifyResults: ClarifyCaseResult[] = [];
+  if (!flags.retrievalOnly && clarifyCases.length > 0) {
+    for (let i = 0; i < clarifyCases.length; i += flags.concurrency) {
+      const chunk = clarifyCases.slice(i, i + flags.concurrency);
+      const chunkLines = await Promise.all(
+        chunk.map(async (item) => ({
+          item,
+          ...(await runWithSingleRetry(item.id, async () => {
+            const batch = await classifyInvoiceBatch(
+              [{ lineId: item.id, description: item.query, originCountry: 'CN', cifValue: 1000 }],
+              ports,
+              { tenantId: 'eval-tenant', countryCode: flags.countryCode, deepMode: false },
+            );
+            return batch.lines[0];
+          })),
+        })),
+      );
+      logProgress(Math.min(i + chunk.length, clarifyCases.length), clarifyCases.length, 'clarify', 'chunk');
+      for (const { item, line } of chunkLines) {
+        clarifyResults.push(
+          line ? toClarifyCaseResult(line, item, CLARIFY_CONFIDENCE_THRESHOLD) : toFailedClarifyCaseResult(item),
+        );
+      }
+      if (i + flags.concurrency < clarifyCases.length) await sleepMs(flags.paceMs);
+    }
   }
 
   const summary = summarizeEvalResults(results);
-  const misses = results
-    .filter(
-      (r) =>
-        !r.retrievedHsCodes
-          .slice(0, 10)
-          .some((c) => c.replace(/\./g, '').startsWith(r.expectedHs10.replace(/\./g, '').slice(0, 6))),
-    )
-    .map((r) => ({ id: r.id, query: r.query, expected: r.expectedHs10, topHit: r.predictedHs }));
+  const { blockById, byBlock } = summarizeByBlock(classifyCases, results);
+  const misses = collectEvalMisses(results, blockById, flags.retrievalOnly);
+  const clarifySummary = summarizeClarifyResults(clarifyResults);
+  const trapSummary = flags.suite === 'commercial' ? undefined : await runUnclassifiableTrapsSuite({ countryCode: flags.countryCode, fullPipeline: !flags.retrievalOnly, ports: evalPorts, ids: flags.ids });
 
-  console.log(
-    JSON.stringify(
-      {
-        mode: flags.retrievalOnly ? 'retrieval-only' : 'full-pipeline',
-        countryCode: flags.countryCode,
-        summary,
-        missCount: misses.length,
-        sampleMisses: misses.slice(0, 8),
-      },
-      null,
-      2,
-    ),
-  );
+  const payload: EvalReportPayload = {
+    mode: flags.retrievalOnly ? 'retrieval-only' : 'full-pipeline',
+    countryCode: flags.countryCode,
+    modelUsed,
+    totalDurationMs: Math.round(performance.now() - runStart),
+    totalCasesInFile,
+    selectedCases: cases.length,
+    evaluatedClassifyCases: classifyCases.length,
+    evaluatedClarifyCases: clarifyResults.length,
+    summary,
+    ...(verifiedPct !== undefined ? { verifiedAgainstDbPct: verifiedPct } : {}),
+    ...(flags.retrievalOnly ? {} : { byBlock }),
+    ...(clarifySummary ? { clarifySummary } : {}),
+    ...(trapSummary ? { trapSummary } : {}),
+    missCount: misses.length,
+    sampleMisses: misses.slice(0, SAMPLE_MISSES_CAP).map((m) => ({
+      ...m,
+      query: m.query.slice(0, MAX_SAMPLE_QUERY_CHARS),
+    })),
+    allMisses: misses,
+  };
+
+  const { fallbackSuccesses } = getFallbackStats();
+  if (fallbackSuccesses > 0) {
+    process.stderr.write(`[INFO] OpenRouter fallback usado en ${fallbackSuccesses} llamadas\n`);
+  }
+
+  if (flags.jsonOutput) {
+    console.log(JSON.stringify(payload, null, 2));
+  } else {
+    const { mdPath, htmlPath } = writeEvalReportFiles(payload);
+    printVisualReport(payload);
+    console.log(`Reportes guardados:\n  - Markdown: ${mdPath}\n  - HTML:     ${htmlPath}\n`);
+  }
+  } finally {
+    const { prisma } = await import('@tariffos/database');
+    await prisma.$disconnect().catch(() => undefined);
+  }
 }
 
 main().catch((err: unknown) => {
