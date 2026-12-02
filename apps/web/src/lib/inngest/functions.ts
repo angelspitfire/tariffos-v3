@@ -16,7 +16,7 @@ import {
 export { resolveBatchItemsForWorker, verifyDeferredWorkerQuota, type ClassifyBatchEventData };
 
 const PER_TENANT_CONCURRENCY_LIMIT = 3;
-const GLOBAL_BATCH_CONCURRENCY_LIMIT = 15;
+const GLOBAL_BATCH_CONCURRENCY_LIMIT = 5;
 const BATCH_THROTTLE_LIMIT = 60;
 
 export const classifyInvoiceBatchFn = inngest.createFunction(

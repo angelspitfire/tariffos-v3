@@ -31,7 +31,11 @@ vi.mock('@/lib/inngest/batch-file-extractor', async (importOriginal) => {
   };
 });
 
-import { resolveBatchItemsForWorker, verifyDeferredWorkerQuota } from './functions';
+import {
+  classifyInvoiceBatchFn,
+  resolveBatchItemsForWorker,
+  verifyDeferredWorkerQuota,
+} from './functions';
 
 describe('resolveBatchItemsForWorker', () => {
   afterEach(() => {
@@ -86,5 +90,13 @@ describe('resolveBatchItemsForWorker', () => {
     });
     expect(check.allowed).toBe(false);
     expect(check.error).toBeTruthy();
+  });
+
+  it('keeps classifyInvoiceBatchFn concurrency limits within Inngest plan limit (<= 5)', () => {
+    const opts = classifyInvoiceBatchFn.opts as { concurrency?: Array<{ limit: number }> };
+    expect(opts.concurrency).toBeDefined();
+    for (const rule of opts.concurrency ?? []) {
+      expect(rule.limit).toBeLessThanOrEqual(5);
+    }
   });
 });
