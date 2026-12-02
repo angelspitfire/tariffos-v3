@@ -65,12 +65,15 @@ export interface WorkspaceCanvasPaneProps {
   onCloseCanvas?: () => void;
 }
 
+const EMPTY_ARTIFACTS: readonly ThreadArtifactSummary[] = [];
+const EMPTY_UNSEEN_KEYS: readonly string[] = [];
+
 export function WorkspaceCanvasPane({
   components, messages, activeTab, jurisdiction, profile, agencyRole, teamMembers,
   assignedToUserId, processEvents, onSelectTab, onApproveDossier, onRequestDossierReview,
   onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onChangeWorkflowMode,
-  onReevaluateSpecs, artifacts = [], activeArtifactId = null, onSelectArtifact,
-  canvasArtifacts, openTabs, activeArtifactKey, activePending = null, unseenArtifactKeys = [],
+  onReevaluateSpecs, artifacts = EMPTY_ARTIFACTS, activeArtifactId = null, onSelectArtifact,
+  canvasArtifacts, openTabs, activeArtifactKey, activePending = null, unseenArtifactKeys = EMPTY_UNSEEN_KEYS,
   onSelectArtifactTab, onCloseArtifactTab, onOpenArtifactFromDrawer,
   isFullscreen, onToggleFullscreen, onCloseCanvas,
 }: WorkspaceCanvasPaneProps) {

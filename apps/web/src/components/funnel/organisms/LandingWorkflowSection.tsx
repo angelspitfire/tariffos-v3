@@ -2,7 +2,8 @@
 
 import { Pause, Play } from 'lucide-react';
 import { useCometPathLoop } from '../hooks/use-comet-path-loop';
-import { LandingNeuralGraphSvg, NEURAL_STAGES } from '../molecules/LandingNeuralGraphSvg';
+import { LandingNeuralGraphSvg } from '../molecules/LandingNeuralGraphSvg';
+import { NEURAL_STAGES } from '../molecules/landing-loop-data';
 
 const WORKFLOW_PANELS = [
   {

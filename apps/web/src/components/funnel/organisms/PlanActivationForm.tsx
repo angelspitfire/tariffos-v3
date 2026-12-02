@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type {
   ManualPaymentMethod,
   SubscriptionBillingCycle,
@@ -55,7 +55,7 @@ export function PlanActivationForm({
   const [payerName, setPayerName] = useState(defaultPayerName);
   const [payerEmail, setPayerEmail] = useState(defaultPayerEmail);
   const [notes, setNotes] = useState('');
-  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const receiptFileRef = useRef<File | null>(null);
   const [receiptFileName, setReceiptFileName] = useState<string | undefined>();
   const [amountUserEdited, setAmountUserEdited] = useState(false);
   const [bcvRate, setBcvRate] = useState<number | null>(null);
@@ -97,7 +97,7 @@ export function PlanActivationForm({
     if (!file) return;
     if (file.size > MAX_RECEIPT_SIZE_BYTES) return setErrorMsg('El comprobante no debe superar los 5 MB.');
     setErrorMsg(null);
-    setReceiptFile(file);
+    receiptFileRef.current = file;
     setReceiptFileName(file.name);
   };
 
@@ -109,7 +109,7 @@ export function PlanActivationForm({
     if (validationError) return setErrorMsg(validationError);
 
     try {
-      const uploadedReceipt = receiptFile ? await uploadPaymentReceipt(receiptFile) : null;
+      const uploadedReceipt = receiptFileRef.current ? await uploadPaymentReceipt(receiptFileRef.current) : null;
       await onSubmitPayment(
         buildManualPaymentPayload({
           activePlan,
@@ -128,7 +128,7 @@ export function PlanActivationForm({
       );
       setReferenceCode('');
       setNotes('');
-      setReceiptFile(null);
+      receiptFileRef.current = null;
       setReceiptFileName(undefined);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No se pudo enviar la solicitud.');

@@ -31,8 +31,10 @@ const BOARD_COLUMNS: ReadonlyArray<{ status: 'needs_input' | 'processing' | 'in_
   { status: 'approved', title: 'Sellados' },
 ];
 
+const EMPTY_TEAM_MEMBERS: readonly AgencyMemberSummary[] = [];
+
 export function ProcessHubView({
-  threads, agencyRole = 'OWNER', approvalWorkflowMode = 'agent_decides', currentUserId, teamMembers = [],
+  threads, agencyRole = 'OWNER', approvalWorkflowMode = 'agent_decides', currentUserId, teamMembers = EMPTY_TEAM_MEMBERS,
   onQuickSealProcess, onExportProcessPdf, onOpenProcess, onArchiveProcess, onNewThread, onClose,
 }: ProcessHubViewProps) {
   const [viewMode, setViewMode] = useState<'table' | 'board'>('table');

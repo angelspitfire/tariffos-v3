@@ -1,12 +1,7 @@
 'use client';
 
-import {
-  FrostedInfinityTrack,
-  LandingLoopDefs,
-  type LandingLoopSvgProps,
-} from './LandingLoopStages';
-
-export { FIGURE_EIGHT_PATH, LOOP_STAGES, type LandingLoopSvgProps, type LoopStage } from './LandingLoopStages';
+import { FrostedInfinityTrack, LandingLoopDefs } from './LandingLoopStages';
+import type { LandingLoopSvgProps } from './landing-loop-data';
 
 /** Haforis Hero Loop: monumental frosted H and S (Harmonized System) flanking the 36px infinity loop. */
 export function LandingLoopSvg(props: LandingLoopSvgProps) {

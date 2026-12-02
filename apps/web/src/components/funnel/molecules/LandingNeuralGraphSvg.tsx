@@ -1,11 +1,8 @@
 'use client';
 
 import type { RefObject } from 'react';
-import {
-  LandingLoopDefs,
-  type LandingLoopSvgProps,
-  type LoopStage,
-} from './LandingLoopStages';
+import { LandingLoopDefs } from './LandingLoopStages';
+import { NEURAL_STAGES, type LandingLoopSvgProps } from './landing-loop-data';
 
 const NEURAL_COMET_PATH =
   'M 180 180 ' +
@@ -15,53 +12,6 @@ const NEURAL_COMET_PATH =
   'C 910 245, 860 264, 740 264 ' +
   'C 610 264, 560 180, 440 264 ' +
   'C 320 264, 290 180, 180 180 Z';
-
-export const NEURAL_STAGES: readonly LoopStage[] = [
-  {
-    id: 'expediente',
-    labelTop: 'INGESTA',
-    labelBottom: 'FACTURA',
-    x: 180,
-    y: 236,
-    dotX: 180,
-    dotY: 180,
-    peak: 0.0,
-    align: 'start',
-  },
-  {
-    id: 'hitl',
-    labelTop: 'FILTRA',
-    labelBottom: 'CAPÍTULOS SA',
-    x: 440,
-    y: 52,
-    dotX: 440,
-    dotY: 96,
-    peak: 0.1569,
-    align: 'start',
-  },
-  {
-    id: 'rgi',
-    labelTop: 'APLICA',
-    labelBottom: 'RGI 1–6',
-    x: 740,
-    y: 136,
-    dotX: 740,
-    dotY: 180,
-    peak: 0.3351,
-    align: 'start',
-  },
-  {
-    id: 'dictamen',
-    labelTop: 'EMITE',
-    labelBottom: 'NCM 10 DÍGITOS',
-    x: 1020,
-    y: 236,
-    dotX: 1020,
-    dotY: 180,
-    peak: 0.4977,
-    align: 'end',
-  },
-];
 
 const SECONDARY_EDGES = [
   'M 180 180 C 290 180, 320 180, 440 180',

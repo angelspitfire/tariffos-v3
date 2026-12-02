@@ -2,7 +2,8 @@
 
 import { Pause, Play } from 'lucide-react';
 import { useCometPathLoop } from '../hooks/use-comet-path-loop';
-import { LOOP_STAGES, LandingLoopSvg } from '../molecules/LandingLoopSvg';
+import { LandingLoopSvg } from '../molecules/LandingLoopSvg';
+import { LOOP_STAGES } from '../molecules/landing-loop-data';
 
 export function LandingLoopHero() {
   const {

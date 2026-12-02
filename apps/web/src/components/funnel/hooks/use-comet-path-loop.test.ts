@@ -3,7 +3,7 @@ import { createElement, useLayoutEffect, type RefObject } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LoopStage } from '../molecules/LandingLoopStages';
+import type { LoopStage } from '../molecules/landing-loop-data';
 
 const mockReducedMotion = vi.hoisted(() => ({
   value: false as boolean | null,

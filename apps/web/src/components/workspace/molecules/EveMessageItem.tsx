@@ -9,6 +9,7 @@ import { applyApprovalPolicyToEnvelope } from '@/lib/workspace/dossier-approval-
 import { parseEveUserDisplay } from '@/lib/workspace/eve-attachments';
 import { extractMessagePlainText, toWorkspaceMessageFromEve } from '@/lib/workspace/eve-message-mapper';
 import { extractReasoningText, extractToolActivityItems, formatTurnError } from '@/lib/workspace/eve-turn-helpers';
+import { formatShortTime } from '@/lib/workspace/format-time';
 import { ContextSourcePills } from '../atoms/ContextSourcePills';
 import { MarkdownProse } from '../atoms/MarkdownProse';
 import { ThreadInlineCards, type InlineCardActions } from '../organisms/ThreadInlineCards';
@@ -30,9 +31,7 @@ export function EveMessageItem({
   inlineActions,
   authorName,
 }: EveMessageItemProps) {
-  const timestamp = message.createdAt
-    ? message.createdAt.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' })
-    : '';
+  const timestamp = formatShortTime(message.createdAt);
   const text = useMemo(() => extractMessagePlainText(message.content), [message.content]);
   const parsedUserDisplay = useMemo(
     () => (message.role === 'user' ? parseEveUserDisplay(text) : null),

@@ -2,6 +2,7 @@
 
 import { FileText } from 'lucide-react';
 import { extractContextSources } from '@/lib/workspace/context-sources';
+import { formatShortTime } from '@/lib/workspace/format-time';
 import { parseEveUserDisplay } from '@/lib/workspace/eve-attachments';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { ContextSourcePills } from '../atoms/ContextSourcePills';
@@ -19,12 +20,7 @@ export function WorkspaceMessageBubble({
   inlineActions,
   authorLabel = 'Haforis',
 }: WorkspaceMessageBubbleProps) {
-  const timestamp = message.createdAt
-    ? new Date(message.createdAt).toLocaleTimeString('es-VE', {
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : '';
+  const timestamp = formatShortTime(message.createdAt);
 
   if (message.role === 'user') {
     const { displayText, attachmentNames } = parseEveUserDisplay(message.text);

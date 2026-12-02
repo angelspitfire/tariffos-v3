@@ -3,8 +3,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LandingLoopHero } from '../organisms/LandingLoopHero';
 import { LandingWorkflowSection } from '../organisms/LandingWorkflowSection';
-import { LOOP_STAGES, LandingLoopSvg } from './LandingLoopSvg';
-import { LandingNeuralGraphSvg, NEURAL_STAGES } from './LandingNeuralGraphSvg';
+import { LandingLoopSvg } from './LandingLoopSvg';
+import { LandingNeuralGraphSvg } from './LandingNeuralGraphSvg';
+import { LOOP_STAGES, NEURAL_STAGES } from './landing-loop-data';
 
 describe('Haforis Hero Loop & Workflow Neural Graph', () => {
   const baseProps = () => ({

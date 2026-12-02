@@ -57,9 +57,11 @@ export interface EveThreadSurfaceProps {
   onErrorToast: (message: string) => void;
 }
 
+const EMPTY_PERSISTED_MESSAGES: readonly WorkspaceMessage[] = [];
+
 export function EveThreadSurface({
   eveSessionId = null, jurisdictionId, countryCode = 'VE', approvalWorkflowMode, defaultIncoterm = 'FOB',
-  deepMode = false, persistedMessages = [], skuPrecedents, pendingAttachments, profile, inlineActions,
+  deepMode = false, persistedMessages = EMPTY_PERSISTED_MESSAGES, skuPrecedents, pendingAttachments, profile, inlineActions,
   readOnlyReason = null, batchBanner = null, emptyQueue, onAddFiles, onRemoveAttachment,
   onConsumeAttachments, onRunSample, onRunBatchSample, onUpdateProfile, onSessionIdDiscovered,
   onSyncMessages, onEnvelopeDiscovered, onStreamingActivity, onRuntimeStatus, onRegisterSend, onErrorToast,

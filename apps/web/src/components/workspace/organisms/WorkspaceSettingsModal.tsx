@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Bell, BellRing, CreditCard, Database, KeyRound, SlidersHorizontal, User, Users, X } from 'lucide-react';
 import { canConfigureApprovalPolicy, canManageAgencyTeam, type AgencyRole, type JurisdictionConfig, type UserProfileSettings } from '@tariffos/shared-types';
 import type { WorkspacePlanStatus } from '@/lib/workspace/plan-status';
@@ -50,15 +50,15 @@ export function WorkspaceSettingsModal({
 }: WorkspaceSettingsModalProps) {
   const [activeTab, setActiveTab] = useState<SettingsModalTab>('profile');
   const [draft, setDraft] = useState<UserProfileSettings>(profile);
-  const [dirty, setDirty] = useState(false);
+  const dirtyRef = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [regPrefs, setRegPrefs] = useState<RegulatoryPrefsState>(() => readRegulatoryPrefs(profile.email, profile.defaultJurisdictionId));
 
   const tabs = BASE_TABS.filter((t) => !t.ownerOnly || (team && canManageAgencyTeam(agencyRole)));
-  const patchDraft = (patch: Partial<UserProfileSettings>) => { setDraft((prev) => ({ ...prev, ...patch })); setDirty(true); setConfirmDiscard(false); };
+  const patchDraft = (patch: Partial<UserProfileSettings>) => { setDraft((prev) => ({ ...prev, ...patch })); dirtyRef.current = true; setConfirmDiscard(false); };
   const requestClose = () => {
-    if (dirty && !confirmDiscard) { setConfirmDiscard(true); return; }
-    setConfirmDiscard(false); setDirty(false); onClose();
+    if (dirtyRef.current && !confirmDiscard) { setConfirmDiscard(true); return; }
+    setConfirmDiscard(false); dirtyRef.current = false; onClose();
   };
   const updateRegPrefs = (updater: (prev: RegulatoryPrefsState) => RegulatoryPrefsState) => {
     const next = updater(regPrefs);
@@ -67,7 +67,7 @@ export function WorkspaceSettingsModal({
   };
   const activeJurisdiction = jurisdictions.find((j) => j.id === draft.defaultJurisdictionId) ?? jurisdictions[0];
   const alerts = SEED_REGULATORY_ALERTS.map((item) => ({ ...item, read: regPrefs.readAlertIds.includes(item.id) }));
-  const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); setDirty(false); setConfirmDiscard(false); onSave(draft); onClose(); };
+  const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); dirtyRef.current = false; setConfirmDiscard(false); onSave(draft); onClose(); };
 
   return (
     <WorkspaceDialogShell open={open} onClose={requestClose} label="Configuración del workspace" maxWidthClassName="max-w-4xl" contentClassName="h-[min(86vh,660px)]">
@@ -135,7 +135,7 @@ export function WorkspaceSettingsModal({
               <span className="font-medium text-amber-900 dark:text-amber-200">Hay cambios sin guardar.</span>
               <div className="flex items-center gap-2">
                 <button type="button" onClick={() => setConfirmDiscard(false)} className="cursor-pointer rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover">Seguir editando</button>
-                <button type="button" onClick={() => { setDirty(false); setConfirmDiscard(false); onClose(); }} className="cursor-pointer rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-700">Descartar cambios</button>
+                <button type="button" onClick={() => { dirtyRef.current = false; setConfirmDiscard(false); onClose(); }} className="cursor-pointer rounded-full bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-rose-700">Descartar cambios</button>
               </div>
             </div>
           ) : (

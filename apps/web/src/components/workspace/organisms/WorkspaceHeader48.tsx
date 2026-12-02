@@ -36,10 +36,13 @@ export interface WorkspaceHeader48Props {
 const ICON_BTN =
   'relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
+const EMPTY_PRESENCE_PEERS: readonly ProcessPresencePeer[] = [];
+const EMPTY_BACKGROUND_TASKS: readonly UnifiedLiveTask[] = [];
+
 /** 48px chat-column header matching mockup toolbar: jurisdiction pill popover, theme, files, and canvas toggle. */
 export function WorkspaceHeader48({
   jurisdiction, isDark, canvasAvailable, canvasVisible, canvasReadyCount = 0, canvasGenerating = false,
-  filesCount = 0, clientRef, presencePeers = [], backgroundTasks = [], onSelectBackgroundTask,
+  filesCount = 0, clientRef, presencePeers = EMPTY_PRESENCE_PEERS, backgroundTasks = EMPTY_BACKGROUND_TASKS, onSelectBackgroundTask,
   onChangeClientRef, onOpenMobileSidebar, onChangeJurisdiction, onToggleTheme, onToggleCanvas,
   onOpenFilesPanel, onNewThread,
 }: WorkspaceHeader48Props) {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import type { LoopStage } from '../molecules/LandingLoopStages';
+import type { LoopStage } from '../molecules/landing-loop-data';
 
 const TRAIL_RATIO = 0.16;
 const MAX_FRAME_DELTA_SEC = 0.05;
