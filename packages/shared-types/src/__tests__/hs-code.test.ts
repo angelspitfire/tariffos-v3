@@ -29,4 +29,11 @@ describe('formatHsCode', () => {
     expect(formatHsCode(' 84 ')).toBe('84');
     expect(formatHsCode('')).toBe('');
   });
+
+  it('extracts only the first valid code when multiple codes are listed and caps at 10 digits', () => {
+    expect(formatHsCode('2106.90.30 / 2106.90.31 / 2106.90.32')).toBe('2106.90.30');
+    expect(formatHsCode('2936.25.10.00, 2936.90.00.00')).toBe('2936.25.10.00');
+    expect(formatHsCode('2106.90.30.31.32.33.42.43')).toBe('2106.90.30.31');
+    expect(formatHsCode('2936.25.10.00.90.00.29.36.90.00.00')).toBe('2936.25.10.00');
+  });
 });

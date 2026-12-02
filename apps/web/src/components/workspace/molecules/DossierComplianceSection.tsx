@@ -1,9 +1,10 @@
 'use client';
 
 import { AlertTriangle, CheckSquare, Info, Square, XCircle } from 'lucide-react';
-import type {
-  A2UIClassificationFlag,
-  A2UIRejectedAlternative,
+import {
+  formatHsCode,
+  type A2UIClassificationFlag,
+  type A2UIRejectedAlternative,
 } from '@tariffos/shared-types';
 
 export interface DossierComplianceSectionProps {
@@ -82,10 +83,10 @@ export function DossierComplianceSection({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-hairline">
-                {rejectedAlternatives.map((item) => (
-                  <tr key={item.hsCode}>
+                {rejectedAlternatives.map((item, idx) => (
+                  <tr key={`${item.hsCode}-${idx}`}>
                     <td className="py-2 pr-3 font-mono font-semibold whitespace-nowrap text-ink-primary">
-                      {item.hsCode}
+                      {formatHsCode(item.hsCode)}
                     </td>
                     <td className="py-2 pr-3 text-ink-secondary">{item.reason}</td>
                     <td className="py-2 whitespace-nowrap text-ink-muted">{item.rule}</td>

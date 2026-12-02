@@ -1,11 +1,12 @@
 'use client';
 
 import { CheckCircle2, XCircle } from 'lucide-react';
-import type {
-  A2UIComparisonCandidate,
-  A2UIComparisonComponent,
-  A2UIDossierComponent,
-  A2UIHierarchyComponent,
+import {
+  formatHsCode,
+  type A2UIComparisonCandidate,
+  type A2UIComparisonComponent,
+  type A2UIDossierComponent,
+  type A2UIHierarchyComponent,
 } from '@tariffos/shared-types';
 import { CopyHsButton } from '../atoms/CopyHsButton';
 import { RgiDecisionDiagram } from '../molecules/RgiDecisionDiagram';
@@ -104,13 +105,13 @@ export function RgiPathAndComparatorView({
             Alternativas Descartadas
           </h3>
           <ul className="space-y-2 text-xs">
-            {rejected.map((item) => (
+            {rejected.map((item, idx) => (
               <li
-                key={item.hsCode}
+                key={`${item.hsCode}-${idx}`}
                 className="rounded-lg border border-border-hairline bg-surface-muted px-3 py-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-semibold text-ink-primary">{item.hsCode}</span>
+                  <span className="font-mono font-semibold text-ink-primary">{formatHsCode(item.hsCode)}</span>
                   <span className="text-[11px] text-ink-muted">{item.rule}</span>
                 </div>
                 <p className="mt-0.5 text-ink-secondary">{item.reason}</p>
