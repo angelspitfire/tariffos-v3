@@ -152,15 +152,23 @@ export async function dispatchBatchJob(input: DispatchBatchJobInput): Promise<Di
   }
 
   const totalItems = resolvedItems.length > 0 ? resolvedItems.length : Math.max(0, input.estimatedItems ?? 0);
-  await persistQueuedBatchFiling({
-    filingId,
-    tenantId: input.tenantId,
-    userId: input.userId,
-    fileName,
-    threadId: input.threadId,
-    eveSessionId: input.eveSessionId,
-    totalItems,
-  });
+  try {
+    await persistQueuedBatchFiling({
+      filingId,
+      tenantId: input.tenantId,
+      userId: input.userId,
+      fileName,
+      threadId: input.threadId,
+      eveSessionId: input.eveSessionId,
+      totalItems,
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      status: 500,
+      error: err instanceof Error ? err.message : 'No se pudo registrar el expediente del lote.',
+    };
+  }
 
   if (executionMode === 'inline') {
     try {

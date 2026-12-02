@@ -248,4 +248,42 @@ describe('dispatchBatchJob', () => {
       data: { status: 'Failed' },
     });
   });
+
+  it('generates distinct Filing referenceId per filingId when the same fileName is uploaded repeatedly', async () => {
+    process.env.BATCH_EXECUTION_MODE = 'inngest';
+    mocks.isSuperAdminUser.mockResolvedValue(false);
+    mocks.checkBillingLimit.mockResolvedValue({ allowed: true });
+    mocks.filingFindUnique.mockResolvedValue(null);
+    mocks.filingUpsert.mockResolvedValue({ id: 'batch-1' });
+    mocks.inngestSend.mockResolvedValue({ ids: ['evt-1'] });
+
+    await dispatchBatchJob({
+      filingId: 'batch-111111',
+      tenantId: 'tenant-ve',
+      userId: 'user-1',
+      countryCode: 'VE',
+      deepMode: false,
+      cloudMode: true,
+      storageKey: 'tenant-ve/1-cotizacion.pdf',
+      fileName: 'Cotizacion Yawei R3.pdf',
+      deferExtraction: true,
+    });
+    await dispatchBatchJob({
+      filingId: 'batch-222222',
+      tenantId: 'tenant-ve',
+      userId: 'user-1',
+      countryCode: 'VE',
+      deepMode: false,
+      cloudMode: true,
+      storageKey: 'tenant-ve/2-cotizacion.pdf',
+      fileName: 'Cotizacion Yawei R3.pdf',
+      deferExtraction: true,
+    });
+
+    const ref1 = mocks.filingUpsert.mock.calls[0]?.[0]?.create?.referenceId as string;
+    const ref2 = mocks.filingUpsert.mock.calls[1]?.[0]?.create?.referenceId as string;
+    expect(ref1).toBeTruthy();
+    expect(ref2).toBeTruthy();
+    expect(ref1).not.toBe(ref2);
+  });
 });

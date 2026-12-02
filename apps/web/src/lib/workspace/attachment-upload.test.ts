@@ -123,11 +123,11 @@ describe('extractWorkspaceAttachments', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('routes multi-page digital PDFs (> 2 pages) to storageKey with compact preview', async () => {
+  it('routes multi-page digital PDFs (> 5 pages) to storageKey with compact preview', async () => {
     const fetchMock = vi.fn(async (url: string) => {
       if (url === '/api/attachments/extract') {
         return new Response(
-          JSON.stringify({ kind: 'pdf', text: 'Linea 1\nLinea 2\n' + 'Producto '.repeat(20), pagesExtracted: 4 }),
+          JSON.stringify({ kind: 'pdf', text: 'Linea 1\nLinea 2\n' + 'Producto '.repeat(20), pagesExtracted: 6 }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         );
       }

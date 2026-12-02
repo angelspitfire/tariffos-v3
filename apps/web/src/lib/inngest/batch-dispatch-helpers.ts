@@ -138,6 +138,8 @@ export async function persistQueuedBatchFiling(params: {
   const { filingId, tenantId, userId, fileName, threadId, eveSessionId, totalItems } = params;
   const tenantDb = db.forTenant(tenantId);
   const hasMeta = Boolean(threadId || eveSessionId || fileName || totalItems > 0);
+  const uniqueSuffix = filingId.slice(-6);
+  const referenceId = fileName ? `${fileName} · ${uniqueSuffix}` : filingId;
   await tenantDb.filing.upsert({
     where: { id: filingId },
     update: {},
@@ -145,7 +147,7 @@ export async function persistQueuedBatchFiling(params: {
       id: filingId,
       tenantId,
       ...(userId ? { userId } : {}),
-      referenceId: fileName ?? filingId,
+      referenceId,
       status: 'In progress',
       items: [],
       ...(hasMeta
