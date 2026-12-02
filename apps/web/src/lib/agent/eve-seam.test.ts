@@ -24,7 +24,10 @@ import requestDossierReviewTool, {
   RequestDossierReviewInputSchema,
 } from '../../../../../agent/tools/request_dossier_review';
 import eveAgent, {
+  PREVIEW_SESSION_TIMEOUT_MS,
+  PRODUCTION_SESSION_TIMEOUT_MS,
   resolveEveReasoningEffort,
+  resolveEveSessionTimeoutMs,
   shouldUseLocalEnvModel,
 } from '../../../../../agent/agent';
 import {
@@ -247,6 +250,76 @@ describe('Eve hardened root agent and duty tool', () => {
     expect(resolveEveReasoningEffort('none')).toBe('none');
     expect(resolveEveReasoningEffort('medium')).toBe('medium');
     expect(resolveEveReasoningEffort('HIGH')).toBe('high');
+  });
+
+  it('resolves environment-differentiated idle session timeouts and wires limits.sessionTimeoutMs', () => {
+    expect(PREVIEW_SESSION_TIMEOUT_MS).toBe(2 * 60 * 60 * 1_000);
+    expect(PRODUCTION_SESSION_TIMEOUT_MS).toBe(7 * 24 * 60 * 60 * 1_000);
+
+    expect(
+      resolveEveSessionTimeoutMs({ NODE_ENV: 'production', VERCEL_ENV: 'production' }),
+    ).toBe(PRODUCTION_SESSION_TIMEOUT_MS);
+    expect(
+      resolveEveSessionTimeoutMs({ NODE_ENV: 'production', VERCEL_ENV: 'preview' }),
+    ).toBe(PREVIEW_SESSION_TIMEOUT_MS);
+    expect(
+      resolveEveSessionTimeoutMs({ NODE_ENV: 'development' }),
+    ).toBe(PREVIEW_SESSION_TIMEOUT_MS);
+    expect(
+      resolveEveSessionTimeoutMs({ NODE_ENV: 'development', VERCEL_ENV: 'development' }),
+    ).toBe(PREVIEW_SESSION_TIMEOUT_MS);
+    expect(
+      resolveEveSessionTimeoutMs({ NODE_ENV: 'production' }),
+    ).toBe(PRODUCTION_SESSION_TIMEOUT_MS);
+
+    expect(
+      resolveEveSessionTimeoutMs({
+        NODE_ENV: 'production',
+        VERCEL_ENV: 'preview',
+        EVE_SESSION_TIMEOUT_MS: '3600000',
+      }),
+    ).toBe(3_600_000);
+    expect(
+      resolveEveSessionTimeoutMs({
+        NODE_ENV: 'production',
+        VERCEL_ENV: 'production',
+        EVE_SESSION_TIMEOUT_MS: 'false',
+      }),
+    ).toBe(false);
+    expect(
+      resolveEveSessionTimeoutMs({
+        NODE_ENV: 'production',
+        VERCEL_ENV: 'production',
+        EVE_SESSION_TIMEOUT_MS: 'OFF',
+      }),
+    ).toBe(false);
+
+    expect(
+      resolveEveSessionTimeoutMs({
+        NODE_ENV: 'production',
+        VERCEL_ENV: 'preview',
+        EVE_SESSION_TIMEOUT_MS: 'abc',
+      }),
+    ).toBe(PREVIEW_SESSION_TIMEOUT_MS);
+    expect(
+      resolveEveSessionTimeoutMs({
+        NODE_ENV: 'production',
+        VERCEL_ENV: 'preview',
+        EVE_SESSION_TIMEOUT_MS: '-100',
+      }),
+    ).toBe(PREVIEW_SESSION_TIMEOUT_MS);
+    expect(
+      resolveEveSessionTimeoutMs({
+        NODE_ENV: 'production',
+        VERCEL_ENV: 'preview',
+        EVE_SESSION_TIMEOUT_MS: '5000',
+      }),
+    ).toBe(PREVIEW_SESSION_TIMEOUT_MS);
+
+    expect(
+      (eveAgent as unknown as { limits?: { sessionTimeoutMs?: number | false } }).limits
+        ?.sessionTimeoutMs,
+    ).toBe(resolveEveSessionTimeoutMs());
   });
 
   it('prefers local .env EVE_MODEL over DB override in local development only', () => {
