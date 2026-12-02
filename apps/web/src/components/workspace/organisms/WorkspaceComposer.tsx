@@ -84,12 +84,20 @@ export function WorkspaceComposer({
 
   const handleAttachmentOnlySend = () => {
     if (!sendWithAttachmentsOnly) return;
+    const firstName = pendingAttachments[0]?.name?.trim();
     const shouldClassifyBatch = pendingAttachments.some(
       (a) => Boolean(a.storageKey || a.scannedPdf || (a.estimatedRows ?? 0) > 25),
     );
+    const promptText = shouldClassifyBatch
+      ? firstName
+        ? `Clasifica ${firstName}`
+        : BATCH_ATTACHMENT_DEFAULT_PROMPT
+      : firstName
+        ? `Analiza ${firstName} y resume sus características clave.`
+        : ATTACHMENT_DEFAULT_PROMPT;
     aui.thread.append({
       role: 'user',
-      content: [{ type: 'text', text: shouldClassifyBatch ? BATCH_ATTACHMENT_DEFAULT_PROMPT : ATTACHMENT_DEFAULT_PROMPT }],
+      content: [{ type: 'text', text: promptText }],
     });
   };
 

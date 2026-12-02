@@ -212,7 +212,7 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
     expect(sendBtn).not.toBeDisabled();
     await user.click(sendBtn);
     expect(onSendMessage).toHaveBeenCalledWith(
-      expect.stringMatching(/Analiza el documento adjunto/i),
+      expect.stringMatching(/Analiza factura-proforma\.pdf/i),
     );
   });
 

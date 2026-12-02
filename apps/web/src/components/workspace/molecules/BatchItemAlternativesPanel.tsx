@@ -1,7 +1,10 @@
 'use client';
 
-import type { A2UIBatchItem } from '@tariffos/shared-types';
+import { useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
+import type { A2UIBatchItem, A2UIComparisonCandidate } from '@tariffos/shared-types';
 import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
+import { RgiDecisionDiagram } from './RgiDecisionDiagram';
 
 interface BatchItemAlternativesPanelProps {
   item: A2UIBatchItem;
@@ -9,11 +12,14 @@ interface BatchItemAlternativesPanelProps {
   onApplyHsCode: (hsCode: string) => void;
 }
 
+const DEFAULT_VISIBLE_ALTERNATIVES = 3;
+
 export function BatchItemAlternativesPanel({
   item,
   currentHsCode,
   onApplyHsCode,
 }: BatchItemAlternativesPanelProps) {
+  const [showAllRejected, setShowAllRejected] = useState(false);
   const altCandidates = (item.candidates ?? []).filter((c) => !c.recommended);
   const candidateCodes = new Set(altCandidates.map((c) => c.hsCode));
   const extraRejected = (item.rejectedAlternatives ?? []).filter((r) => !candidateCodes.has(r.hsCode));
@@ -23,21 +29,34 @@ export function BatchItemAlternativesPanel({
     return null;
   }
 
+  const mappedCandidates: A2UIComparisonCandidate[] = altCandidates.map((c) => ({
+    hsCode: c.hsCode,
+    title: c.title,
+    adValoremPercent: c.adValoremPercent,
+    vatPercent: c.vatPercent,
+    legalRegime: c.legalRegime,
+    rgiRationale: c.whyNot,
+    confidencePct: c.confidencePct,
+    pros: c.whyApply,
+    cons: c.whyNot,
+    recommended: false,
+  }));
+
+  const remainingSlots = Math.max(0, DEFAULT_VISIBLE_ALTERNATIVES - altCandidates.length);
+  const visibleRejected = showAllRejected ? extraRejected : extraRejected.slice(0, remainingSlots);
+  const hiddenRejectedCount = Math.max(0, extraRejected.length - visibleRejected.length);
+
   return (
-    <div className="space-y-2 border-t border-border-hairline pt-2.5">
+    <div className="space-y-3 border-t border-border-hairline pt-2.5">
       {rgiSteps.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="font-medium text-ink-muted">Recorrido RGI:</span>
-          {rgiSteps.map((step, idx) => (
-            <span
-              key={`${step.rule}-${idx}`}
-              title={step.application ?? step.conclusion}
-              className="rounded-full border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[10px] font-medium text-ink-secondary"
-            >
-              {step.rule}
-            </span>
-          ))}
-        </div>
+        <RgiDecisionDiagram
+          variant="compact"
+          hsCode={currentHsCode}
+          confidencePct={item.confidencePct}
+          rgiSteps={rgiSteps}
+          candidates={mappedCandidates}
+          rejectedAlternatives={extraRejected}
+        />
       ) : null}
 
       {altCandidates.length > 0 || extraRejected.length > 0 ? (
@@ -77,7 +96,7 @@ export function BatchItemAlternativesPanel({
               );
             })}
 
-            {extraRejected.map((rej, idx) => {
+            {visibleRejected.map((rej, idx) => {
               const isSelected = currentHsCode === rej.hsCode;
               return (
                 <div
@@ -111,6 +130,26 @@ export function BatchItemAlternativesPanel({
               );
             })}
           </div>
+
+          {hiddenRejectedCount > 0 || (showAllRejected && extraRejected.length > remainingSlots) ? (
+            <button
+              type="button"
+              onClick={() => setShowAllRejected((prev) => !prev)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-accent-ink transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            >
+              {showAllRejected ? (
+                <>
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  Ocultar descartados adicionales
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  Ver {hiddenRejectedCount} descartados más
+                </>
+              )}
+            </button>
+          ) : null}
         </div>
       ) : null}
     </div>

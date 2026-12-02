@@ -129,6 +129,12 @@
   --accent-ink: oklch(72% 0.16 254);
   --accent-soft: oklch(62.3% 0.214 259.8 / 0.16);
   --accent-border: oklch(72% 0.16 254 / 0.42);
+  --color-error: oklch(76% 0.16 24);
+  --color-error-soft: oklch(68% 0.18 24 / 0.16);
+  --color-error-border: oklch(72% 0.17 24 / 0.42);
+  --color-success: oklch(74% 0.14 152);
+  --color-success-soft: oklch(66% 0.14 152 / 0.16);
+  --color-success-border: oklch(70% 0.14 152 / 0.38);
   --scrollbar-thumb: oklch(54% 0.04 257 / 0.45);
   --scrollbar-thumb-hover: oklch(69% 0.035 256 / 0.65);
   --surface-canvas: oklch(15.6% 0.03 266);

@@ -34,9 +34,20 @@ export function ToolActivityList({ items }: { items: readonly ToolActivityItem[]
 
   if (visible.length === 0) return null;
 
-  const errorItems = visible.filter((item) => item.isError);
+  const rawErrors = visible.filter((item) => item.isError);
   const runningItems = visible.filter((item) => !item.completed && !item.isError);
   const completedItems = visible.filter((item) => item.completed && !item.isError);
+  const seenErrKeys = new Set<string>();
+  const errorItems =
+    completedItems.length > 0
+      ? []
+      : rawErrors.filter((item) => {
+          const { label, detail } = getEveToolActivity(item.toolName, true, item.args, item.preliminaryPhase, true);
+          const key = `${label}::${detail ?? ''}`;
+          if (seenErrKeys.has(key)) return false;
+          seenErrKeys.add(key);
+          return true;
+        });
   const activeItem = runningItems[runningItems.length - 1];
 
   return (
