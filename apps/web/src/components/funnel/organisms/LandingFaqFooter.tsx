@@ -128,7 +128,9 @@ export function LandingFaqFooter({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-border-hairline text-xs text-ink-muted">
-            <span>© 2026 Haforis · Inteligencia Arancelaria y Comercio Exterior</span>
+            <span>
+              © 2026 Haforis (antes TariffOS) · Inteligencia Arancelaria y Comercio Exterior · Operado en tariffos.app
+            </span>
             {showSwitcher ? <CountryEditionSwitcher activeSlug={config.slug} /> : null}
           </div>
         </div>

@@ -110,8 +110,7 @@ export function PublicMarketingShell({
                   aria-label="Iniciar sesión"
                   className="px-3 min-h-[44px] inline-flex items-center rounded-full text-sm font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary transition-colors whitespace-nowrap"
                 >
-                  <span aria-hidden="true" className="sm:hidden">Entrar</span>
-                  <span className="hidden sm:inline">Iniciar sesión</span>
+                  Iniciar sesión
                 </Link>
                 <Link
                   href={

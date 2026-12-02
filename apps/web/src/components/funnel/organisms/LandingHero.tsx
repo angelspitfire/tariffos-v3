@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileDown } from 'lucide-react';
+import { FileDown, ShieldCheck } from 'lucide-react';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import {
   GLOBAL_LANDING_CONFIG,
@@ -156,6 +156,19 @@ export function LandingHero({
                   <span>Descargar Dictamen PDF de ejemplo</span>
                 </a>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border-hairline text-xs text-ink-secondary">
+              <div className="inline-flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />
+                <span>
+                  <strong className="font-semibold text-ink-primary">Copiloto pericial con huella SHA-256:</strong>{' '}
+                  el Agente de Aduanas revisa y suscribe cada dictamen bajo su Registro SENIAT.
+                </span>
+              </div>
+              <span className="font-mono text-[11px] text-ink-muted">
+                Vigente · {config.normativeBadge}
+              </span>
             </div>
           </div>
         </section>

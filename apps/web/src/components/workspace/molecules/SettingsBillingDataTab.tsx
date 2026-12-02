@@ -81,7 +81,7 @@ export function SettingsBillingTab({ plan, onClose }: SettingsBillingTabProps) {
                   {item.customPricing
                     ? 'Volumen y sucursales a medida'
                     : item.oneTimeOnly
-                      ? `${item.monthlyQuota.toLocaleString('en-US')} clasif. (30 días)`
+                      ? `${item.monthlyQuota.toLocaleString('en-US')} clasif. sin vencimiento`
                       : `${item.monthlyQuota.toLocaleString('en-US')} clasificaciones/mes`}
                 </div>
               </div>
