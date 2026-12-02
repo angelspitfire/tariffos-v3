@@ -9,9 +9,16 @@ import {
   type ProcessActivityEvent,
 } from '@tariffos/shared-types';
 import { z } from 'zod';
-import type { WorkspaceMessage, WorkspaceThread } from '@/lib/workspace/types';
+import type { ActiveThreadBatchJob, WorkspaceMessage, WorkspaceThread } from '@/lib/workspace/types';
 
 export const MAX_PROCESS_EVENTS = 20;
+
+export const ActiveThreadBatchJobSchema = z.object({
+  filingId: z.string().min(1),
+  fileName: z.string().min(1),
+  totalItems: z.number().int().nonnegative(),
+  status: z.string().min(1),
+});
 
 export const ThreadPayloadSchema = z.object({
   id: z.string().min(1),
@@ -24,6 +31,7 @@ export const ThreadPayloadSchema = z.object({
   clientRef: z.string().trim().max(120).nullable().optional(),
   primaryHsCode: z.string().trim().max(24).nullable().optional(),
   itemProgress: ProcessItemProgressSchema.nullable().optional(),
+  activeBatchJob: ActiveThreadBatchJobSchema.nullable().optional(),
   assignedToUserId: z.string().trim().min(1).nullable().optional(),
   messages: z.array(z.record(z.string(), z.unknown())),
   createdAt: z.string(),
@@ -48,6 +56,7 @@ export function parseSessionMeta(description: string | null): {
   status: 'regular' | 'archived';
   eveSessionId?: string;
   events?: ProcessActivityEvent[];
+  activeBatchJob?: ActiveThreadBatchJob;
 } {
   if (!description) return { jurisdictionId: 've-seniat', status: 'regular' };
   try {
@@ -56,6 +65,7 @@ export function parseSessionMeta(description: string | null): {
       status?: string;
       eveSessionId?: string;
       events?: unknown;
+      activeBatchJob?: unknown;
     };
     const eventsParsed = Array.isArray(parsed.events)
       ? parsed.events
@@ -63,6 +73,9 @@ export function parseSessionMeta(description: string | null): {
           .filter((r) => r.success)
           .map((r) => r.data)
       : undefined;
+    const batchParsed = parsed.activeBatchJob
+      ? ActiveThreadBatchJobSchema.safeParse(parsed.activeBatchJob)
+      : null;
     return {
       jurisdictionId: parsed.jurisdictionId || 've-seniat',
       status: parsed.status === 'archived' ? 'archived' : 'regular',
@@ -70,6 +83,7 @@ export function parseSessionMeta(description: string | null): {
         ? { eveSessionId: parsed.eveSessionId.trim() }
         : {}),
       ...(eventsParsed && eventsParsed.length > 0 ? { events: eventsParsed } : {}),
+      ...(batchParsed?.success ? { activeBatchJob: batchParsed.data } : {}),
     };
   } catch {
     return { jurisdictionId: 've-seniat', status: 'regular' };
@@ -99,6 +113,7 @@ export interface SessionRowLike {
   id: string;
   title: string;
   description: string | null;
+  filingId?: string | null;
   processKind?: string | null;
   operationalStatus?: string | null;
   clientRef?: string | null;
@@ -126,6 +141,7 @@ export function mapSessionRowToWorkspaceThread(
     jurisdictionId: meta.jurisdictionId,
     status: meta.status,
     ...(meta.eveSessionId ? { eveSessionId: meta.eveSessionId } : {}),
+    ...(meta.activeBatchJob ? { activeBatchJob: meta.activeBatchJob } : {}),
     processKind: parsedKind.success ? parsedKind.data : 'single_ruling',
     operationalStatus: parsedStatus.success ? parsedStatus.data : 'processing',
     clientRef: row.clientRef ?? null,

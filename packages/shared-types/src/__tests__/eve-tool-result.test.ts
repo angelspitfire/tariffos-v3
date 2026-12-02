@@ -41,6 +41,16 @@ describe('EveToolResultSchema & parseEveToolResult', () => {
       missingFields: ['potencia'],
     });
     expect(review.kind).toBe('dossier_review_patch');
+
+    const queued = EveToolResultSchema.parse({
+      kind: 'batch_queued',
+      filingId: 'fil-batch-99',
+      fileName: 'manifiesto.xlsx',
+      totalItems: 84,
+      executionMode: 'inngest',
+      threadId: 'thr-1',
+    });
+    expect(queued.kind).toBe('batch_queued');
   });
 
   it('normalizes legacy un-tagged tool outputs via parseEveToolResult', () => {

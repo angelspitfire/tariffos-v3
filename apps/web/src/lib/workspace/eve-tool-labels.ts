@@ -14,6 +14,11 @@ const TOOL_LABELS: Record<string, { running: string; done: string; error?: strin
     done: 'Manifiesto procesado',
     error: 'Error al analizar manifiesto',
   },
+  enqueue_invoice_batch: {
+    running: 'Encolando factura en segundo plano…',
+    done: 'Procesamiento en segundo plano activo',
+    error: 'Error al encolar factura',
+  },
   web_search: {
     running: 'Buscando especificaciones en web (Parallel Fast)…',
     done: 'Especificaciones web consultadas (Parallel Fast)',
@@ -97,6 +102,7 @@ export function getEveToolActivity(
     (typeof rec?.query === 'string' && rec.query) ||
     (typeof rec?.description === 'string' && rec.description) ||
     (typeof rec?.documentReference === 'string' && rec.documentReference) ||
+    (typeof rec?.fileName === 'string' && rec.fileName) ||
     (typeof rec?.name === 'string' && rec.name) ||
     undefined;
 

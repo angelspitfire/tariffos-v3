@@ -1,0 +1,180 @@
+import { db } from '@tariffos/database';
+import {
+  mapBatchToA2UIEnvelope,
+  type BatchPipelineResult,
+  type InvoiceItemInput,
+} from '@tariffos/agent';
+import type { A2UIEnvelope, ClassificationLinePayload } from '@tariffos/shared-types';
+import { classifyItemOffline } from '../agent/offline-classifier';
+import {
+  BatchFileExtractionError,
+  extractBatchItemsFromFile,
+  type BatchDocumentMetadata,
+} from './batch-file-extractor';
+import { buildBatchSummary, parseBatchTextToItems, type BatchSummary } from './batch-helpers';
+import { MAX_BATCH_STORAGE_BYTES, downloadBatchFileFromStorage } from './batch-storage';
+
+export interface OfflineBatchDispatchSuccess {
+  ok: true;
+  status: 200;
+  filingId: string;
+  queued: false;
+  executionMode: 'offline';
+  totalItems: number;
+  fileName?: string;
+  extractionMethod?: 'deterministic' | 'llm_vl';
+  summary: BatchSummary;
+  lines: ClassificationLinePayload[];
+  envelope: A2UIEnvelope;
+}
+
+export function buildOfflineBatchResponse(params: {
+  filingId: string;
+  items: readonly InvoiceItemInput[];
+  fileName?: string;
+  extractionMethod?: 'deterministic' | 'llm_vl';
+}): OfflineBatchDispatchSuccess {
+  const lines = params.items.map((item) => classifyItemOffline(item));
+  const summary = buildBatchSummary(lines);
+  const pipelineResult: BatchPipelineResult = {
+    lines,
+    stats: {
+      totalLines: lines.length,
+      uniqueItems: params.items.length,
+      blockedByPreGate: 0,
+      tier0Hits: 0,
+      tier1Hits: 0,
+      tier2Hits: lines.length,
+      webGroundingUsed: 0,
+    },
+  };
+  return {
+    ok: true,
+    status: 200,
+    filingId: params.filingId,
+    queued: false,
+    executionMode: 'offline',
+    totalItems: params.items.length,
+    fileName: params.fileName,
+    extractionMethod: params.extractionMethod,
+    summary,
+    lines,
+    envelope: mapBatchToA2UIEnvelope(pipelineResult, {
+      id: params.filingId,
+      title: params.fileName ?? (params.filingId.startsWith('batch-') ? 'Manifiesto de lote' : params.filingId),
+    }),
+  };
+}
+
+export async function resolveCloudBatchSource(params: {
+  tenantId: string;
+  items: InvoiceItemInput[];
+  storageKey?: string;
+  sourceText?: string;
+  fileName?: string;
+  extractionMethod?: 'deterministic' | 'llm_vl';
+  documentMeta?: BatchDocumentMetadata;
+}): Promise<
+  | {
+      ok: true;
+      items: InvoiceItemInput[];
+      fileName?: string;
+      extractionMethod?: 'deterministic' | 'llm_vl';
+      documentMeta?: BatchDocumentMetadata;
+    }
+  | { ok: false; status: number; error: string }
+> {
+  if (params.items.length > 0) {
+    return {
+      ok: true,
+      items: params.items,
+      fileName: params.fileName,
+      extractionMethod: params.extractionMethod,
+      documentMeta: params.documentMeta,
+    };
+  }
+  if (params.storageKey) {
+    try {
+      const file = await downloadBatchFileFromStorage(
+        params.storageKey,
+        params.tenantId,
+        params.fileName,
+      );
+      const extracted = await extractBatchItemsFromFile(file, {
+        maxUploadBytes: MAX_BATCH_STORAGE_BYTES,
+      });
+      return {
+        ok: true,
+        items: extracted.items,
+        fileName: extracted.fileName,
+        extractionMethod: extracted.extractionMethod,
+        documentMeta: extracted.documentMeta,
+      };
+    } catch (err) {
+      if (err instanceof BatchFileExtractionError) {
+        return { ok: false, status: err.status, error: err.message };
+      }
+      return { ok: false, status: 400, error: 'No se pudo leer el archivo desde Storage.' };
+    }
+  }
+  return {
+    ok: true,
+    items: params.sourceText ? parseBatchTextToItems(params.sourceText) : [],
+    fileName: params.fileName,
+    extractionMethod: params.extractionMethod,
+    documentMeta: params.documentMeta,
+  };
+}
+
+export async function persistQueuedBatchFiling(params: {
+  filingId: string;
+  tenantId: string;
+  userId?: string;
+  fileName?: string;
+  threadId?: string;
+  eveSessionId?: string;
+  totalItems: number;
+}): Promise<void> {
+  const { filingId, tenantId, userId, fileName, threadId, eveSessionId, totalItems } = params;
+  const tenantDb = db.forTenant(tenantId);
+  const hasMeta = Boolean(threadId || eveSessionId || fileName || totalItems > 0);
+  await tenantDb.filing.upsert({
+    where: { id: filingId },
+    update: {},
+    create: {
+      id: filingId,
+      tenantId,
+      ...(userId ? { userId } : {}),
+      referenceId: fileName ?? filingId,
+      status: 'In progress',
+      items: [],
+      ...(hasMeta
+        ? {
+            transactionDetails: {
+              ...(threadId ? { threadId } : {}),
+              ...(eveSessionId ? { eveSessionId } : {}),
+              ...(fileName ? { fileName } : {}),
+              totalItems,
+            },
+          }
+        : {}),
+    },
+  });
+  const sessionRepo = (tenantDb as {
+    classificationSession?: { updateMany?: (args: { where: { id: string; tenantId: string }; data: { filingId: string } }) => Promise<unknown> };
+  }).classificationSession;
+  if (threadId && typeof sessionRepo?.updateMany === 'function') {
+    await sessionRepo
+      .updateMany({ where: { id: threadId, tenantId }, data: { filingId } })
+      .catch(() => undefined);
+  }
+}
+
+export async function markBatchFilingFailed(tenantId: string, filingId: string): Promise<void> {
+  const tenantDb = db.forTenant(tenantId);
+  if (typeof tenantDb.filing?.updateMany === 'function') {
+    await tenantDb.filing
+      .updateMany({ where: { id: filingId, tenantId }, data: { status: 'Failed' } })
+      .catch(() => undefined);
+  }
+}

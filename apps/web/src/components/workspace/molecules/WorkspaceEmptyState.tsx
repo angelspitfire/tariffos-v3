@@ -15,7 +15,6 @@ export interface WorkspaceEmptyStateProps {
   emptyQueue?: EmptyStateQueueConfig;
   onFocusComposer: () => void;
   onTriggerUpload: () => void;
-  onTriggerBatchUpload?: () => void;
   onRunSample: (sample: SampleMerchandise) => void;
   onRunBatchSample: (batch: SampleBatchDocument) => void;
 }
@@ -30,7 +29,6 @@ export function WorkspaceEmptyState({
   emptyQueue,
   onFocusComposer,
   onTriggerUpload,
-  onTriggerBatchUpload,
   onRunSample,
   onRunBatchSample,
 }: WorkspaceEmptyStateProps) {
@@ -73,30 +71,24 @@ export function WorkspaceEmptyState({
             <UploadCloud className="h-4 w-4 shrink-0 text-accent-ink" aria-hidden="true" />
             <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle group-hover:text-accent-ink" aria-hidden="true" />
           </div>
-          <div className="text-xs font-semibold text-ink-primary">Factura, B/L o Ficha PDF</div>
+          <div className="text-xs font-semibold text-ink-primary">Factura, Excel, B/L o PDF</div>
           <p className="text-[11px] leading-relaxed text-ink-muted">
-            Adjunta PDF, imagen o pega capturas (<span className="font-mono">{pasteShortcut}</span>) al hilo.
+            Adjunta PDF, Excel, imagen o pega capturas (<span className="font-mono">{pasteShortcut}</span>) al hilo.
           </p>
         </button>
 
         {firstBatch ? (
           <button
             type="button"
-            onClick={() => (onTriggerBatchUpload ? onTriggerBatchUpload() : onRunBatchSample(firstBatch))}
+            onClick={() => onRunBatchSample(firstBatch)}
             className={WORKFLOW_CARD}
           >
             <div className="flex items-center justify-between gap-2">
               <FileSpreadsheet className="h-4 w-4 shrink-0 text-accent-ink" aria-hidden="true" />
               <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle group-hover:text-accent-ink" aria-hidden="true" />
             </div>
-            <div className="text-xs font-semibold text-ink-primary">
-              {onTriggerBatchUpload ? 'Lote masivo Excel / PDF' : 'Probar lote manifiesto'}
-            </div>
-            <p className="text-[11px] leading-relaxed text-ink-muted">
-              {onTriggerBatchUpload
-                ? 'Procesa facturas extensas (.xlsx, .csv, PDF) con triage en vivo.'
-                : firstBatch.label}
-            </p>
+            <div className="text-xs font-semibold text-ink-primary">Probar lote manifiesto</div>
+            <p className="text-[11px] leading-relaxed text-ink-muted">{firstBatch.label}</p>
           </button>
         ) : null}
       </div>

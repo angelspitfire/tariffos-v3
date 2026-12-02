@@ -16,6 +16,7 @@ const CANVAS_TOOL_KIND: Record<string, { kind: CanvasArtifactKind; kindLabel: st
   classify_item: { kind: 'dossier', kindLabel: 'Dictamen' },
   calculate_duties: { kind: 'calculator', kindLabel: 'Tributos CIF' },
   analyze_invoice_manifest: { kind: 'batch_manifest', kindLabel: 'Lote' },
+  enqueue_invoice_batch: { kind: 'batch_manifest', kindLabel: 'Lote' },
 };
 
 const SUBJECT_MAX_LEN = 72;

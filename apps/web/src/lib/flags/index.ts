@@ -1,13 +1,13 @@
 import {
   resolveBatchExecutionMode,
   type BatchExecutionMode,
-} from '@/lib/inngest/run-cloud-batch';
+} from '../inngest/run-cloud-batch';
 import {
   getDefaultLandingCountry,
   isCloudModeEnabled,
   isCountrySwitcherEnabled,
   isGoogleOAuthEnabled,
-} from '@/lib/runtime-config';
+} from '../runtime-config';
 import {
   createPortableFlag,
   evaluateFlagSafe,
@@ -115,6 +115,9 @@ export async function getBatchExecutionModeFlag(
     () => readBatchModeEnvFallback(),
     entities,
   );
+  if (mode === 'inngest' && process.env.NODE_ENV === 'production' && !process.env.INNGEST_EVENT_KEY?.trim()) {
+    return 'inline';
+  }
   if (mode === 'inline' || mode === 'inngest') return mode;
   return resolveBatchExecutionMode();
 }

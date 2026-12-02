@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { createSupabaseAdminClient } from '../supabase/admin';
 import { BatchFileExtractionError } from './batch-file-extractor';
 import {
   BATCH_INVOICES_BUCKET,

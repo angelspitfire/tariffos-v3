@@ -1,3 +1,4 @@
+import { parseEveToolResult } from '@tariffos/shared-types';
 import {
   arePendingArtifactsEqual,
   extractPendingCanvasArtifactsFromEve,
@@ -9,12 +10,19 @@ import type { BatchBannerState } from './use-batch-job';
 
 export const MAX_BACKGROUND_TASK_SLOTS = 4;
 
+export interface QueuedBatchRef {
+  filingId: string;
+  fileName: string;
+  totalItems: number;
+}
+
 export interface LiveRuntimeReport {
   isRunning: boolean;
   phaseLabel: string;
   pendingArtifacts: PendingCanvasArtifact[];
   hasFinishedCanvas: boolean;
   latestHsCode?: string;
+  queuedBatchJob?: QueuedBatchRef;
 }
 
 export interface TaskSlot {
@@ -49,16 +57,25 @@ function readPreliminaryPhase(result: unknown): string | undefined {
 
 function inspectAssistantCanvasOutcome(
   messages: readonly { id?: string; role?: string; content?: readonly unknown[] }[],
-): { hasFinishedCanvas: boolean; latestHsCode?: string } {
+): { hasFinishedCanvas: boolean; latestHsCode?: string; queuedBatchJob?: QueuedBatchRef } {
   for (let mIdx = messages.length - 1; mIdx >= 0; mIdx -= 1) {
     const msg = messages[mIdx];
     if (msg?.role !== 'assistant' || !Array.isArray(msg.content)) continue;
     let hasFinishedCanvas = false;
     let latestHsCode: string | undefined;
+    let queuedBatchJob: QueuedBatchRef | undefined;
 
     for (const rawPart of msg.content) {
       const part = toRecord(rawPart);
       if (!part || part.type !== 'tool-call' || part.isError === true || part.isPreliminary === true) continue;
+      const parsed = parseEveToolResult(part.result);
+      if (parsed?.kind === 'batch_queued') {
+        queuedBatchJob = {
+          filingId: parsed.filingId,
+          fileName: parsed.fileName,
+          totalItems: parsed.totalItems,
+        };
+      }
       const res = toRecord(part.result);
       const env = toRecord(res?.envelope);
       const canvas = Array.isArray(env?.canvasComponents) ? env.canvasComponents : [];
@@ -70,7 +87,7 @@ function inspectAssistantCanvasOutcome(
         }
       }
     }
-    return { hasFinishedCanvas, latestHsCode };
+    return { hasFinishedCanvas, latestHsCode, queuedBatchJob };
   }
   return { hasFinishedCanvas: false };
 }
@@ -80,14 +97,15 @@ export function extractLiveRuntimeReportFromEve(
   messages: readonly { id?: string; role?: string; content?: readonly unknown[] }[],
   isRunning: boolean,
 ): LiveRuntimeReport {
+  const outcome = inspectAssistantCanvasOutcome(messages);
   if (!isRunning) {
-    const outcome = inspectAssistantCanvasOutcome(messages);
     return {
       isRunning: false,
       phaseLabel: '',
       pendingArtifacts: [],
       hasFinishedCanvas: outcome.hasFinishedCanvas,
       ...(outcome.latestHsCode ? { latestHsCode: outcome.latestHsCode } : {}),
+      ...(outcome.queuedBatchJob ? { queuedBatchJob: outcome.queuedBatchJob } : {}),
     };
   }
 
@@ -111,6 +129,7 @@ export function extractLiveRuntimeReportFromEve(
     phaseLabel: latestPhase,
     pendingArtifacts: extractPendingCanvasArtifactsFromEve(messages, true),
     hasFinishedCanvas: false,
+    ...(outcome.queuedBatchJob ? { queuedBatchJob: outcome.queuedBatchJob } : {}),
   };
 }
 
@@ -121,6 +140,7 @@ export function areLiveRuntimeReportsEqual(a: LiveRuntimeReport, b: LiveRuntimeR
     a.phaseLabel === b.phaseLabel &&
     a.hasFinishedCanvas === b.hasFinishedCanvas &&
     a.latestHsCode === b.latestHsCode &&
+    a.queuedBatchJob?.filingId === b.queuedBatchJob?.filingId &&
     arePendingArtifactsEqual(a.pendingArtifacts, b.pendingArtifacts)
   );
 }
@@ -162,7 +182,7 @@ export function buildUnifiedLiveTasks(
     tasks.push({
       id: 'batch:upload',
       kind: 'batch',
-      threadId: activeThreadId,
+      threadId: batchBanner.threadId ?? activeThreadId,
       title: batchBanner.fileName,
       phaseLabel: batchBanner.progress?.label ?? 'Procesando manifiesto…',
       progressPct: batchBanner.progress?.progressPct,

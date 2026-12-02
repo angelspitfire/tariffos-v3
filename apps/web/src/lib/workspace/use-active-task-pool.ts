@@ -5,6 +5,7 @@ import {
   areLiveRuntimeReportsEqual,
   pruneInactiveTaskSlots,
   type LiveRuntimeReport,
+  type QueuedBatchRef,
   type TaskSlot,
 } from './active-task-pool';
 
@@ -12,6 +13,7 @@ const BACKGROUND_UNMOUNT_DELAY_MS = 150;
 
 export interface UseActiveTaskPoolParams {
   onBackgroundTaskCompleted?: (slot: TaskSlot, report: LiveRuntimeReport) => void;
+  onBatchQueued?: (slot: TaskSlot, job: QueuedBatchRef) => void;
 }
 
 function createSlot(params: { slotKey: string; threadId: string | null; eveSessionId: string | null; title: string }): TaskSlot {
@@ -40,11 +42,14 @@ export function useActiveTaskPool(params?: UseActiveTaskPoolParams) {
   const slotThreadMapRef = useRef<Map<string, string>>(new Map());
   const reportMapRef = useRef<Map<string, LiveRuntimeReport>>(new Map());
   const timersRef = useRef<Map<string, number>>(new Map());
+  const seenBatchIdsRef = useRef<Set<string>>(new Set());
   const onCompletedRef = useRef(params?.onBackgroundTaskCompleted);
+  const onBatchQueuedRef = useRef(params?.onBatchQueued);
   useEffect(() => {
     slotsRef.current = slots;
     activeSlotKeyRef.current = activeSlotKey;
     onCompletedRef.current = params?.onBackgroundTaskCompleted;
+    onBatchQueuedRef.current = params?.onBatchQueued;
   });
 
   useEffect(
@@ -126,9 +131,14 @@ export function useActiveTaskPool(params?: UseActiveTaskPoolParams) {
     };
     commitSlots((prev) => prev.map((s) => (s.slotKey === slotKey ? updatedSlot : s)));
 
+    if (report.queuedBatchJob && !seenBatchIdsRef.current.has(report.queuedBatchJob.filingId)) {
+      seenBatchIdsRef.current.add(report.queuedBatchJob.filingId);
+      onBatchQueuedRef.current?.(updatedSlot, report.queuedBatchJob);
+    }
+
     const wasRunning = prevSlot.isRunning;
     if (wasRunning && !report.isRunning && slotKey !== activeSlotKeyRef.current) {
-      onCompletedRef.current?.(updatedSlot, report);
+      if (!report.queuedBatchJob) onCompletedRef.current?.(updatedSlot, report);
       const prevTimer = timersRef.current.get(slotKey);
       if (prevTimer) window.clearTimeout(prevTimer);
       const timer = window.setTimeout(() => {

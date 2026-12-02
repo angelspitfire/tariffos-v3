@@ -21,6 +21,16 @@ export interface WorkspaceAttachment {
   status?: 'extracting' | 'ready' | 'error';
   extractedText?: string;
   imageDataUrl?: string;
+  storageKey?: string;
+  estimatedRows?: number;
+  scannedPdf?: boolean;
+}
+
+export interface ActiveThreadBatchJob {
+  filingId: string;
+  fileName: string;
+  totalItems: number;
+  status: string;
 }
 
 export interface WorkspaceMessage {
@@ -49,6 +59,7 @@ export interface WorkspaceThread {
   clientRef?: string | null;
   primaryHsCode?: string | null;
   itemProgress?: ProcessItemProgress | null;
+  activeBatchJob?: ActiveThreadBatchJob | null;
   createdByUserId?: string | null;
   assignedToUserId?: string | null;
   processEvents?: ProcessActivityEvent[];

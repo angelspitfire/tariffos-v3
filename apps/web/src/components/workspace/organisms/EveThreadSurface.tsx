@@ -42,7 +42,6 @@ export interface EveThreadSurfaceProps {
   readOnlyReason?: string | null;
   batchBanner?: ReactNode;
   emptyQueue?: EmptyStateQueueConfig;
-  onTriggerBatchUpload?: () => void;
   onAddFiles: (files: FileList) => void;
   onRemoveAttachment: (id: string) => void;
   onConsumeAttachments: () => WorkspaceAttachment[];
@@ -61,7 +60,7 @@ export interface EveThreadSurfaceProps {
 export function EveThreadSurface({
   eveSessionId = null, jurisdictionId, countryCode = 'VE', approvalWorkflowMode, defaultIncoterm = 'FOB',
   deepMode = false, persistedMessages = [], skuPrecedents, pendingAttachments, profile, inlineActions,
-  readOnlyReason = null, batchBanner = null, emptyQueue, onTriggerBatchUpload, onAddFiles, onRemoveAttachment,
+  readOnlyReason = null, batchBanner = null, emptyQueue, onAddFiles, onRemoveAttachment,
   onConsumeAttachments, onRunSample, onRunBatchSample, onUpdateProfile, onSessionIdDiscovered,
   onSyncMessages, onEnvelopeDiscovered, onStreamingActivity, onRuntimeStatus, onRegisterSend, onErrorToast,
 }: EveThreadSurfaceProps) {
@@ -150,7 +149,6 @@ export function EveThreadSurface({
         hasExternalMessages={persistedMessages.length > 0}
         batchBanner={batchBanner}
         emptyQueue={emptyQueue}
-        onTriggerBatchUpload={onTriggerBatchUpload}
         onAddFiles={onAddFiles}
         onRemoveAttachment={onRemoveAttachment}
         onRunSample={onRunSample}
@@ -161,6 +159,7 @@ export function EveThreadSurface({
         <EveExternalMessages
           messages={persistedMessages}
           hasEveSession={Boolean(eveSessionId)}
+          mode="pre_session"
           inlineActions={inlineActions}
         />
         <ThreadPrimitive.Messages>
@@ -174,6 +173,12 @@ export function EveThreadSurface({
             />
           )}
         </ThreadPrimitive.Messages>
+        <EveExternalMessages
+          messages={persistedMessages}
+          hasEveSession={Boolean(eveSessionId)}
+          mode="post_batch"
+          inlineActions={inlineActions}
+        />
       </WorkspaceThreadShell>
     </AssistantRuntimeProvider>
   );

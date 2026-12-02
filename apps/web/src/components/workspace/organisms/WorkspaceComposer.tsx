@@ -14,6 +14,7 @@ import { PredictiveSkuList } from '../molecules/PredictiveSkuList';
 import { CameraScannerModal } from './CameraScannerModal';
 
 const ATTACHMENT_DEFAULT_PROMPT = 'Analiza el documento adjunto y resume sus características clave.';
+const BATCH_ATTACHMENT_DEFAULT_PROMPT = 'Clasifica el documento adjunto.';
 const SKU_LISTBOX_ID = 'workspace-predictive-sku-list';
 const FOCUS_RING = 'focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
@@ -25,13 +26,12 @@ export interface WorkspaceComposerProps {
   onRemoveAttachment: (id: string) => void;
   onUpdateProfile: (patch: Partial<UserProfileSettings>) => void;
   onTriggerUpload: () => void;
-  onTriggerBatchUpload?: () => void;
   onNotifyWarning?: (message: string) => void;
 }
 
 export function WorkspaceComposer({
   skuPrecedents, pendingAttachments, profile, onAddFiles, onRemoveAttachment,
-  onUpdateProfile, onTriggerUpload, onTriggerBatchUpload, onNotifyWarning,
+  onUpdateProfile, onTriggerUpload, onNotifyWarning,
 }: WorkspaceComposerProps) {
   const aui = useAui();
   const text = useAuiState((s) => s.composer.text);
@@ -84,7 +84,13 @@ export function WorkspaceComposer({
 
   const handleAttachmentOnlySend = () => {
     if (!sendWithAttachmentsOnly) return;
-    aui.thread.append({ role: 'user', content: [{ type: 'text', text: ATTACHMENT_DEFAULT_PROMPT }] });
+    const shouldClassifyBatch = pendingAttachments.some(
+      (a) => Boolean(a.storageKey || a.scannedPdf || (a.estimatedRows ?? 0) > 25),
+    );
+    aui.thread.append({
+      role: 'user',
+      content: [{ type: 'text', text: shouldClassifyBatch ? BATCH_ATTACHMENT_DEFAULT_PROMPT : ATTACHMENT_DEFAULT_PROMPT }],
+    });
   };
 
   const handleInputKeyDown = (e: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -118,7 +124,7 @@ export function WorkspaceComposer({
     <div ref={containerRef} className="@container relative mx-auto w-full max-w-2xl space-y-2">
       <ComposerMenus
         menu={composerMenu} profile={profile} onClose={() => setComposerMenu(null)}
-        onTriggerUpload={onTriggerUpload} onTriggerBatchUpload={onTriggerBatchUpload}
+        onTriggerUpload={onTriggerUpload}
         onUpdateProfile={onUpdateProfile} onOpenCamera={() => setCameraOpen(true)}
       />
       <CameraScannerModal

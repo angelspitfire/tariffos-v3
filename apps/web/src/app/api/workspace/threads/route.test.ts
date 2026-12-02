@@ -117,6 +117,52 @@ describe('/api/workspace/threads', () => {
     expect(json.threads[0]?.messages[0]?.text).toBe('MacBook Pro 14');
   });
 
+  it('hydrates activeBatchJob on reload when thread meta or linked Filing has an in-progress batch', async () => {
+    const now = new Date('2026-12-01T18:00:00Z');
+    mocks.findMany.mockResolvedValue([
+      {
+        id: 'thr-batch-1',
+        title: 'Factura 84 ítems',
+        description: JSON.stringify({
+          jurisdictionId: 've-seniat',
+          status: 'regular',
+          eveSessionId: 'wrun_batch_01',
+          activeBatchJob: {
+            filingId: 'fil-batch-84',
+            fileName: 'factura-84.xlsx',
+            totalItems: 84,
+            status: 'In progress',
+          },
+        }),
+        processKind: 'batch_manifest',
+        operationalStatus: 'processing',
+        clientRef: null,
+        primaryHsCode: null,
+        itemProgressJson: null,
+        createdByUserId: 'u-1',
+        assignedToUserId: null,
+        createdAt: now,
+        updatedAt: now,
+        messages: [],
+      },
+    ]);
+
+    const res = await GET(new Request('http://localhost/api/workspace/threads'));
+    expect(res.status).toBe(200);
+    const json = (await res.json()) as {
+      threads: Array<{
+        id: string;
+        activeBatchJob?: { filingId: string; fileName: string; totalItems: number; status: string } | null;
+      }>;
+    };
+    expect(json.threads[0]?.activeBatchJob).toEqual({
+      filingId: 'fil-batch-84',
+      fileName: 'factura-84.xlsx',
+      totalItems: 84,
+      status: 'In progress',
+    });
+  });
+
   it('supports lightweight paginated summary queries with status/kind/q filters and operational counts', async () => {
     const now = new Date('2026-11-28T10:00:00Z');
     mocks.findMany.mockResolvedValue([

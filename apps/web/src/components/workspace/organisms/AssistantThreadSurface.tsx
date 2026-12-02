@@ -27,7 +27,6 @@ export interface AssistantThreadSurfaceProps {
   inlineActions: InlineCardActions;
   readOnlyReason?: string | null;
   batchBanner?: ReactNode;
-  onTriggerBatchUpload?: () => void;
   onSendMessage: (text: string) => Promise<void>;
   onCancelRun: () => void;
   onAddFiles: (files: FileList) => void;
@@ -54,7 +53,6 @@ export function AssistantThreadSurface({
   inlineActions,
   readOnlyReason = null,
   batchBanner = null,
-  onTriggerBatchUpload,
   onSendMessage,
   onCancelRun,
   onAddFiles,
@@ -93,7 +91,6 @@ export function AssistantThreadSurface({
         profile={profile}
         readOnlyReason={readOnlyReason}
         batchBanner={batchBanner}
-        onTriggerBatchUpload={onTriggerBatchUpload}
         onAddFiles={onAddFiles}
         onRemoveAttachment={onRemoveAttachment}
         onRunSample={onRunSample}

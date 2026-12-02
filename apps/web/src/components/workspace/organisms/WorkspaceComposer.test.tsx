@@ -49,7 +49,7 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
 
     expect(screen.getByText(/¿Qué mercancía clasificamos hoy\?/i)).toBeInTheDocument();
     expect(screen.getByText(/Clasificar producto/i)).toBeInTheDocument();
-    expect(screen.getByText(/Factura, B\/L o Ficha PDF/i)).toBeInTheDocument();
+    expect(screen.getByText(/Factura, Excel, B\/L o PDF/i)).toBeInTheDocument();
     expect(screen.getByText(/Probar lote manifiesto/i)).toBeInTheDocument();
   });
 
@@ -77,7 +77,7 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
     );
 
     await user.click(screen.getByRole('button', { name: /Adjuntar archivo o abrir cámara/i }));
-    expect(screen.getByText(/Subir archivos o fotos/i)).toBeInTheDocument();
+    expect(screen.getByText(/Subir factura, Excel, PDF o foto/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Herramientas/i }));
     expect(screen.getByText(/Opciones de análisis en chat/i)).toBeInTheDocument();

@@ -5,6 +5,7 @@ import { canConfigureApprovalPolicy } from '@tariffos/shared-types';
 import { readSelectedPlan } from '@/lib/funnel/funnel-storage';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
+import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { extractThreadArtifacts } from '@/lib/workspace/artifact-versions';
 import { createReadOnlyDemoThread } from '@/lib/workspace/demo-readonly-thread';
 import { exportWorkspaceDossierPdf } from '@/lib/workspace/dossier-pdf';
@@ -32,13 +33,14 @@ import { WorkspaceModalsSlot } from '../molecules/WorkspaceModalsSlot';
 import { WorkspaceSidebarSlot } from '../molecules/WorkspaceSidebarSlot';
 import { WorkspaceThreadSlot } from '../molecules/WorkspaceThreadSlot';
 
+const EMPTY_MESSAGES: readonly WorkspaceMessage[] = [];
+
 export function WorkspaceSplitShell() {
   const team = useAgencyTeam();
   const ws = useWorkspaceState({ currentUser: team.currentUser });
   const [planId, setPlanId] = useState('pilot');
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const agentSendRef = useRef<((text: string) => void) | null>(null);
-  const batchInputRef = useRef<HTMLInputElement | null>(null);
   const { usage: cloudUsage, loaded: cloudUsageLoaded } = useCloudUsageState();
   const readOnlyReason = resolveWorkspaceReadOnlyReason(cloudUsage);
   const demoThread = createReadOnlyDemoThread();
@@ -50,7 +52,13 @@ export function WorkspaceSplitShell() {
 
   const batchJob = useBatchJob({
     jurisdiction: ws.jurisdiction, deepMode: ws.profile.detailLevel === 'exhaustive', approvalWorkflowMode: ws.profile.approvalWorkflowMode,
-    onBatchCompleted: (msg) => { const id = ws.ingestExternalMessage(msg); bridgeRef.current?.bindSlotThread(bridgeRef.current.activeSlotKey, id); },
+    onBatchCompleted: (msg, targetThreadId) => {
+      const id = ws.ingestExternalMessage(msg, targetThreadId);
+      bridgeRef.current?.bindSlotThread(bridgeRef.current.activeSlotKey, id);
+      if (targetThreadId && targetThreadId !== ws.activeThreadId) {
+        ws.pushToast(`Lote listo en otra conversación.`, 'success', { actionLabel: 'Abrir', onAction: () => onSelectThreadRef.current(targetThreadId), durationMs: 6000 });
+      }
+    },
     pushToast: ws.pushToast,
   });
 
@@ -59,13 +67,27 @@ export function WorkspaceSplitShell() {
   const taskBridge = useWorkspaceTaskBridge({
     threads: ws.threads, visibleThreads, activeThreadId: visibleActiveThread?.id ?? null, analyticsOpen, showDemoFallback,
     batchBanner: batchJob.bannerState, bindEveSessionId: ws.bindEveSessionId, syncChatMessages: ws.syncChatMessages,
+    onBatchQueued: (threadId, slotKey, job) => {
+      if (ws.threads.some((t) => t.messages.some((m) => m.id === `msg-batch-${job.filingId}`))) return;
+      const resolvedThreadId = threadId ?? ws.activeThreadId ?? `thread-eve-${slotKey}`;
+      bridgeRef.current?.bindSlotThread(slotKey, resolvedThreadId);
+      ws.attachThreadBatchJob(resolvedThreadId, { filingId: job.filingId, fileName: job.fileName, totalItems: job.totalItems, status: 'In progress' });
+      batchJob.attachBatchJob({ ...job, threadId: resolvedThreadId });
+    },
     onJumpToThread: (id) => onSelectThreadRef.current(id), pushToast: ws.pushToast,
   });
+  const attachBatchJob = batchJob.attachBatchJob;
+  const activeBatchFilingId = batchJob.activeJob?.filingId ?? null;
+  useEffect(() => {
+    if (activeBatchFilingId) return;
+    const pendingThread = ws.threads.find((t) => t.activeBatchJob && t.activeBatchJob.status !== 'Failed' && !(t.messagesLoaded && t.messages.some((m) => m.id === `msg-batch-${t.activeBatchJob!.filingId}`)));
+    if (pendingThread?.activeBatchJob) attachBatchJob({ ...pendingThread.activeBatchJob, threadId: pendingThread.id });
+  }, [activeBatchFilingId, attachBatchJob, ws.threads]);
 
   const threadsById = useMemo(() => new Map(visibleThreads.map((t) => [t.id, t])), [visibleThreads]);
   const hasCanvas = visibleCanvasComponents.length > 0 || taskBridge.pendingArtifacts.length > 0;
   const mobileCanvasLabel = visibleCanvasComponents.some((c) => c.type === 'batch_manifest') || taskBridge.pendingArtifacts.some((p) => p.kind === 'batch_manifest') ? 'Lote' : 'Dictamen';
-  const threadArtifacts = extractThreadArtifacts(visibleActiveThread?.messages ?? []);
+  const threadArtifacts = extractThreadArtifacts(visibleActiveThread?.messages ?? EMPTY_MESSAGES);
   const filesCount = ws.pendingAttachments.length + (visibleActiveThread?.messages.reduce((acc, m) => acc + (m.attachments?.length ?? 0), 0) ?? 0);
   const layout = useWorkspaceShellLayout({ activeThreadId: visibleActiveThread?.id ?? ws.activeThreadId, hasCanvas, autoOpenCanvas: ws.profile.autoOpenCanvas, themePreference: ws.profile.themePreference, onSaveTheme: (themePreference) => ws.updateProfile({ themePreference }) });
   useEffect(() => { setAnalyticsOpen(layout.analyticsOpen); }, [layout.analyticsOpen]);
@@ -78,7 +100,7 @@ export function WorkspaceSplitShell() {
     if (typeof window === 'undefined' || window.innerWidth >= 1024) layout.setCanvasDismissed(true);
   }, [layout]);
   const canvasCtrl = useWorkspaceCanvasController({
-    threadId: visibleActiveThread?.id ?? null, messages: visibleActiveThread?.messages ?? [], pendingArtifacts: taskBridge.pendingArtifacts, fallbackComponents: visibleCanvasComponents,
+    threadId: visibleActiveThread?.id ?? null, messages: visibleActiveThread?.messages ?? EMPTY_MESSAGES, pendingArtifacts: taskBridge.pendingArtifacts, fallbackComponents: visibleCanvasComponents,
     canvasVisible: layout.showCanvas, autoOpenCanvas: ws.profile.autoOpenCanvas,
     onOpenCanvas: () => { layout.setCanvasDismissed(false); layout.setMobilePane('canvas'); }, onCloseCanvas: closeCanvas,
     setSelectedCanvasMsgId: ws.setSelectedCanvasMsgId, setActiveTab: ws.setActiveTab, pushToast: ws.pushToast,
@@ -111,12 +133,11 @@ export function WorkspaceSplitShell() {
     canvasOpen: layout.showCanvas, hasOpenModal: layout.skuModalOpen || layout.settingsModalOpen || layout.filesPanelOpen,
     onFocusComposer: focusComposer, onNewThread, onCloseCanvas: closeCanvas,
   });
-  const onTriggerBatch = () => (readOnlyReason ? ws.pushToast(readOnlyReason, 'info') : batchInputRef.current?.click());
   const handleRegisterAgentSend = useCallback((fn: ((text: string) => void) | null) => { agentSendRef.current = fn; }, []);
+  const showInlineBatchBanner = Boolean(batchJob.bannerState && (!batchJob.bannerState.threadId || batchJob.bannerState.threadId === visibleActiveThread?.id));
 
   return (
     <div className="flex h-dvh overflow-hidden bg-surface-app text-ink-primary">
-      <input ref={batchInputRef} type="file" accept=".xlsx,.csv,.txt,.pdf,.png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void batchJob.startBatchUpload(file); e.target.value = ''; }} />
 
       {!layout.canvasFullscreen ? (
         <WorkspaceSidebarSlot
@@ -160,9 +181,9 @@ export function WorkspaceSplitShell() {
               <WorkspaceThreadSlot
                 slots={taskBridge.slots} activeSlotKey={taskBridge.activeSlotKey} threadsById={threadsById} overrideMessages={showDemoFallback ? demoThread.messages : undefined} overrideEveSessionId={showDemoFallback ? null : undefined}
                 jurisdictionId={ws.jurisdiction.id} countryCode={ws.jurisdiction.countryCode} skuPrecedents={ws.skuPrecedents} pendingAttachments={ws.pendingAttachments} profile={ws.profile} inlineActions={inlineActions} readOnlyReason={readOnlyReason}
-                batchBanner={batchJob.bannerState ? <BatchProgressBanner fileName={batchJob.bannerState.fileName} totalItems={batchJob.bannerState.totalItems} connectionStatus={batchJob.bannerState.connectionStatus} progress={batchJob.bannerState.progress} onDismiss={batchJob.dismissJob} /> : null}
+                batchBanner={showInlineBatchBanner && batchJob.bannerState ? <BatchProgressBanner fileName={batchJob.bannerState.fileName} totalItems={batchJob.bannerState.totalItems} connectionStatus={batchJob.bannerState.connectionStatus} progress={batchJob.bannerState.progress} onDismiss={batchJob.dismissJob} /> : null}
                 emptyQueue={showDemoFallback ? undefined : { threads: visibleThreads, agencyRole: team.role, currentUserId: team.currentUser?.userId, onSelectThread, onOpenProcessHub: () => layout.setAnalyticsOpen(true) }}
-                onTriggerBatchUpload={onTriggerBatch} onAddFiles={(files) => void ws.addFiles(files)} onRemoveAttachment={ws.removeAttachment} onConsumeAttachments={ws.consumePendingAttachments}
+                onAddFiles={(files) => void ws.addFiles(files)} onRemoveAttachment={ws.removeAttachment} onConsumeAttachments={ws.consumePendingAttachments}
                 onRunSample={(s) => void sendToAgent(s.description)} onRunBatchSample={(b) => void sendToAgent(b.promptText, { attachmentsText: b.documentText, isBatchHint: true })} onUpdateProfile={ws.updateProfile}
                 onSessionIdDiscovered={taskBridge.handleSessionIdDiscovered} onSyncChatMessages={taskBridge.handleSyncChatMessages} onRuntimeStatus={taskBridge.reportSlotStatus} onRegisterAgentSend={handleRegisterAgentSend} onNotifyWarning={(msg) => ws.pushToast(msg, 'warning')}
               />

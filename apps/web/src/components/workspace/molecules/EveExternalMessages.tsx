@@ -9,6 +9,7 @@ import { WorkspaceMessageBubble } from './WorkspaceMessageBubble';
 export interface EveExternalMessagesProps {
   messages: readonly WorkspaceMessage[];
   hasEveSession?: boolean;
+  mode?: 'all' | 'pre_session' | 'post_batch';
   inlineActions: InlineCardActions;
 }
 
@@ -24,6 +25,7 @@ function isExternalBatchMessage(message: WorkspaceMessage): boolean {
 export function EveExternalMessages({
   messages,
   hasEveSession = false,
+  mode = 'all',
   inlineActions,
 }: EveExternalMessagesProps) {
   const liveMessages = useAuiState((s) => s.thread.messages);
@@ -32,13 +34,20 @@ export function EveExternalMessages({
   if (messages.length === 0 && !isResuming) return null;
 
   const liveIds = new Set(liveMessages.map((m) => m.id));
-  const externalOnly =
+  const baseExternal =
     hasEveSession && liveMessages.length > 0
       ? messages.filter((m) => isExternalBatchMessage(m) && !liveIds.has(m.id))
       : messages.filter((m) => !liveIds.has(m.id));
+  const externalOnly =
+    mode === 'post_batch'
+      ? baseExternal.filter(isExternalBatchMessage)
+      : mode === 'pre_session'
+        ? baseExternal.filter((m) => !isExternalBatchMessage(m))
+        : baseExternal;
 
-  if (externalOnly.length === 0 && !isResuming) return null;
-  const showReconnecting = isResuming && liveMessages.length === 0 && externalOnly.length === 0;
+  const showReconnecting =
+    mode !== 'post_batch' && isResuming && liveMessages.length === 0 && externalOnly.length === 0;
+  if (externalOnly.length === 0 && !showReconnecting) return null;
 
   return (
     <div className="space-y-5">

@@ -8,7 +8,7 @@ import {
   type InvoiceItemInput,
   type RgiLlmRuntimeOverride,
 } from '@tariffos/agent';
-import { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride } from '@/lib/admin/llm-settings';
+import { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride } from '../admin/llm-settings';
 import { parseBatchTextToItems } from './batch-helpers';
 import { formatRowsToDelimitedText, parseXlsxBufferToRows } from './xlsx-parser';
 

@@ -21,10 +21,20 @@ export const EveDossierReviewPatchToolResultSchema = z.object({
   missingFields: z.array(z.string()).optional(),
 });
 
+export const EveBatchQueuedToolResultSchema = z.object({
+  kind: z.literal('batch_queued'),
+  filingId: z.string().min(1),
+  fileName: z.string().min(1),
+  totalItems: z.number().int().nonnegative(),
+  executionMode: z.enum(['inline', 'inngest']).default('inngest'),
+  threadId: z.string().min(1).optional(),
+});
+
 export const EveToolResultSchema = z.discriminatedUnion('kind', [
   EveEnvelopeToolResultSchema,
   EveCalculatorPatchToolResultSchema,
   EveDossierReviewPatchToolResultSchema,
+  EveBatchQueuedToolResultSchema,
 ]);
 
 export type EveToolResult = z.infer<typeof EveToolResultSchema>;
