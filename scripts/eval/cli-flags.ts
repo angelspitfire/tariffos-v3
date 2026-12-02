@@ -26,6 +26,7 @@ export interface EvalCliFlags {
   retrievalOnly: boolean;
   jsonOutput: boolean;
   limit?: number;
+  ids?: string[];
   countryCode: string;
   datasetPath: string;
   concurrency: number;
@@ -63,10 +64,18 @@ export function parseEvalFlags(argv: string[]): EvalCliFlags {
   if (rawProvider !== 'default' && rawProvider !== 'openrouter-free') {
     throw new Error(`Invalid --provider: ${rawProvider} (expected default | openrouter-free)`);
   }
+  const rawIds = parseStringFlag(argv, '--ids', '');
+  const ids = rawIds
+    ? rawIds
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean)
+    : undefined;
   return {
     retrievalOnly: argv.includes('--retrieval-only') || !argv.includes('--full'),
     jsonOutput: argv.includes('--json'),
     limit: parseIntFlag(argv, '--limit', 1),
+    ...(ids && ids.length > 0 ? { ids } : {}),
     countryCode: parseStringFlag(argv, '--country', 'VE'),
     datasetPath: parseStringFlag(argv, '--dataset', 'scripts/eval/ve-golden-set.json'),
     concurrency: parseIntFlag(argv, '--concurrency', 1) ?? DEFAULT_CONCURRENCY,
@@ -76,9 +85,11 @@ export function parseEvalFlags(argv: string[]): EvalCliFlags {
   };
 }
 
-export function loadEvalGoldenSet(datasetArg: string, limit?: number) {
+export function loadEvalGoldenSet(datasetArg: string, limit?: number, ids?: readonly string[]) {
   const parsed = GoldenCaseFileSchema.parse(
     JSON.parse(fs.readFileSync(path.resolve(process.cwd(), datasetArg), 'utf8')),
   );
-  return { totalCasesInFile: parsed.length, cases: limit ? parsed.slice(0, limit) : parsed };
+  const idSet = ids && ids.length > 0 ? new Set(ids) : null;
+  const filtered = idSet ? parsed.filter((c) => idSet.has(c.id)) : parsed;
+  return { totalCasesInFile: parsed.length, cases: limit ? filtered.slice(0, limit) : filtered };
 }

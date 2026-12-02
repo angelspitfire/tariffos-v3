@@ -43,7 +43,7 @@ async function main(): Promise<void> {
   const flags = parseEvalFlags(process.argv.slice(2));
   const runStart = performance.now();
   try {
-  const { totalCasesInFile, cases } = loadEvalGoldenSet(flags.datasetPath, flags.limit);
+  const { totalCasesInFile, cases } = loadEvalGoldenSet(flags.datasetPath, flags.limit, flags.ids);
   const classifyCases = cases.filter(
     (c): c is GoldenCase & { expectedHs10: string } =>
       c.expectedBehavior !== 'clarify' && typeof c.expectedHs10 === 'string' && c.expectedHs10.length > 0,

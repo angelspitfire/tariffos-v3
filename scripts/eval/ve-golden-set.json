@@ -795,7 +795,7 @@
     "query": "Insecticida agrícola que contiene bromometano (bromuro de metilo) en cilindros metálicos",
     "expectedHs4": "3808",
     "expectedHs6": "3808.91",
-    "expectedHs10": "3808.91.11.00",
+    "expectedHs10": "3808.91.20.00",
     "acceptableHs10": [],
     "notes": "Régimen Legal 1 (Prohibido / Protocolo de Montreal)."
   },
