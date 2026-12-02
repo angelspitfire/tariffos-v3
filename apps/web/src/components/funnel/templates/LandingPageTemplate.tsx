@@ -53,7 +53,7 @@ export function LandingPageTemplate({
         <LandingShowcaseCarousel />
       </SectionReveal>
       <div aria-hidden="true" className="haforis-section-seam" />
-      <SectionReveal>
+      <SectionReveal variant="glide">
         <LandingWorkflowSection />
       </SectionReveal>
       <div aria-hidden="true" className="haforis-section-seam" />
@@ -67,7 +67,7 @@ export function LandingPageTemplate({
         beforeFooter={
           <>
             <div aria-hidden="true" className="haforis-section-seam" />
-            <SectionReveal>
+            <SectionReveal variant="glide">
               <LandingLeadCaptureSection
                 defaultCountry={config.countryCode ?? 'VE'}
                 landingPath={config.canonicalPath}
