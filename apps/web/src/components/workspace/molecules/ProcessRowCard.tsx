@@ -30,9 +30,12 @@ const STATUS_DOT: Record<OperationalStatus, { label: string; cls: string }> = {
 const ACTION_BTN =
   'inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-border-subtle px-2 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
-export function ProcessRowCard({
-  thread, compact = false, assigneeName, canSeal = false, onQuickSeal, onExportPdf, onOpen, onArchive,
-}: ProcessRowCardProps) {
+function buildProcessRowView(
+  thread: WorkspaceThread,
+  canSeal: boolean,
+  hasQuickSeal: boolean,
+  hasExportPdf: boolean,
+) {
   const snap = deriveThreadProcessSnapshot(thread);
   const dot = STATUS_DOT[snap.operationalStatus];
   const intent = resolveTaskIntentBadge(thread);
@@ -40,60 +43,91 @@ export function ProcessRowCard({
     snap.processKind === 'invoice_batch' && snap.itemProgress
       ? `Lote ${snap.itemProgress.completed}/${snap.itemProgress.total}`
       : intent.label;
-  const hsCopyable = snap.primaryHsCode && /^\d{4}\./.test(snap.primaryHsCode) ? snap.primaryHsCode : null;
+  const hsCopyable =
+    snap.primaryHsCode && /^\d{4}\./.test(snap.primaryHsCode) ? snap.primaryHsCode : null;
   const hasDossier = threadHasDossier(thread);
-  const canSealRow = Boolean(canSeal && onQuickSeal && hasDossier && snap.operationalStatus !== 'approved' && snap.operationalStatus !== 'archived');
+  const isArchived = snap.operationalStatus === 'archived';
+  return {
+    snap,
+    dot,
+    kindLabel,
+    hsCopyable,
+    isApproved: snap.operationalStatus === 'approved',
+    canSealRow: Boolean(canSeal && hasQuickSeal && hasDossier && snap.operationalStatus !== 'approved' && !isArchived),
+    canExportRow: hasDossier && hasExportPdf && !isArchived,
+    canArchiveRow: !isArchived,
+  };
+}
+
+function ProcessRowBadges({
+  thread,
+  assigneeName,
+  view,
+}: {
+  thread: WorkspaceThread;
+  assigneeName?: string | null;
+  view: ReturnType<typeof buildProcessRowView>;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+      {view.isApproved ? (
+        <SealStamp variant="mini" hsCode={view.snap.primaryHsCode ?? ''} />
+      ) : (
+        <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
+          <span className={`h-2 w-2 rounded-full ${view.dot.cls}`} aria-hidden="true" />
+          {view.dot.label}
+        </span>
+      )}
+      <span className="rounded-md bg-surface-subtle px-1.5 py-0.5 font-medium text-ink-muted">{view.kindLabel}</span>
+      {view.hsCopyable ? (
+        <CopyHsButton hsCode={view.hsCopyable} size="sm" className="text-accent-ink" />
+      ) : view.snap.primaryHsCode ? (
+        <span className="font-mono font-semibold text-accent-ink tabular-nums">{view.snap.primaryHsCode}</span>
+      ) : null}
+      {thread.clientRef ? (
+        <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-ink-secondary">
+          <Tag className="h-2.5 w-2.5" aria-hidden="true" />
+          {thread.clientRef}
+        </span>
+      ) : null}
+      {assigneeName ? (
+        <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent-ink">
+          <UserCheck className="h-2.5 w-2.5" aria-hidden="true" />
+          {assigneeName}
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+export function ProcessRowCard({
+  thread, compact = false, assigneeName, canSeal = false, onQuickSeal, onExportPdf, onOpen, onArchive,
+}: ProcessRowCardProps) {
+  const view = buildProcessRowView(thread, canSeal, Boolean(onQuickSeal), Boolean(onExportPdf));
 
   return (
     <article className={`rounded-card border border-border-subtle bg-surface-panel transition-colors hover:border-border-strong ${compact ? 'p-3' : 'flex flex-wrap items-center justify-between gap-3 px-4 py-3'}`}>
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-2 text-[11px]">
-          {snap.operationalStatus === 'approved' ? (
-            <SealStamp variant="mini" hsCode={snap.primaryHsCode ?? ''} />
-          ) : (
-            <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
-              <span className={`h-2 w-2 rounded-full ${dot.cls}`} aria-hidden="true" />
-              {dot.label}
-            </span>
-          )}
-          <span className="rounded-md bg-surface-subtle px-1.5 py-0.5 font-medium text-ink-muted">{kindLabel}</span>
-          {hsCopyable ? (
-            <CopyHsButton hsCode={hsCopyable} size="sm" className="text-accent-ink" />
-          ) : snap.primaryHsCode ? (
-            <span className="font-mono font-semibold text-accent-ink tabular-nums">{snap.primaryHsCode}</span>
-          ) : null}
-          {thread.clientRef ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-ink-secondary">
-              <Tag className="h-2.5 w-2.5" aria-hidden="true" />
-              {thread.clientRef}
-            </span>
-          ) : null}
-          {assigneeName ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-medium text-accent-ink">
-              <UserCheck className="h-2.5 w-2.5" aria-hidden="true" />
-              {assigneeName}
-            </span>
-          ) : null}
-        </div>
+        <ProcessRowBadges thread={thread} assigneeName={assigneeName} view={view} />
         <h3 className="truncate text-xs font-semibold text-ink-primary">{thread.title}</h3>
       </div>
 
       <div className={`flex items-center gap-1.5 ${compact ? 'mt-2.5 justify-between border-t border-border-hairline pt-2' : 'shrink-0'}`}>
         <span className="font-mono text-[11px] text-ink-subtle tabular-nums">{formatRelativeThreadTime(thread.updatedAt)}</span>
         <div className="flex items-center gap-1">
-          {canSealRow ? (
+          {view.canSealRow ? (
             <button type="button" onClick={() => onQuickSeal?.(thread.id)} aria-label={`Sellar dictamen ${thread.title}`} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-accent-border bg-accent-soft px-2 text-[11px] font-semibold text-accent-ink transition-colors hover:bg-accent-soft/80 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               Sellar
             </button>
           ) : null}
-          {hasDossier && onExportPdf && snap.operationalStatus !== 'archived' ? (
-            <button type="button" onClick={() => onExportPdf(thread.id)} aria-label={`Exportar PDF ${thread.title}`} className={ACTION_BTN} title="Descargar PDF">
+          {view.canExportRow ? (
+            <button type="button" onClick={() => onExportPdf?.(thread.id)} aria-label={`Exportar PDF ${thread.title}`} className={ACTION_BTN} title="Descargar PDF">
               <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">PDF</span>
             </button>
           ) : null}
-          {snap.operationalStatus !== 'archived' ? (
+          {view.canArchiveRow ? (
             <button type="button" onClick={() => onArchive(thread.id)} aria-label={`Archivar proceso ${thread.title}`} className={`${ACTION_BTN} w-7 justify-center px-0`}>
               <Archive className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
