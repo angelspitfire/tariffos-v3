@@ -49,6 +49,12 @@ describe('RgiDecisionDiagram', () => {
 
     const winningNodes = container.querySelectorAll('[data-winning-path="true"]');
     const secondaryNodes = container.querySelectorAll('[data-winning-path="false"]');
+    const svg = container.querySelector('svg');
+    const winningEdges = container.querySelectorAll('[data-winning-edge="true"]');
+    const divergingEdges = container.querySelectorAll('[data-winning-edge="false"]');
+    expect(svg).not.toBeNull();
+    expect(winningEdges.length).toBeGreaterThanOrEqual(2);
+    expect(divergingEdges.length).toBe(1);
     expect(winningNodes.length).toBeGreaterThanOrEqual(3);
     expect(secondaryNodes.length).toBe(1);
   });

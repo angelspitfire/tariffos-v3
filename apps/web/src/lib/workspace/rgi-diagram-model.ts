@@ -1,7 +1,8 @@
-import type {
-  A2UIComparisonCandidate,
-  A2UIRejectedAlternative,
-  A2UIRgiPathStep,
+import {
+  formatHsCode,
+  type A2UIComparisonCandidate,
+  type A2UIRejectedAlternative,
+  type A2UIRgiPathStep,
 } from '@tariffos/shared-types';
 
 export interface RgiDivergingBranch {
@@ -64,8 +65,11 @@ export function buildRgiDiagramModel(params: {
   rejectedAlternatives?: readonly A2UIRejectedAlternative[];
 }): RgiDiagramModel {
   const { hsCode, confidencePct, rgiSteps, candidates = [], rejectedAlternatives = [] } = params;
-  const winningNorm = normalizeHs(hsCode);
-  const recommendedCand = candidates.find((c) => c.recommended || normalizeHs(c.hsCode) === winningNorm);
+  const formattedWinning = formatHsCode(hsCode);
+  const winningNorm = normalizeHs(formattedWinning);
+  const recommendedCand = candidates.find(
+    (c) => c.recommended || normalizeHs(formatHsCode(c.hsCode)) === winningNorm,
+  );
   const winningProbabilityPct = confidencePct ?? recommendedCand?.confidencePct;
 
   const steps: RgiDiagramStepNode[] = rgiSteps.map((step, index) => ({
@@ -79,33 +83,35 @@ export function buildRgiDiagramModel(params: {
   }));
 
   if (steps.length === 0) {
-    return { winningCode: hsCode, winningProbabilityPct, steps };
+    return { winningCode: formattedWinning, winningProbabilityPct, steps };
   }
 
   const seenCodes = new Set<string>([winningNorm]);
 
   for (const cand of candidates) {
-    const norm = normalizeHs(cand.hsCode);
+    const cleanCode = formatHsCode(cand.hsCode);
+    const norm = normalizeHs(cleanCode);
     if (cand.recommended || seenCodes.has(norm)) continue;
     seenCodes.add(norm);
     const stepIdx = resolveBranchStepIndex(cand.rgiRationale, rgiSteps);
     steps[stepIdx]?.divergingBranches.push({
-      hsCode: cand.hsCode,
+      hsCode: cleanCode,
       title: cand.title,
       rule: extractRuleNumber(cand.rgiRationale) ? `RGI ${extractRuleNumber(cand.rgiRationale)}` : 'Alternativa',
       reason: cand.cons || cand.whyNot || cand.rgiRationale,
       ...(cand.confidencePct !== undefined ? { probabilityPct: cand.confidencePct } : {}),
-      candidate: cand,
+      candidate: { ...cand, hsCode: cleanCode },
     });
   }
 
   for (const rej of rejectedAlternatives) {
-    const norm = normalizeHs(rej.hsCode);
+    const cleanCode = formatHsCode(rej.hsCode);
+    const norm = normalizeHs(cleanCode);
     if (seenCodes.has(norm)) continue;
     seenCodes.add(norm);
     const stepIdx = resolveBranchStepIndex(rej.rule, rgiSteps);
     steps[stepIdx]?.divergingBranches.push({
-      hsCode: rej.hsCode,
+      hsCode: cleanCode,
       ...(rej.title ? { title: rej.title } : {}),
       rule: rej.rule || 'Descartada',
       reason: rej.reason,
@@ -116,5 +122,5 @@ export function buildRgiDiagramModel(params: {
     step.divergingBranches.sort((a, b) => (b.probabilityPct ?? -1) - (a.probabilityPct ?? -1));
   }
 
-  return { winningCode: hsCode, winningProbabilityPct, steps };
+  return { winningCode: formattedWinning, winningProbabilityPct, steps };
 }

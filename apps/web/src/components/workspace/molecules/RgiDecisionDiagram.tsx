@@ -1,13 +1,16 @@
 'use client';
 
-import { CheckCircle2, GitBranch, Sparkles } from 'lucide-react';
+import { useId, useState } from 'react';
+import { GitBranch } from 'lucide-react';
 import type {
   A2UIComparisonCandidate,
   A2UIRejectedAlternative,
   A2UIRgiPathStep,
 } from '@tariffos/shared-types';
+import { buildRgiSvgLayout } from '@/lib/workspace/rgi-diagram-layout';
 import { buildRgiDiagramModel } from '@/lib/workspace/rgi-diagram-model';
-import { RgiDivergingBranchNode } from './RgiDivergingBranchNode';
+import { RgiSelectedNodeBar, type SelectedRgiGraphNode } from './RgiSelectedNodeBar';
+import { RgiSvgGraphNodes } from './RgiSvgGraphNodes';
 
 export interface RgiDecisionDiagramProps {
   hsCode: string;
@@ -25,6 +28,7 @@ export interface RgiDecisionDiagramProps {
 
 const MAX_COMPACT_STEPS = 4;
 const MAX_COMPACT_BRANCHES = 2;
+const MAX_DETAILED_BRANCHES = 4;
 
 export function RgiDecisionDiagram({
   hsCode,
@@ -39,6 +43,9 @@ export function RgiDecisionDiagram({
   onAdoptCandidate,
   embedded = false,
 }: RgiDecisionDiagramProps) {
+  const uid = useId().replace(/:/g, '');
+  const [selectedId, setSelectedId] = useState<string>('terminal-winning');
+
   if (rgiSteps.length === 0) return null;
 
   const isDetailed = variant === 'detailed';
@@ -49,8 +56,17 @@ export function RgiDecisionDiagram({
     candidates,
     rejectedAlternatives,
   });
-  const showFlagsNode = flagsCount > 0 || unresolvedCount > 0;
-  const probPct = model.winningProbabilityPct;
+  const layout = buildRgiSvgLayout(model, isDetailed ? MAX_DETAILED_BRANCHES : MAX_COMPACT_BRANCHES);
+  const glowId = `rgi-glow-${uid}`;
+  const winArrowId = `rgi-arrow-win-${uid}`;
+  const divArrowId = `rgi-arrow-div-${uid}`;
+
+  const allNodes: SelectedRgiGraphNode[] = [
+    ...layout.stepNodes,
+    layout.terminalNode,
+    ...layout.branchNodes,
+  ];
+  const selectedNode = allNodes.find((n) => n.id === selectedId) ?? layout.terminalNode;
 
   return (
     <section
@@ -82,122 +98,60 @@ export function RgiDecisionDiagram({
         ) : null}
       </div>
 
-      <div
-        role="img"
-        aria-label={`Diagrama de decisión RGI de ${hsCode}`}
-        className="mt-3.5 space-y-0"
-      >
-        {model.steps.map((step) => {
-          const branches = isDetailed
-            ? step.divergingBranches
-            : step.divergingBranches.slice(0, MAX_COMPACT_BRANCHES);
-          return (
-            <div key={`${step.rule}-${step.index}`} className="relative flex gap-3 pb-3">
-              <div className="flex flex-col items-center">
-                <div
-                  className="z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 font-mono text-[11px] font-bold text-white ring-4 ring-emerald-500/15 shadow-[0_0_12px_rgba(16,185,129,0.5)] dark:bg-emerald-500 dark:text-emerald-950"
-                  aria-hidden="true"
-                >
-                  {step.index + 1}
-                </div>
-                <div
-                  className="mt-1 w-0.5 flex-1 rounded-full bg-gradient-to-b from-emerald-500 via-emerald-500/75 to-emerald-500/50 shadow-[0_0_8px_rgba(16,185,129,0.45)]"
-                  aria-hidden="true"
-                />
-              </div>
+      <div className="mt-3 overflow-x-auto rounded-xl border border-border-hairline bg-surface-muted/45 p-2 [background-image:radial-gradient(color-mix(in_srgb,var(--color-border-strong)_45%,transparent)_1px,transparent_1px)] [background-size:14px_14px]">
+        <svg
+          role="img"
+          aria-label={`Diagrama de decisión RGI de ${model.winningCode}`}
+          viewBox={`0 0 ${layout.width} ${layout.height}`}
+          style={{ minWidth: `${Math.min(layout.width, 620)}px` }}
+          className="block h-auto w-full select-none"
+        >
+          <defs>
+            <filter id={glowId} x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="2.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <marker id={winArrowId} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#10b981" />
+            </marker>
+            <marker id={divArrowId} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+              <path d="M 0 2 L 8 5 L 0 8 z" className="fill-ink-subtle" />
+            </marker>
+          </defs>
 
-              <div className="min-w-0 flex-1 space-y-2">
-                <div
-                  data-winning-path="true"
-                  className="rounded-lg border border-emerald-500/45 bg-emerald-500/[0.06] px-3 py-2 shadow-[0_0_18px_-8px_rgba(16,185,129,0.35)] dark:border-emerald-400/45 dark:bg-emerald-500/[0.09]"
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-mono text-[11px] font-semibold text-emerald-900 dark:text-emerald-200">
-                      {step.rule}
-                    </span>
-                    {step.note ? (
-                      <span className="font-mono text-[10px] text-ink-muted">{step.note}</span>
-                    ) : null}
-                  </div>
-                  {isDetailed ? (
-                    <div className="mt-1 space-y-1 text-xs">
-                      <p className="text-ink-secondary">{step.application}</p>
-                      {step.conclusion ? (
-                        <p className="font-medium text-ink-primary">{step.conclusion}</p>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <div className="mt-0.5 text-xs leading-snug text-ink-secondary">
-                      {step.conclusion ?? step.application}
-                    </div>
-                  )}
-                </div>
+          {layout.edges.map((edge) => (
+            <path
+              key={edge.id}
+              d={edge.d}
+              fill="none"
+              data-winning-edge={edge.isWinningPath ? 'true' : 'false'}
+              stroke={edge.isWinningPath ? '#10b981' : undefined}
+              strokeWidth={edge.isWinningPath ? 2.5 : 1.3}
+              strokeDasharray={edge.isWinningPath ? undefined : '4 3'}
+              filter={edge.isWinningPath ? `url(#${glowId})` : undefined}
+              markerEnd={`url(#${edge.isWinningPath ? winArrowId : divArrowId})`}
+              className={edge.isWinningPath ? '' : 'stroke-border-strong opacity-80'}
+            />
+          ))}
 
-                {branches.length > 0 ? (
-                  <div className="space-y-1.5 pl-3">
-                    {branches.map((branch) => (
-                      <RgiDivergingBranchNode
-                        key={branch.hsCode}
-                        branch={branch}
-                        isDetailed={isDetailed}
-                        onAdoptCandidate={onAdoptCandidate}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          );
-        })}
-
-        <div className="relative flex items-start gap-3">
-          <div
-            className="z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white ring-4 ring-emerald-500/20 shadow-[0_0_16px_rgba(16,185,129,0.65)] dark:bg-emerald-400 dark:text-emerald-950"
-            aria-hidden="true"
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-          </div>
-
-          <div className="flex min-w-0 flex-1 flex-wrap items-stretch gap-2">
-            <div
-              data-winning-path="true"
-              className="min-w-0 flex-1 basis-48 rounded-lg border-2 border-emerald-500/75 bg-emerald-500/12 px-3.5 py-2.5 ring-1 ring-emerald-500/25 shadow-[0_0_24px_-6px_rgba(16,185,129,0.45)] dark:border-emerald-400/75"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div
-                  translate="no"
-                  className="font-mono text-sm font-bold tracking-tight text-emerald-900 dark:text-emerald-100"
-                >
-                  {model.winningCode}
-                </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 tabular-nums dark:bg-emerald-400/20 dark:text-emerald-200">
-                  <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-                  {probPct !== undefined ? `Mayor probabilidad · ${probPct}%` : 'Mayor probabilidad'}
-                </span>
-              </div>
-              {probPct !== undefined ? (
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-emerald-950/10 dark:bg-emerald-100/10">
-                  <div
-                    className="h-full rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)] transition-all"
-                    style={{ width: `${Math.max(8, Math.min(100, probPct))}%` }}
-                  />
-                </div>
-              ) : null}
-            </div>
-
-            {showFlagsNode ? (
-              <div className="flex min-w-0 flex-1 basis-36 flex-col justify-center rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2">
-                <div className="text-[11px] font-semibold text-amber-900 dark:text-amber-200">
-                  Flags y Alcance
-                </div>
-                <div className="mt-0.5 text-[11px] text-amber-800 tabular-nums dark:text-amber-300">
-                  {flagsCount} alertas, {unresolvedCount} pend.
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </div>
+          <RgiSvgGraphNodes
+            layout={layout}
+            selectedId={selectedNode.id}
+            glowId={glowId}
+            onSelect={setSelectedId}
+          />
+        </svg>
       </div>
+
+      <RgiSelectedNodeBar
+        node={selectedNode}
+        flagsCount={flagsCount}
+        unresolvedCount={unresolvedCount}
+        onAdoptCandidate={onAdoptCandidate}
+      />
     </section>
   );
 }
