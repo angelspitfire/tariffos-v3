@@ -9,7 +9,7 @@ test.describe('Public Funnel & Country Landings', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
     const recommenderBtn = page.getByRole('button', {
-      name: /No sabes qué plan elegir/i,
+      name: /Recomendar plan/i,
     });
     await expect(recommenderBtn).toBeVisible();
     await recommenderBtn.click();
