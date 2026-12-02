@@ -112,6 +112,7 @@ export interface PipelinePorts {
     correctionFeedback?: string;
   }) => Promise<RgiModelOutput>;
   fetchWebSpecs?: (query: string) => Promise<string | null>;
+  evaluateMerceologyGate?: (prompt: string) => Promise<unknown>;
 }
 
 export interface PipelineRunOptions {

@@ -13,6 +13,7 @@ import {
 describe('eval runner helpers', () => {
   it('parses CLI flags with defaults, openrouter-free provider, and rejects invalid arguments', () => {
     expect(parseEvalFlags([])).toEqual({
+      suite: 'commercial',
       retrievalOnly: true,
       jsonOutput: false,
       limit: undefined,
@@ -23,6 +24,9 @@ describe('eval runner helpers', () => {
       provider: 'default',
       fallbackOpenRouter: true,
     });
+
+    expect(parseEvalFlags(['--suite=traps'])).toMatchObject({ suite: 'traps' });
+    expect(parseEvalFlags(['--suite', 'all'])).toMatchObject({ suite: 'all' });
 
     expect(
       parseEvalFlags([
@@ -43,6 +47,7 @@ describe('eval runner helpers', () => {
         '--no-fallback',
       ]),
     ).toEqual({
+      suite: 'commercial',
       retrievalOnly: false,
       jsonOutput: true,
       limit: 25,

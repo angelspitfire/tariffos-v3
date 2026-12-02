@@ -21,8 +21,10 @@ const GoldenCaseSchema = z.object({
 const GoldenCaseFileSchema = z.array(GoldenCaseSchema);
 
 export type EvalProviderFlag = 'default' | 'openrouter-free';
+export type EvalSuiteFlag = 'all' | 'commercial' | 'traps';
 
 export interface EvalCliFlags {
+  suite: EvalSuiteFlag;
   retrievalOnly: boolean;
   jsonOutput: boolean;
   limit?: number;
@@ -50,6 +52,13 @@ function parseIntFlag(argv: string[], name: string, minValue: number): number | 
 }
 
 function parseStringFlag(argv: string[], name: string, fallback: string): string {
+  const eqPrefix = `${name}=`;
+  const eqMatch = argv.find((a) => a.startsWith(eqPrefix));
+  if (eqMatch) {
+    const val = eqMatch.slice(eqPrefix.length).trim();
+    if (!val) throw new Error(`Missing value for flag ${name}`);
+    return val;
+  }
   const idx = argv.indexOf(name);
   if (idx < 0) return fallback;
   const val = argv[idx + 1]?.trim();
@@ -60,6 +69,10 @@ function parseStringFlag(argv: string[], name: string, fallback: string): string
 }
 
 export function parseEvalFlags(argv: string[]): EvalCliFlags {
+  const rawSuite = parseStringFlag(argv, '--suite', 'commercial');
+  if (rawSuite !== 'all' && rawSuite !== 'commercial' && rawSuite !== 'traps') {
+    throw new Error(`Invalid --suite: ${rawSuite} (expected all | commercial | traps)`);
+  }
   const rawProvider = parseStringFlag(argv, '--provider', 'default');
   if (rawProvider !== 'default' && rawProvider !== 'openrouter-free') {
     throw new Error(`Invalid --provider: ${rawProvider} (expected default | openrouter-free)`);
@@ -72,6 +85,7 @@ export function parseEvalFlags(argv: string[]): EvalCliFlags {
         .filter(Boolean)
     : undefined;
   return {
+    suite: rawSuite,
     retrievalOnly: argv.includes('--retrieval-only') || !argv.includes('--full'),
     jsonOutput: argv.includes('--json'),
     limit: parseIntFlag(argv, '--limit', 1),

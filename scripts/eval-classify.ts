@@ -12,18 +12,11 @@ import type { EvalCaseResult, GoldenCase } from '@tariffos/agent';
 import { writeEvalReportFiles } from './eval/export-report';
 import { configureEvalPipelinePorts } from './eval/openrouter-fallback';
 import { logProgress, printVisualReport, type EvalReportPayload } from './eval/report';
+import { runStandaloneTrapsReport, runUnclassifiableTrapsSuite } from './eval/trap-runner';
 import {
-  collectEvalMisses,
-  loadEvalGoldenSet,
-  parseEvalFlags,
-  runRetrievalOnlyCases,
-  runWithSingleRetry,
-  sleepMs,
-  summarizeByBlock,
-  summarizeClarifyResults,
-  toClarifyCaseResult,
-  toFailedClarifyCaseResult,
-  type ClarifyCaseResult,
+  collectEvalMisses, loadEvalGoldenSet, parseEvalFlags, runRetrievalOnlyCases,
+  runWithSingleRetry, sleepMs, summarizeByBlock, summarizeClarifyResults,
+  toClarifyCaseResult, toFailedClarifyCaseResult, type ClarifyCaseResult,
 } from './eval/runner-helpers';
 
 const envPath = path.resolve(process.cwd(), '.env.local');
@@ -42,6 +35,10 @@ async function main(): Promise<void> {
   ] = await Promise.all([import('@tariffos/agent'), import('../apps/web/src/lib/agent/prisma-ports')]);
   const flags = parseEvalFlags(process.argv.slice(2));
   const runStart = performance.now();
+  if (flags.suite === 'traps' && flags.retrievalOnly) {
+    await runStandaloneTrapsReport({ countryCode: flags.countryCode, jsonOutput: flags.jsonOutput, ids: flags.ids, runStart });
+    return;
+  }
   try {
   const { totalCasesInFile, cases } = loadEvalGoldenSet(flags.datasetPath, flags.limit, flags.ids);
   const classifyCases = cases.filter(
@@ -153,6 +150,7 @@ async function main(): Promise<void> {
   const { blockById, byBlock } = summarizeByBlock(classifyCases, results);
   const misses = collectEvalMisses(results, blockById, flags.retrievalOnly);
   const clarifySummary = summarizeClarifyResults(clarifyResults);
+  const trapSummary = flags.suite === 'commercial' ? undefined : await runUnclassifiableTrapsSuite({ countryCode: flags.countryCode, fullPipeline: !flags.retrievalOnly, ports: evalPorts, ids: flags.ids });
 
   const payload: EvalReportPayload = {
     mode: flags.retrievalOnly ? 'retrieval-only' : 'full-pipeline',
@@ -167,6 +165,7 @@ async function main(): Promise<void> {
     ...(verifiedPct !== undefined ? { verifiedAgainstDbPct: verifiedPct } : {}),
     ...(flags.retrievalOnly ? {} : { byBlock }),
     ...(clarifySummary ? { clarifySummary } : {}),
+    ...(trapSummary ? { trapSummary } : {}),
     missCount: misses.length,
     sampleMisses: misses.slice(0, SAMPLE_MISSES_CAP).map((m) => ({
       ...m,

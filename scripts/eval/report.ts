@@ -1,4 +1,4 @@
-import type { EvalFailureStage, EvalSummary } from '@tariffos/agent';
+import type { EvalFailureStage, EvalSummary, TrapSuiteSummary } from '@tariffos/agent';
 
 export interface EvalMissRow {
   id: string;
@@ -34,6 +34,7 @@ export interface EvalReportPayload {
   verifiedAgainstDbPct?: number;
   byBlock?: Record<string, EvalSummary>;
   clarifySummary?: ClarifySummaryReport;
+  trapSummary?: TrapSuiteSummary;
   missCount: number;
   sampleMisses: EvalMissRow[];
   allMisses?: EvalMissRow[];
@@ -80,6 +81,18 @@ export function printVisualReport(report: EvalReportPayload): void {
         ? `  |  verifiedDB: ${report.verifiedAgainstDbPct}%`
         : '';
     console.log(`  Latencia p50: ${s.p50LatencyMs}ms  |  p95: ${s.p95LatencyMs}ms${verifiedLabel}`);
+  }
+
+  if (report.trapSummary && report.trapSummary.total > 0) {
+    const t = report.trapSummary;
+    const badge = t.meetsTarget ? 'PASS' : 'FAIL';
+    console.log('\n[Abstention Precision / Hallucination Resistance (OMA Traps)]');
+    console.log(
+      `  Resultado: ${t.passed}/${t.total} (${t.abstentionPrecisionPct}%) · Meta >= 93.3% [${badge}] | Trampas proveedor caídas: ${t.supplierTrapsFallen}`,
+    );
+    for (const f of t.failures) {
+      console.log(`  - ${f.caseId} [${f.failureCode}]: ${f.reason ?? ''}`);
+    }
   }
 
   if (report.byBlock && Object.keys(report.byBlock).length > 0) {

@@ -8,6 +8,7 @@ import {
 import {
   buildTier2Payload, rescueCandidatesWithQueryRewrite, runTier2WithVerification,
 } from './orchestrator-tier2.js';
+import { runMerceologySufficiencyGate } from '../merceology-gate/hitl-payload.js';
 import { runCompliancePreGate } from './pre-gate.js';
 import { auditTariffAgainstOfficialSchedule } from './tariff-validator.js';
 import {
@@ -55,6 +56,12 @@ async function classifyUniqueItem(
     }
   }
 
+  // 3b. Fast 0-token Merceological Sufficiency Gate when web grounding is not configured
+  if (!ports.fetchWebSpecs) {
+    const blocked = await runMerceologySufficiencyGate(item, item.description, candidates, ports.evaluateMerceologyGate);
+    if (blocked) return blocked;
+  }
+
   const topCandidate = candidates[0];
   if (topCandidate && canUseTier1FastPath(candidates)) {
     const verified = await ports.verifyHsCode(options.countryCode, topCandidate.hsCode);
@@ -81,6 +88,12 @@ async function classifyUniqueItem(
     budget.remaining -= 1;
     budget.used += 1;
     webContext = (await ports.fetchWebSpecs(item.description)) ?? undefined;
+  }
+
+  if (ports.fetchWebSpecs) {
+    const enriched = webContext ? `${item.description} ${webContext}` : item.description;
+    const blocked = await runMerceologySufficiencyGate(item, enriched, effectiveCandidates, ports.evaluateMerceologyGate);
+    if (blocked) return blocked;
   }
 
   // 5. Tier 2: Expand sibling 6-digit subheadings, RGI 1 -> 6 Reasoning, Legal Notes & Audit
