@@ -1,8 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import type { WorkspaceToast } from '@/lib/workspace/types';
+
+const NOOP_SUBSCRIBE = () => () => {};
+const getClientMounted = () => true;
+const getServerMounted = () => false;
 
 export interface WorkspaceToastState extends WorkspaceToast {
   actionLabel?: string;
@@ -18,11 +22,7 @@ export interface WorkspaceToastBannerProps {
  * with `pointer-events-auto` so Undo actions stay clickable even over open Radix modals.
  */
 export function WorkspaceToastBanner({ toast }: WorkspaceToastBannerProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useSyncExternalStore(NOOP_SUBSCRIBE, getClientMounted, getServerMounted);
 
   if (!toast) return null;
 

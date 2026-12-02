@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Moon, Sun } from 'lucide-react';
-import { readMockSession } from '@/lib/funnel/funnel-storage';
+import { useHasMockSession } from '@/lib/funnel/use-funnel-storage';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 import { BrandMark } from '../atoms/BrandMark';
 import { CountryEditionSwitcher } from '../molecules/CountryEditionSwitcher';
@@ -25,11 +25,7 @@ export function PublicMarketingShell({
   const showSwitcher = showCountrySwitcher ?? isCountrySwitcherEnabled();
   const [isDark, setIsDark] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [hasSession, setHasSession] = useState(false);
-
-  useEffect(() => {
-    setHasSession(Boolean(readMockSession()));
-  }, []);
+  const hasSession = useHasMockSession();
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 36);

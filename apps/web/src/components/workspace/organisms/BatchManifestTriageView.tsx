@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import type { A2UIBatchItem, A2UIBatchManifestComponent, JurisdictionConfig } from '@tariffos/shared-types';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
 import { CopyHsButton } from '../atoms/CopyHsButton';
@@ -26,19 +26,21 @@ export function BatchManifestTriageView({
   onItemsChange,
 }: BatchManifestTriageViewProps) {
   const source = manifest ?? component;
-  const [items, setItems] = useState<A2UIBatchItem[]>(() => source?.items ?? []);
+  const [editsState, setEditsState] = useState<{
+    source: A2UIBatchManifestComponent | undefined;
+    overrides: Record<number, Partial<A2UIBatchItem>>;
+  }>({ source, overrides: {} });
   const [selectedLine, setSelectedLine] = useState<number | null>(() => source?.items[0]?.lineNumber ?? null);
   const [triageMode, setTriageMode] = useState(false);
   const [statusFilter, setStatusFilter] = useState<BatchStatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  useEffect(() => {
-    const nextItems = source?.items ?? [];
-    setItems(nextItems);
-    setSelectedLine((prev) =>
-      prev !== null && nextItems.some((item) => item.lineNumber === prev) ? prev : (nextItems[0]?.lineNumber ?? null),
+  const items = useMemo(() => {
+    const activeOverrides = editsState.source === source ? editsState.overrides : {};
+    return (source?.items ?? []).map((item) =>
+      activeOverrides[item.lineNumber] ? { ...item, ...activeOverrides[item.lineNumber] } : item,
     );
-  }, [source]);
+  }, [editsState, source]);
 
   const pendingItems = useMemo(() => items.filter((item) => item.status === 'needs_review'), [items]);
 
@@ -67,20 +69,24 @@ export function BatchManifestTriageView({
   };
 
   const handleConfirmItem = (lineNumber: number, update: BatchItemConfirmation) => {
+    const itemOverride: Partial<A2UIBatchItem> = {
+      hsCode: update.hsCode,
+      adValoremPercent: update.adValoremPercent,
+      legalRegime: update.legalRegime,
+      operatorAnswers: update.answers,
+      status: 'classified',
+      workflowItemState: 'classified',
+    };
     const nextItems: A2UIBatchItem[] = items.map((item) =>
-      item.lineNumber === lineNumber
-        ? {
-            ...item,
-            hsCode: update.hsCode,
-            adValoremPercent: update.adValoremPercent,
-            legalRegime: update.legalRegime,
-            operatorAnswers: update.answers,
-            status: 'classified',
-            workflowItemState: 'classified',
-          }
-        : item,
+      item.lineNumber === lineNumber ? { ...item, ...itemOverride } : item,
     );
-    setItems(nextItems);
+    setEditsState((prev) => ({
+      source,
+      overrides: {
+        ...(prev.source === source ? prev.overrides : {}),
+        [lineNumber]: itemOverride,
+      },
+    }));
     onConfirmItem?.(lineNumber, update);
     onItemsChange?.(nextItems);
 

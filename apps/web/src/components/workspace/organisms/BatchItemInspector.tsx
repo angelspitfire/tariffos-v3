@@ -24,20 +24,22 @@ interface BatchItemInspectorProps {
 }
 
 export function BatchItemInspector({ item, onConfirm }: BatchItemInspectorProps) {
-  const [hsCode, setHsCode] = useState(item.hsCode);
-  const [adValoremPercent, setAdValoremPercent] = useState(item.adValoremPercent);
+  const [draftHsCode, setDraftHsCode] = useState<string | null>(null);
+  const [draftAdValorem, setDraftAdValorem] = useState<number | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>(item.operatorAnswers ?? {});
   const [showFullSheet, setShowFullSheet] = useState(false);
 
+  const hsCode = draftHsCode ?? item.hsCode;
+  const adValoremPercent = draftAdValorem ?? item.adValoremPercent;
   const hasQuestions = Boolean(item.clarifyingQuestions && item.clarifyingQuestions.length > 0);
   const hasConfidence = Boolean(item.confidenceLevel || typeof item.confidencePct === 'number');
   const shouldShowSheet = showFullSheet || (item.status === 'needs_review' && !hasQuestions);
   const sheet = item.merceologicalSheet ?? buildDefaultMerceologicalSheet(item.description);
 
   const handleApplyHsCode = (nextCode: string) => {
-    setHsCode(nextCode);
+    setDraftHsCode(nextCode);
     const matched = item.candidates?.find((c) => c.hsCode === nextCode);
-    setAdValoremPercent(matched ? matched.adValoremPercent : item.adValoremPercent);
+    setDraftAdValorem(matched ? matched.adValoremPercent : null);
   };
 
   const confirmPayload = () =>
@@ -81,7 +83,7 @@ export function BatchItemInspector({ item, onConfirm }: BatchItemInspectorProps)
             spellCheck={false}
             translate="no"
             value={hsCode}
-            onChange={(e) => setHsCode(e.target.value)}
+            onChange={(e) => setDraftHsCode(e.target.value)}
             className="w-full rounded-lg border border-border-subtle bg-surface-input px-2.5 py-1.5 font-mono font-semibold text-ink-primary focus:border-accent-brand focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
           />
         </label>

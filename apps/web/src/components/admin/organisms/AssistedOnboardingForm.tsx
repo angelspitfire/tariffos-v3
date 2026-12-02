@@ -1,20 +1,30 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import type { AdminPlanRecord } from '@tariffos/shared-types';
 import { FunnelCard } from '@/components/funnel/atoms/FunnelCard';
+import { useFetchResource } from '@/lib/use-fetch-resource';
 import { OnboardingSuccessCard } from '../molecules/OnboardingSuccessCard';
+
+const EMPTY_PLANS: AdminPlanRecord[] = [];
+
+async function parseActiveAdminPlans(res: Response): Promise<AdminPlanRecord[] | null> {
+  const json = (await res.json()) as { plans?: AdminPlanRecord[] } | null;
+  if (!json?.plans || json.plans.length === 0) return null;
+  return json.plans.filter((p) => !p.isArchived);
+}
 
 export function AssistedOnboardingForm() {
   const searchParams = useSearchParams();
-  const [plans, setPlans] = useState<AdminPlanRecord[]>([]);
+  const { data: fetchedPlans } = useFetchResource('/api/admin/plans', parseActiveAdminPlans);
+  const plans = fetchedPlans ?? EMPTY_PLANS;
   const [companyName, setCompanyName] = useState(() => searchParams.get('company') ?? '');
   const [taxId, setTaxId] = useState('');
   const [countryCode, setCountryCode] = useState(() => searchParams.get('country') || 'VE');
   const [ownerName, setOwnerName] = useState(() => searchParams.get('name') ?? '');
   const [ownerEmail, setOwnerEmail] = useState(() => searchParams.get('email') ?? '');
-  const [planId, setPlanId] = useState('pilot');
+  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [billingStatus, setBillingStatus] = useState<'TRIALING' | 'ACTIVE'>('ACTIVE');
   const [billingLimit, setBillingLimit] = useState('');
   const [sendInviteEmail, setSendInviteEmail] = useState(true);
@@ -23,31 +33,10 @@ export function AssistedOnboardingForm() {
   const [error, setError] = useState<string | null>(null);
   const [createdTenant, setCreatedTenant] = useState<{ id: string; name: string } | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    void fetch('/api/admin/plans')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: { plans?: AdminPlanRecord[] } | null) => {
-        if (active && json?.plans && json.plans.length > 0) {
-          const activePlans = json.plans.filter((p) => !p.isArchived);
-          setPlans(activePlans);
-          if (activePlans.length > 0) {
-            setPlanId(
-              (prev) =>
-                activePlans.find((p) => p.id === prev || p.name === prev)?.id ??
-                activePlans[0]?.id ??
-                prev,
-            );
-          }
-        }
-      })
-      .catch(() => {
-        // Keep fallback plans when admin plans fetch fails.
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const defaultPlanId =
+    plans.find((p) => p.id === 'pilot' || p.name === 'pilot')?.id ?? plans[0]?.id ?? 'pilot';
+  const planId =
+    selectedPlanId && plans.some((p) => p.id === selectedPlanId) ? selectedPlanId : defaultPlanId;
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -126,7 +115,7 @@ export function AssistedOnboardingForm() {
           </label>
           <label className="block space-y-1">
             <span className="font-semibold text-ink-secondary">Plan inicial</span>
-            <select value={planId} onChange={(e) => setPlanId(e.target.value)} className={inputCls}>
+            <select value={planId} onChange={(e) => setSelectedPlanId(e.target.value)} className={inputCls}>
               {plans.length > 0 ? (
                 plans.map((p) => (
                   <option key={p.id} value={p.id}>

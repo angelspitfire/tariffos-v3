@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Activity, Building2, CreditCard, Inbox, Layers, UserPlus } from 'lucide-react';
 import { FunnelCard } from '@/components/funnel/atoms/FunnelCard';
+import { useFetchResource } from '@/lib/use-fetch-resource';
 import { AdminKpiTile } from '../atoms/AdminKpiTile';
 
 interface OverviewData {
@@ -29,23 +29,13 @@ const QUICK_LINKS = [
   { href: '/admin/usage', title: 'Consumo por Tenant', desc: 'Monitorear clasificaciones, tokens LLM y alertas de cuota.', icon: Activity },
 ] as const;
 
-export function AdminOverviewDashboard() {
-  const [data, setData] = useState<OverviewData | null>(null);
+async function parseAdminOverview(res: Response): Promise<OverviewData | null> {
+  const json = (await res.json()) as { overview?: OverviewData } | null;
+  return json?.overview ?? null;
+}
 
-  useEffect(() => {
-    let active = true;
-    void fetch('/api/admin/overview')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: { overview?: OverviewData } | null) => {
-        if (active && json?.overview) setData(json.overview);
-      })
-      .catch(() => {
-        // Keep empty state when admin overview request fails.
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+export function AdminOverviewDashboard() {
+  const { data } = useFetchResource('/api/admin/overview', parseAdminOverview);
 
   return (
     <div className="space-y-6">

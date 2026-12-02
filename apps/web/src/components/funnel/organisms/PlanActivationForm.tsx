@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import type {
   ManualPaymentMethod,
   SubscriptionBillingCycle,
@@ -50,46 +50,37 @@ export function PlanActivationForm({
 }: PlanActivationFormProps) {
   const [method, setMethod] = useState<ManualPaymentMethod>('zelle');
   const [referenceCode, setReferenceCode] = useState('');
-  const [amountInput, setAmountInput] = useState(String(expectedAmount));
+  const [customAmountInput, setCustomAmountInput] = useState<string | null>(null);
   const [paidAt, setPaidAt] = useState(() => new Date().toISOString().slice(0, 10));
   const [payerName, setPayerName] = useState(defaultPayerName);
   const [payerEmail, setPayerEmail] = useState(defaultPayerEmail);
   const [notes, setNotes] = useState('');
   const receiptFileRef = useRef<File | null>(null);
   const [receiptFileName, setReceiptFileName] = useState<string | undefined>();
-  const [amountUserEdited, setAmountUserEdited] = useState(false);
   const [bcvRate, setBcvRate] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const methodMeta = MANUAL_PAYMENT_METHOD_OPTIONS.find((m) => m.id === method);
   const isVesMethod = isVesPaymentMethod(method);
+  const amountUserEdited = customAmountInput !== null;
   const { isRefreshing: bcvLoading, rateMeta, refreshBcvRate } = useBcvRate({
     jurisdictionId: isVesMethod ? 've-seniat' : '',
     currencyCode: activePlan?.currency ?? 'USD',
     isUserEdited: amountUserEdited,
     onRateResolved: (rate) => {
       setBcvRate(rate);
-      if (isVesMethod && !amountUserEdited) setAmountInput(String(Number((expectedAmount * rate).toFixed(2))));
     },
   });
 
-  useEffect(() => {
-    if (amountUserEdited) return;
-    if (isVesMethod) {
-      if (bcvRate && bcvRate > 0) setAmountInput(String(Number((expectedAmount * bcvRate).toFixed(2))));
-    } else {
-      setAmountInput(String(expectedAmount));
-    }
-  }, [amountUserEdited, bcvRate, expectedAmount, isVesMethod]);
+  const defaultAmountInput =
+    isVesMethod && bcvRate && bcvRate > 0
+      ? String(Number((expectedAmount * bcvRate).toFixed(2)))
+      : String(expectedAmount);
+  const amountInput = customAmountInput ?? defaultAmountInput;
 
   const handleMethodChange = (nextMethod: ManualPaymentMethod) => {
     setMethod(nextMethod);
-    setAmountUserEdited(false);
-    if (isVesPaymentMethod(nextMethod)) {
-      if (bcvRate && bcvRate > 0) setAmountInput(String(Number((expectedAmount * bcvRate).toFixed(2))));
-    } else {
-      setAmountInput(String(expectedAmount));
-    }
+    setCustomAmountInput(null);
   };
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -168,7 +159,7 @@ export function PlanActivationForm({
             min="1"
             step="0.01"
             value={amountInput}
-            onChange={(e) => { setAmountUserEdited(true); setAmountInput(e.target.value); }}
+            onChange={(e) => setCustomAmountInput(e.target.value)}
             className="font-mono"
           />
           <FunnelInput label="Fecha del pago" type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} />

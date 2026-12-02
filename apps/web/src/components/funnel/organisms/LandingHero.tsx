@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, FileDown } from 'lucide-react';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
@@ -9,6 +9,7 @@ import {
   type LandingEditionConfig,
 } from '@/lib/funnel/country-landings';
 import { readMockSession, savePendingQuery } from '@/lib/funnel/funnel-storage';
+import { useHasMockSession } from '@/lib/funnel/use-funnel-storage';
 import { FunnelBadge } from '../atoms/FunnelBadge';
 import { LandingHeroPreview } from '../molecules/LandingHeroPreview';
 import { SELECT_LEAD_INTENT_EVENT } from './LandingLeadCaptureSection';
@@ -27,11 +28,7 @@ export function LandingHero({
 }: LandingHeroProps) {
   const router = useRouter();
   const [heroPrompt, setHeroPrompt] = useState('');
-  const [hasClientSession, setHasClientSession] = useState(false);
-
-  useEffect(() => {
-    setHasClientSession(Boolean(readMockSession()));
-  }, []);
+  const hasClientSession = useHasMockSession();
 
   const isAuthenticated =
     requiresAuth !== undefined ? !requiresAuth : Boolean(hasSession ?? hasClientSession);

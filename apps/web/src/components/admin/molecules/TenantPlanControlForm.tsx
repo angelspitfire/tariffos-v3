@@ -25,11 +25,12 @@ export function TenantPlanControlForm({
 }: TenantPlanControlFormProps) {
   const [planId, setPlanId] = useState(currentPlanId ?? plans[0]?.id ?? 'pro');
   const [billingLimit, setBillingLimit] = useState(String(currentLimit));
-  const [billingStatus, setBillingStatus] = useState<TenantBillingStatus>(currentStatus);
+  const [draftStatus, setDraftStatus] = useState<TenantBillingStatus | null>(null);
   const [allowOverage, setAllowOverage] = useState(currentAllowOverage);
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const billingStatus = draftStatus ?? currentStatus;
 
   const handlePlanChange = (nextPlanId: string) => {
     setPlanId(nextPlanId);
@@ -106,7 +107,7 @@ export function TenantPlanControlForm({
           <span className="font-semibold text-ink-secondary">Estado comercial</span>
           <select
             value={billingStatus}
-            onChange={(e) => setBillingStatus(e.target.value as TenantBillingStatus)}
+            onChange={(e) => setDraftStatus(e.target.value as TenantBillingStatus)}
             className="w-full rounded-lg border border-border-strong bg-surface-input px-3 py-2 text-ink-primary"
           >
             <option value="ACTIVE">ACTIVE</option>

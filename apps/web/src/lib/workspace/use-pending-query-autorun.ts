@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { consumePendingQuery, readPendingQuery } from '@/lib/funnel/funnel-storage';
+import { useEffect, useRef } from 'react';
+import { consumePendingQuery } from '@/lib/funnel/funnel-storage';
+import { usePendingQuerySnapshot } from '@/lib/funnel/use-funnel-storage';
 
 export interface UsePendingQueryAutorunParams {
   cloudMode: boolean;
@@ -20,16 +21,12 @@ export function usePendingQueryAutorun({
   readOnlyReason,
   onRunQuery,
 }: UsePendingQueryAutorunParams): string | null {
-  const [savedPendingQuery, setSavedPendingQuery] = useState<string | null>(null);
+  const savedPendingQuery = usePendingQuerySnapshot();
   const consumedRef = useRef(false);
   const onRunRef = useRef(onRunQuery);
   useEffect(() => {
     onRunRef.current = onRunQuery;
   });
-
-  useEffect(() => {
-    setSavedPendingQuery(readPendingQuery());
-  }, []);
 
   useEffect(() => {
     if (consumedRef.current) return;
@@ -38,7 +35,6 @@ export function usePendingQueryAutorun({
 
     const query = consumePendingQuery();
     consumedRef.current = true;
-    setSavedPendingQuery(null);
     if (query) {
       onRunRef.current(query);
     }

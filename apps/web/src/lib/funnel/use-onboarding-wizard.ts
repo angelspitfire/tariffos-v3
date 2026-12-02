@@ -14,15 +14,12 @@ import {
   FUNNEL_JURISDICTIONS,
   readMockSession,
   readOnboardingDraft,
-  readPendingQuery,
   readSelectedPlan,
   saveOnboardingDraft,
   type OnboardingWizardStep,
 } from '@/lib/funnel/funnel-storage';
-import {
-  persistOnboardingProfile,
-  resolvePlanPricing,
-} from '@/lib/funnel/onboarding-actions';
+import { usePendingQuerySnapshot, useSelectedPlanId } from '@/lib/funnel/use-funnel-storage';
+import { persistOnboardingProfile, resolvePlanPricing } from '@/lib/funnel/onboarding-actions';
 
 export interface UseOnboardingWizardParams {
   isCloud: boolean;
@@ -59,11 +56,14 @@ export function useOnboardingWizard({
   const [currency, setCurrency] = useState<'USD' | 'EUR'>('USD');
   const [approvalMode, setApprovalMode] = useState<ApprovalWorkflowMode>('agent_decides');
   const [selectedPlanId, setSelectedPlanId] = useState(urlPlan || 'pilot');
-  const [billingCycle, setBillingCycle] = useState<SubscriptionBillingCycle>(
-    urlCycle === 'annual' ? 'annual' : 'monthly',
-  );
-  const [showPlanPicker, setShowPlanPicker] = useState(!hasExplicitUrlPlan);
-  const [pendingQuery, setPendingQuery] = useState<string | null>(null);
+  const [billingCycle, setBillingCycle] = useState<SubscriptionBillingCycle>(urlCycle === 'annual' ? 'annual' : 'monthly');
+  const storedPlanId = useSelectedPlanId('');
+  const hasPresetPlan = hasExplicitUrlPlan || Boolean(storedPlanId);
+  const [showPlanPickerOverride, setShowPlanPickerOverride] = useState<boolean | null>(null);
+  const showPlanPicker = showPlanPickerOverride ?? !hasPresetPlan;
+  const setShowPlanPicker = (next: boolean | ((prev: boolean) => boolean)) =>
+    setShowPlanPickerOverride((prev) => (typeof next === 'function' ? next(prev ?? !hasPresetPlan) : next));
+  const pendingQuery = usePendingQuerySnapshot();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fullNameError, setFullNameError] = useState<string | null>(null);
   const [companyNameError, setCompanyNameError] = useState<string | null>(null);
@@ -78,7 +78,6 @@ export function useOnboardingWizard({
     const draft = readOnboardingDraft(userId);
     const mockSession = readMockSession();
     const storedPlan = readSelectedPlan();
-    setPendingQuery(readPendingQuery());
 
     if (draft) {
       setStep(draft.currentStep);
@@ -101,7 +100,6 @@ export function useOnboardingWizard({
       if (!hasExplicitUrlPlan && storedPlan?.planId) {
         setSelectedPlanId(storedPlan.planId);
         setBillingCycle(storedPlan.billingCycle);
-        setShowPlanPicker(false);
       }
     }
     hydratedRef.current = true;

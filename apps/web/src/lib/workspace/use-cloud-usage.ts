@@ -1,18 +1,36 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { ClientCurrentUsageSnapshot } from '@tariffos/shared-types';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 
 const USAGE_CACHE_TTL_MS = 15_000;
+const NOOP_SUBSCRIBE = () => () => {};
+
+export interface CloudUsageState {
+  usage: ClientCurrentUsageSnapshot | null;
+  loaded: boolean;
+}
+
+const SERVER_USAGE_SNAPSHOT: CloudUsageState = { usage: null, loaded: false };
 
 let sharedUsageCache: { value: ClientCurrentUsageSnapshot | null; expiresAt: number } | null = null;
 let sharedUsageInFlight: Promise<ClientCurrentUsageSnapshot | null> | null = null;
+let sharedSnapshot: CloudUsageState = SERVER_USAGE_SNAPSHOT;
+const usageListeners = new Set<() => void>();
+
+function notifyUsageListeners(): void {
+  for (const listener of usageListeners) {
+    listener();
+  }
+}
 
 /** Clears the shared usage fetch cache (intended for deterministic tests). */
 export function resetCloudUsageCacheForTests(): void {
   sharedUsageCache = null;
   sharedUsageInFlight = null;
+  sharedSnapshot = SERVER_USAGE_SNAPSHOT;
+  usageListeners.clear();
 }
 
 async function fetchSharedCloudUsage(): Promise<ClientCurrentUsageSnapshot | null> {
@@ -42,34 +60,38 @@ async function fetchSharedCloudUsage(): Promise<ClientCurrentUsageSnapshot | nul
   return sharedUsageInFlight;
 }
 
-export interface CloudUsageState {
-  usage: ClientCurrentUsageSnapshot | null;
-  loaded: boolean;
+function subscribeCloudUsage(listener: () => void): () => void {
+  usageListeners.add(listener);
+  void fetchSharedCloudUsage().then((usage) => {
+    if (!sharedSnapshot.loaded || sharedSnapshot.usage !== usage) {
+      sharedSnapshot = { usage, loaded: true };
+      notifyUsageListeners();
+    }
+  });
+  return () => {
+    usageListeners.delete(listener);
+  };
 }
+
+const getSharedUsageSnapshot = (): CloudUsageState => sharedSnapshot;
+const getServerUsageSnapshot = (): CloudUsageState => SERVER_USAGE_SNAPSHOT;
 
 export function useCloudUsageState(
   initial?: ClientCurrentUsageSnapshot | null,
 ): CloudUsageState {
   const cloudEnabled = isCloudModeEnabled();
-  const [usage, setUsage] = useState<ClientCurrentUsageSnapshot | null>(initial ?? null);
-  const [loaded, setLoaded] = useState(initial !== undefined || !cloudEnabled);
+  const isStatic = initial !== undefined || !cloudEnabled;
+  const staticSnapshot = useMemo<CloudUsageState>(
+    () => ({ usage: initial ?? null, loaded: true }),
+    [initial],
+  );
+  const getStaticSnapshot = useCallback(() => staticSnapshot, [staticSnapshot]);
 
-  useEffect(() => {
-    if (initial !== undefined || !cloudEnabled) return;
-    let active = true;
-    void fetchSharedCloudUsage()
-      .then((nextUsage) => {
-        if (active && nextUsage) setUsage(nextUsage);
-      })
-      .finally(() => {
-        if (active) setLoaded(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, [cloudEnabled, initial]);
-
-  return { usage, loaded };
+  return useSyncExternalStore(
+    isStatic ? NOOP_SUBSCRIBE : subscribeCloudUsage,
+    isStatic ? getStaticSnapshot : getSharedUsageSnapshot,
+    isStatic ? getStaticSnapshot : getServerUsageSnapshot,
+  );
 }
 
 export function useCloudUsageSnapshot(

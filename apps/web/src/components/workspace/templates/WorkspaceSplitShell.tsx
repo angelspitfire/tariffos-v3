@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { canConfigureApprovalPolicy } from '@tariffos/shared-types';
-import { readSelectedPlan } from '@/lib/funnel/funnel-storage';
+import { useSelectedPlanId } from '@/lib/funnel/use-funnel-storage';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
@@ -38,7 +38,7 @@ const EMPTY_MESSAGES: readonly WorkspaceMessage[] = [];
 export function WorkspaceSplitShell() {
   const team = useAgencyTeam();
   const ws = useWorkspaceState({ currentUser: team.currentUser });
-  const [planId, setPlanId] = useState('pilot');
+  const planId = useSelectedPlanId('pilot');
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const agentSendRef = useRef<((text: string) => void) | null>(null);
   const { usage: cloudUsage, loaded: cloudUsageLoaded } = useCloudUsageState();
@@ -93,7 +93,6 @@ export function WorkspaceSplitShell() {
   useEffect(() => { setAnalyticsOpen(layout.analyticsOpen); }, [layout.analyticsOpen]);
   const plan = mergeCloudUsageIntoPlanStatus(computePlanStatus(ws.threads, planId), cloudUsage);
 
-  useEffect(() => { setPlanId(readSelectedPlan()?.planId ?? 'pilot'); }, []);
   const handleExportPdf = (targetComponents = visibleCanvasComponents) => exportWorkspaceDossierPdf(targetComponents, ws.profile, ws.pushToast);
   const closeCanvas = useCallback(() => {
     layout.setCanvasFullscreen(false); layout.setMobilePane('chat');

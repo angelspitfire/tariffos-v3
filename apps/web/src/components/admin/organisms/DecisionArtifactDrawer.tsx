@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { AdminAiQualityArtifactDetail } from '@tariffos/shared-types';
 import { X } from 'lucide-react';
 import { withStableKeys } from '@/lib/react-keys';
+import { useFetchResource } from '@/lib/use-fetch-resource';
 
 interface RgiStepLike {
   rule?: string;
@@ -18,6 +19,11 @@ interface FlagLike {
   text?: string;
 }
 
+async function parseArtifactDetail(res: Response): Promise<AdminAiQualityArtifactDetail | null> {
+  const json = (await res.json()) as { artifact?: AdminAiQualityArtifactDetail } | null;
+  return json?.artifact ?? null;
+}
+
 export function DecisionArtifactDrawer({
   artifactId,
   onClose,
@@ -25,11 +31,15 @@ export function DecisionArtifactDrawer({
   artifactId: string | null;
   onClose: () => void;
 }) {
-  const [detail, setDetail] = useState<AdminAiQualityArtifactDetail | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [showRaw, setShowRaw] = useState(false);
+  const [rawArtifactId, setRawArtifactId] = useState<string | null>(null);
+  const showRaw = artifactId !== null && rawArtifactId === artifactId;
   const dialogRef = useRef<HTMLDialogElement>(null);
   const handleClose = useEffectEvent(onClose);
+
+  const { data: detail, loading } = useFetchResource(
+    artifactId ? `/api/admin/ai-quality/${artifactId}` : null,
+    parseArtifactDetail,
+  );
 
   useEffect(() => {
     const el = dialogRef.current;
@@ -47,30 +57,6 @@ export function DecisionArtifactDrawer({
     return () => {
       el.removeEventListener('click', handleBackdropClick);
       if (el.open && typeof el.close === 'function') el.close();
-    };
-  }, [artifactId]);
-
-  useEffect(() => {
-    if (!artifactId) {
-      setDetail(null);
-      return;
-    }
-    let active = true;
-    setLoading(true);
-    setShowRaw(false);
-    void fetch(`/api/admin/ai-quality/${artifactId}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: { artifact?: AdminAiQualityArtifactDetail } | null) => {
-        if (active) setDetail(json?.artifact ?? null);
-      })
-      .catch(() => {
-        if (active) setDetail(null);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
     };
   }, [artifactId]);
 
@@ -159,7 +145,7 @@ export function DecisionArtifactDrawer({
             <div className="pt-2 border-t border-border-hairline space-y-2">
               <button
                 type="button"
-                onClick={() => setShowRaw((v) => !v)}
+                onClick={() => setRawArtifactId((prev) => (prev === artifactId ? null : artifactId))}
                 className="text-[11px] font-semibold text-accent-ink hover:underline"
               >
                 {showRaw ? 'Ocultar JSON técnico' : 'Ver JSON técnico completo'}

@@ -4,6 +4,7 @@ import type {
   SubscriptionBillingCycle,
 } from '@tariffos/shared-types';
 import { JURISDICTIONS } from '@/lib/workspace/jurisdictions';
+import { notifyFunnelStorageListeners } from './funnel-storage-sync';
 
 export {
   clearOnboardingDraft,
@@ -116,6 +117,7 @@ export function savePendingQuery(query: string): void {
       removeKey('session', key);
       removeKey('local', key);
     }
+    notifyFunnelStorageListeners();
     return;
   }
   const session = getStorage('session');
@@ -126,6 +128,7 @@ export function savePendingQuery(query: string): void {
   } catch {
     // Ignore storage errors.
   }
+  notifyFunnelStorageListeners();
 }
 
 export function readPendingQuery(): string | null {
@@ -148,36 +151,29 @@ export function consumePendingQuery(): string | null {
     removeKey('session', key);
     removeKey('local', key);
   }
+  notifyFunnelStorageListeners();
   return value;
 }
 
-export function saveSelectedPlan(
-  planId: string,
-  billingCycle: SubscriptionBillingCycle,
-): void {
+export function saveSelectedPlan(planId: string, billingCycle: SubscriptionBillingCycle): void {
   writeJson('local', SELECTED_PLAN_KEY, { planId, billingCycle });
+  notifyFunnelStorageListeners();
 }
-
-export function readSelectedPlan(): SelectedPlanPreference | null {
-  return readJson<SelectedPlanPreference>('local', SELECTED_PLAN_KEY);
-}
-
+export const readSelectedPlan = (): SelectedPlanPreference | null =>
+  readJson<SelectedPlanPreference>('local', SELECTED_PLAN_KEY);
 export function clearSelectedPlan(): void {
   removeKey('local', SELECTED_PLAN_KEY);
+  notifyFunnelStorageListeners();
 }
-
 export function saveMockSession(user: FunnelMockUser): void {
   writeJson('local', MOCK_SESSION_KEY, user);
+  notifyFunnelStorageListeners();
 }
-
 export const saveFunnelSession = saveMockSession;
-
-export function readMockSession(): FunnelMockUser | null {
-  return readJson<FunnelMockUser>('local', MOCK_SESSION_KEY);
-}
-
+export const readMockSession = (): FunnelMockUser | null => readJson<FunnelMockUser>('local', MOCK_SESSION_KEY);
 export function clearMockSession(): void {
   removeKey('local', MOCK_SESSION_KEY);
+  notifyFunnelStorageListeners();
 }
 
 export function saveMockProfile(profile: OnboardingProfileDraft): void {
