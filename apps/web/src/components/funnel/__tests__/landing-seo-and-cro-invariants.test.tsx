@@ -1,6 +1,13 @@
 import { createRef } from 'react';
-import { render } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+  }),
+}));
 import {
   GLOBAL_LANDING_CONFIG,
   VE_LANDING_CONFIG,
@@ -9,6 +16,7 @@ import { BrandMark } from '../atoms/BrandMark';
 import { ScrollRevealStatement } from '../atoms/ScrollRevealStatement';
 import { LandingNeuralGraphSvg } from '../molecules/LandingNeuralGraphSvg';
 import { LandingFaqFooter } from '../organisms/LandingFaqFooter';
+import { LandingHero } from '../organisms/LandingHero';
 import { PublicMarketingShell } from '../organisms/PublicMarketingShell';
 
 describe('Landing SEO DOM spacing and CRO invariants', () => {
@@ -24,13 +32,15 @@ describe('Landing SEO DOM spacing and CRO invariants', () => {
     expect(container.textContent).toContain('Haforis RGI 1 a 6, VE-SENIAT');
   });
 
-  it('does not concatenate responsive login labels in PublicMarketingShell', () => {
-    const { container } = render(
+  it('renders a single Iniciar sesión link pointing to /login when logged out', () => {
+    window.localStorage.clear();
+    render(
       <PublicMarketingShell activeEditionSlug="ve">
         <div>Contenido</div>
       </PublicMarketingShell>,
     );
-    expect(container.textContent).not.toContain('EntrarIniciar');
+    const loginLink = screen.getByRole('link', { name: 'Iniciar sesión' });
+    expect(loginLink).toHaveAttribute('href', '/login');
   });
 
   it('separates multi-line SVG tspan labels with whitespace in LandingNeuralGraphSvg', () => {
@@ -67,5 +77,18 @@ describe('Landing SEO DOM spacing and CRO invariants', () => {
   it('clarifies the Haforis / TariffOS brand bridge in LandingFaqFooter', () => {
     const { container } = render(<LandingFaqFooter config={VE_LANDING_CONFIG} />);
     expect(container.textContent).toMatch(/Haforis\s*\(antes TariffOS\)/i);
+  });
+
+  it('scopes SENIAT registration claim to VE edition in LandingHero footer', () => {
+    const { container: globalContainer } = render(
+      <LandingHero config={GLOBAL_LANDING_CONFIG} />,
+    );
+    expect(globalContainer.textContent).toContain('suscriba cada dictamen con su credencial.');
+    expect(globalContainer.textContent).not.toContain('suscriba cada dictamen bajo su Registro SENIAT.');
+
+    const { container: veContainer } = render(
+      <LandingHero config={VE_LANDING_CONFIG} />,
+    );
+    expect(veContainer.textContent).toContain('suscriba cada dictamen bajo su Registro SENIAT.');
   });
 });

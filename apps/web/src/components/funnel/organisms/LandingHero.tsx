@@ -163,7 +163,9 @@ export function LandingHero({
                 <ShieldCheck className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />
                 <span>
                   <strong className="font-semibold text-ink-primary">Copiloto pericial con huella SHA-256:</strong>{' '}
-                  el Agente de Aduanas revisa y suscribe cada dictamen bajo su Registro SENIAT.
+                  {config.slug === 've'
+                    ? 'diseñado para que el Agente de Aduanas revise, valide y suscriba cada dictamen bajo su Registro SENIAT.'
+                    : 'diseñado para que el Agente de Aduanas revise, valide y suscriba cada dictamen con su credencial.'}
                 </span>
               </div>
               <span className="font-mono text-[11px] text-ink-muted">

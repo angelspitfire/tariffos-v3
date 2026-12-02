@@ -21,13 +21,29 @@ export function useActiveSection(sectionIds: readonly string[]) {
 
     if (elements.length === 0) return;
 
+    const ratios = new Map<string, number>();
+
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-        if (visible[0]?.target.id) {
-          setActiveId(visible[0].target.id);
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            ratios.set(entry.target.id, entry.intersectionRatio);
+          } else {
+            ratios.delete(entry.target.id);
+          }
+        }
+
+        let bestId: string | null = null;
+        let bestRatio = -1;
+        for (const [id, ratio] of ratios) {
+          if (ratio > bestRatio) {
+            bestRatio = ratio;
+            bestId = id;
+          }
+        }
+
+        if (bestId) {
+          setActiveId(bestId);
         }
       },
       {
@@ -50,6 +66,18 @@ export function useActiveSection(sectionIds: readonly string[]) {
 
   const navigateToSection = useCallback(
     (sectionId: string, event?: MouseEvent<HTMLAnchorElement>) => {
+      if (
+        event &&
+        (event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey)
+      ) {
+        return;
+      }
+
       const target = document.getElementById(sectionId);
       if (!target) return;
 
@@ -60,6 +88,11 @@ export function useActiveSection(sectionIds: readonly string[]) {
         behavior: prefersReducedMotion ? 'auto' : 'smooth',
         block: 'start',
       });
+
+      if (!target.hasAttribute('tabindex')) {
+        target.setAttribute('tabindex', '-1');
+      }
+      target.focus({ preventScroll: true });
 
       if (typeof window !== 'undefined' && window.history?.pushState) {
         window.history.pushState(null, '', `#${sectionId}`);

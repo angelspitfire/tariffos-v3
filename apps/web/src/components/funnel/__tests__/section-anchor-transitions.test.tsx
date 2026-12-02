@@ -1,10 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SectionReveal } from '../atoms/SectionReveal';
 import { LandingSectionNav } from '../molecules/LandingSectionNav';
 
 describe('Section and anchor navigation transitions', () => {
-  it('renders all landing section links and activates the clicked anchor with smooth scroll', () => {
+  it('renders all landing section links, activates clicked anchor, moves focus, and skips modified clicks', () => {
     const target = document.createElement('section');
     target.id = 'planes';
     const scrollIntoViewMock = vi.fn();
@@ -14,12 +14,76 @@ describe('Section and anchor navigation transitions', () => {
     try {
       render(<LandingSectionNav />);
       const planesLink = screen.getByRole('link', { name: 'Planes' });
+
+      fireEvent.click(planesLink, { metaKey: true });
+      expect(scrollIntoViewMock).not.toHaveBeenCalled();
+
       fireEvent.click(planesLink);
 
       expect(scrollIntoViewMock).toHaveBeenCalledTimes(1);
       expect(planesLink).toHaveAttribute('aria-current', 'location');
+      expect(target).toHaveAttribute('tabindex', '-1');
+      expect(document.activeElement).toBe(target);
     } finally {
       target.remove();
+    }
+  });
+
+  it('tracks intersection ratios across all observed sections rather than only latest entries', () => {
+    const planes = document.createElement('section');
+    planes.id = 'planes';
+    const faq = document.createElement('section');
+    faq.id = 'faq';
+    document.body.append(planes, faq);
+
+    let observerCallback: IntersectionObserverCallback | null = null;
+    const OriginalObserver = globalThis.IntersectionObserver;
+    class MockIntersectionObserver {
+      constructor(cb: IntersectionObserverCallback) {
+        observerCallback = cb;
+      }
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+      takeRecords = () => [];
+      root = null;
+      rootMargin = '';
+      thresholds = [];
+    }
+    globalThis.IntersectionObserver =
+      MockIntersectionObserver as unknown as typeof IntersectionObserver;
+
+    try {
+      render(<LandingSectionNav />);
+      expect(observerCallback).not.toBeNull();
+
+      act(() => {
+        observerCallback?.(
+          [{ target: planes, isIntersecting: true, intersectionRatio: 0.4 } as unknown as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(screen.getByRole('link', { name: 'Planes' })).toHaveAttribute('aria-current', 'location');
+
+      act(() => {
+        observerCallback?.(
+          [{ target: faq, isIntersecting: true, intersectionRatio: 0.05 } as unknown as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(screen.getByRole('link', { name: 'Planes' })).toHaveAttribute('aria-current', 'location');
+
+      act(() => {
+        observerCallback?.(
+          [{ target: planes, isIntersecting: false, intersectionRatio: 0 } as unknown as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(screen.getByRole('link', { name: 'Preguntas' })).toHaveAttribute('aria-current', 'location');
+    } finally {
+      globalThis.IntersectionObserver = OriginalObserver;
+      planes.remove();
+      faq.remove();
     }
   });
 
