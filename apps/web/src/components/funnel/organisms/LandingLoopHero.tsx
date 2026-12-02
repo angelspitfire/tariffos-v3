@@ -26,7 +26,7 @@ export function LandingLoopHero() {
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 mx-auto w-[68%] h-[72%] rounded-full blur-3xl opacity-55 dark:opacity-35 bg-[radial-gradient(ellipse_at_40%_45%,rgba(56,189,248,0.28),transparent_60%),radial-gradient(ellipse_at_62%_55%,rgba(37,99,235,0.28),transparent_60%)]"
+        className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 mx-auto w-[68%] h-[72%] rounded-full opacity-55 dark:opacity-35 haforis-hero-light"
       />
 
       <LandingLoopSvg

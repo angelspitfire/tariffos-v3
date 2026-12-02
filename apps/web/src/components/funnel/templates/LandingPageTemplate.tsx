@@ -6,6 +6,8 @@ import {
 } from '@/lib/funnel/country-landings';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 import { serializeSafeJsonLd } from '@/lib/security/safe-json-ld';
+import { ScrollProgressBar } from '../atoms/ScrollProgressBar';
+import { SectionReveal } from '../atoms/SectionReveal';
 import { GeoCountrySuggestionBanner } from '../molecules/GeoCountrySuggestionBanner';
 import { PublicMarketingShell } from '../organisms/PublicMarketingShell';
 import { LandingHero } from '../organisms/LandingHero';
@@ -44,18 +46,34 @@ export function LandingPageTemplate({
       {showSwitcher && config.slug === 'global' ? (
         <GeoCountrySuggestionBanner detectedCountryCode={detectedCountryCode} />
       ) : null}
+      <ScrollProgressBar />
       <LandingHero config={config} />
-      <LandingShowcaseCarousel />
-      <LandingWorkflowSection />
-      <PricingSection plans={plans} />
+      <div aria-hidden="true" className="haforis-section-seam" />
+      <SectionReveal variant="scale">
+        <LandingShowcaseCarousel />
+      </SectionReveal>
+      <div aria-hidden="true" className="haforis-section-seam" />
+      <SectionReveal>
+        <LandingWorkflowSection />
+      </SectionReveal>
+      <div aria-hidden="true" className="haforis-section-seam" />
+      <SectionReveal variant="scale">
+        <PricingSection plans={plans} />
+      </SectionReveal>
+      <div aria-hidden="true" className="haforis-section-seam" />
       <LandingFaqFooter
         config={config}
         showCountrySwitcher={showSwitcher}
         beforeFooter={
-          <LandingLeadCaptureSection
-            defaultCountry={config.countryCode ?? 'VE'}
-            landingPath={config.canonicalPath}
-          />
+          <>
+            <div aria-hidden="true" className="haforis-section-seam" />
+            <SectionReveal>
+              <LandingLeadCaptureSection
+                defaultCountry={config.countryCode ?? 'VE'}
+                landingPath={config.canonicalPath}
+              />
+            </SectionReveal>
+          </>
         }
       />
     </PublicMarketingShell>

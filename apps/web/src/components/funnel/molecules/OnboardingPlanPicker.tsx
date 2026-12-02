@@ -51,7 +51,7 @@ export function OnboardingPlanPicker({
   return (
     <div className="space-y-3 pt-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="block text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+        <span className="block text-xs font-semibold text-ink-muted">
           Elige cómo empezar
         </span>
         {onChangeCycle ? (

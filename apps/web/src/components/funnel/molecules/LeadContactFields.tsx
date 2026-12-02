@@ -60,10 +60,10 @@ export function LeadIntentCheckboxes({
 }
 
 const LEAD_CONTACT_FIELDS = [
-  { key: 'name', label: 'Nombre completo *', type: 'text', placeholder: 'Carlos Mendoza', required: true, errId: 'lead-name-error' },
-  { key: 'company', label: 'Empresa o agencia *', type: 'text', placeholder: 'Aduanas del Caribe C.A.', required: true, errId: 'lead-company-error' },
-  { key: 'email', label: 'Correo electrónico *', type: 'email', placeholder: 'gerencia@agencia.ve', required: true, errId: 'lead-email-error' },
-  { key: 'phone', label: 'Teléfono / WhatsApp', type: 'tel', placeholder: '+58 412 555 0199', required: false, errId: 'lead-phone-error' },
+  { key: 'name', label: 'Nombre completo *', type: 'text', autoComplete: 'name', placeholder: 'Carlos Mendoza…', required: true, errId: 'lead-name-error' },
+  { key: 'company', label: 'Empresa o agencia *', type: 'text', autoComplete: 'organization', placeholder: 'Aduanas del Caribe C.A.…', required: true, errId: 'lead-company-error' },
+  { key: 'email', label: 'Correo electrónico *', type: 'email', autoComplete: 'email', placeholder: 'gerencia@agencia.ve…', required: true, errId: 'lead-email-error' },
+  { key: 'phone', label: 'Teléfono / WhatsApp', type: 'tel', autoComplete: 'tel', placeholder: '+58 412 555 0199…', required: false, errId: 'lead-phone-error' },
 ] as const;
 
 export function LeadContactInputsGrid({
@@ -88,6 +88,9 @@ export function LeadContactInputsGrid({
             <span className="font-semibold text-ink-secondary">{field.label}</span>
             <input
               type={field.type}
+              name={field.key}
+              autoComplete={field.autoComplete}
+              spellCheck={field.key === 'email' ? false : undefined}
               value={values[field.key]}
               onChange={(e) => onChangeField(field.key, e.target.value)}
               onBlur={() => onBlurField(field.key)}

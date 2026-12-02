@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/font/google', () => ({
-  Plus_Jakarta_Sans: vi.fn(() => ({ variable: 'font-jakarta-var' })),
+  DM_Sans: vi.fn(() => ({ variable: 'font-dm-sans-var' })),
+  Inter: vi.fn(() => ({ variable: 'font-inter-var' })),
   JetBrains_Mono: vi.fn(() => ({ variable: 'font-jetbrains-var' })),
 }));
 

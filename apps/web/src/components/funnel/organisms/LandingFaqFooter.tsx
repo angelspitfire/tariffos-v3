@@ -48,69 +48,88 @@ export function LandingFaqFooter({
 
       {beforeFooter}
 
-      <footer className="border-t border-border-hairline bg-surface-app pt-14 pb-6 overflow-x-clip">
-        <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 space-y-10">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2.5">
-              <div className="inline-flex flex-wrap items-center gap-3">
-                <BrandMark showBadge badgeText={config.footerTag} size="md" />
-              </div>
-              <p className="text-sm text-ink-secondary">
-                Inteligencia Arancelaria y Comercio Exterior
+      <footer className="border-t border-border-hairline bg-surface-app pt-14 pb-12 overflow-x-clip">
+        <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 space-y-12">
+          <div className="haforis-navy-lit rounded-[28px] px-6 py-10 sm:px-10 sm:py-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 text-ink-on-inverted">
+            <div className="space-y-2.5 max-w-2xl">
+              <h2 className="font-display text-2xl sm:text-4xl font-medium tracking-[-0.025em] leading-[1.1] text-ink-on-inverted [text-wrap:balance]">
+                Blindaje normativo y precisión arancelaria en cada operación.
+              </h2>
+              <p className="text-sm sm:text-base text-[var(--ink-navy-muted)] leading-relaxed">
+                Activa tu Piloto Operativo de $150 en menos de 24 horas hábiles o ingresa directamente a tu estación de trabajo.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
                 href={config.onboardingHref}
-                className="inline-flex items-center gap-2 min-h-[44px] rounded-full px-5 border border-border-strong bg-surface-panel hover:bg-surface-hover text-ink-primary text-sm font-normal whitespace-nowrap transition-colors"
+                className="inline-flex items-center gap-2 min-h-[48px] rounded-full px-6 bg-surface-panel hover:bg-surface-muted text-ink-primary text-sm font-semibold whitespace-nowrap transition-colors"
               >
                 <span>Activar Piloto Operativo</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </Link>
               <Link
                 href="/login"
-                className="inline-flex items-center min-h-[44px] rounded-full px-4 text-ink-secondary hover:text-ink-primary text-sm font-normal transition-colors whitespace-nowrap"
+                className="inline-flex items-center min-h-[48px] rounded-full px-5 border border-[var(--border-navy)] text-ink-on-inverted hover:bg-white/10 text-sm font-medium transition-colors whitespace-nowrap"
               >
                 Ya tengo cuenta
               </Link>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-border-hairline text-sm text-ink-secondary">
-            <div className="flex flex-wrap items-center gap-5">
-              <a href="#demo" className="hover:text-ink-primary transition-colors whitespace-nowrap">
-                Demo
-              </a>
-              <a href="#capacidades" className="hover:text-ink-primary transition-colors whitespace-nowrap">
-                Capacidades
-              </a>
-              <a href="#como-funciona" className="hover:text-ink-primary transition-colors whitespace-nowrap">
-                Flujo
-              </a>
-              <a href="#planes" className="hover:text-ink-primary transition-colors whitespace-nowrap">
-                Planes
-              </a>
-              <a href="#contacto" className="hover:text-ink-primary transition-colors whitespace-nowrap">
-                Contacto
-              </a>
-              <Link href="/privacidad" className="hover:text-ink-primary transition-colors whitespace-nowrap">
-                Privacidad y Seguridad
-              </Link>
-              <Link href="/activate-plan" className="hover:text-ink-primary transition-colors whitespace-nowrap">
-                Activar plan
-              </Link>
-              <span className="text-ink-muted">© 2026 Haforis</span>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pt-2">
+            <div className="md:col-span-6 space-y-2.5">
+              <div className="inline-flex flex-wrap items-center gap-3">
+                <BrandMark showBadge badgeText={config.footerTag} size="md" />
+              </div>
+              <p className="text-sm text-ink-secondary max-w-sm leading-relaxed">
+                Inteligencia normativa para el comercio exterior. Clasificación arancelaria auditable con sustento RGI 1 a 6.
+              </p>
             </div>
-            {showSwitcher ? <CountryEditionSwitcher activeSlug={config.slug} /> : null}
+
+            <div className="md:col-span-3 space-y-3 text-sm">
+              <div className="font-medium text-ink-primary">Producto</div>
+              <div className="flex flex-col gap-2 text-ink-secondary">
+                <a href="#demo" className="hover:text-ink-primary transition-colors w-fit">
+                  Demo
+                </a>
+                <a href="#capacidades" className="hover:text-ink-primary transition-colors w-fit">
+                  Capacidades
+                </a>
+                <a href="#como-funciona" className="hover:text-ink-primary transition-colors w-fit">
+                  Flujo
+                </a>
+                <a href="#planes" className="hover:text-ink-primary transition-colors w-fit">
+                  Planes
+                </a>
+                <a href="#faq" className="hover:text-ink-primary transition-colors w-fit">
+                  Preguntas
+                </a>
+              </div>
+            </div>
+
+            <div className="md:col-span-3 space-y-3 text-sm">
+              <div className="font-medium text-ink-primary">Soporte y legal</div>
+              <div className="flex flex-col gap-2 text-ink-secondary">
+                <a href="#contacto" className="hover:text-ink-primary transition-colors w-fit">
+                  Contacto
+                </a>
+                <Link href="/activate-plan" className="hover:text-ink-primary transition-colors w-fit">
+                  Activar plan
+                </Link>
+                <Link href="/privacidad" className="hover:text-ink-primary transition-colors w-fit">
+                  Privacidad y Seguridad
+                </Link>
+                <a href="mailto:soporte@tariffos.app" className="hover:text-ink-primary transition-colors w-fit">
+                  soporte@tariffos.app
+                </a>
+              </div>
+            </div>
           </div>
 
-          <div
-            aria-hidden="true"
-            translate="no"
-            className="haforis-display haforis-wordmark-emboss pt-6 text-center text-[clamp(4.2rem,17.5vw,14.5rem)] leading-[0.86] tracking-[-0.045em] select-none overflow-hidden"
-          >
-            Haforis
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-border-hairline text-xs text-ink-muted">
+            <span>© 2026 Haforis · Inteligencia Arancelaria y Comercio Exterior</span>
+            {showSwitcher ? <CountryEditionSwitcher activeSlug={config.slug} /> : null}
           </div>
         </div>
       </footer>

@@ -5,7 +5,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), "DM Sans", var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --color-surface-app: var(--surface-app);
@@ -211,8 +212,8 @@
     width: 45%;
     height: 2px;
     border-radius: 999px;
-    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--accent-brand) 72%, var(--surface-panel)) 55%, var(--accent-brand));
-    animation: tos-comet-sweep 4.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--accent-brand) 48%, var(--surface-panel)) 55%, color-mix(in oklab, var(--accent-brand) 68%, transparent));
+    animation: tos-comet-sweep 7.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     pointer-events: none;
   }
 
@@ -242,33 +243,46 @@
 
   .haforis-display {
     font-family: var(--font-display);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1.03;
+    font-weight: 500;
+    letter-spacing: -0.028em;
+    line-height: 1.06;
   }
 
   .haforis-hero-title {
     font-family: var(--font-display);
-    font-size: clamp(2.65rem, 4.7vw + 0.65rem, 4.65rem);
-    font-weight: 800;
-    letter-spacing: -0.042em;
-    line-height: 1.01;
+    font-size: clamp(2.55rem, 4.3vw + 0.65rem, 4.25rem);
+    font-weight: 500;
+    letter-spacing: -0.032em;
+    line-height: 1.06;
   }
 
   .haforis-section-title {
     font-family: var(--font-display);
-    font-size: clamp(2.05rem, 2.8vw + 0.85rem, 3.25rem);
-    font-weight: 700;
-    letter-spacing: -0.032em;
-    line-height: 1.07;
+    font-size: clamp(1.95rem, 2.5vw + 0.85rem, 3.05rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
   }
 
   .haforis-card-title {
     font-family: var(--font-display);
-    font-size: clamp(1.22rem, 0.7vw + 0.92rem, 1.5rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    font-size: clamp(1.18rem, 0.6vw + 0.9rem, 1.4rem);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.24;
+  }
+
+  .haforis-section-seam {
+    height: 1px;
+    width: 100%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--border-subtle) 18%,
+      color-mix(in oklab, var(--accent-brand) 26%, var(--border-subtle)) 50%,
+      var(--border-subtle) 82%,
+      transparent 100%
+    );
   }
 
   .haforis-wordmark-emboss {
@@ -277,24 +291,24 @@
 
   .haforis-hero-light {
     background-image:
-      radial-gradient(ellipse 82% 62% at 50% -6%, color-mix(in oklab, var(--accent-brand) 14%, transparent), transparent 72%),
-      radial-gradient(ellipse 48% 38% at 86% 24%, color-mix(in oklab, var(--wave-cyan) 10%, transparent), transparent 72%),
-      radial-gradient(ellipse 44% 36% at 14% 26%, color-mix(in oklab, var(--accent-brand) 8%, transparent), transparent 74%);
+      radial-gradient(ellipse 84% 64% at 50% -8%, color-mix(in oklab, var(--accent-brand) 16%, transparent), transparent 70%),
+      radial-gradient(ellipse 52% 42% at 86% 24%, color-mix(in oklab, var(--wave-cyan) 14%, transparent), transparent 70%),
+      radial-gradient(ellipse 46% 38% at 12% 28%, color-mix(in oklab, var(--accent-brand) 9%, transparent), transparent 72%);
   }
 
   .dark .haforis-hero-light {
     background-image:
-      radial-gradient(ellipse 82% 62% at 50% -6%, color-mix(in oklab, var(--accent-brand) 26%, transparent), transparent 72%),
-      radial-gradient(ellipse 48% 38% at 86% 24%, color-mix(in oklab, var(--wave-cyan) 14%, transparent), transparent 72%),
-      radial-gradient(ellipse 44% 36% at 14% 26%, color-mix(in oklab, var(--accent-brand) 12%, transparent), transparent 74%);
+      radial-gradient(ellipse 84% 64% at 50% -8%, color-mix(in oklab, var(--accent-brand) 28%, transparent), transparent 70%),
+      radial-gradient(ellipse 52% 42% at 86% 24%, color-mix(in oklab, var(--wave-cyan) 18%, transparent), transparent 70%),
+      radial-gradient(ellipse 46% 38% at 12% 28%, color-mix(in oklab, var(--accent-brand) 12%, transparent), transparent 72%);
   }
 
   .haforis-band-lit {
-    background-image: radial-gradient(ellipse 74% 52% at 50% 0%, color-mix(in oklab, var(--accent-brand) 6%, transparent), transparent 74%);
+    background-image: radial-gradient(ellipse 76% 54% at 50% 0%, color-mix(in oklab, var(--accent-brand) 9%, transparent), transparent 74%);
   }
 
   .dark .haforis-band-lit {
-    background-image: radial-gradient(ellipse 74% 52% at 50% 0%, color-mix(in oklab, var(--accent-brand) 13%, transparent), transparent 74%);
+    background-image: radial-gradient(ellipse 76% 54% at 50% 0%, color-mix(in oklab, var(--accent-brand) 16%, transparent), transparent 74%);
   }
 
   .haforis-surface-lit {
@@ -307,15 +321,31 @@
     box-shadow: var(--shadow-surface-lit);
   }
 
+  .haforis-card-interactive {
+    transition:
+      transform 220ms var(--ease-out),
+      box-shadow 240ms ease,
+      border-color 220ms ease;
+  }
+
+  .haforis-card-interactive:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      var(--shadow-elev-2),
+      0 0 0 1px color-mix(in oklab, var(--accent-brand) 18%, transparent);
+  }
+
   .haforis-navy-lit {
     background-image:
-      radial-gradient(ellipse 90% 55% at 50% 0%, color-mix(in oklab, var(--accent-brand) 28%, transparent), transparent 70%),
+      radial-gradient(ellipse 90% 55% at 50% 0%, color-mix(in oklab, var(--accent-brand) 32%, transparent), transparent 70%),
       linear-gradient(165deg, var(--navy-card-top) 0%, var(--navy-card-bottom) 100%);
     box-shadow: var(--shadow-navy-lit);
   }
 
   .haforis-btn-lit {
-    background-image: linear-gradient(180deg, color-mix(in oklab, var(--accent-brand) 88%, white 12%) 0%, var(--accent-brand) 100%);
+    position: relative;
+    overflow: hidden;
+    background-image: linear-gradient(180deg, color-mix(in oklab, var(--accent-brand) 86%, white 14%) 0%, var(--accent-brand) 100%);
     box-shadow: var(--shadow-btn-lit);
     transition:
       transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -324,8 +354,23 @@
   }
 
   .haforis-btn-lit:hover {
-    filter: brightness(1.05);
+    transform: translateY(-1px);
+    filter: brightness(1.06);
     box-shadow: var(--shadow-btn-lit-hover);
+  }
+
+  .haforis-cta-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 25%, var(--sheen-highlight) 50%, transparent 75%);
+    transform: translateX(-120%);
+    transition: transform 520ms var(--ease-out);
+    pointer-events: none;
+  }
+
+  .haforis-cta-sheen:hover::after {
+    transform: translateX(120%);
   }
 
   .vantage-cloud-mask {
@@ -342,12 +387,15 @@
     animation: none;
   }
   .tos-comet-border::before,
-  .tos-flow-track::after {
+  .tos-flow-track::after,
+  .haforis-cta-sheen::after {
     animation: none;
     display: none;
   }
   .tos-card-lift:hover,
-  .tos-btn-glow:hover {
+  .tos-btn-glow:hover,
+  .haforis-btn-lit:hover,
+  .haforis-card-interactive:hover {
     transform: none;
   }
 }
@@ -364,6 +412,16 @@
   body {
     background-color: var(--surface-app);
     color: var(--ink-primary);
+    line-height: 1.6;
+  }
+
+  section[id] {
+    scroll-margin-top: 84px;
+  }
+
+  a,
+  button {
+    touch-action: manipulation;
   }
 
   .tabular-nums {

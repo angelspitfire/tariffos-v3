@@ -4,7 +4,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/font/google', () => ({
-  Plus_Jakarta_Sans: vi.fn(() => ({ variable: 'font-jakarta-var' })),
+  DM_Sans: vi.fn(() => ({ variable: 'font-dm-sans-var' })),
+  Inter: vi.fn(() => ({ variable: 'font-inter-var' })),
   JetBrains_Mono: vi.fn(() => ({ variable: 'font-jetbrains-var' })),
 }));
 
@@ -29,7 +30,8 @@ describe('RootLayout & design tokens (Plan 1.1)', () => {
         <div id="workspace-main">Contenido</div>
       </RootLayout>,
     );
-    expect(html).toContain('font-jakarta-var');
+    expect(html).toContain('font-dm-sans-var');
+    expect(html).toContain('font-inter-var');
     expect(html).toContain('font-jetbrains-var');
     expect(html).toContain('href="#workspace-main"');
     expect(html).toContain('Saltar al contenido principal');
@@ -41,7 +43,8 @@ describe('RootLayout & design tokens (Plan 1.1)', () => {
     const globalsCss = readFileSync(resolve(__dirname, '../globals.css'), 'utf8');
     expect(tokensCss).not.toMatch(/--radius-card\s*:/);
     expect(globalsCss).toMatch(/--radius-card:\s*14px/);
-    expect(globalsCss).toContain('var(--font-jakarta)');
+    expect(globalsCss).toContain('var(--font-dm-sans)');
+    expect(globalsCss).toContain('var(--font-inter)');
     expect(globalsCss).toContain('var(--font-jetbrains)');
   });
 

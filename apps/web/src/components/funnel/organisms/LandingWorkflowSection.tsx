@@ -1,6 +1,8 @@
 'use client';
 
-import { Pause, Play } from 'lucide-react';
+import { m, useReducedMotion } from 'framer-motion';
+import { FileCheck2, FileText, Pause, Play, Scale, ShieldCheck, Sparkles, Table2 } from 'lucide-react';
+import { ScrollRevealStatement } from '../atoms/ScrollRevealStatement';
 import { useCometPathLoop } from '../hooks/use-comet-path-loop';
 import { LandingNeuralGraphSvg } from '../molecules/LandingNeuralGraphSvg';
 import { NEURAL_STAGES } from '../molecules/landing-loop-data';
@@ -30,6 +32,7 @@ const WORKFLOW_PANELS = [
 ] as const;
 
 export function LandingWorkflowSection() {
+  const prefersReducedMotion = useReducedMotion();
   const {
     containerRef,
     pathRef,
@@ -48,13 +51,38 @@ export function LandingWorkflowSection() {
       className="py-[var(--section-gap-s)] bg-surface-app haforis-band-lit border-t border-border-hairline"
     >
       <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 space-y-12">
-        <div className="text-center max-w-3xl mx-auto space-y-3">
-          <h2 className="haforis-section-title text-ink-primary [text-wrap:balance] mx-auto">
-            De la factura al dictamen firmado en 3 pasos
-          </h2>
-          <p className="text-base text-ink-secondary leading-relaxed">
-            Un solo espacio de trabajo conectado a toda tu operación aduanera
-          </p>
+        <div className="flex flex-col items-center space-y-6">
+          <div aria-hidden="true" className="flex items-center justify-center gap-3 sm:gap-5">
+            {[
+              { Icon: FileText, offset: 'translate-y-2' },
+              { Icon: Sparkles, offset: 'translate-y-0.5' },
+              { Icon: Scale, offset: '-translate-y-1' },
+              { Icon: ShieldCheck, offset: '-translate-y-1' },
+              { Icon: Table2, offset: 'translate-y-0.5' },
+              { Icon: FileCheck2, offset: 'translate-y-2' },
+            ].map(({ Icon, offset }, idx) => (
+              <m.span
+                key={idx}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.9 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.4 }}
+                transition={{ duration: 0.45, delay: idx * 0.06, ease: [0.16, 1, 0.3, 1] }}
+                className={`haforis-surface-lit w-10 h-10 sm:w-11 sm:h-11 rounded-full border border-border-subtle flex items-center justify-center text-accent-ink ${offset}`}
+              >
+                <Icon className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
+              </m.span>
+            ))}
+          </div>
+
+          <div className="text-center max-w-3xl mx-auto space-y-3">
+            <h2 className="haforis-section-title text-ink-primary [text-wrap:balance] mx-auto">
+              De la factura al dictamen firmado en 3 pasos
+            </h2>
+            <ScrollRevealStatement
+              text="Un solo espacio de trabajo conectado a toda tu operación aduanera"
+              className="text-base sm:text-lg text-ink-primary leading-relaxed"
+            />
+          </div>
         </div>
 
         <div

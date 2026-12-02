@@ -11,7 +11,7 @@ export function SubmittedPaymentsList({ payments }: SubmittedPaymentsListProps) 
 
   return (
     <FunnelCard padding="p-4" className="space-y-3">
-      <h2 className="text-xs font-bold uppercase tracking-wider text-ink-muted">
+      <h2 className="text-xs font-semibold text-ink-muted">
         Reportes de pago registrados
       </h2>
       <div className="divide-y divide-border-hairline">

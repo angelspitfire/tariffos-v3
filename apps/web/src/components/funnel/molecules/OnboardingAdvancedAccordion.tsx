@@ -53,7 +53,7 @@ export function OnboardingAdvancedAccordion({
         <span className="inline-flex min-w-0 items-center gap-2">
           <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-accent-ink" />
           <span className="truncate font-medium">
-            Preferencias operativas ({countryCode} · {defaultIncoterm} · {preferredCurrency} ·{' '}
+            Preferencias operativas ({countryCode} / {defaultIncoterm} / {preferredCurrency} /{' '}
             {REVIEW_MODE_LABELS[approvalWorkflowMode]})
           </span>
         </span>

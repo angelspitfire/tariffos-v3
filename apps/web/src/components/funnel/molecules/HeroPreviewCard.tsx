@@ -15,16 +15,16 @@ export function HeroPreviewCard() {
           <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
         </div>
-        <span className="text-[11px] font-mono text-ink-muted truncate">
-          Haforis · Expediente #EXP-2026-0842 · VE-SENIAT
+        <span className="text-xs font-mono text-ink-muted truncate">
+          Haforis / Expediente #EXP-2026-0842 / VE-SENIAT
         </span>
         <FunnelBadge variant="success">Confianza 96%</FunnelBadge>
       </div>
 
       <div className="p-4 sm:p-5 space-y-4">
         <div className="p-3 rounded-xl bg-surface-muted border border-border-hairline text-xs text-ink-secondary">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted mb-1">
-            Mercancía declarada (Factura + Ficha Técnica)
+          <div className="text-xs font-semibold text-ink-muted mb-1">
+            Mercancía declarada (Factura y Ficha Técnica)
           </div>
           <p className="text-ink-primary font-medium leading-snug">
             Bomba centrífuga sumergible trifásica 2 HP, cuerpo de acero inoxidable AISI 304,
@@ -35,15 +35,15 @@ export function HeroPreviewCard() {
         <div className="p-4 rounded-xl border border-accent-border bg-accent-soft/45 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-accent-ink">
-                <Scale className="w-3 h-3" />
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-ink">
+                <Scale className="w-3 h-3" aria-hidden="true" />
                 Partida arancelaria VE NCM (10 dígitos)
               </div>
               <div className="font-mono text-xl font-bold text-ink-primary tabular-nums mt-0.5">
                 8413.70.10.00
               </div>
-              <p className="text-[11px] text-ink-secondary mt-0.5">
-                Las demás bombas centrífugas — Electrobombas sumergibles.
+              <p className="text-xs text-ink-secondary mt-0.5">
+                Las demás bombas centrífugas: electrobombas sumergibles.
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">

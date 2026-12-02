@@ -33,12 +33,12 @@
   --color-accent: var(--accent-brand);
   --color-accent-ink: oklch(100% 0 0);
   --color-focus: var(--accent-brand);
-  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-dm-sans), "DM Sans", var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: var(--font-jetbrains), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --radius-pill: 999px;
-  --shadow-card: 0 12px 32px -18px oklch(20% 0.02 261 / 0.14);
-  --tracking-display: -0.025em;
+  --shadow-card: 0 10px 28px -18px oklch(20% 0.02 261 / 0.12);
+  --tracking-display: -0.022em;
 }
 :root {
   color-scheme: light;
@@ -73,10 +73,12 @@
   --border-navy: oklch(30% 0.04 262);
   --navy-card-top: oklch(21.5% 0.052 263);
   --navy-card-bottom: oklch(13.5% 0.036 265);
-  --shadow-surface-lit: 0 1px 0 0 oklch(100% 0 0 / 0.85) inset, 0 18px 42px -22px oklch(16% 0.04 264 / 0.16), 0 6px 16px -10px oklch(48% 0.2 261 / 0.08);
-  --shadow-navy-lit: 0 1px 0 0 oklch(100% 0 0 / 0.14) inset, 0 24px 52px -18px oklch(48% 0.22 261 / 0.34);
-  --shadow-btn-lit: 0 1px 0 0 oklch(100% 0 0 / 0.24) inset, 0 12px 28px -10px color-mix(in oklab, var(--accent-brand) 55%, transparent);
-  --shadow-btn-lit-hover: 0 1px 0 0 oklch(100% 0 0 / 0.28) inset, 0 16px 34px -10px color-mix(in oklab, var(--accent-brand) 68%, transparent);
+  --shadow-surface-lit: 0 1px 0 0 oklch(100% 0 0 / 0.85) inset, 0 20px 46px -22px oklch(16% 0.04 264 / 0.16), 0 8px 20px -12px oklch(48% 0.2 261 / 0.1);
+  --shadow-navy-lit: 0 1px 0 0 oklch(100% 0 0 / 0.16) inset, 0 28px 56px -18px oklch(48% 0.22 261 / 0.36);
+  --shadow-btn-lit: 0 1px 0 0 oklch(100% 0 0 / 0.25) inset, 0 14px 30px -10px color-mix(in oklab, var(--accent-brand) 58%, transparent);
+  --shadow-btn-lit-hover: 0 1px 0 0 oklch(100% 0 0 / 0.3) inset, 0 18px 36px -10px color-mix(in oklab, var(--accent-brand) 72%, transparent);
+  --sheen-highlight: oklch(100% 0 0 / 0.24);
+  --spotlight-glow: oklch(56% 0.22 254 / 0.14);
   --point-lo: oklch(68% 0.028 256);
   --point-mid: oklch(46% 0.055 258);
   --point-hi: oklch(24% 0.065 262);
@@ -110,9 +112,9 @@
   --container: 1440px;
   --gutter: 64px;
   --gap-columns: 32px;
-  --section-gap-s: 120px;
-  --section-gap: 144px;
-  --section-gap-l: 176px;
+  --section-gap-s: 76px;
+  --section-gap: 96px;
+  --section-gap-l: 112px;
   --z-base: 1;
   --z-raised: 10;
   --z-dropdown: 100;

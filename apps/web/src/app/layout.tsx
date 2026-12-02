@@ -1,17 +1,24 @@
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import { DM_Sans, Inter, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { MotionProvider } from '@/components/shared/MotionProvider';
 
 import './globals.css';
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const dmSans = DM_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
-  variable: '--font-jakarta',
+  variable: '--font-dm-sans',
+});
+
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  display: 'swap',
+  variable: '--font-inter',
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -44,7 +51,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   const isVercelRuntime = process.env.VERCEL === '1';
 
   return (
-    <html lang="es" className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}>
+    <html lang="es" className={`${dmSans.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
       <body className="bg-surface-app font-sans text-ink-primary antialiased">
         <a
           href="#workspace-main"

@@ -7,6 +7,8 @@ import { LupiMascot } from '@/components/workspace/atoms/LupiMascot';
 import { HERO_SAMPLE_CASES } from '@/lib/funnel/hero-samples';
 import { FunnelBadge } from '../atoms/FunnelBadge';
 import { FunnelButton } from '../atoms/FunnelButton';
+import { HeroSpotlightFrame } from '../atoms/HeroSpotlightFrame';
+import { NcmDigitTicker } from '../atoms/NcmDigitTicker';
 import { HeroPreviewAuditColumn } from './HeroPreviewAuditColumn';
 
 export interface LandingHeroPreviewProps {
@@ -35,11 +37,12 @@ export function LandingHeroPreview({
       : HERO_SAMPLE_CASES[0];
 
   return (
-    <div
-      data-slot="hero"
-      data-kind="product"
-      className="haforis-surface-lit rounded-2xl border border-border-strong/70 p-5 sm:p-7 space-y-5"
-    >
+    <HeroSpotlightFrame className="haforis-surface-lit tos-comet-border rounded-[24px] border border-border-strong/70 ring-1 ring-accent-border/35">
+      <div
+        data-slot="hero"
+        data-kind="product"
+        className="p-5 sm:p-7 space-y-5"
+      >
       <div className="space-y-3">
         <form
           onSubmit={onSubmitPrompt}
@@ -49,9 +52,11 @@ export function LandingHeroPreview({
             <Search className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />
             <input
               type="text"
+              name="mercancia"
+              autoComplete="off"
               value={heroPrompt}
               onChange={(e) => onChangePrompt(e.target.value)}
-              placeholder="Describe una mercancía..."
+              placeholder="Describe una mercancía…"
               aria-label="Describe una mercancía para probar Haforis"
               className="w-full bg-transparent text-sm text-ink-primary placeholder:text-ink-subtle focus:outline-none min-w-0"
             />
@@ -129,9 +134,10 @@ export function LandingHeroPreview({
                   <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Partida arancelaria determinada, verificado por Haforis</span>
                 </div>
-                <div className="font-mono text-3xl sm:text-5xl font-medium tracking-tight text-ink-primary tabular-nums break-words">
-                  {activeCase.hsCode}
-                </div>
+                <NcmDigitTicker
+                  code={activeCase.hsCode}
+                  className="font-mono text-3xl sm:text-5xl font-medium tracking-tight text-ink-primary tabular-nums break-words"
+                />
                 <p className="text-sm text-ink-secondary">{activeCase.hsDescription}</p>
                 <div className="flex flex-wrap gap-1.5 pt-1 text-[11px] font-mono">
                   <span className="px-2.5 py-1 rounded-lg bg-surface-muted border border-border-subtle text-ink-primary">
@@ -168,6 +174,7 @@ export function LandingHeroPreview({
           />
         </m.div>
       </AnimatePresence>
-    </div>
+      </div>
+    </HeroSpotlightFrame>
   );
 }

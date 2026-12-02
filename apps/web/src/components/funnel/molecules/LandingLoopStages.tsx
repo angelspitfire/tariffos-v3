@@ -70,7 +70,7 @@ export function LandingLoopStageNodes({
               x={stage.x}
               y={stage.y}
               textAnchor={stage.align}
-              className={`font-mono text-[12px] tracking-[0.05em] transition-opacity duration-200 ${
+              className={`font-mono text-[12px] transition-opacity duration-200 ${
                 isActive
                   ? 'fill-ink-primary font-semibold opacity-100'
                   : 'fill-ink-secondary opacity-75 hover:opacity-100'

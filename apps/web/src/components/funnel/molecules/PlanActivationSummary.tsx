@@ -73,7 +73,7 @@ export function PlanActivationSummary({
                 key={plan.planId}
                 type="button"
                 onClick={() => onSelectPlan(plan)}
-                className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                className={`w-full text-left p-3 rounded-xl border transition-colors cursor-pointer ${
                   selected
                     ? 'border-accent-brand bg-accent-soft/60 ring-1 ring-accent-brand'
                     : 'border-border-subtle hover:border-border-strong'

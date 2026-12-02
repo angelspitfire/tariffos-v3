@@ -59,8 +59,8 @@ function buildPlanCardViewModel(
       : `Elegir ${plan.name}`;
   const isFlagship = isPopular || isRecommended;
   const cardBorder = isFlagship
-    ? 'border-2 border-accent-brand haforis-navy-lit text-ink-on-inverted'
-    : 'border border-border-subtle haforis-surface-lit text-ink-primary';
+    ? 'border-2 border-accent-brand haforis-navy-lit haforis-card-interactive text-ink-on-inverted'
+    : 'border border-border-subtle haforis-surface-lit haforis-card-interactive text-ink-primary';
   const selectedCycle: SubscriptionBillingCycle = customPricing
     ? 'custom'
     : showAnnual
@@ -92,8 +92,6 @@ function PlanQuotaSummary({ vm }: { vm: ReturnType<typeof buildPlanCardViewModel
         <span>{vm.quotaText} clasif. sin vencimiento</span>
         <span aria-hidden="true" className="h-3 w-px bg-border-subtle" />
         <span>Crédito por {vm.creditableDays} días</span>
-        <span aria-hidden="true" className="h-3 w-px bg-border-subtle" />
-        <span>100% acreditable</span>
       </>
     );
   }
@@ -137,7 +135,15 @@ export function PlanCard({
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 min-h-[24px]">
           <h3 className={`haforis-card-title ${primaryInk}`}>{plan.name}</h3>
-          {vm.badge ? <FunnelBadge variant={vm.badge.variant}>{vm.badge.label}</FunnelBadge> : null}
+          {vm.badge ? (
+            vm.isFlagship ? (
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/15 border border-white/25 text-ink-on-inverted">
+                {vm.badge.label}
+              </span>
+            ) : (
+              <FunnelBadge variant={vm.badge.variant}>{vm.badge.label}</FunnelBadge>
+            )
+          ) : null}
         </div>
 
         <div>
