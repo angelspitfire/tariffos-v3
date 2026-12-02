@@ -16,8 +16,15 @@ export {
   type DutyEngineInput,
   type DutyEngineResult,
 } from './lib/pipeline/duties.js';
+export * from './lib/document-ingestion/index.js';
 export * from './lib/merceology-gate/index.js';
 export * from './lib/pipeline/duty-v2-types.js';
+export type {
+  PdfPageRendererPort,
+  RenderedPdfPage,
+  StructuredExtractionPort,
+  VisualDocumentExtractionInput,
+} from './domain/ports/structured-extraction.port.js';
 export type {
   FiscalContextResolverPort,
   ResolveExchangeRateParams,
