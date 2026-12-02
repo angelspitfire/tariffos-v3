@@ -17,15 +17,15 @@ describe('Haforis Hero Loop & Workflow Neural Graph', () => {
     onJumpToStage: vi.fn(),
   });
 
-  it('renders LandingLoopSvg with monumental H and S flanks and Lupi runner', () => {
+  it('renders LandingLoopSvg with monumental HAF and RIS flanks and Lupi runner', () => {
     render(<LandingLoopSvg {...baseProps()} />);
 
     const svg = screen.getByRole('img', { name: /Ciclo continuo de Haforis/i });
     expect(svg).toBeInTheDocument();
-    const hFlank = svg.querySelector('[data-loop-flank="H"]');
-    const sFlank = svg.querySelector('[data-loop-flank="S"]');
-    expect(hFlank?.textContent?.trim()).toBe('H');
-    expect(sFlank?.textContent?.trim()).toBe('S');
+    const hFlank = svg.querySelector('[data-loop-flank="HAF"]');
+    const sFlank = svg.querySelector('[data-loop-flank="RIS"]');
+    expect(hFlank?.textContent?.trim()).toBe('HAF');
+    expect(sFlank?.textContent?.trim()).toBe('RIS');
     expect(svg.querySelector('[data-lupi-runner="haforis"]')).not.toBeNull();
     expect(screen.getByRole('button', { name: /INGESTA EXPEDIENTE/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /DETECTA VACÍOS TÉCNICOS/i })).toBeInTheDocument();
@@ -33,14 +33,20 @@ describe('Haforis Hero Loop & Workflow Neural Graph', () => {
     expect(screen.getByRole('button', { name: /EMITE DICTAMEN Y SÁBANA/i })).toBeInTheDocument();
   });
 
-  it('places RGI before Dictamen in LOOP_STAGES and keeps visible focus indicator on stage controls', () => {
+  it('places RGI before Dictamen in LOOP_STAGES, separates loop labels vertically, and keeps visible focus indicator', () => {
+    const expediente = LOOP_STAGES.find((s) => s.id === 'expediente');
+    const hitl = LOOP_STAGES.find((s) => s.id === 'hitl');
     const rgi = LOOP_STAGES.find((s) => s.id === 'rgi');
     const dictamen = LOOP_STAGES.find((s) => s.id === 'dictamen');
+    expect(expediente).toBeDefined();
+    expect(hitl).toBeDefined();
     expect(rgi).toBeDefined();
     expect(dictamen).toBeDefined();
     expect(rgi!.peak).toBeLessThan(dictamen!.peak);
     expect(rgi!.dotX).toBe(755);
     expect(rgi!.dotY).toBe(55);
+    expect(rgi!.y).not.toBe(dictamen!.y);
+    expect(expediente!.y).not.toBe(hitl!.y);
 
     render(<LandingLoopSvg {...baseProps()} />);
     const stageButtons = screen.getAllByRole('button');

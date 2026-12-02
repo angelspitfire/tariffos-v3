@@ -28,15 +28,15 @@ export const GLOBAL_LANDING_CONFIG: LandingEditionConfig = {
   hreflang: 'x-default',
   canonicalPath: '/',
   editionLabel: 'Global',
-  normativeBadge: 'Sistema Armonizado OMA · RGI 1 a 6 · Arquitectura Multi-Jurisdicción',
+  normativeBadge: 'Sistema Armonizado OMA, RGI 1 a 6, Arquitectura Multi-Jurisdicción',
   heroHeading: 'Clasificación arancelaria auditable con respaldo RGI',
   heroSubtitle:
     'Valida fichas merceológicas con detección de vacíos técnicos, clasifica lotes Excel y emite dictámenes PDF firmables.',
   demoHeading: 'Validación normativa en minutos, paso a paso',
   demoSubheading: 'Diseñado para agentes de aduanas e importadores que exigen sustento técnico verificable',
   onboardingHref: '/onboarding?plan=pilot&cycle=monthly',
-  footerTag: 'OMA · RGI 1 a 6',
-  seoTitle: 'TariffOS — Clasificación Arancelaria Auditable con IA y Respaldo RGI 1–6',
+  footerTag: 'OMA, RGI 1 a 6',
+  seoTitle: 'Haforis — Clasificación Arancelaria Auditable con IA y Respaldo RGI 1–6',
   seoDescription:
     'Automatiza la clasificación merceológica bajo reglas OMA RGI 1 a 6, valida controles OGA/PGA, liquida tributos CIF y emite dictámenes PDF con Trazabilidad Documental Versionada.',
   faqItems: [
@@ -74,16 +74,16 @@ export const VE_LANDING_CONFIG: LandingEditionConfig = {
   canonicalPath: '/ve',
   editionLabel: 'Venezuela',
   normativeBadge:
-    'Arancel NCM 10 Dígitos · Decreto 4.944 y Reforma 5.198 · Operativa VE-SENIAT',
+    'Arancel NCM 10 Dígitos, Decreto 4.944 y Reforma 5.198 (VE-SENIAT)',
   heroHeading: 'Clasificación arancelaria auditable con respaldo RGI para Venezuela',
   heroSubtitle:
-    'Automatiza la clasificación merceológica a 10 dígitos, valida Regímenes Legales (RL 1–21, COMEX y exoneraciones vigentes) y genera la sábana técnica auditable previa a SIDUNEA.',
+    'Automatiza la clasificación merceológica a 10 dígitos, valida Regímenes Legales (RL 1 al 21, COMEX y exoneraciones vigentes) y genera la sábana técnica auditable previa a SIDUNEA.',
   demoHeading: 'Validación normativa en minutos, antes de declarar en SIDUNEA',
   demoSubheading:
     'Evita retenciones en reconocimiento, multas ancladas al TCMMV (BCV) y discrepancias de Unidad Física, Ex.AEC o Regímenes Legales',
   onboardingHref: '/onboarding?plan=pilot&cycle=monthly&country=VE',
-  footerTag: 'RGI 1 a 6 · VE-SENIAT',
-  seoTitle: 'TariffOS Venezuela — Clasificación Arancelaria NCM 10 Dígitos (Decreto 4.944 / 5.198 y RGI)',
+  footerTag: 'RGI 1 a 6, VE-SENIAT',
+  seoTitle: 'Haforis Venezuela — Clasificación Arancelaria NCM 10 Dígitos (Decreto 4.944 / 5.198 y RGI)',
   seoDescription:
     'Clasificación merceológica auditable a 10 dígitos para agencias de aduanas e importadores en Venezuela. Valida RGI 1–6, Regímenes Legales 1–21, COMEX y Unidad Física antes de declarar en SIDUNEA.',
   faqItems: [
@@ -149,7 +149,7 @@ export function buildLandingMetadata(config: LandingEditionConfig) {
       title: config.seoTitle,
       description: config.seoDescription,
       url: config.canonicalPath,
-      siteName: 'TariffOS',
+      siteName: 'Haforis',
       locale: config.slug === 've' ? 'es_VE' : 'es_ES',
       type: 'website' as const,
     },
@@ -168,7 +168,7 @@ export function buildLandingJsonLd(config: LandingEditionConfig) {
     '@graph': [
       {
         '@type': 'SoftwareApplication',
-        name: 'TariffOS',
+        name: 'Haforis',
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web',
         url: `${siteUrl}${config.canonicalPath}`,

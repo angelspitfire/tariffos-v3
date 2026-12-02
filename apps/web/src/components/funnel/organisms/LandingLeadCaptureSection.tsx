@@ -16,7 +16,7 @@ import { LeadEnterpriseFields } from '../molecules/LeadEnterpriseFields';
 export { SELECT_LEAD_INTENT_EVENT };
 
 const BASE_INPUT_CLS =
-  'w-full min-h-[44px] rounded-xl border bg-surface-input px-3 text-sm text-ink-primary placeholder:text-ink-subtle outline-2 outline-transparent -outline-offset-2 focus-visible:outline-accent-brand transition-colors';
+  'w-full min-h-[48px] rounded-xl border bg-surface-input px-3.5 text-sm text-ink-primary placeholder:text-ink-subtle outline-2 outline-transparent -outline-offset-2 focus-visible:outline-accent-brand transition-colors';
 
 function fieldInputClass(hasError?: string): string {
   return `${BASE_INPUT_CLS} ${
@@ -42,18 +42,43 @@ export function LandingLeadCaptureSection({
       : 'Solicitar contacto';
 
   return (
-    <section id="contacto" className="py-20 sm:py-24">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="text-center max-w-2xl mx-auto space-y-3">
-          <h2 className="text-[clamp(2rem,3vw+0.8rem,3.25rem)] font-medium tracking-[-0.03em] text-ink-primary leading-[1.08] [text-wrap:balance] mx-auto">
-            ¿Necesitas una demo guiada o un plan a medida para tu agencia?
+    <section
+      id="contacto"
+      className="py-[var(--section-gap-s)] bg-surface-app haforis-band-lit border-t border-border-hairline"
+    >
+      <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+        <div className="lg:col-span-5 space-y-4">
+          <h2 className="haforis-section-title text-ink-primary [text-wrap:balance]">
+            ¿Necesitas una demo guiada o un plan a medida?
           </h2>
-          <p className="text-base text-ink-secondary leading-relaxed">
+          <p className="text-base text-ink-secondary leading-relaxed max-w-[46ch]">
             Probamos Haforis en vivo con una factura real de tu operación o cotizamos tu despliegue Enterprise en menos de 24 horas hábiles.
           </p>
+          <div className="pt-2 flex flex-col items-start gap-2.5 text-sm text-ink-muted">
+            {whatsAppUrl ? (
+              <a
+                href={whatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 font-semibold text-accent-ink hover:underline underline-offset-4 whitespace-nowrap"
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Escribir por WhatsApp Comercial</span>
+              </a>
+            ) : null}
+            <span>
+              Correo directo:{' '}
+              <a
+                href="mailto:soporte@tariffos.app"
+                className="font-semibold text-ink-primary hover:text-accent-ink underline-offset-4 hover:underline"
+              >
+                soporte@tariffos.app
+              </a>
+            </span>
+          </div>
         </div>
 
-        <div className="max-w-[820px] mx-auto rounded-[24px] border border-border-subtle bg-surface-panel p-6 sm:p-8 shadow-card">
+        <div className="lg:col-span-7 haforis-surface-lit rounded-xl border border-border-subtle p-6 sm:p-8 min-w-0">
           {form.submittedEmail ? (
             <LeadCaptureSuccessCard
               submittedEmail={form.submittedEmail}
@@ -93,36 +118,14 @@ export function LandingLeadCaptureSection({
                   <span>{form.serverError}</span>
                 </div>
               ) : null}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border-hairline">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-                  {whatsAppUrl ? (
-                    <a
-                      href={whatsAppUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 font-semibold text-accent-ink hover:underline underline-offset-4"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                      Escribir por WhatsApp Comercial
-                    </a>
-                  ) : null}
-                  <span>
-                    O escríbenos a{' '}
-                    <a
-                      href="mailto:soporte@tariffos.app"
-                      className="font-semibold text-ink-primary hover:text-accent-ink underline-offset-4 hover:underline"
-                    >
-                      soporte@tariffos.app
-                    </a>
-                  </span>
-                </div>
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-3 border-t border-border-hairline">
                 <button
                   type="submit"
                   disabled={form.submitting}
-                  className="inline-flex items-center gap-2 rounded-full bg-accent-brand px-6 min-h-[44px] text-xs font-semibold text-white hover:bg-accent-brand-hover disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-accent-brand focus-visible:outline-offset-2 active:translate-y-px whitespace-nowrap"
+                  className="inline-flex items-center gap-2 rounded-full bg-accent-brand px-6 min-h-[48px] text-sm font-semibold text-ink-on-accent hover:bg-accent-brand-hover disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer transition-colors active:translate-y-px whitespace-nowrap"
                 >
-                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
-                  {submitLabel}
+                  <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{submitLabel}</span>
                 </button>
               </div>
             </form>

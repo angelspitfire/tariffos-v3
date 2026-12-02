@@ -48,8 +48,9 @@ describe('LandingHero', () => {
 
   it('renders live A2UI 10-digit VE NCM preview verdicts aligned with Consolidado 2026 (Decreto 4.944 / 5.198)', async () => {
     const user = userEvent.setup();
-    render(<LandingHero requiresAuth={false} />);
+    const { container } = render(<LandingHero requiresAuth={false} />);
 
+    expect(container.querySelector('[data-lupi-state="idle"]')).not.toBeNull();
     expect(screen.getByText('8413.70.10.00')).toBeInTheDocument();
     expect(screen.getByText('14%')).toBeInTheDocument();
     expect(screen.getByText('AEC Base')).toBeInTheDocument();

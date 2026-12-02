@@ -9,7 +9,7 @@ import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700', '800'],
   display: 'swap',
   variable: '--font-jakarta',
 });
@@ -29,7 +29,7 @@ const metadataBase = new URL(
 
 export const metadata: Metadata = {
   metadataBase,
-  title: 'TariffOS · Clasificación Arancelaria Inteligente',
+  title: 'Haforis · Clasificación Arancelaria Inteligente',
   description: 'Estación de trabajo aduanero y clasificación arancelaria asistida por IA',
 };
 

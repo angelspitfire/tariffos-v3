@@ -6,8 +6,6 @@ import {
 } from '@/lib/funnel/country-landings';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 import { serializeSafeJsonLd } from '@/lib/security/safe-json-ld';
-import { CometSectionDivider } from '../atoms/CometSectionDivider';
-import { ScrollReveal } from '../atoms/ScrollReveal';
 import { GeoCountrySuggestionBanner } from '../molecules/GeoCountrySuggestionBanner';
 import { PublicMarketingShell } from '../organisms/PublicMarketingShell';
 import { LandingHero } from '../organisms/LandingHero';
@@ -47,26 +45,19 @@ export function LandingPageTemplate({
         <GeoCountrySuggestionBanner detectedCountryCode={detectedCountryCode} />
       ) : null}
       <LandingHero config={config} />
-      <CometSectionDivider />
-      <ScrollReveal>
-        <LandingShowcaseCarousel />
-      </ScrollReveal>
-      <CometSectionDivider />
-      <ScrollReveal>
-        <LandingWorkflowSection />
-      </ScrollReveal>
-      <CometSectionDivider />
-      <ScrollReveal>
-        <PricingSection plans={plans} />
-      </ScrollReveal>
-      <CometSectionDivider />
-      <ScrollReveal>
-        <LandingLeadCaptureSection
-          defaultCountry={config.countryCode ?? 'VE'}
-          landingPath={config.canonicalPath}
-        />
-      </ScrollReveal>
-      <LandingFaqFooter config={config} showCountrySwitcher={showSwitcher} />
+      <LandingShowcaseCarousel />
+      <LandingWorkflowSection />
+      <PricingSection plans={plans} />
+      <LandingFaqFooter
+        config={config}
+        showCountrySwitcher={showSwitcher}
+        beforeFooter={
+          <LandingLeadCaptureSection
+            defaultCountry={config.countryCode ?? 'VE'}
+            landingPath={config.canonicalPath}
+          />
+        }
+      />
     </PublicMarketingShell>
   );
 }

@@ -19,7 +19,7 @@ export interface LeadEnterpriseFieldsProps {
 }
 
 const PILL_BASE =
-  'min-h-[38px] px-3 rounded-xl border text-xs font-medium flex items-center justify-center text-center cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-brand has-[:focus-visible]:outline-offset-2 active:translate-y-px';
+  'min-h-[44px] px-3 rounded-xl border text-xs font-medium flex items-center justify-center text-center cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-brand has-[:focus-visible]:outline-offset-2 active:translate-y-px';
 
 export function LeadEnterpriseFields({
   values,
@@ -124,9 +124,9 @@ export function LeadEnterpriseFields({
             return (
               <label
                 key={chip.id}
-                className={`min-h-[36px] px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-brand has-[:focus-visible]:outline-offset-2 active:translate-y-px ${
+                className={`min-h-[40px] px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent-brand has-[:focus-visible]:outline-offset-2 active:translate-y-px ${
                   selected
-                    ? 'border-accent-brand bg-accent-brand text-white font-semibold'
+                    ? 'border-accent-brand bg-accent-brand text-ink-on-accent font-semibold'
                     : 'border-border-subtle bg-surface-muted text-ink-secondary hover:text-ink-primary'
                 }`}
               >

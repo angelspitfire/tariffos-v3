@@ -62,49 +62,48 @@ export function PlanRecommender({
   return (
     <div
       id="recomendador"
-      className="rounded-xl border border-accent-border bg-accent-soft/45 overflow-hidden"
+      className="rounded-[20px] border border-border-subtle bg-surface-panel overflow-hidden"
     >
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        className="w-full px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 text-left hover:bg-accent-soft/70 transition-colors cursor-pointer"
-      >
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-7 h-7 rounded-lg bg-accent-brand/15 text-accent-ink flex items-center justify-center shrink-0">
-            <Sparkles className="w-3.5 h-3.5" />
-          </div>
+      <div className="px-5 py-3.5 min-h-[52px] flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <Sparkles className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-ink-primary">
+            <div className="text-sm font-medium text-ink-primary">
               ¿No sabes qué plan elegir? Usa el recomendador rápido
             </div>
-            <div className="text-[11px] text-ink-muted leading-snug">
+            <div className="text-xs text-ink-muted leading-snug">
               Indica volumen, equipo y necesidades de lotes para sugerirte el plan óptimo.
             </div>
           </div>
         </div>
-        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent-ink shrink-0">
-          {isOpen ? 'Ocultar' : 'Recomendar plan'}
-          {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-        </span>
-      </button>
+        <button
+          type="button"
+          onClick={() => setIsOpen((prev) => !prev)}
+          aria-expanded={isOpen}
+          className="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-full border border-border-strong bg-surface-app hover:bg-surface-hover text-xs font-medium text-accent-ink shrink-0 whitespace-nowrap transition-colors cursor-pointer"
+        >
+          <span>{isOpen ? 'Ocultar' : 'Recomendar plan'}</span>
+          {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
+      </div>
 
       {isOpen ? (
-        <div className="px-4 pb-4 pt-2 border-t border-accent-border/60 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div className="lg:col-span-7 space-y-3">
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+        <div className="px-5 pb-5 pt-4 border-t border-border-subtle grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-7 space-y-4">
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-ink-muted">
                 1. Clasificaciones estimadas por mes
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {visibleVolumes.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => setMonthlyVolume(opt.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    className={`px-3 min-h-[40px] rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                       monthlyVolume === opt.id
                         ? 'bg-surface-inverted text-ink-on-inverted border-transparent'
-                        : 'bg-surface-panel text-ink-secondary border-border-subtle hover:border-border-strong'
+                        : 'bg-surface-app text-ink-secondary border-border-subtle hover:border-border-strong'
                     }`}
                   >
                     {opt.label}
@@ -113,20 +112,20 @@ export function PlanRecommender({
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-ink-muted">
                 2. Tamaño del equipo
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {RECOMMENDER_TEAM_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"
                     onClick={() => setTeamSize(opt.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
+                    className={`px-3 min-h-[40px] rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                       teamSize === opt.id
                         ? 'bg-surface-inverted text-ink-on-inverted border-transparent'
-                        : 'bg-surface-panel text-ink-secondary border-border-subtle hover:border-border-strong'
+                        : 'bg-surface-app text-ink-secondary border-border-subtle hover:border-border-strong'
                     }`}
                   >
                     {opt.label}
@@ -135,22 +134,22 @@ export function PlanRecommender({
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-ink-muted">
                 3. Capacidades clave
               </div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   aria-pressed={needsBatch}
                   onClick={() => setNeedsBatch((prev) => !prev)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                  className={`px-3 min-h-[40px] rounded-full text-xs font-normal border transition-colors cursor-pointer whitespace-nowrap ${
                     needsBatch
-                      ? 'bg-accent-brand/15 text-accent-ink border-accent-brand'
-                      : 'bg-surface-panel text-ink-secondary border-border-subtle hover:border-border-strong'
+                      ? 'bg-accent-soft text-accent-ink border-accent-brand'
+                      : 'bg-surface-app text-ink-secondary border-border-subtle hover:border-border-strong'
                   }`}
                 >
-                  Carga por lotes (Excel/CSV)
+                  Carga por lotes
                 </button>
                 {RECOMMENDER_EXTRA_CAPABILITIES.map((opt) => {
                   const active = capabilities.includes(opt.id);
@@ -160,10 +159,10 @@ export function PlanRecommender({
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleCapability(opt.id)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                      className={`px-3 min-h-[40px] rounded-full text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
                         active
-                          ? 'bg-accent-brand/15 text-accent-ink border-accent-brand'
-                          : 'bg-surface-panel text-ink-secondary border-border-subtle hover:border-border-strong'
+                          ? 'bg-accent-soft text-accent-ink border-accent-brand'
+                          : 'bg-surface-app text-ink-secondary border-border-subtle hover:border-border-strong'
                       }`}
                     >
                       {opt.label}

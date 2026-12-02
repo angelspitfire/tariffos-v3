@@ -7,7 +7,7 @@ export type FunnelButtonSize = 'sm' | 'md' | 'lg';
 
 const VARIANT_CLASSES: Record<FunnelButtonVariant, string> = {
   primary:
-    'bg-accent-brand hover:bg-accent-brand-hover text-white border-transparent shadow-xs',
+    'bg-accent-brand hover:bg-accent-brand-hover text-ink-on-accent border-transparent shadow-xs',
   outline:
     'bg-surface-panel hover:bg-surface-hover text-ink-primary border-border-strong',
   ghost: 'bg-transparent hover:bg-surface-subtle text-ink-secondary hover:text-ink-primary border-transparent',

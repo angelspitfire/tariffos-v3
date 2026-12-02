@@ -73,7 +73,7 @@ export function LandingLoopStageNodes({
               className={`font-mono text-[12px] tracking-[0.05em] transition-opacity duration-200 ${
                 isActive
                   ? 'fill-ink-primary font-semibold opacity-100'
-                  : 'fill-ink-secondary opacity-50 hover:opacity-80'
+                  : 'fill-ink-secondary opacity-75 hover:opacity-100'
               }`}
             >
               <tspan x={stage.x} dy="0">
@@ -110,7 +110,7 @@ export function FrostedInfinityTrack({
       <path
         d={FIGURE_EIGHT_PATH}
         fill="none"
-        className="stroke-black/[0.04] dark:stroke-black/30"
+        className="stroke-ink-primary/[0.09] dark:stroke-black/45"
         strokeWidth="44"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -120,7 +120,7 @@ export function FrostedInfinityTrack({
         ref={pathRef}
         d={FIGURE_EIGHT_PATH}
         fill="none"
-        className="stroke-white/95 dark:stroke-white/[0.14]"
+        className="stroke-surface-muted dark:stroke-white/[0.14]"
         strokeWidth="36"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -128,7 +128,7 @@ export function FrostedInfinityTrack({
       <path
         d={FIGURE_EIGHT_PATH}
         fill="none"
-        className="stroke-black/[0.05] dark:stroke-white/[0.10]"
+        className="stroke-border-strong/60 dark:stroke-white/[0.16]"
         strokeWidth="1"
       />
       <path

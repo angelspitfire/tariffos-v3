@@ -1,7 +1,6 @@
 'use client';
 
 import type { RefObject } from 'react';
-import { LandingLoopDefs } from './LandingLoopStages';
 import { NEURAL_STAGES, type LandingLoopSvgProps } from './landing-loop-data';
 
 const NEURAL_COMET_PATH =
@@ -53,15 +52,29 @@ export function LandingNeuralGraphSvg({
       aria-label="Grafo neural RGI de Haforis: ruta de decisión del Sistema Armonizado"
       className="relative z-10 w-full h-auto overflow-visible"
     >
-      <LandingLoopDefs idPrefix="haforis-neural" />
+      <defs>
+        <linearGradient id="haforis-neural-comet" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="var(--accent-brand)" stopOpacity="0" />
+          <stop offset="55%" stopColor="var(--accent-brand)" stopOpacity="0.85" />
+          <stop offset="100%" stopColor="var(--ink-primary)" stopOpacity="1" />
+        </linearGradient>
+        <radialGradient id="haforis-neural-dot-glow">
+          <stop offset="0%" stopColor="var(--accent-brand)" stopOpacity="0.55" />
+          <stop offset="55%" stopColor="var(--accent-brand)" stopOpacity="0.2" />
+          <stop offset="100%" stopColor="var(--accent-brand)" stopOpacity="0" />
+        </radialGradient>
+        <filter id="haforis-neural-blur" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+      </defs>
 
       {SECONDARY_EDGES.map((d) => (
         <path
           key={d}
           d={d}
           fill="none"
-          className="stroke-white/65 dark:stroke-white/[0.08]"
-          strokeWidth="6"
+          className="stroke-border-subtle"
+          strokeWidth="4"
           strokeLinecap="round"
           aria-hidden="true"
         />
@@ -70,16 +83,16 @@ export function LandingNeuralGraphSvg({
       <path
         d={NEURAL_COMET_PATH}
         fill="none"
-        className="stroke-black/[0.04] dark:stroke-black/30"
-        strokeWidth="16"
+        className="stroke-border-hairline"
+        strokeWidth="14"
         strokeLinecap="round"
-        transform="translate(0, 4)"
+        transform="translate(0, 3)"
       />
       <path
         ref={pathRef}
         d={NEURAL_COMET_PATH}
         fill="none"
-        className="stroke-white/95 dark:stroke-white/[0.14]"
+        className="stroke-surface-panel"
         strokeWidth="12"
         strokeLinecap="round"
       />
@@ -103,7 +116,7 @@ export function LandingNeuralGraphSvg({
                 cx={node.x}
                 cy={node.y}
                 r={node.r + 10}
-                className="fill-blue-600/15 dark:fill-sky-400/20"
+                className="fill-accent-soft"
               />
             ) : null}
             <circle
@@ -112,8 +125,8 @@ export function LandingNeuralGraphSvg({
               r={node.r}
               className={`transition-colors duration-300 ${
                 isActive
-                  ? 'fill-white dark:fill-slate-900 stroke-blue-600 dark:stroke-sky-400'
-                  : 'fill-white/90 dark:fill-white/[0.10] stroke-black/[0.06] dark:stroke-white/[0.12]'
+                  ? 'fill-surface-panel stroke-accent-brand'
+                  : 'fill-surface-panel stroke-border-strong'
               }`}
               strokeWidth={isActive ? 2.5 : 1}
             />
@@ -122,7 +135,7 @@ export function LandingNeuralGraphSvg({
                 cx={node.x}
                 cy={node.y}
                 r={4.5}
-                className={isActive ? 'fill-blue-600 dark:fill-sky-400' : 'fill-ink-muted/40'}
+                className={isActive ? 'fill-accent-brand' : 'fill-ink-muted'}
               />
             ) : null}
           </>
@@ -157,40 +170,19 @@ export function LandingNeuralGraphSvg({
               x={stage.x}
               y={stage.y}
               textAnchor={stage.align}
-              className={`font-mono text-[12px] tracking-[0.05em] transition-opacity duration-200 ${
-                isActive
-                  ? 'fill-ink-primary font-semibold opacity-100'
-                  : 'fill-ink-secondary opacity-50 hover:opacity-80'
+              className={`font-mono text-[14px] transition-colors duration-200 ${
+                isActive ? 'fill-ink-primary font-semibold' : 'fill-ink-secondary font-medium'
               }`}
             >
-              <tspan x={stage.x} dy="0">
-                {stage.labelTop}
-              </tspan>
-              <tspan x={stage.x} dy="15">
-                {stage.labelBottom}
-              </tspan>
+              <tspan x={stage.x} dy="0">{stage.labelTop}</tspan>
+              <tspan x={stage.x} dy="15">{stage.labelBottom}</tspan>
             </text>
           </g>
         );
       })}
 
-      <circle
-        ref={glowRef}
-        cx="180"
-        cy="180"
-        r="44"
-        fill="url(#haforis-neural-dot-glow)"
-        className="pointer-events-none"
-        aria-hidden="true"
-      />
-      <circle
-        ref={dotRef as RefObject<SVGCircleElement | null>}
-        cx="180"
-        cy="180"
-        r="5.5"
-        className="pointer-events-none fill-ink-primary"
-        aria-hidden="true"
-      />
+      <circle ref={glowRef} cx="180" cy="180" r="44" fill="url(#haforis-neural-dot-glow)" className="pointer-events-none" aria-hidden="true" />
+      <circle ref={dotRef as RefObject<SVGCircleElement | null>} cx="180" cy="180" r="5.5" className="pointer-events-none fill-ink-primary" aria-hidden="true" />
     </svg>
   );
 }

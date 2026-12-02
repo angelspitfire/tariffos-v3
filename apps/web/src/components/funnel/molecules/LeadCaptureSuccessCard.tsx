@@ -35,7 +35,7 @@ export function LeadCaptureSuccessCard({
       <button
         type="button"
         onClick={onReset}
-        className="px-4 min-h-[40px] rounded-full border border-border-strong text-xs font-semibold text-ink-primary hover:bg-surface-hover cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-accent-brand focus-visible:outline-offset-2 active:translate-y-px"
+        className="px-4 min-h-[44px] rounded-full border border-border-strong text-xs font-semibold text-ink-primary hover:bg-surface-hover cursor-pointer transition-colors whitespace-nowrap active:translate-y-px"
       >
         Enviar otra consulta
       </button>
