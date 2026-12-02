@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { useAui } from '@assistant-ui/react';
+import { useAui, useAuiState } from '@assistant-ui/react';
 import type { ApprovalWorkflowMode } from '@tariffos/shared-types';
 import {
   areLiveRuntimeReportsEqual,
@@ -49,6 +49,8 @@ export function EveRuntimeObserver({
   onRegisterSend,
 }: EveRuntimeObserverProps) {
   const aui = useAui();
+  const messages = useAuiState((s) => s.thread.messages);
+  const isRunning = useAuiState((s) => s.thread.isRunning);
   const seenEnvelopesRef = useRef<Map<string, string>>(new Map());
   const msgCacheRef = useRef<Map<string, EveObserverCachedMsg>>(new Map());
   const lastSyncSigRef = useRef<string>('');
@@ -63,56 +65,48 @@ export function EveRuntimeObserver({
     onRuntimeStatusRef.current = onRuntimeStatus;
   });
 
-  const syncFromStore = useEffectEvent(() => {
-    const state = aui.thread.getState();
-    const { messages, isRunning } = state;
+  const syncFromStore = useEffectEvent(
+    (
+      nextMessages: typeof messages,
+      nextIsRunning: boolean,
+    ) => {
+      const report = extractLiveRuntimeReportFromEve(nextMessages, nextIsRunning);
+      if (!arePendingArtifactsEqual(lastPendingRef.current, report.pendingArtifacts)) {
+        lastPendingRef.current = report.pendingArtifacts;
+        onStreamingActivity?.(report.pendingArtifacts);
+      }
+      if (!lastReportRef.current || !areLiveRuntimeReportsEqual(lastReportRef.current, report)) {
+        lastReportRef.current = report;
+        onRuntimeStatus?.(report);
+      }
 
-    const report = extractLiveRuntimeReportFromEve(messages, isRunning);
-    if (!arePendingArtifactsEqual(lastPendingRef.current, report.pendingArtifacts)) {
-      lastPendingRef.current = report.pendingArtifacts;
-      onStreamingActivity?.(report.pendingArtifacts);
-    }
-    if (!lastReportRef.current || !areLiveRuntimeReportsEqual(lastReportRef.current, report)) {
-      lastReportRef.current = report;
-      onRuntimeStatus?.(report);
-    }
+      if (nextMessages.length === 0) return;
 
-    if (messages.length === 0) return;
+      const batch = collectEveObserverSyncBatch({
+        messages: nextMessages,
+        isRunning: nextIsRunning,
+        jurisdictionId,
+        approvalWorkflowMode,
+        msgCache: msgCacheRef.current,
+        seenEnvelopes: seenEnvelopesRef.current,
+      });
 
-    const batch = collectEveObserverSyncBatch({
-      messages,
-      isRunning,
-      jurisdictionId,
-      approvalWorkflowMode,
-      msgCache: msgCacheRef.current,
-      seenEnvelopes: seenEnvelopesRef.current,
-    });
+      for (const envMsg of batch.newEnvelopes) {
+        onEnvelopeDiscovered?.(envMsg);
+      }
 
-    for (const envMsg of batch.newEnvelopes) {
-      onEnvelopeDiscovered?.(envMsg);
-    }
+      if (!onSyncMessages || batch.mappedAll.length === 0) return;
+      if (nextIsRunning && !batch.latestCanvasMsgId) return;
+      if (batch.signature === lastSyncSigRef.current) return;
 
-    if (!onSyncMessages || batch.mappedAll.length === 0) return;
-    if (isRunning && !batch.latestCanvasMsgId) return;
-    if (batch.signature === lastSyncSigRef.current) return;
-
-    lastSyncSigRef.current = batch.signature;
-    onSyncMessages(batch.mappedAll, isRunning ? null : batch.latestCanvasMsgId);
-  });
+      lastSyncSigRef.current = batch.signature;
+      onSyncMessages(batch.mappedAll, nextIsRunning ? null : batch.latestCanvasMsgId);
+    },
+  );
 
   useEffect(() => {
-    let active = true;
-    queueMicrotask(() => {
-      if (active) syncFromStore();
-    });
-    const unsubscribe = aui.subscribe(() => {
-      if (active) syncFromStore();
-    });
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [aui, approvalWorkflowMode, jurisdictionId]);
+    syncFromStore(messages, isRunning);
+  }, [messages, isRunning, approvalWorkflowMode, jurisdictionId]);
 
   useEffect(
     () => () => {

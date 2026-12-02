@@ -19,6 +19,7 @@ test.describe('Canvas Workflows (Classification, CIF, Review & PDF)', () => {
     await promptBox.fill('Inversor solar híbrido 5 kW 48V MPPT');
     await promptBox.press('Enter');
 
+    await page.getByRole('button', { name: /Mostrar panel Canvas/i }).click();
     await expect(page.getByRole('heading', { name: 'Dictamen Técnico' })).toBeVisible();
     await expect(page.getByText('8504.40.90.00').first()).toBeVisible();
 

@@ -63,6 +63,7 @@ test.describe('Process Hub, Quick-Lookup Isolation & Inbox-Zero Sidebar', () => 
     await promptBox.fill('Inversor solar híbrido 5 kW 48V MPPT');
     await promptBox.press('Enter');
 
+    await page.getByRole('button', { name: /Mostrar panel Canvas/i }).click();
     await expect(page.getByRole('heading', { name: 'Dictamen Técnico' })).toBeVisible();
     await page.getByRole('button', { name: /Etiquetar cliente o referencia/i }).click();
     await page.getByLabel(/Cliente o referencia del despacho/i).fill('Polar · BL-100');

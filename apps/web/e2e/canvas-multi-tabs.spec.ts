@@ -16,6 +16,7 @@ test.describe('Multi-Tab Closeable Canvas & Artifact Drawer (C1)', () => {
     await promptBox.fill('Inversor solar híbrido 5 kW 48V MPPT');
     await promptBox.press('Enter');
 
+    await page.getByRole('button', { name: /Mostrar panel Canvas/i }).click();
     const tablist = page.getByRole('tablist', { name: 'Pestañas del Canvas' });
     await expect(tablist.getByRole('tab', { name: /Dictamen/i })).toBeVisible();
     await expect(tablist.getByRole('tab', { name: /Tributos CIF/i })).toBeVisible();

@@ -225,6 +225,15 @@ export async function mockClassifyStreamRoute(
   });
 }
 
+export async function enableAutoOpenCanvas(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /Cuenta y ajustes/i }).click();
+  await page.getByRole('button', { name: /Configuración/i }).click();
+  await page.getByRole('button', { name: /Preferencias/i }).click();
+  await page.getByLabel(/Abrir Canvas automáticamente/i).check();
+  await page.getByRole('button', { name: /Guardar cambios/i }).click();
+  await page.getByRole('dialog', { name: /Configuración del workspace/i }).waitFor({ state: 'hidden' });
+}
+
 export async function mockBatchUploadRoute(
   page: Page,
   envelope: A2UIEnvelope = buildBatchManifestEnvelope(),

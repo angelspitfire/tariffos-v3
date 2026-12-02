@@ -99,11 +99,16 @@ test.describe('Workspace Fase 3 — Agent Steps, Context Pills & Empty Operation
       });
     });
 
-    const stepper = page.getByLabel('Pasos del agente');
+    const thinkingToggle = page.getByRole('button', { name: /Haforis pensando.*Aplicando RGI 1→6 y notas legales…/i });
+    await expect(thinkingToggle).toBeVisible();
+    await thinkingToggle.click();
+
+    const stepper = page.getByRole('list', { name: 'Historial de pasos del agente' });
     await expect(stepper).toBeVisible();
     await expect(stepper).toContainText('Arancel consultado');
     await expect(stepper).toContainText('Aplicando RGI 1→6 y notas legales…');
     await page.screenshot({ path: testInfo.outputPath('p3-live-agent-steps.png') });
+    await thinkingToggle.click();
 
     await page.evaluate(
       (commit) => {
