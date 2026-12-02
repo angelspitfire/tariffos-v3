@@ -77,6 +77,26 @@ async function applyRlsContext(tx: Prisma.TransactionClient, tenantId: string): 
   await tx.$executeRaw`SELECT set_config('app.current_tenant', ${tenantId}, true)`;
 }
 
+function dispatchOnTx(
+  tx: Prisma.TransactionClient,
+  model: string | undefined,
+  operation: string,
+  nextArgs: JsonArgs,
+  fallback: (args: JsonArgs) => Promise<unknown>,
+): Promise<unknown> {
+  if (!model) return fallback(nextArgs);
+  const delegateKey = model.charAt(0).toLowerCase() + model.slice(1);
+  const txRecord = tx as unknown as Record<string, unknown>;
+  const delegate = txRecord[delegateKey];
+  if (delegate && typeof delegate === 'object') {
+    const fn = (delegate as Record<string, unknown>)[operation];
+    if (typeof fn === 'function') {
+      return (fn as (args: JsonArgs) => Promise<unknown>).call(delegate, nextArgs);
+    }
+  }
+  return fallback(nextArgs);
+}
+
 async function runInTenantTx<T>(
   base: PrismaClient,
   tenantId: string,
@@ -116,7 +136,9 @@ export function createTenantClientWithBase(base: PrismaClient, tenantId: string)
       $allModels: {
         async $allOperations({ model, operation, args, query }) {
           const nextArgs = injectTenantArgs(model, operation, args, normalizedTenantId);
-          return runInTenantTx(base, normalizedTenantId, () => query(nextArgs));
+          return runInTenantTx(base, normalizedTenantId, (tx) =>
+            dispatchOnTx(tx, model, operation, nextArgs, query),
+          );
         },
       },
     },

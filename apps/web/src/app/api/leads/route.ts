@@ -1,4 +1,4 @@
-import { prisma } from '@tariffos/database';
+import { db } from '@tariffos/database';
 import {
   CreateLeadInputSchema,
   type AdminLeadRecord,
@@ -70,7 +70,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ mode: 'offline', lead }, { status: 201 });
   }
 
-  const row = await prisma.waitlistLead.upsert({
+  const row = await db.forSystem().waitlistLead.upsert({
     where: { email },
     update: {
       name: input.name ?? undefined,

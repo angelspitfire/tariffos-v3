@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { prisma } from '@tariffos/database';
+import { db } from '@tariffos/database';
 import {
   ManualPaymentMethodSchema,
   ManualPaymentRecordSchema,
@@ -57,7 +57,8 @@ export async function GET(request: Request): Promise<Response> {
   const auth = await resolveCloudTenantContext();
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
-  const rows = await prisma.payment.findMany({
+  const tenantDb = db.forTenant(auth.context.tenantId);
+  const rows = await tenantDb.payment.findMany({
     where: { tenantId: auth.context.tenantId },
     orderBy: { createdAt: 'desc' },
     take: 50,
@@ -126,7 +127,8 @@ export async function POST(request: Request): Promise<Response> {
   const auth = await resolveCloudTenantContext();
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
-  const created = await prisma.payment.create({
+  const tenantDb = db.forTenant(auth.context.tenantId);
+  const created = await tenantDb.payment.create({
     data: {
       tenantId: auth.context.tenantId,
       status: 'PENDING',
