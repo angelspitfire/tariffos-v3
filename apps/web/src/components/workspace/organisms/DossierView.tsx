@@ -137,6 +137,7 @@ export function DossierView({
           hsCode={dossier.hsCode}
           confidencePct={dossier.confidencePct}
           rgiSteps={dossier.rgiSteps}
+          rejectedAlternatives={dossier.rejectedAlternatives}
           flagsCount={dossier.flags?.length ?? 0}
           unresolvedCount={dossier.unresolved?.length ?? 0}
           onOpenRgi={onOpenRgi}
