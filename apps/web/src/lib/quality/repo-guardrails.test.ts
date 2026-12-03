@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  checkAtomicDesignInversions,
   checkDuplicateCssTokens,
   checkForbiddenRawDialogs,
   checkMachineLocalPaths,
@@ -111,5 +112,28 @@ describe('repo-guardrails', () => {
     ]);
     expect(bad).toHaveLength(3);
     expect(bad.every((i) => i.code === 'hardcoded_local_path')).toBe(true);
+  });
+
+  it('rejects molecules importing organisms or templates while allowing atoms, molecules, lib, and test files', () => {
+    const ok = checkAtomicDesignInversions([
+      {
+        file: 'apps/web/src/components/workspace/molecules/GoodCard.tsx',
+        content: "import { Badge } from '../atoms/Badge';\nimport { Helper } from './Helper';",
+      },
+      {
+        file: 'apps/web/src/components/funnel/molecules/LandingLoopSvg.test.tsx',
+        content: "import { LandingLoopHero } from '../organisms/LandingLoopHero';",
+      },
+    ]);
+    expect(ok).toEqual([]);
+
+    const bad = checkAtomicDesignInversions([
+      {
+        file: 'apps/web/src/components/workspace/molecules/InvertedCard.tsx',
+        content: "import { Canvas } from '../organisms/Canvas';\nimport { Shell } from '@/components/workspace/templates/Shell';",
+      },
+    ]);
+    expect(bad).toHaveLength(2);
+    expect(bad.every((i) => i.code === 'atomic_design_inversion')).toBe(true);
   });
 });

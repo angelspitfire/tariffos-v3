@@ -17,6 +17,8 @@ const TS_ONLY_SOURCE_PREFIX = /^(?:apps\/[^/]+\/src\/|packages\/[^/]+\/src\/|age
 const JS_EXT_RE = /\.(?:js|jsx|mjs|cjs)$/i;
 const RAW_DIALOG_RE = /\b(?:role=["']dialog["']|aria-modal\b)/;
 const MACHINE_LOCAL_PATH_RE = /(?:['"`](?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)|\.gemini\/antigravity\/brain\/)/;
+const IMPORT_SPECIFIER_RE = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;
+const FORBIDDEN_ATOMIC_TARGET_RE = /(?:^|\/)(?:organisms|templates)(?:\/|$)/;
 
 /**
  * Validates tracked and changed repository paths against two hard rules:
@@ -132,32 +134,75 @@ export function checkDuplicateCssTokens(file, rawCss) {
 }
 
 /**
- * Walks workspace component `.tsx` files and tokens CSS to run architectural UI guardrails.
+ * Enforces Atomic Design boundaries: files under `components/<domain>/molecules/`
+ * must not import from `organisms/` or `templates/`.
+ *
+ * @param {Array<{ file: string, content: string }>} entries
+ * @returns {Array<{ level: 'error', code: 'atomic_design_inversion', file: string, message: string }>}
+ */
+export function checkAtomicDesignInversions(entries) {
+  const issues = [];
+  for (const entry of entries) {
+    const file = entry.file.replaceAll('\\', '/');
+    if (
+      !/\/components\/.+\/molecules\/[^/]+\.(?:ts|tsx)$/.test(file) ||
+      /\.(?:test|spec)\.(?:ts|tsx)$/.test(file) ||
+      file.includes('/__tests__/')
+    ) {
+      continue;
+    }
+    const lines = entry.content.split('\n');
+    for (let idx = 0; idx < lines.length; idx += 1) {
+      const line = lines[idx] ?? '';
+      IMPORT_SPECIFIER_RE.lastIndex = 0;
+      let match;
+      while ((match = IMPORT_SPECIFIER_RE.exec(line)) !== null) {
+        const spec = match[1] ?? '';
+        if (FORBIDDEN_ATOMIC_TARGET_RE.test(spec)) {
+          issues.push({
+            level: 'error',
+            code: 'atomic_design_inversion',
+            file,
+            message: `${file}:${idx + 1}: molecule must not import organism/template "${spec}"`,
+          });
+        }
+      }
+    }
+  }
+  return issues;
+}
+
+/**
+ * Walks component `.tsx`/`.ts` files and tokens CSS to run architectural UI guardrails.
  *
  * @param {string} rootDir
  * @returns {Array<{ level: 'error', code: string, file: string, message: string }>}
  */
 export function runArchitecturalUiGuardrails(rootDir) {
-  const workspaceDir = join(rootDir, 'apps', 'web', 'src', 'components', 'workspace');
+  const componentsDir = join(rootDir, 'apps', 'web', 'src', 'components');
+  const workspaceDir = join(componentsDir, 'workspace');
   const dialogEntries = [];
-  const walk = (dir) => {
+  const componentEntries = [];
+  const walk = (dir, out, extRe) => {
     for (const entry of readdirSync(dir)) {
       const full = join(dir, entry);
-      if (statSync(full).isDirectory()) walk(full);
-      else if (full.endsWith('.tsx')) {
-        dialogEntries.push({
+      if (statSync(full).isDirectory()) walk(full, out, extRe);
+      else if (extRe.test(full)) {
+        out.push({
           file: full.slice(rootDir.length + 1),
           content: readFileSync(full, 'utf8'),
         });
       }
     }
   };
-  walk(workspaceDir);
+  walk(workspaceDir, dialogEntries, /\.tsx$/);
+  walk(componentsDir, componentEntries, /\.(?:ts|tsx)$/);
 
   const tokensPath = 'apps/web/src/app/tokens.css';
   const tokensCss = readFileSync(join(rootDir, tokensPath), 'utf8');
   return [
     ...checkForbiddenRawDialogs(dialogEntries),
+    ...checkAtomicDesignInversions(componentEntries),
     ...checkDuplicateCssTokens(tokensPath, tokensCss),
   ];
 }

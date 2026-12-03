@@ -15,7 +15,7 @@ import {
   type PlanRecommendation,
 } from '@/lib/funnel/plan-recommender';
 import { FunnelBadge } from '../atoms/FunnelBadge';
-import { PlanRecommender } from '../organisms/PlanRecommender';
+import { PlanRecommender } from './PlanRecommender';
 
 export interface OnboardingPlanPickerProps {
   plans?: readonly SubscriptionPlanConfig[];

@@ -15,15 +15,15 @@ import type {
 import { resolveEffectiveCalculatorComponent } from '@/lib/workspace/calculator-fallback';
 import type { PendingCanvasArtifact } from '@/lib/workspace/canvas-streaming';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
-import { CanvasStreamingSkeleton } from './CanvasStreamingSkeleton';
+import { CanvasStreamingSkeleton } from '../molecules/CanvasStreamingSkeleton';
 import type { TechnicalSpecItem } from '../molecules/MerceologicalSpecsCard';
-import type { BatchItemConfirmation } from '../organisms/BatchItemInspector';
-import { BatchManifestTriageView } from '../organisms/BatchManifestTriageView';
-import { DossierView } from '../organisms/DossierView';
-import { DutyCalculatorView } from '../organisms/DutyCalculatorView';
-import { HierarchyTreeView } from '../organisms/HierarchyTreeView';
-import { RegulatoryDiffView } from '../organisms/RegulatoryDiffView';
-import { RgiPathAndComparatorView } from '../organisms/RgiPathAndComparatorView';
+import type { BatchItemConfirmation } from './BatchItemInspector';
+import { BatchManifestTriageView } from './BatchManifestTriageView';
+import { DossierView } from './DossierView';
+import { DutyCalculatorView } from './DutyCalculatorView';
+import { HierarchyTreeView } from './HierarchyTreeView';
+import { RegulatoryDiffView } from './RegulatoryDiffView';
+import { RgiPathAndComparatorView } from './RgiPathAndComparatorView';
 
 export interface CanvasArtifactRendererProps {
   renderKey: string;

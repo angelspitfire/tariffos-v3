@@ -15,8 +15,8 @@ import { FunnelCard } from '../atoms/FunnelCard';
 import { LoginContextBanners } from '../molecules/LoginContextBanners';
 import { OnboardingAdvancedAccordion } from '../molecules/OnboardingAdvancedAccordion';
 import { OnboardingStepIdentity } from '../molecules/OnboardingStepIdentity';
-import { OnboardingStepPlan } from '../molecules/OnboardingStepPlan';
 import { OnboardingStepper } from '../molecules/OnboardingStepper';
+import { OnboardingStepPlan } from './OnboardingStepPlan';
 
 export interface ExpressOnboardingCardProps {
   cloudMode?: boolean;

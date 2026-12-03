@@ -13,9 +13,9 @@ import { formatShortTime } from '@/lib/workspace/format-time';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { ContextSourcePills } from '../atoms/ContextSourcePills';
 import { MarkdownProse } from '../atoms/MarkdownProse';
-import { ThreadInlineCards, type InlineCardActions } from '../organisms/ThreadInlineCards';
-import { AgentThinkingChain } from './AgentThinkingChain';
-import { FollowUpChips } from './FollowUpChips';
+import { AgentThinkingChain } from '../molecules/AgentThinkingChain';
+import { FollowUpChips } from '../molecules/FollowUpChips';
+import { ThreadInlineCards, type InlineCardActions } from './ThreadInlineCards';
 
 export interface EveMessageItemProps {
   message: ThreadMessage;

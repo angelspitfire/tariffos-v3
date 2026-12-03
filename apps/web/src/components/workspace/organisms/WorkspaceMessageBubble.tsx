@@ -7,7 +7,7 @@ import { parseEveUserDisplay } from '@/lib/workspace/eve-attachments';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { ContextSourcePills } from '../atoms/ContextSourcePills';
 import { MarkdownProse } from '../atoms/MarkdownProse';
-import { ThreadInlineCards, type InlineCardActions } from '../organisms/ThreadInlineCards';
+import { ThreadInlineCards, type InlineCardActions } from './ThreadInlineCards';
 
 export interface WorkspaceMessageBubbleProps {
   message: WorkspaceMessage;

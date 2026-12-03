@@ -3,7 +3,7 @@
 import { useAuiState } from '@assistant-ui/react';
 import { Loader2 } from 'lucide-react';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
-import type { InlineCardActions } from '../organisms/ThreadInlineCards';
+import type { InlineCardActions } from './ThreadInlineCards';
 import { WorkspaceMessageBubble } from './WorkspaceMessageBubble';
 
 export interface EveExternalMessagesProps {

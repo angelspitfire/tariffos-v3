@@ -19,10 +19,10 @@ import { resolveCanvasPaneState } from '@/lib/workspace/canvas-pane-state';
 import type { PendingCanvasArtifact } from '@/lib/workspace/canvas-streaming';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { CanvasArtifactDrawer } from '../molecules/CanvasArtifactDrawer';
-import { CanvasArtifactRenderer } from '../molecules/CanvasArtifactRenderer';
 import { CanvasTabBar } from '../molecules/CanvasTabBar';
 import type { TechnicalSpecItem } from '../molecules/MerceologicalSpecsCard';
 import type { BatchItemConfirmation } from './BatchItemInspector';
+import { CanvasArtifactRenderer } from './CanvasArtifactRenderer';
 import { ChangeTimelineModal } from './ChangeTimelineModal';
 
 export interface WorkspaceCanvasPaneProps {

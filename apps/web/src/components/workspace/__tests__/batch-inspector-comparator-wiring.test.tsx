@@ -11,7 +11,7 @@ import type {
 import { DEFAULT_USER_PROFILE } from '@/lib/workspace/types';
 import { JURISDICTIONS } from '@/lib/workspace/jurisdictions';
 import { BatchItemInspector, type BatchItemConfirmation } from '../organisms/BatchItemInspector';
-import { CanvasArtifactRenderer } from '../molecules/CanvasArtifactRenderer';
+import { CanvasArtifactRenderer } from '../organisms/CanvasArtifactRenderer';
 
 const ITEM: A2UIBatchItem = {
   lineNumber: 3,
