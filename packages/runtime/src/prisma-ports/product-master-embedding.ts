@@ -80,7 +80,7 @@ export async function saveProductMasterEmbedding(
       WHERE "id" = ${productId}
     `;
     if (tenantId) {
-      await db.forTenant(tenantId).$tenantQueryRaw(sql);
+      await db.forTenant(tenantId).$tenantExecuteRaw(sql);
     } else {
       await db.forSystem().$executeRaw(sql);
     }
