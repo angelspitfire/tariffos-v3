@@ -84,8 +84,10 @@ function DossierHeaderSection({
         <button
           type="button"
           onClick={onExportClick}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${FOCUS_RING} ${
-            isApproved ? 'bg-accent-brand text-white hover:bg-accent-brand-hover' : 'border border-border-subtle bg-surface-panel text-ink-primary hover:bg-surface-hover'
+          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-[background-color,box-shadow] ${FOCUS_RING} ${
+            isApproved
+              ? 'bg-accent-brand text-white shadow-[var(--shadow-btn-lit)] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)]'
+              : 'border border-border-subtle bg-surface-panel text-ink-primary hover:bg-surface-hover'
           }`}
         >
           <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -162,7 +164,7 @@ export function DossierView({
 
   return (
     <div className="p-4">
-      <article className="divide-y divide-border-hairline overflow-hidden rounded-card border border-border-subtle bg-surface-panel shadow-xs">
+      <article className="divide-y divide-border-hairline overflow-hidden rounded-card border border-border-subtle bg-surface-panel shadow-[var(--shadow-surface-lit)]">
         <DossierHeaderSection dossier={dossier} isApproved={isApproved} onSaveSku={onSaveSku} onExportClick={handleExportClick} />
         <DossierApprovalBar
           dossier={dossier} workflowMode={workflowMode} agencyRole={agencyRole} teamMembers={teamMembers}
@@ -175,7 +177,7 @@ export function DossierView({
           rejectedAlternatives={dossier.rejectedAlternatives} flagsCount={dossier.flags?.length ?? 0}
           unresolvedCount={dossier.unresolved?.length ?? 0} onOpenRgi={onOpenRgi} embedded
         />
-        <MerceologicalSpecsCard specs={dossier.technicalSpecs} onReevaluate={onReevaluateSpecs} embedded />
+        <MerceologicalSpecsCard specs={dossier.technicalSpecs} hsCode={dossier.hsCode} onReevaluate={onReevaluateSpecs} embedded />
         <DossierExtraSections dossier={dossier} />
         <ProcessActivityStrip events={processEvents} />
       </article>

@@ -108,12 +108,12 @@ export function DutyCalculatorView({ calculator, jurisdiction, dossier }: DutyCa
         localLandedCost={result.localLandedCost}
       />
 
-      <section className="rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-xs">
+      <section className="rounded-card border border-border-subtle bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold text-ink-secondary">
-            Parámetros de valoración (<span translate="no" className="font-mono">{calculator.hsCode}</span>)
+          <h3 className="text-xs font-semibold text-ink-primary">
+            Parámetros de valoración (<span translate="no" className="font-mono text-accent-ink">{calculator.hsCode}</span>)
           </h3>
-          <fieldset className="flex items-center gap-1 border-0 p-0">
+          <fieldset className="inline-flex items-center gap-0.5 rounded-full border border-border-subtle bg-surface-muted/70 p-0.5">
             <legend className="sr-only">Seleccionar Incoterm</legend>
             {INCOTERMS.map((code) => (
               <button
@@ -121,8 +121,8 @@ export function DutyCalculatorView({ calculator, jurisdiction, dossier }: DutyCa
                 type="button"
                 aria-pressed={incoterm === code}
                 onClick={() => setIncoterm(code)}
-                className={`cursor-pointer rounded-md px-2 py-1 font-mono text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
-                  incoterm === code ? 'bg-accent-brand text-white' : 'bg-surface-muted text-ink-secondary hover:bg-surface-hover'
+                className={`cursor-pointer rounded-full px-2.5 py-1 font-mono text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+                  incoterm === code ? 'bg-accent-brand text-white shadow-[var(--shadow-btn-lit)]' : 'text-ink-secondary hover:text-ink-primary'
                 }`}
               >
                 {code}
@@ -151,8 +151,8 @@ export function DutyCalculatorView({ calculator, jurisdiction, dossier }: DutyCa
         agreement={result.agreement}
       />
 
-      <section className="rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-xs">
-        <h3 className="text-xs font-semibold text-ink-secondary">Desglose determinista de tributos</h3>
+      <section className="rounded-card border border-border-subtle bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]">
+        <h3 className="text-xs font-semibold text-ink-primary">Desglose determinista de tributos</h3>
         <dl className="mt-2.5 divide-y divide-border-hairline text-xs">
           <div className="flex justify-between py-1.5">
             <dt className="text-ink-secondary">Ad Valorem ({result.effectiveAdValoremPercent}%)</dt>
