@@ -1,10 +1,5 @@
 import { createOpenAI } from '@ai-sdk/openai';
-import { canRunLiveLlmForProvider } from '@tariffos/agent';
-import {
-  invalidateLlmRuntimeConfigCache,
-  readSystemLlmRuntimeOverride as readSharedSystemLlmRuntimeOverride,
-  type EveRuntimeModelOverride,
-} from '@tariffos/runtime';
+import type { EveRuntimeModelOverride } from '@tariffos/runtime';
 import type { AdminLlmProvider } from '@tariffos/shared-types';
 import type { EveLanguageModel } from 'eve/models';
 import { anthropic } from 'eve/models/anthropic';
@@ -20,9 +15,11 @@ export const DEFAULT_COMPAT_MODEL = 'gpt-4o-mini';
 
 export type { EveRuntimeModelOverride };
 
+let invalidateRuntimeCache: (() => void) | null = null;
+
 /** Clears the shared runtime LLM override cache (intended for deterministic tests). */
 export function resetSystemLlmOverrideCacheForTests(): void {
-  invalidateLlmRuntimeConfigCache();
+  invalidateRuntimeCache?.();
 }
 
 export type EveProviderName =
@@ -67,6 +64,13 @@ const SUPPORTED_PROVIDERS = Object.keys(DEFAULT_MODEL_BY_PROVIDER) as EveProvide
 
 function isEveProvider(value: string): value is EveProviderName {
   return value in DEFAULT_MODEL_BY_PROVIDER;
+}
+
+function hasProviderCredential(provider: AdminLlmProvider, baseUrl?: string | null): boolean {
+  if (provider === 'openai-compatible') {
+    return Boolean(baseUrl?.trim() || process.env.LLM_BASE_URL?.trim());
+  }
+  return Boolean(process.env[OPENAI_COMPAT_ENDPOINTS[provider].apiKeyEnv]?.trim());
 }
 
 function buildCompatChatModel(
@@ -154,11 +158,13 @@ export function resolveEveModel(
 }
 
 /**
- * Read the admin-configured runtime LLM override from the shared `@tariffos/runtime` cache.
- * Returns plain JSON suitable for Eve's `ctx.memo`, or null when unset/unavailable.
+ * Lazily reads the admin-configured runtime LLM override from `@tariffos/runtime`
+ * so `eve build` module evaluation avoids pulling heavy runtime packages at top level.
  */
 export async function readSystemLlmRuntimeOverride(): Promise<EveRuntimeModelOverride | null> {
-  return readSharedSystemLlmRuntimeOverride();
+  const runtime = await import('@tariffos/runtime');
+  invalidateRuntimeCache = runtime.invalidateLlmRuntimeConfigCache;
+  return runtime.readSystemLlmRuntimeOverride();
 }
 
 /**
@@ -169,7 +175,7 @@ export function resolveEveModelFromOverride(
   override: EveRuntimeModelOverride | null,
   fallbackRaw: string | undefined = process.env.EVE_MODEL,
 ): EveLanguageModel | string {
-  if (override && canRunLiveLlmForProvider(override.provider, override.baseUrl ?? undefined)) {
+  if (override && hasProviderCredential(override.provider, override.baseUrl)) {
     return buildCompatChatModel(override.provider, override.model, override.baseUrl);
   }
   return resolveEveModel(fallbackRaw);
