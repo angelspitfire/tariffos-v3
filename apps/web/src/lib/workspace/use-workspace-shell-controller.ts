@@ -110,7 +110,9 @@ export function useWorkspaceShellController() {
   });
   useEffect(() => { setAnalyticsOpen(layout.analyticsOpen); }, [layout.analyticsOpen]);
 
-  const plan = mergeCloudUsageIntoPlanStatus(computePlanStatus(ws.threads, planId), cloudUsage);
+  const plan = useMemo(
+    () => mergeCloudUsageIntoPlanStatus(computePlanStatus(ws.threads, planId), cloudUsage), [ws.threads, planId, cloudUsage],
+  );
   const handleExportPdf = (targetComponents = view.visibleCanvasComponents) =>
     exportWorkspaceDossierPdf(targetComponents, ws.profile, ws.pushToast);
 

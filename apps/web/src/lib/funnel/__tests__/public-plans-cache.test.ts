@@ -49,4 +49,30 @@ describe('loadPublicPlans TTL cache', () => {
     await loadPublicPlans();
     expect(mocks.findMany).toHaveBeenCalledTimes(2);
   });
+
+  it('deduplicates concurrent in-flight DB queries into a single findMany call', async () => {
+    mocks.findMany.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(
+            () =>
+              resolve([
+                {
+                  name: 'starter',
+                  description: 'Plan inicial',
+                  basePrice: 49,
+                  classificationLimit: 100,
+                  features: { isPublic: true, isArchived: false, displayName: 'Starter', items: ['100/mes'] },
+                },
+              ]),
+            10,
+          );
+        }),
+    );
+
+    const [a, b] = await Promise.all([loadPublicPlans(), loadPublicPlans()]);
+    expect(a).toHaveLength(1);
+    expect(b).toHaveLength(1);
+    expect(mocks.findMany).toHaveBeenCalledTimes(1);
+  });
 });

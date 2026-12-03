@@ -1,6 +1,6 @@
 import type { ApprovalWorkflowMode } from '@tariffos/shared-types';
 import { applyApprovalPolicyToEnvelope } from './dossier-approval-policy';
-import { toWorkspaceMessageFromEve } from './eve-message-mapper';
+import { extractMessagePlainText, toWorkspaceMessageFromEve } from './eve-message-mapper';
 import type { WorkspaceMessage } from './types';
 
 export interface EveObserverCachedMsg {
@@ -100,6 +100,11 @@ export function collectEveObserverSyncBatch(params: {
       normalized = cached!.normalized;
       envSig = cached!.envSig;
       if (streamingTextOnlyHit) {
+        const nextText = extractMessagePlainText(msg.content);
+        if (nextText !== normalized.text) {
+          normalized = { ...normalized, text: nextText };
+          cached!.normalized = normalized;
+        }
         cached!.content = msg.content;
         cached!.settled = false;
       }

@@ -56,7 +56,8 @@ describe('collectEveObserverSyncBatch streaming fast-path', () => {
       });
 
       expect(second.newEnvelopes).toHaveLength(0);
-      expect(second.mappedAll[0]).toBe(first.mappedAll[0]);
+      expect(second.mappedAll[0]?.envelope).toBe(first.mappedAll[0]?.envelope);
+      expect(second.mappedAll[0]?.text).toBe('Clasificando motor trifásico 5HP...');
       expect(stringifySpy).not.toHaveBeenCalled();
     } finally {
       stringifySpy.mockRestore();

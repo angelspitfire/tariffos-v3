@@ -71,8 +71,41 @@ describe('upsertWorkspaceThread incremental message diff', () => {
           tenantId: 't-1',
           role: 'assistant',
           content: JSON.stringify(m2),
+          createdAt: expect.any(Date),
         },
       ],
     });
+  });
+
+  it('replaces messages with monotonic createdAt when a new message precedes an existing one', async () => {
+    const m0 = { id: 'm0', role: 'user', text: 'Mensaje previo' };
+    const m1 = { id: 'm1', role: 'assistant', text: 'Respuesta existente' };
+    mocks.msgFindMany.mockResolvedValue([
+      { id: 'thr-1_msg_m1', content: JSON.stringify(m1) },
+    ]);
+
+    await upsertWorkspaceThread({
+      tenantId: 't-1',
+      userId: 'u-1',
+      existing: { tenantId: 't-1', processKind: 'single_ruling', clientRef: null, description: null },
+      thread: {
+        id: 'thr-1',
+        title: 'Orden',
+        jurisdictionId: 've-seniat',
+        status: 'regular',
+        processKind: 'single_ruling',
+        createdAt: '2026-12-01T09:00:00.000Z',
+        updatedAt: '2026-12-01T10:00:00.000Z',
+        messages: [m0, m1],
+      },
+    });
+
+    expect(mocks.msgDeleteMany).toHaveBeenCalledWith({
+      where: { sessionId: 'thr-1', tenantId: 't-1' },
+    });
+    expect(mocks.msgCreateMany).toHaveBeenCalledTimes(1);
+    const created = mocks.msgCreateMany.mock.calls[0]?.[0]?.data as Array<{ id: string; createdAt: Date }>;
+    expect(created.map((r) => r.id)).toEqual(['thr-1_msg_m0', 'thr-1_msg_m1']);
+    expect(created[0]!.createdAt.getTime()).toBeLessThan(created[1]!.createdAt.getTime());
   });
 });

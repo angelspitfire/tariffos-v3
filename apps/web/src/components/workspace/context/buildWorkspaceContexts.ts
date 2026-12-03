@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { WorkspaceOverlayContextValue } from './WorkspaceOverlayContext';
 import type { WorkspaceSessionContextValue } from './WorkspaceSessionContext';
 import type { WorkspaceShellController } from './useCanvasActionsContextValue';
 
 export { useCanvasActionsContextValue, type WorkspaceShellController } from './useCanvasActionsContextValue';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export function useWorkspaceOverlayContextValue(
   ctrl: WorkspaceShellController,
@@ -22,7 +24,7 @@ export function useWorkspaceSessionContextValue(
   ctrl: WorkspaceShellController,
 ): WorkspaceSessionContextValue {
   const ctrlRef = useRef(ctrl);
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     ctrlRef.current = ctrl;
   });
 

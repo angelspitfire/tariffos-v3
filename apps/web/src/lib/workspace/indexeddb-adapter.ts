@@ -86,13 +86,30 @@ export class IndexedDBAdapter implements IPersistence {
     return (items ?? []).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
-  async getThread(threadId: string): Promise<WorkspaceThread | null> {
+  private async readStore<T>(
+    storeName: string,
+    executor: (store: IDBObjectStore) => IDBRequest<T>
+  ): Promise<{ ok: true; value: T | undefined } | { ok: false }> {
     const db = await this.getDb();
-    if (!db) return this.memoryThreads.get(threadId) ?? null;
-    const item = await this.runStore<WorkspaceThread | undefined>(STORE_THREADS, 'readonly', (s) =>
+    if (!db) return { ok: false };
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = executor(tx.objectStore(storeName));
+        req.onsuccess = () => resolve({ ok: true, value: req.result });
+        req.onerror = () => resolve({ ok: false });
+      } catch {
+        resolve({ ok: false });
+      }
+    });
+  }
+
+  async getThread(threadId: string): Promise<WorkspaceThread | null> {
+    const res = await this.readStore<WorkspaceThread | undefined>(STORE_THREADS, (s) =>
       s.get(threadId)
     );
-    return item ?? this.memoryThreads.get(threadId) ?? null;
+    if (res.ok) return res.value ?? null;
+    return this.memoryThreads.get(threadId) ?? null;
   }
 
   async syncThreadsBatch(
@@ -110,7 +127,13 @@ export class IndexedDBAdapter implements IPersistence {
         const tx = db.transaction(STORE_THREADS, 'readwrite');
         const store = tx.objectStore(STORE_THREADS);
         for (const id of deleteIds) store.delete(id);
-        for (const thread of upserts) store.put(thread);
+        for (const thread of upserts) {
+          try {
+            store.put(thread);
+          } catch {
+            // Skip non-cloneable thread so remaining upserts in this batch still commit.
+          }
+        }
         tx.oncomplete = () => resolve();
         tx.onerror = () => resolve();
         tx.onabort = () => resolve();

@@ -1,17 +1,19 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { canConfigureApprovalPolicy } from '@tariffos/shared-types';
 import type { useWorkspaceShellController } from '@/lib/workspace/use-workspace-shell-controller';
 import type { CanvasActionsContextValue } from './CanvasActionsContext';
 
 export type WorkspaceShellController = ReturnType<typeof useWorkspaceShellController>;
 
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
 export function useCanvasActionsContextValue(
   ctrl: WorkspaceShellController,
 ): CanvasActionsContextValue {
   const ctrlRef = useRef(ctrl);
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     ctrlRef.current = ctrl;
   });
 

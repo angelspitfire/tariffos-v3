@@ -82,6 +82,49 @@ describe('Phase 1: IndexedDB batching and O(1) getThread', () => {
     expect(deleteSpy).toHaveBeenCalledTimes(1);
   });
 
+  it('returns null on a successful IDB miss and isolates synchronous put errors in syncThreadsBatch', async () => {
+    const putSpy = vi.fn((thread: WorkspaceThread) => {
+      if (thread.id === 't-bad') throw new Error('DataCloneError');
+    });
+    const txSpy = vi.fn((_store: string, mode: string) => {
+      if (mode === 'readonly') {
+        const req: { result: undefined; onsuccess: (() => void) | null; onerror: (() => void) | null } = {
+          result: undefined,
+          onsuccess: null,
+          onerror: null,
+        };
+        queueMicrotask(() => req.onsuccess?.());
+        return { objectStore: () => ({ get: () => req }) };
+      }
+      const tx: {
+        objectStore: () => { put: typeof putSpy; delete: ReturnType<typeof vi.fn> };
+        oncomplete: (() => void) | null;
+        onerror: (() => void) | null;
+        onabort: (() => void) | null;
+      } = {
+        objectStore: () => ({ put: putSpy, delete: vi.fn() }),
+        oncomplete: null,
+        onerror: null,
+        onabort: null,
+      };
+      queueMicrotask(() => tx.oncomplete?.());
+      return tx;
+    });
+
+    vi.stubGlobal('indexedDB', { open: vi.fn() });
+    try {
+      const adapter = new IndexedDBAdapter();
+      (adapter as unknown as { dbPromise: Promise<unknown> }).dbPromise = Promise.resolve({
+        transaction: txSpy,
+      });
+      await adapter.syncThreadsBatch([makeThread('t-bad'), makeThread('t-good')], []);
+      expect(putSpy).toHaveBeenCalledTimes(2);
+      expect(await adapter.getThread('t-good')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('DualWritePersistence uses syncThreadsBatch on loadThreads and getThread on detail/patch', async () => {
     const t1 = makeThread('t-1');
     const t2 = makeThread('t-2');
