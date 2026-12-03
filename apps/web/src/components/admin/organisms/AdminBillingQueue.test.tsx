@@ -1,20 +1,61 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createBillingActivationAdapter } from '@/lib/funnel/billing-port';
+import type { ManualPaymentRecord } from '@tariffos/shared-types';
+import type { AdminBillingPort } from '@/lib/admin/admin-billing-client';
 import { AdminBillingQueue } from './AdminBillingQueue';
 
-describe('AdminBillingQueue', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-  });
+function createMemoryAdminBillingPort(): AdminBillingPort {
+  let records: ManualPaymentRecord[] = [
+    {
+      paymentId: 'pay-q-1',
+      userId: 'usr-1',
+      tenantId: 'ten-demo-2',
+      userEmail: 'operaciones@caribe.ve',
+      companyName: 'Aduanas del Caribe C.A.',
+      planId: 'pro',
+      planName: 'Pro',
+      billingCycle: 'monthly',
+      monthsCovered: 1,
+      method: 'zelle',
+      amount: 299,
+      currency: 'USD',
+      referenceCode: 'ZEL-894201',
+      paidAt: '2026-12-01T10:00:00Z',
+      status: 'pending_verification',
+    },
+  ];
+  return {
+    async listPayments() {
+      return records;
+    },
+    async approvePayment(paymentId: string) {
+      let updated: ManualPaymentRecord | undefined;
+      records = records.map((r) => {
+        if (r.paymentId !== paymentId) return r;
+        updated = { ...r, status: 'verified', verifiedBy: 'adm-1', verifiedAt: new Date().toISOString() };
+        return updated;
+      });
+      if (!updated) throw new Error('Payment not found');
+      return updated;
+    },
+    async rejectPayment(paymentId: string, reason: string) {
+      let updated: ManualPaymentRecord | undefined;
+      records = records.map((r) => {
+        if (r.paymentId !== paymentId) return r;
+        updated = { ...r, status: 'rejected', rejectionReason: reason };
+        return updated;
+      });
+      if (!updated) throw new Error('Payment not found');
+      return updated;
+    },
+  };
+}
 
+describe('AdminBillingQueue', () => {
   it('filters tabs and approves a pending payment in 1 click', async () => {
     const user = userEvent.setup();
-    const adapter = createBillingActivationAdapter({ cloudMode: false });
-
-    render(<AdminBillingQueue billingPort={adapter} />);
+    render(<AdminBillingQueue billingPort={createMemoryAdminBillingPort()} />);
 
     await waitFor(() => {
       expect(screen.getByText('ZEL-894201')).toBeInTheDocument();
@@ -33,9 +74,7 @@ describe('AdminBillingQueue', () => {
 
   it('rejects a pending payment with an inline rejection reason', async () => {
     const user = userEvent.setup();
-    const adapter = createBillingActivationAdapter({ cloudMode: false });
-
-    render(<AdminBillingQueue billingPort={adapter} />);
+    render(<AdminBillingQueue billingPort={createMemoryAdminBillingPort()} />);
 
     await waitFor(() => {
       expect(screen.getByText('ZEL-894201')).toBeInTheDocument();

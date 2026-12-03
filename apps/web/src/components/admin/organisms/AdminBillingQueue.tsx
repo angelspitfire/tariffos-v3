@@ -7,17 +7,17 @@ import type { ManualPaymentRecord, ManualPaymentStatus } from '@tariffos/shared-
 import { FunnelCard } from '@/components/funnel/atoms/FunnelCard';
 import { PaymentQueueCard } from '@/components/funnel/molecules/PaymentQueueCard';
 import {
-  createBillingActivationAdapter,
-  type IBillingActivationPort,
-} from '@/lib/funnel/billing-port';
+  createAdminBillingClient,
+  type AdminBillingPort,
+} from '@/lib/admin/admin-billing-client';
 
 export interface AdminBillingQueueProps {
-  billingPort?: IBillingActivationPort;
+  billingPort?: AdminBillingPort;
 }
 
 export function AdminBillingQueue({ billingPort }: AdminBillingQueueProps) {
   const port = useMemo(
-    () => billingPort ?? createBillingActivationAdapter({ adminMode: true }),
+    () => billingPort ?? createAdminBillingClient(),
     [billingPort],
   );
   const [items, setItems] = useState<ManualPaymentRecord[]>([]);
@@ -135,46 +135,28 @@ export function AdminBillingQueue({ billingPort }: AdminBillingQueueProps) {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <FunnelCard padding="p-3.5">
             <div className="text-[11px] text-ink-muted">Pendientes</div>
-            <div className="text-xl font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400 mt-0.5">
-              {counts.pending}
-            </div>
+            <div className="text-xl font-bold font-mono tabular-nums text-amber-700 dark:text-amber-400 mt-0.5">{counts.pending}</div>
           </FunnelCard>
           <FunnelCard padding="p-3.5">
             <div className="text-[11px] text-ink-muted">Monto pendiente</div>
-            <div className="text-xl font-bold font-mono tabular-nums text-ink-primary mt-0.5">
-              ${counts.pendingAmount.toLocaleString('en-US')}
-            </div>
+            <div className="text-xl font-bold font-mono tabular-nums text-ink-primary mt-0.5">${counts.pendingAmount.toLocaleString('en-US')}</div>
           </FunnelCard>
           <FunnelCard padding="p-3.5">
             <div className="text-[11px] text-ink-muted">Verificados</div>
-            <div className="text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 mt-0.5">
-              {counts.verified}
-            </div>
+            <div className="text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-400 mt-0.5">{counts.verified}</div>
           </FunnelCard>
           <FunnelCard padding="p-3.5">
             <div className="text-[11px] text-ink-muted">Rechazados</div>
-            <div className="text-xl font-bold font-mono tabular-nums text-rose-700 dark:text-rose-400 mt-0.5">
-              {counts.rejected}
-            </div>
+            <div className="text-xl font-bold font-mono tabular-nums text-rose-700 dark:text-rose-400 mt-0.5">{counts.rejected}</div>
           </FunnelCard>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Filtrar solicitudes de pago"
-          className="inline-flex flex-wrap items-center gap-1 p-1 bg-surface-subtle rounded-lg"
-        >
+        <div role="tablist" aria-label="Filtrar solicitudes de pago" className="inline-flex flex-wrap items-center gap-1 p-1 bg-surface-subtle rounded-lg">
           {tabs.map((tab) => (
             <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={filter === tab.id}
-              onClick={() => setFilter(tab.id)}
+              key={tab.id} type="button" role="tab" aria-selected={filter === tab.id} onClick={() => setFilter(tab.id)}
               className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
-                filter === tab.id
-                  ? 'bg-surface-panel text-ink-primary shadow-xs'
-                  : 'text-ink-muted hover:text-ink-primary'
+                filter === tab.id ? 'bg-surface-panel text-ink-primary shadow-xs' : 'text-ink-muted hover:text-ink-primary'
               }`}
             >
               {tab.label}
@@ -185,12 +167,8 @@ export function AdminBillingQueue({ billingPort }: AdminBillingQueueProps) {
         {filtered.length === 0 ? (
           <FunnelCard padding="p-8" className="text-center space-y-2">
             <Clock className="w-6 h-6 text-ink-subtle mx-auto" />
-            <div className="text-sm font-semibold text-ink-primary">
-              Sin pagos en esta vista
-            </div>
-            <p className="text-xs text-ink-muted">
-              Cuando un cliente reporte un pago manual en /activate-plan aparecerá aquí.
-            </p>
+            <div className="text-sm font-semibold text-ink-primary">Sin pagos en esta vista</div>
+            <p className="text-xs text-ink-muted">Cuando un cliente reporte un pago manual en /activate-plan aparecerá aquí.</p>
           </FunnelCard>
         ) : (
           <div className="space-y-3">
