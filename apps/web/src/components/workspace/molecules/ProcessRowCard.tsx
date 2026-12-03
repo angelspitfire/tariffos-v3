@@ -28,7 +28,7 @@ const STATUS_DOT: Record<OperationalStatus, { label: string; cls: string }> = {
 };
 
 const ACTION_BTN =
-  'inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-border-subtle px-2 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
+  'inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-border-subtle px-2.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
 function buildProcessRowView(
   thread: WorkspaceThread,
@@ -106,7 +106,7 @@ export function ProcessRowCard({
   const view = buildProcessRowView(thread, canSeal, Boolean(onQuickSeal), Boolean(onExportPdf));
 
   return (
-    <article className={`rounded-card border border-border-subtle bg-surface-panel transition-colors hover:border-border-strong ${compact ? 'p-3' : 'flex flex-wrap items-center justify-between gap-3 px-4 py-3'}`}>
+    <article className={`rounded-card border border-border-subtle bg-surface-panel shadow-[var(--shadow-surface-lit)] transition-colors hover:border-accent-border/60 ${compact ? 'p-3' : 'flex flex-wrap items-center justify-between gap-3 px-4 py-3'}`}>
       <div className="min-w-0 flex-1 space-y-1">
         <ProcessRowBadges thread={thread} assigneeName={assigneeName} view={view} />
         <h3 className="truncate text-xs font-semibold text-ink-primary">{thread.title}</h3>
@@ -116,7 +116,7 @@ export function ProcessRowCard({
         <span className="font-mono text-[11px] text-ink-subtle tabular-nums">{formatRelativeThreadTime(thread.updatedAt)}</span>
         <div className="flex items-center gap-1">
           {view.canSealRow ? (
-            <button type="button" onClick={() => onQuickSeal?.(thread.id)} aria-label={`Sellar dictamen ${thread.title}`} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg border border-accent-border bg-accent-soft px-2 text-[11px] font-semibold text-accent-ink transition-colors hover:bg-accent-soft/80 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
+            <button type="button" onClick={() => onQuickSeal?.(thread.id)} aria-label={`Sellar dictamen ${thread.title}`} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-accent-border bg-accent-soft px-2.5 text-[11px] font-semibold text-accent-ink transition-colors hover:bg-accent-soft/80 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               Sellar
             </button>
@@ -132,7 +132,7 @@ export function ProcessRowCard({
               <Archive className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : null}
-          <button type="button" onClick={() => onOpen(thread.id)} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg bg-surface-inverted px-2.5 text-[11px] font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
+          <button type="button" onClick={() => onOpen(thread.id)} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full bg-surface-inverted px-3 text-[11px] font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
             Abrir
             <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
           </button>
