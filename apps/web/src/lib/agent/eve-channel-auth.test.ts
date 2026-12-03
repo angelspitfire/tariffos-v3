@@ -1,30 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-const { mockGetUser, mockCreateServerClient, mockCreateClient } = vi.hoisted(() => {
-  const getUser = vi.fn();
-  return {
-    mockGetUser: getUser,
-    mockCreateServerClient: vi.fn(() => ({
-      auth: { getUser },
-    })),
-    mockCreateClient: vi.fn(() => ({
-      auth: { getUser },
-    })),
-  };
-});
-
-vi.mock('@supabase/ssr', () => ({
-  createServerClient: mockCreateServerClient,
-}));
-
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: mockCreateClient,
-}));
-
 import {
   createSupabaseChannelAuth,
   parseCookieHeader,
+  type SupabaseChannelAuthDeps,
 } from '../../../../../agent/lib/supabase-auth';
+
+const mockGetUser = vi.fn();
+const mockCreateServerClient = vi.fn(() => ({
+  auth: { getUser: mockGetUser },
+})) as unknown as NonNullable<SupabaseChannelAuthDeps['createServerClient']>;
+const mockCreateClient = vi.fn(() => ({
+  auth: { getUser: mockGetUser },
+})) as unknown as NonNullable<SupabaseChannelAuthDeps['createClient']>;
+
+const mockDeps: SupabaseChannelAuthDeps = {
+  createServerClient: mockCreateServerClient,
+  createClient: mockCreateClient,
+};
 
 describe('parseCookieHeader', () => {
   it('parses Cookie header pairs and preserves values containing =', () => {
@@ -57,7 +49,7 @@ describe('createSupabaseChannelAuth', () => {
   it('returns null when Supabase env vars are missing without throwing', async () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.SUPABASE_URL;
-    const auth = createSupabaseChannelAuth();
+    const auth = createSupabaseChannelAuth(mockDeps);
     const req = new Request('https://tariffos-v3.vercel.app/eve/v1/session', {
       headers: { cookie: 'sb-access-token=abc' },
     });
@@ -67,7 +59,7 @@ describe('createSupabaseChannelAuth', () => {
   });
 
   it('returns null when neither cookie nor bearer token is present', async () => {
-    const auth = createSupabaseChannelAuth();
+    const auth = createSupabaseChannelAuth(mockDeps);
     const req = new Request('https://tariffos-v3.vercel.app/eve/v1/session');
 
     await expect(auth(req)).resolves.toBeNull();
@@ -80,7 +72,7 @@ describe('createSupabaseChannelAuth', () => {
       error: null,
     });
 
-    const auth = createSupabaseChannelAuth();
+    const auth = createSupabaseChannelAuth(mockDeps);
     const req = new Request('https://tariffos-v3.vercel.app/eve/v1/session', {
       headers: { cookie: 'sb-proj-auth-token=jwt-value; other=1' },
     });
@@ -101,7 +93,7 @@ describe('createSupabaseChannelAuth', () => {
       error: null,
     });
 
-    const auth = createSupabaseChannelAuth();
+    const auth = createSupabaseChannelAuth(mockDeps);
     const req = new Request('https://tariffos-v3.vercel.app/eve/v1/session', {
       headers: { authorization: 'Bearer my-supabase-jwt' },
     });
@@ -125,7 +117,7 @@ describe('createSupabaseChannelAuth', () => {
       error: { message: 'Invalid JWT' },
     });
 
-    const auth = createSupabaseChannelAuth();
+    const auth = createSupabaseChannelAuth(mockDeps);
     const req = new Request('https://tariffos-v3.vercel.app/eve/v1/session', {
       headers: { cookie: 'sb-proj-auth-token=stale' },
     });
