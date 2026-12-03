@@ -24,7 +24,7 @@ export function WorkspaceSplitShell() {
     <WorkspaceSessionProvider value={sessionValue}>
       <CanvasActionsProvider value={canvasValue}>
         <WorkspaceOverlayProvider value={overlayValue}>
-          <div className="flex h-dvh overflow-hidden bg-surface-app text-ink-primary">
+          <div className="haforis-landing flex h-dvh overflow-hidden bg-surface-app text-ink-primary">
             {!ctrl.layout.canvasFullscreen ? <WorkspaceSidebarHost /> : null}
             <WorkspaceMainBody />
             <WorkspaceModalsHost />

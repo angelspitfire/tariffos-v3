@@ -64,11 +64,16 @@ export function OfficialScheduleAuditBar({
             {verified ? '' : ')'}
           </span>
         </span>
-        {expanded ? (
-          <ChevronUp className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-        ) : (
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
-        )}
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="hidden font-mono text-[10px] font-semibold tracking-wide text-ink-muted uppercase sm:inline">
+            {jurisdictionName}
+          </span>
+          {expanded ? (
+            <ChevronUp className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
+          )}
+        </span>
       </button>
 
       {expanded ? (

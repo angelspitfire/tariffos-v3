@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react';
 import { MessagePrimitive, type ThreadMessage, useAuiState } from '@assistant-ui/react';
-import { AlertCircle, FileText } from 'lucide-react';
 import type { ApprovalWorkflowMode } from '@tariffos/shared-types';
 import { extractContextSources } from '@/lib/workspace/context-sources';
 import { parseEveUserDisplay } from '@/lib/workspace/eve-attachments';
@@ -10,8 +9,11 @@ import { extractMessagePlainText, projectEveAssistantTurn } from '@/lib/workspac
 import { formatTurnError } from '@/lib/workspace/eve-turn-helpers';
 import { formatShortTime } from '@/lib/workspace/format-time';
 import { ContextSourcePills } from '../atoms/ContextSourcePills';
+import { HaforisSealAvatar } from '../atoms/HaforisSealAvatar';
 import { MarkdownProse } from '../atoms/MarkdownProse';
 import { AgentThinkingChain } from '../molecules/AgentThinkingChain';
+import { AssistantMessageActions } from '../molecules/AssistantMessageActions';
+import { EveUserBubble, TurnErrorBanner } from '../molecules/EveMessageParts';
 import { FollowUpChips } from '../molecules/FollowUpChips';
 import { ThreadInlineCards, type InlineCardActions } from './ThreadInlineCards';
 
@@ -34,71 +36,66 @@ function collectUserAttachmentNames(message: ThreadMessage, parsedNames: readonl
   return Array.from(new Set([...parsedNames, ...filePartNames, ...attachmentNames]));
 }
 
-function EveUserBubble({
-  displayText,
-  attachmentNames,
-  authorName,
-  timestamp,
-  dateTime,
+function findPreviousUserPrompt(messages: readonly ThreadMessage[], currentId: string): string {
+  const idx = messages.findIndex((m) => m.id === currentId);
+  for (let i = idx - 1; i >= 0; i -= 1) {
+    const candidate = messages[i];
+    if (candidate?.role === 'user') {
+      return parseEveUserDisplay(extractMessagePlainText(candidate.content)).displayText;
+    }
+  }
+  return '';
+}
+
+function EveAssistantFooter({
+  mappedAssistant,
+  visibleText,
+  contextSources,
+  isLastSettled,
+  inlineActions,
+  onRetry,
 }: {
-  displayText: string;
-  attachmentNames: readonly string[];
-  authorName?: string;
-  timestamp: string;
-  dateTime?: string;
+  mappedAssistant: ReturnType<typeof projectEveAssistantTurn>['mappedMessage'];
+  visibleText: string;
+  contextSources: ReturnType<typeof extractContextSources>;
+  isLastSettled: boolean;
+  inlineActions: InlineCardActions;
+  onRetry?: () => void;
 }) {
   return (
-    <MessagePrimitive.Root className="mx-auto flex w-full max-w-2xl justify-end">
-      <div className="max-w-[85%] space-y-2 rounded-[22px] rounded-br-md bg-surface-inverted px-4 py-3 text-ink-on-inverted shadow-sm dark:border dark:border-border-subtle">
-        {authorName ? (
-          <div className="text-[10px] font-semibold tracking-wide text-ink-on-inverted/75">{authorName}</div>
-        ) : null}
-        {displayText ? <p className="whitespace-pre-wrap text-xs leading-relaxed sm:text-sm">{displayText}</p> : null}
-        {attachmentNames.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {attachmentNames.map((name) => (
-              <span key={name} className="inline-flex items-center gap-1 rounded-md bg-white/15 px-2 py-0.5 text-[11px]">
-                <FileText className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span className="max-w-[200px] truncate">{name}</span>
-              </span>
-            ))}
-          </div>
-        ) : null}
-        {timestamp ? (
-          <time dateTime={dateTime} suppressHydrationWarning className="block text-right font-mono text-[10px] text-ink-on-inverted/85 tabular-nums">
-            {timestamp}
-          </time>
-        ) : null}
-      </div>
-    </MessagePrimitive.Root>
+    <>
+      <ThreadInlineCards message={mappedAssistant} actions={inlineActions} isHistorical={!isLastSettled} />
+      {visibleText || contextSources.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <AssistantMessageActions text={visibleText} onRetry={onRetry} />
+          <ContextSourcePills sources={contextSources} />
+        </div>
+      ) : null}
+      {isLastSettled && inlineActions.onSendFollowUp ? (
+        <FollowUpChips
+          message={{ ...mappedAssistant, text: visibleText }}
+          onSendPrompt={inlineActions.onSendFollowUp}
+          onOpenTab={(tab) => inlineActions.onOpenCanvasTab(mappedAssistant, tab)}
+        />
+      ) : null}
+    </>
   );
 }
 
 function EveAssistantTurn({
-  message,
-  jurisdictionId,
-  approvalWorkflowMode,
-  inlineActions,
-  timestamp,
+  message, jurisdictionId, approvalWorkflowMode, inlineActions, timestamp,
 }: Omit<EveMessageItemProps, 'authorName'> & { timestamp: string }) {
   const { mappedMessage: mappedAssistant, plainText, toolItems, reasoningText } = useMemo(
-    () =>
-      projectEveAssistantTurn({
-        id: message.id,
-        createdAt: message.createdAt,
-        content: message.content,
-        jurisdictionId,
-        approvalWorkflowMode,
-      }),
+    () => projectEveAssistantTurn({ id: message.id, createdAt: message.createdAt, content: message.content, jurisdictionId, approvalWorkflowMode }),
     [approvalWorkflowMode, jurisdictionId, message.content, message.createdAt, message.id],
   );
 
   const isRunning = message.status?.type === 'running';
-  const isLastSettledAssistant = useAuiState((s) => {
-    if (s.thread.isRunning || isRunning) return false;
-    const msgs = s.thread.messages;
-    return msgs[msgs.length - 1]?.id === message.id;
-  });
+  const isThreadRunning = useAuiState((s) => s.thread.isRunning);
+  const isLastSettled = useAuiState(
+    (s) => !s.thread.isRunning && !isRunning && s.thread.messages[s.thread.messages.length - 1]?.id === message.id,
+  );
+  const previousUserPrompt = useAuiState((s) => findPreviousUserPrompt(s.thread.messages, message.id));
   const contextSources = useMemo(
     () => (isRunning ? [] : extractContextSources({ toolItems, envelope: mappedAssistant.envelope, jurisdictionId })),
     [isRunning, jurisdictionId, mappedAssistant.envelope, toolItems],
@@ -108,15 +105,19 @@ function EveAssistantTurn({
     message.status?.type === 'incomplete' && message.status.reason === 'error'
       ? formatTurnError(message.status.error)
       : null;
+  const handleRetry =
+    !isThreadRunning && previousUserPrompt && inlineActions.onSendFollowUp
+      ? () => inlineActions.onSendFollowUp?.(previousUserPrompt)
+      : undefined;
 
   return (
     <MessagePrimitive.Root className="mx-auto flex w-full max-w-2xl items-start gap-3">
-      <div aria-hidden="true" className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-surface-inverted text-xs font-semibold text-ink-on-inverted">
-        H
-      </div>
+      <HaforisSealAvatar state={isRunning ? 'thinking' : 'idle'} size="sm" className="mt-0.5" />
       <div className="min-w-0 flex-1 space-y-2.5">
         <div className="flex items-center gap-2 text-xs text-ink-muted">
-          <span className="font-semibold text-ink-primary">Haforis</span>
+          <span translate="no" className="font-display font-semibold tracking-[-0.02em] text-ink-primary">
+            haforis<span className="text-accent-brand">.</span>
+          </span>
           {timestamp ? (
             <time dateTime={message.createdAt?.toISOString()} suppressHydrationWarning className="font-mono text-[11px] text-ink-subtle tabular-nums">
               {timestamp}
@@ -124,20 +125,16 @@ function EveAssistantTurn({
           ) : null}
         </div>
         <AgentThinkingChain isRunning={isRunning} reasoningText={reasoningText} toolItems={toolItems} hasVisibleText={Boolean(visibleText)} />
-        {turnError && !visibleText ? (
-          <div role="alert" className="inline-flex items-start gap-2 rounded-field border border-rose-500/30 bg-rose-500/5 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{turnError}</span>
-          </div>
-        ) : null}
+        {turnError && !visibleText ? <TurnErrorBanner error={turnError} onRetry={handleRetry} /> : null}
         {visibleText ? <div className="max-w-[65ch]"><MarkdownProse text={visibleText} /></div> : null}
-        {!isRunning ? <ThreadInlineCards message={mappedAssistant} actions={inlineActions} /> : null}
-        {!isRunning ? <ContextSourcePills sources={contextSources} /> : null}
-        {!isRunning && isLastSettledAssistant && inlineActions.onSendFollowUp ? (
-          <FollowUpChips
-            message={{ ...mappedAssistant, text: visibleText }}
-            onSendPrompt={inlineActions.onSendFollowUp}
-            onOpenTab={(tab) => inlineActions.onOpenCanvasTab(mappedAssistant, tab)}
+        {!isRunning ? (
+          <EveAssistantFooter
+            mappedAssistant={mappedAssistant}
+            visibleText={visibleText}
+            contextSources={contextSources}
+            isLastSettled={isLastSettled}
+            inlineActions={inlineActions}
+            onRetry={handleRetry}
           />
         ) : null}
       </div>
@@ -146,11 +143,7 @@ function EveAssistantTurn({
 }
 
 export function EveMessageItem({
-  message,
-  jurisdictionId,
-  approvalWorkflowMode,
-  inlineActions,
-  authorName,
+  message, jurisdictionId, approvalWorkflowMode, inlineActions, authorName,
 }: EveMessageItemProps) {
   const timestamp = formatShortTime(message.createdAt);
 

@@ -535,4 +535,22 @@ describe('Inline A2UI cards', () => {
     expect(screen.queryByRole('button', { name: /Sellar y exportar/i })).toBeNull();
     expect(screen.getByRole('button', { name: /Ver borrador/i })).toBeInTheDocument();
   });
+
+  it('VerdictCard "Responder en chat" focuses the active thread slot textarea instead of a hidden mounted thread', async () => {
+    const user = userEvent.setup();
+    render(
+      <div>
+        <div hidden>
+          <textarea aria-label="Consulta arancelaria o descripción de mercancía" data-testid="hidden-composer" />
+        </div>
+        <div data-active-thread-slot="true">
+          <VerdictCard verdict={sampleVerdict} isPreliminary />
+          <textarea aria-label="Consulta arancelaria o descripción de mercancía" data-testid="active-composer" />
+        </div>
+      </div>,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Responder en chat/i }));
+    expect(document.activeElement).toBe(screen.getByTestId('active-composer'));
+  });
 });

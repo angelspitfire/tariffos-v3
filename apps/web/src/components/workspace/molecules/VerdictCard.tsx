@@ -101,7 +101,7 @@ export function VerdictCard({
   const vm = buildVerdictView(verdict, sealState, isPreliminary);
 
   return (
-    <section className="@container tos-fade rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-3.5 shadow-card sm:p-4">
+    <section className="@container tos-fade rounded-card border border-border-subtle border-t-2 border-t-accent-brand bg-surface-panel p-3.5 shadow-[var(--shadow-surface-lit)] sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`font-semibold ${vm.statusTone}`}>{vm.statusLabel}</span>
@@ -152,11 +152,28 @@ export function VerdictCard({
         {vm.showPreliminary ? (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
             <span>Confirma los datos pendientes en el chat para cerrar el dictamen.</span>
-            {onOpenDossier ? (
-              <button type="button" onClick={onOpenDossier} className={`inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover ${FOCUS_RING}`}>
-                Ver borrador
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const composerSelector =
+                    'textarea[aria-label="Consulta arancelaria o descripción de mercancía"]';
+                  const textarea =
+                    document.querySelector<HTMLTextAreaElement>(
+                      `[data-active-thread-slot="true"] ${composerSelector}`,
+                    ) ?? document.querySelector<HTMLTextAreaElement>(composerSelector);
+                  textarea?.focus();
+                }}
+                className={`inline-flex cursor-pointer items-center rounded-full bg-accent-brand px-3 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] ${FOCUS_RING}`}
+              >
+                Responder en chat
               </button>
-            ) : null}
+              {onOpenDossier ? (
+                <button type="button" onClick={onOpenDossier} className={`inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover ${FOCUS_RING}`}>
+                  Ver borrador
+                </button>
+              ) : null}
+            </div>
           </div>
         ) : (
           <SealProposalBar

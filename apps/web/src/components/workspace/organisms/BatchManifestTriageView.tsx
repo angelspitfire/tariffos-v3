@@ -1,11 +1,9 @@
 'use client';
 
-import { useMemo, useState, type KeyboardEvent } from 'react';
+import { useMemo, useState } from 'react';
 import type { A2UIBatchItem, A2UIBatchManifestComponent, JurisdictionConfig } from '@tariffos/shared-types';
-import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
-import { CopyHsButton } from '../atoms/CopyHsButton';
-import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
-import { StatusPill } from '../atoms/StatusPill';
+import { reclassifyBatchItemClient } from '@/lib/workspace/batch-reclassify-client';
+import { BatchManifestTable } from '../molecules/BatchManifestTable';
 import { BatchTriageToolbar, type BatchStatusFilter } from '../molecules/BatchTriageToolbar';
 import { BatchItemInspector, type BatchItemConfirmation } from './BatchItemInspector';
 
@@ -14,15 +12,19 @@ export interface BatchManifestTriageViewProps {
   component?: A2UIBatchManifestComponent;
   jurisdiction?: JurisdictionConfig;
   onConfirmItem?: (lineNumber: number, update: BatchItemConfirmation) => void;
+  onReclassifyItem?: (
+    lineNumber: number,
+    answers: Record<string, string>,
+  ) => Promise<Partial<A2UIBatchItem> | null>;
   onItemsChange?: (items: A2UIBatchItem[]) => void;
 }
-
-const VIRTUALIZE_ROW_THRESHOLD = 50;
 
 export function BatchManifestTriageView({
   manifest,
   component,
+  jurisdiction,
   onConfirmItem,
+  onReclassifyItem,
   onItemsChange,
 }: BatchManifestTriageViewProps) {
   const source = manifest ?? component;
@@ -32,6 +34,7 @@ export function BatchManifestTriageView({
   }>({ source, overrides: {} });
   const [selectedLine, setSelectedLine] = useState<number | null>(() => source?.items[0]?.lineNumber ?? null);
   const [triageMode, setTriageMode] = useState(false);
+  const [reclassifyingLine, setReclassifyingLine] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<BatchStatusFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -68,16 +71,7 @@ export function BatchManifestTriageView({
     setSelectedLine(firstPending.lineNumber);
   };
 
-  const handleConfirmItem = (lineNumber: number, update: BatchItemConfirmation) => {
-    const itemOverride: Partial<A2UIBatchItem> = {
-      hsCode: update.hsCode,
-      adValoremPercent: update.adValoremPercent,
-      legalRegime: update.legalRegime,
-      operatorAnswers: update.answers,
-      ...(update.merceologicalSheet ? { merceologicalSheet: update.merceologicalSheet } : {}),
-      status: 'classified',
-      workflowItemState: 'classified',
-    };
+  const applyItemOverride = (lineNumber: number, itemOverride: Partial<A2UIBatchItem>) => {
     const nextItems: A2UIBatchItem[] = items.map((item) =>
       item.lineNumber === lineNumber ? { ...item, ...itemOverride } : item,
     );
@@ -85,11 +79,27 @@ export function BatchManifestTriageView({
       source,
       overrides: {
         ...(prev.source === source ? prev.overrides : {}),
-        [lineNumber]: itemOverride,
+        [lineNumber]: {
+          ...(prev.source === source ? prev.overrides[lineNumber] : undefined),
+          ...itemOverride,
+        },
       },
     }));
-    onConfirmItem?.(lineNumber, update);
     onItemsChange?.(nextItems);
+    return nextItems;
+  };
+
+  const handleConfirmItem = (lineNumber: number, update: BatchItemConfirmation) => {
+    const nextItems = applyItemOverride(lineNumber, {
+      hsCode: update.hsCode,
+      adValoremPercent: update.adValoremPercent,
+      legalRegime: update.legalRegime,
+      operatorAnswers: update.answers,
+      ...(update.merceologicalSheet ? { merceologicalSheet: update.merceologicalSheet } : {}),
+      status: 'classified',
+      workflowItemState: 'classified',
+    });
+    onConfirmItem?.(lineNumber, update);
 
     const nextPending = nextItems.find((item) => item.status === 'needs_review' && item.lineNumber !== lineNumber);
     if (nextPending) {
@@ -99,16 +109,26 @@ export function BatchManifestTriageView({
     }
   };
 
-  const handleRowKeyDown = (e: KeyboardEvent<HTMLTableRowElement>, lineNumber: number) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      setSelectedLine(lineNumber);
+  const handleReclassify = async (item: A2UIBatchItem, answers: Record<string, string>) => {
+    setReclassifyingLine(item.lineNumber);
+    try {
+      const updated = onReclassifyItem
+        ? await onReclassifyItem(item.lineNumber, answers)
+        : await reclassifyBatchItemClient({
+            description: item.description,
+            countryCode: jurisdiction?.countryCode ?? 'VE',
+            sku: item.skuOrRef,
+            answers,
+          });
+      if (updated) {
+        applyItemOverride(item.lineNumber, { ...updated, operatorAnswers: answers });
+      }
+    } finally {
+      setReclassifyingLine(null);
     }
   };
 
   const totalFob = items.reduce((sum, item) => sum + item.fobValue, 0);
-  const rowContentVisibility =
-    filteredItems.length > VIRTUALIZE_ROW_THRESHOLD ? '[content-visibility:auto] [contain-intrinsic-size:auto_48px]' : '';
 
   return (
     <div className="space-y-4 p-4">
@@ -133,67 +153,19 @@ export function BatchManifestTriageView({
 
       {activeItem ? (
         <BatchItemInspector
-          key={activeItem.lineNumber}
+          key={`${activeItem.lineNumber}-${activeItem.hsCode}-${activeItem.confidencePct ?? ''}`}
           item={activeItem}
           onConfirm={(update) => handleConfirmItem(activeItem.lineNumber, update)}
+          onReclassify={(answers) => handleReclassify(activeItem, answers)}
+          isReclassifying={reclassifyingLine === activeItem.lineNumber}
         />
       ) : null}
 
-      <section className="overflow-hidden rounded-xl border border-border-subtle bg-surface-panel shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-border-subtle bg-surface-muted text-xs font-medium text-ink-muted">
-              <tr>
-                <th className="px-3 py-2">#</th>
-                <th className="px-3 py-2">Mercancía / SKU</th>
-                <th className="px-3 py-2">Partida SA</th>
-                <th className="px-3 py-2">Confianza</th>
-                <th className="px-3 py-2">AV</th>
-                <th className="px-3 py-2">FOB</th>
-                <th className="px-3 py-2">Estado</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-hairline">
-              {filteredItems.map((item) => {
-                const isSelected = activeItem?.lineNumber === item.lineNumber;
-                return (
-                  <tr
-                    key={item.lineNumber}
-                    tabIndex={0}
-                    aria-selected={isSelected}
-                    onClick={() => setSelectedLine(item.lineNumber)}
-                    onKeyDown={(e) => handleRowKeyDown(e, item.lineNumber)}
-                    className={`cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none focus-visible:ring-inset ${rowContentVisibility} ${
-                      isSelected ? 'bg-accent-soft' : 'hover:bg-surface-hover'
-                    }`}
-                  >
-                    <td className="px-3 py-2 font-mono text-ink-muted tabular-nums">{item.lineNumber}</td>
-                    <td className="max-w-64 px-3 py-2">
-                      <div className="truncate font-medium text-ink-primary">{item.description}</div>
-                      {item.skuOrRef ? <div className="font-mono text-[10px] text-ink-muted">{item.skuOrRef}</div> : null}
-                    </td>
-                    <td className="px-3 py-2"><CopyHsButton hsCode={item.hsCode} size="sm" /></td>
-                    <td className="px-3 py-2">
-                      {item.confidenceLevel || typeof item.confidencePct === 'number' ? (
-                        <ConfidenceBadge label={item.confidenceLevel} pct={item.confidencePct} />
-                      ) : (
-                        <span className="text-ink-muted">—</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2 font-mono tabular-nums">{item.adValoremPercent}%</td>
-                    <td className="px-3 py-2 font-mono tabular-nums">
-                      {formatCurrencyAmount(item.currencyCode, item.fobValue, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className="px-3 py-2">
-                      <StatusPill variant={item.status} label={item.merceologyStatus === 'PENDING_MERCEOLOGY' ? 'Pendiente Merceología' : undefined} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <BatchManifestTable
+        items={filteredItems}
+        selectedLine={activeItem?.lineNumber ?? null}
+        onSelectLine={setSelectedLine}
+      />
     </div>
   );
 }

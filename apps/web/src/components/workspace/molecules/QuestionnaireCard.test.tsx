@@ -1,0 +1,85 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { A2UIQuestionnaireComponent } from '@tariffos/shared-types';
+import { QuestionnaireCard } from './QuestionnaireCard';
+
+const singleChipQuestion: A2UIQuestionnaireComponent = {
+  type: 'questionnaire',
+  id: 'q-single-chip',
+  title: '¿Tipo de dieléctrico del transformador?',
+  fields: [
+    {
+      id: 'dielectric',
+      label: 'Selecciona el aislamiento principal',
+      fieldType: 'select',
+      options: ['Aceite (líquido)', 'Resina seca'],
+    },
+  ],
+};
+
+describe('QuestionnaireCard 1-click single-field chips', () => {
+  it('submits immediately on 1 click when there is a single select field with <= 5 options', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    render(<QuestionnaireCard component={singleChipQuestion} onSubmit={onSubmit} />);
+
+    expect(screen.queryByRole('button', { name: /Continuar/i })).toBeNull();
+    expect(screen.queryByText('0/1')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Aceite (líquido)' }));
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith({ dielectric: 'Aceite (líquido)' });
+  });
+
+  it('reveals a custom text input when clicking "Otro / especificar" and submits the typed answer', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    render(<QuestionnaireCard component={singleChipQuestion} onSubmit={onSubmit} />);
+
+    await user.click(screen.getByRole('button', { name: /Otro \/ especificar/i }));
+    const input = screen.getByPlaceholderText(/Especificar respuesta/i);
+    await user.type(input, 'Gas SF6{Enter}');
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith({ dielectric: 'Gas SF6' });
+  });
+
+  it('keeps multi-field selection and Continuar CTA when fields.length > 1', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    const multiField: A2UIQuestionnaireComponent = {
+      type: 'questionnaire',
+      id: 'q-multi',
+      title: 'Datos del equipo',
+      fields: [
+        {
+          id: 'phase',
+          label: 'Fases',
+          fieldType: 'select',
+          options: ['Monofásico', 'Trifásico'],
+        },
+        {
+          id: 'origin',
+          label: 'País de origen',
+          fieldType: 'text',
+          placeholder: 'Ej. China',
+        },
+      ],
+    };
+
+    render(<QuestionnaireCard component={multiField} onSubmit={onSubmit} />);
+
+    await user.click(screen.getByRole('button', { name: 'Trifásico' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('1/2')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Continuar/i }));
+    expect(onSubmit).toHaveBeenCalledWith({ phase: 'Trifásico' });
+  });
+});

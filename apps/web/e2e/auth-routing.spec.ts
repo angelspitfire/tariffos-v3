@@ -6,7 +6,7 @@ test.describe('Auth Routing & Access Gates', () => {
     page,
   }) => {
     await page.goto('/login');
-    await expect(page.getByRole('heading', { name: /Inicia sesión en TariffOS/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Inicia sesión en Haforis/i })).toBeVisible();
 
     const emailInput = page.getByLabel(/Correo electrónico/i);
     await emailInput.fill('pruebas@aduanas.ve');

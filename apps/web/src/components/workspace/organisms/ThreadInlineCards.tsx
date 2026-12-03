@@ -1,5 +1,6 @@
 'use client';
 
+import { CheckCircle2 } from 'lucide-react';
 import type {
   A2UIDisambiguationOption,
   A2UIMerceologicalSheet,
@@ -31,19 +32,52 @@ export interface InlineCardActions {
   onRequestReview?: (msg: WorkspaceMessage) => void;
 }
 
+function SealedInterrogationPill({ statusLabel, title }: { statusLabel: string; title: string }) {
+  return (
+    <div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border-subtle bg-surface-muted/70 px-3 py-1 text-[11px] text-ink-secondary">
+      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
+      <span className="font-medium text-ink-primary">{statusLabel}</span>
+      <span aria-hidden="true" className="text-ink-subtle">
+        ·
+      </span>
+      <span className="truncate text-ink-muted">{title}</span>
+    </div>
+  );
+}
+
 export function ThreadInlineCards({
   message,
   actions,
+  isHistorical = false,
 }: {
   message: WorkspaceMessage;
   actions: InlineCardActions;
+  isHistorical?: boolean;
 }) {
   const envelope = message.envelope;
   if (!envelope || envelope.inlineComponents.length === 0) return null;
 
-  const hasVerdict = envelope.inlineComponents.some((c) => c.type === 'verdict');
-  const hasLegalNotice = envelope.inlineComponents.some((c) => c.type === 'legal_notice');
+  const hasInterrogationCard = envelope.inlineComponents.some(
+    (c) =>
+      c.type === 'questionnaire' ||
+      c.type === 'disambiguation' ||
+      (c.type === 'merceological_sheet' && c.mode === 'hitl_validation'),
+  );
+  const isGatheringInput =
+    hasInterrogationCard &&
+    (envelope.workflowState === 'needs_input' ||
+      envelope.classificationStatus === 'needs_details' ||
+      envelope.classificationStatus === 'needs_disambiguation');
+  const visibleComponents = isGatheringInput
+    ? envelope.inlineComponents.filter((c) => c.type !== 'verdict' && c.type !== 'legal_notice')
+    : envelope.inlineComponents;
+
+  const hasVerdict = visibleComponents.some((c) => c.type === 'verdict');
+  const hasLegalNotice = visibleComponents.some((c) => c.type === 'legal_notice');
   const dossier = envelope.canvasComponents.find((c) => c.type === 'dossier');
+  const batchManifest = envelope.canvasComponents.find((c) => c.type === 'batch_manifest');
+  const batchClassifiedCount = batchManifest?.items.filter((i) => i.status === 'classified').length ?? 0;
+  const batchPendingCount = batchManifest?.items.filter((i) => i.status === 'needs_review').length ?? 0;
   const hasUnresolvedGaps = Boolean(dossier?.unresolved?.some((item) => item.trim().length > 0));
   const isPreliminary =
     envelope.classificationStatus === 'needs_details' ||
@@ -52,7 +86,7 @@ export function ThreadInlineCards({
 
   return (
     <div className="mt-3 space-y-3">
-      {envelope.inlineComponents.map((comp) => {
+      {visibleComponents.map((comp) => {
         switch (comp.type) {
           case 'verdict': {
             const sealAndExport = actions.onSealAndExport;
@@ -77,6 +111,9 @@ export function ThreadInlineCards({
             );
           }
           case 'merceological_sheet':
+            if (isHistorical && comp.mode !== 'confirmed_summary') {
+              return <SealedInterrogationPill key={comp.id} statusLabel="Ficha confirmada" title={comp.title} />;
+            }
             return (
               <MerceologicalSheetCard
                 key={comp.id}
@@ -87,6 +124,9 @@ export function ThreadInlineCards({
               />
             );
           case 'questionnaire':
+            if (isHistorical) {
+              return <SealedInterrogationPill key={comp.id} statusLabel="Datos confirmados" title={comp.title} />;
+            }
             return (
               <QuestionnaireCard
                 key={comp.id}
@@ -95,6 +135,11 @@ export function ThreadInlineCards({
               />
             );
           case 'disambiguation':
+            if (isHistorical) {
+              return (
+                <SealedInterrogationPill key={comp.id} statusLabel="Selección registrada" title={comp.question} />
+              );
+            }
             return (
               <DisambiguationCard
                 key={comp.id}
@@ -115,6 +160,8 @@ export function ThreadInlineCards({
               <DocumentSummaryCard
                 key={comp.id}
                 component={comp}
+                classifiedCount={batchClassifiedCount}
+                pendingCount={batchPendingCount}
                 onOpenBatch={() => actions.onOpenCanvasTab(message, 'batch_manifest')}
               />
             );

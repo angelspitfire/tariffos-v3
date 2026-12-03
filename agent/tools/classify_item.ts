@@ -135,7 +135,7 @@ export async function* executeClassifyItem(
 
 export default defineTool({
   description:
-    'Run the full TariffOS classification pipeline (Compliance Pre-Gate, Tier 0 SKU cache, RGI 1-6 reasoning, official DB verification, deterministic duties, and A2UIEnvelope) with live stage-by-stage progress.',
+    'PHASE 2 ONLY: Run the full Haforis classification pipeline (Compliance Pre-Gate, Tier 0 SKU cache, RGI 1-6 reasoning, official DB verification, deterministic duties, and A2UIEnvelope). PRECONDITION: Only call this AFTER decisive merceological attributes (material/composition, function/use, capacity/specs, presentation) are known from the user, attached spec sheet, or web_search. If critical attributes are missing, call request_technical_clarification FIRST and do NOT call classify_item in the same turn.',
   inputSchema: ClassifyItemInputSchema,
   async *execute(
     input: ClassifyItemInput,

@@ -19,6 +19,11 @@ interface BuildInlineActionsParams {
   onRequestReview?: InlineCardActions['onRequestReview'];
 }
 
+function humanizeFieldKey(key: string): string {
+  const spaced = key.replace(/[_-]+/g, ' ').trim();
+  return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : key;
+}
+
 export function buildWorkspaceInlineActions({
   onSelectCanvasMessage,
   onExportPdf,
@@ -42,20 +47,24 @@ export function buildWorkspaceInlineActions({
     onSealAndExport,
     onRequestReview,
     onSubmitSheet: (sheet: A2UIMerceologicalSheet) => {
-      const summary = sheet.attributes
+      const lines = sheet.attributes
         .filter((a) => a.value.trim())
-        .map((a) => `${a.label}: ${a.value}`)
-        .join('; ');
-      onClassify(`Ficha merceológica confirmada para ${sheet.productName}: ${summary}`);
+        .map((a) => `• ${a.label}: ${a.value.trim()}`);
+      onClassify(`Ficha confirmada (${sheet.productName}):\n${lines.join('\n')}`);
     },
     onAcceptTentative: (hsCode) =>
       onClassify(`Confirmo adoptar la hipótesis preliminar ${hsCode} y emitir dictamen completo.`),
     onSubmitQuestionnaire: (answers) => {
-      const text = Object.entries(answers)
-        .filter(([, v]) => v.trim())
-        .map(([k, v]) => `${k}: ${v}`)
-        .join(', ');
-      onClassify(`Especificaciones complementarias: ${text}`);
+      const entries = Object.entries(answers)
+        .map(([k, v]) => [k, v.trim()] as const)
+        .filter(([, v]) => v.length > 0);
+      if (entries.length === 0) return;
+      if (entries.length === 1 && entries[0]) {
+        onClassify(entries[0][1]);
+        return;
+      }
+      const text = entries.map(([k, v]) => `${humanizeFieldKey(k)}: ${v}`).join(' · ');
+      onClassify(text);
     },
     onSelectDisambiguation: (opt: A2UIDisambiguationOption) =>
       onClassify(

@@ -275,8 +275,9 @@ describe('EveMessageItem status handling', () => {
       />,
     );
 
-    expect(screen.getByText('Haforis')).toBeInTheDocument();
+    expect(screen.getByText(/haforis/i)).toBeInTheDocument();
     expect(screen.queryByText('TariffOS')).toBeNull();
+    expect(screen.getByRole('button', { name: /Copiar respuesta/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ver expediente completo/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Calcular liquidación CIF/i })).toBeNull();
     expect(document.querySelector('.tos-rise')).toBeNull();
@@ -362,5 +363,59 @@ describe('EveMessageItem status handling', () => {
     expect(screen.getByText('0901.21.00.20')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Sellar y exportar/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ver expediente completo/i })).toBeInTheDocument();
+  });
+
+  it('omits the Retry action while the thread is running even when a previous user prompt exists', () => {
+    const messages: ThreadMessageLike[] = [
+      {
+        id: 'u-1',
+        role: 'user',
+        createdAt: new Date('2026-12-03T18:00:00.000Z'),
+        content: [{ type: 'text', text: 'Clasifica este motor' }],
+      },
+      {
+        id: 'a-1',
+        role: 'assistant',
+        createdAt: new Date('2026-12-03T18:00:05.000Z'),
+        status: { type: 'complete', reason: 'stop' },
+        content: [{ type: 'text', text: 'Respuesta previa completa.' }],
+      },
+    ];
+
+    function RenderThreadRunning() {
+      const inlineActions = buildWorkspaceInlineActions({
+        onSelectCanvasMessage: vi.fn(),
+        onExportPdf: vi.fn(),
+        onSaveSku: vi.fn(),
+        onClassify: vi.fn(),
+      });
+      const runtime = useExternalStoreRuntime({
+        isRunning: true,
+        messages,
+        convertMessage: (m: ThreadMessageLike) => m,
+        onNew: async () => undefined,
+      });
+
+      return (
+        <AssistantRuntimeProvider runtime={runtime}>
+          <ThreadPrimitive.Root>
+            <ThreadPrimitive.Messages>
+              {({ message: item }) => (
+                <EveMessageItem
+                  message={item}
+                  jurisdictionId="ve-seniat"
+                  approvalWorkflowMode="agent_decides"
+                  inlineActions={inlineActions}
+                />
+              )}
+            </ThreadPrimitive.Messages>
+          </ThreadPrimitive.Root>
+        </AssistantRuntimeProvider>
+      );
+    }
+
+    render(<RenderThreadRunning />);
+    expect(screen.getByText('Respuesta previa completa.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Reintentar respuesta/i })).toBeNull();
   });
 });

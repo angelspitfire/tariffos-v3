@@ -18,12 +18,14 @@ interface FollowUpChipItem {
 
 const TECHNICAL_DOC_RE = /equipo|compresor|motor|máquina|factura|proforma|especificac|modelo|potencia|voltaje/i;
 const COMPLEMENTARY_RE = /secador|tanque|filtro|repuesto|complementar|consumible|set\b|accesorio/i;
+const FUNCTIONAL_UNIT_RE = /unidad funcional|nota 4/i;
+const HS_CODE_MENTION_RE = /\b\d{4}\.\d{2}(?:\.\d{2}){1,2}\b/;
 
-export function FollowUpChips({
+function buildFollowUpChips({
   message,
   onSendPrompt,
   onOpenTab,
-}: FollowUpChipsProps) {
+}: FollowUpChipsProps): FollowUpChipItem[] {
   const envelope = message.envelope;
   const dossier = envelope?.canvasComponents.find((c) => c.type === 'dossier');
   const hasCalculator = Boolean(envelope?.canvasComponents.some((c) => c.type === 'calculator'));
@@ -74,31 +76,48 @@ export function FollowUpChips({
           ),
       });
     }
-  } else if (!hasVerdict && message.text.trim().length > 100 && TECHNICAL_DOC_RE.test(message.text)) {
-    chips.push({
-      id: 'classify-main',
-      label: 'Clasificar equipo principal',
-      action: () =>
-        onSendPrompt('Clasifica el equipo principal descrito según RGI 1→6 y el Decreto 4.944.'),
-    });
-    chips.push({
-      id: 'functional-unit',
-      label: 'Evaluar Unidad Funcional (Nota 4 Sec. XVI)',
-      action: () =>
-        onSendPrompt(
-          'Evalúa si el conjunto aplica como Unidad Funcional (Nota 4 Sección XVI) o requiere despacho fraccionado.',
-        ),
-    });
-    chips.push({
-      id: 'extract-batch',
-      label: 'Extraer todos los ítems como lote',
-      action: () =>
-        onSendPrompt(
-          'Extrae y clasifica todos los ítems principales, complementarios y repuestos del documento como manifiesto de lote.',
-        ),
-    });
+    return chips;
   }
 
+  if (!hasVerdict && message.text.trim().length > 100 && TECHNICAL_DOC_RE.test(message.text)) {
+    const alreadyHasHsCode = HS_CODE_MENTION_RE.test(message.text);
+    const alreadyAnsweredFunctionalUnit = FUNCTIONAL_UNIT_RE.test(message.text);
+
+    if (!alreadyHasHsCode) {
+      chips.push({
+        id: 'classify-main',
+        label: 'Clasificar equipo principal',
+        action: () =>
+          onSendPrompt('Clasifica el equipo principal descrito según RGI 1→6 y el Decreto 4.944.'),
+      });
+    }
+    if (!alreadyAnsweredFunctionalUnit) {
+      chips.push({
+        id: 'functional-unit',
+        label: 'Evaluar Unidad Funcional (Nota 4 Sec. XVI)',
+        action: () =>
+          onSendPrompt(
+            'Evalúa si el conjunto aplica como Unidad Funcional (Nota 4 Sección XVI) o requiere despacho fraccionado.',
+          ),
+      });
+    }
+    if (!alreadyHasHsCode) {
+      chips.push({
+        id: 'extract-batch',
+        label: 'Extraer todos los ítems como lote',
+        action: () =>
+          onSendPrompt(
+            'Extrae y clasifica todos los ítems principales, complementarios y repuestos del documento como manifiesto de lote.',
+          ),
+      });
+    }
+  }
+
+  return chips;
+}
+
+export function FollowUpChips(props: FollowUpChipsProps) {
+  const chips = buildFollowUpChips(props);
   if (chips.length === 0) return null;
 
   return (

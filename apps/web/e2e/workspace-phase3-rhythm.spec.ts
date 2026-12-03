@@ -99,7 +99,7 @@ test.describe('Workspace Fase 3 — Agent Steps, Context Pills & Empty Operation
       });
     });
 
-    const thinkingToggle = page.getByRole('button', { name: /Haforis pensando.*Aplicando RGI 1→6 y notas legales…/i });
+    const thinkingToggle = page.getByRole('button', { name: /haforis\.? pensando.*Aplicando RGI 1→6 y notas legales…/i });
     await expect(thinkingToggle).toBeVisible();
     await thinkingToggle.click();
 

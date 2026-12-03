@@ -17,9 +17,16 @@ export type { BatchItemConfirmation };
 interface BatchItemInspectorProps {
   item: A2UIBatchItem;
   onConfirm: (update: BatchItemConfirmation) => void;
+  onReclassify?: (answers: Record<string, string>) => Promise<void>;
+  isReclassifying?: boolean;
 }
 
-export function BatchItemInspector({ item, onConfirm }: BatchItemInspectorProps) {
+export function BatchItemInspector({
+  item,
+  onConfirm,
+  onReclassify,
+  isReclassifying = false,
+}: BatchItemInspectorProps) {
   const [draftHsCode, setDraftHsCode] = useState<string | null>(null);
   const [draftAdValorem, setDraftAdValorem] = useState<number | null>(null);
   const [answers, setAnswers] = useState<Record<string, string>>(item.operatorAnswers ?? {});
@@ -105,6 +112,8 @@ export function BatchItemInspector({ item, onConfirm }: BatchItemInspectorProps)
           questions={questions}
           answers={answers}
           onChangeAnswer={(qId, val) => setAnswers((prev) => ({ ...prev, [qId]: val }))}
+          onReclassify={onReclassify ? () => void onReclassify(answers) : undefined}
+          isReclassifying={isReclassifying}
         />
       ) : null}
 

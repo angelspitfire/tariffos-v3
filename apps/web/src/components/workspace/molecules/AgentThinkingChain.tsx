@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import { getEveToolActivity } from '@/lib/workspace/eve-message-mapper';
 import { buildAgentThinkingSummary } from '@/lib/workspace/eve-turn-helpers';
-import { LupiMascot } from '../atoms/LupiMascot';
+import { useElapsedSeconds } from '@/lib/workspace/use-elapsed-seconds';
+import { HaforisSealAvatar } from '../atoms/HaforisSealAvatar';
 import type { ToolActivityItem } from './ToolActivityList';
 
 export interface AgentThinkingChainProps {
@@ -14,23 +15,20 @@ export interface AgentThinkingChainProps {
   hasVisibleText: boolean;
 }
 
-function ExpandableThinkingPill({
-  isRunning,
-  expanded,
-  statusLabel,
-  hasReasoning,
-  stepCount,
-  pillClasses,
-  onToggle,
-}: {
+interface ExpandablePillProps {
   isRunning: boolean;
   expanded: boolean;
   statusLabel: string;
+  elapsedSec: number;
   hasReasoning: boolean;
   stepCount: number;
   pillClasses: string;
   onToggle: () => void;
-}) {
+}
+
+function ExpandableThinkingPill({
+  isRunning, expanded, statusLabel, elapsedSec, hasReasoning, stepCount, pillClasses, onToggle,
+}: ExpandablePillProps) {
   return (
     <button
       type="button"
@@ -38,15 +36,17 @@ function ExpandableThinkingPill({
       aria-expanded={expanded}
       className={`inline-flex min-h-7 max-w-full cursor-pointer items-center gap-2 rounded-full border px-2 py-1 pr-2.5 text-[11px] font-medium transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${pillClasses}`}
     >
-      <LupiMascot
-        state={isRunning ? 'scanning' : 'idle'}
-        size="sm"
-        label={isRunning ? 'Haforis pensando' : 'Cadena de pensamiento de Haforis'}
-        className="h-5 px-1.5"
+      <HaforisSealAvatar
+        state={isRunning ? 'thinking' : 'idle'}
+        size="xs"
+        label={isRunning ? 'haforis. pensando' : 'Cadena de pensamiento de haforis.'}
       />
       <span className={`truncate ${isRunning ? 'motion-safe:animate-pulse' : ''}`}>{statusLabel}</span>
       {!isRunning && hasReasoning && stepCount > 1 ? (
         <span className="hidden text-[10px] text-ink-muted sm:inline">· Cadena de pensamiento</span>
+      ) : null}
+      {elapsedSec > 0 ? (
+        <span className="font-mono text-[10px] text-ink-subtle tabular-nums">{elapsedSec}s</span>
       ) : null}
       {expanded ? (
         <ChevronUp className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
@@ -60,22 +60,27 @@ function ExpandableThinkingPill({
 function StaticThinkingPill({
   isRunning,
   statusLabel,
+  elapsedSec,
   singleCompletedDetail,
   pillClasses,
 }: {
   isRunning: boolean;
   statusLabel: string;
+  elapsedSec: number;
   singleCompletedDetail?: string | null;
   pillClasses: string;
 }) {
   return (
     <div className={`inline-flex min-h-7 max-w-full items-center gap-2 rounded-full border px-2 py-1 pr-2.5 text-[11px] font-medium ${pillClasses}`}>
       {isRunning ? (
-        <LupiMascot state="scanning" size="sm" label="Haforis pensando" className="h-5 px-1.5" />
+        <HaforisSealAvatar state="thinking" size="xs" label="haforis. pensando" />
       ) : (
         <CheckCircle2 className="h-3 w-3 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
       )}
       <span className={`truncate ${isRunning ? 'motion-safe:animate-pulse' : ''}`}>{statusLabel}</span>
+      {elapsedSec > 0 ? (
+        <span className="font-mono text-[10px] text-ink-subtle tabular-nums">{elapsedSec}s</span>
+      ) : null}
       {singleCompletedDetail ? (
         <span className="max-w-36 truncate font-mono text-[10px] text-ink-muted">{singleCompletedDetail}</span>
       ) : null}
@@ -93,7 +98,7 @@ function ThinkingDetailsPanel({
   stepItems: readonly ToolActivityItem[];
 }) {
   return (
-    <div className="max-w-lg space-y-2 rounded-card border border-border-hairline bg-surface-panel/85 px-3 py-2.5 text-[11px]">
+    <div className="max-w-lg space-y-2 rounded-card border border-border-hairline bg-surface-panel/90 px-3 py-2.5 text-[11px] shadow-xs">
       {hasReasoning ? (
         <div className="space-y-1">
           <div className="text-[10px] font-semibold tracking-wide text-ink-muted uppercase">Cadena de pensamiento</div>
@@ -123,7 +128,7 @@ function ThinkingDetailsPanel({
 }
 
 /**
- * Live Haforis thinking indicator with animated brand mascot (Lupi) and
+ * Live Haforis thinking indicator with animated brand seal, elapsed timer, and
  * collapsed-by-default chain-of-thought disclosure (reasoning + agent tool steps).
  */
 export function AgentThinkingChain({
@@ -133,6 +138,7 @@ export function AgentThinkingChain({
   hasVisibleText,
 }: AgentThinkingChainProps) {
   const [expanded, setExpanded] = useState(false);
+  const elapsedSec = useElapsedSeconds(isRunning);
   const { stepItems, errorItems, hasReasoning, canExpand, statusLabel, singleCompletedDetail } =
     buildAgentThinkingSummary({ isRunning, reasoningText, toolItems, hasVisibleText });
 
@@ -141,7 +147,7 @@ export function AgentThinkingChain({
 
   const pillClasses = isRunning
     ? 'border-accent-border bg-accent-soft/65 text-accent-ink'
-    : 'border-border-subtle bg-surface-muted/80 text-ink-secondary';
+    : 'border-border-subtle bg-surface-panel text-ink-secondary shadow-xs';
 
   return (
     <div className="space-y-1.5" aria-live="polite">
@@ -152,6 +158,7 @@ export function AgentThinkingChain({
               isRunning={isRunning}
               expanded={expanded}
               statusLabel={statusLabel}
+              elapsedSec={elapsedSec}
               hasReasoning={hasReasoning}
               stepCount={stepItems.length}
               pillClasses={pillClasses}
@@ -161,6 +168,7 @@ export function AgentThinkingChain({
             <StaticThinkingPill
               isRunning={isRunning}
               statusLabel={statusLabel}
+              elapsedSec={elapsedSec}
               singleCompletedDetail={singleCompletedDetail}
               pillClasses={pillClasses}
             />

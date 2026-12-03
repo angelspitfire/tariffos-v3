@@ -143,7 +143,7 @@ export function LoginCard({ cloudMode, googleOAuthEnabled, initialMode = 'signin
       <FunnelCard padding="p-6" className="space-y-5 shadow-xs">
         <div className="space-y-1.5">
           <h1 className="text-xl font-bold tracking-tight text-ink-primary">
-            {tab === 'signin' ? 'Inicia sesión en TariffOS' : 'Crea tu cuenta en TariffOS'}
+            {tab === 'signin' ? 'Inicia sesión en Haforis' : 'Crea tu cuenta en Haforis'}
           </h1>
           <p className="text-xs text-ink-muted">
             Accede a tu estación arancelaria, expedientes y dictámenes técnicos RGI.

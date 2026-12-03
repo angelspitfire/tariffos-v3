@@ -103,7 +103,7 @@ export function RgiDecisionDiagram({
           role="img"
           aria-label={`Diagrama de decisión RGI de ${model.winningCode}`}
           viewBox={`0 0 ${layout.width} ${layout.height}`}
-          style={{ minWidth: `${Math.min(layout.width, 620)}px` }}
+          style={isDetailed ? { minWidth: `${Math.min(layout.width, 620)}px` } : undefined}
           className="block h-auto w-full select-none"
         >
           <defs>

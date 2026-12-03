@@ -148,8 +148,8 @@ export function WorkspaceComposer({
       ) : null}
 
       <ComposerPrimitive.Root
-        className={`overflow-hidden rounded-[24px] border bg-surface-panel shadow-card transition-colors ${
-          dictating ? 'border-[var(--color-error)] ring-1 ring-[var(--color-error-border)]' : 'border-border-strong/75 focus-within:border-accent-brand focus-within:ring-2 focus-within:ring-accent-brand/25'
+        className={`overflow-hidden rounded-[24px] border bg-surface-panel shadow-[var(--shadow-surface-lit)] transition-colors ${
+          dictating ? 'border-[var(--color-error)] ring-1 ring-[var(--color-error-border)]' : 'border-border-subtle focus-within:border-accent-brand focus-within:ring-2 focus-within:ring-accent-brand/25'
         }`}
       >
         <ComposerAttachmentStrip attachments={pendingAttachments} onRemove={onRemoveAttachment} />
