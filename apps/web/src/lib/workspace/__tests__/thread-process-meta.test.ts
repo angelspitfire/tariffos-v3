@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { deriveDeterministicThreadTriage } from '@tariffos/agent/client';
+import { buildTriageInputFromRawMessages } from '../thread-api-triage';
 import type { WorkspaceThread } from '../types';
 import {
   deriveThreadProcessSnapshot,
@@ -160,5 +162,110 @@ describe('thread-process-meta (Process Hub & Inbox-Zero sidebar helpers)', () =>
     expect(formatRelativeThreadTime('2026-11-28T14:30:00.000Z', nowMs)).toMatch(/^\d{1,2}:\d{2}/);
     expect(formatRelativeThreadTime('2026-11-27T14:30:00.000Z', nowMs)).toBe('Ayer');
     expect(formatRelativeThreadTime('2026-11-20T14:30:00.000Z', nowMs)).toContain('20');
+  });
+
+  it('maintains parity with server triage for restricted OGA notices, batch needs_review items, and legacy raw states', () => {
+    const restrictedThread = makeThread({
+      id: 'oga-restricted',
+      messages: [
+        {
+          id: 'm1',
+          role: 'assistant',
+          text: 'Producto controlado sin licencia previa',
+          createdAt: '2026-11-28T10:01:00.000Z',
+          jurisdictionId: 've-seniat',
+          envelope: {
+            assistantMessage: 'Bloqueado por control previo',
+            classificationStatus: 'classified',
+            inlineComponents: [
+              {
+                type: 'legal_notice',
+                id: 'ln-1',
+                severity: 'restricted',
+                authority: 'MPPS / RESEX',
+                title: 'Régimen Legal 11 / 12',
+                summary: 'Requiere permiso sanitario previo',
+                requiredPermits: [],
+              },
+            ],
+            canvasComponents: [],
+          },
+        },
+      ],
+    });
+    const serverOga = buildTriageInputFromRawMessages(
+      restrictedThread.messages as unknown as Array<Record<string, unknown>>,
+    );
+    const serverOgaDecision = deriveDeterministicThreadTriage(serverOga.triageInput);
+    expect(serverOgaDecision).toMatchObject({
+      processKind: 'oga_escalation',
+      operationalStatus: 'in_review',
+    });
+    expect(deriveThreadProcessSnapshot(restrictedThread)).toMatchObject({
+      processKind: serverOgaDecision?.processKind,
+      operationalStatus: serverOgaDecision?.operationalStatus,
+    });
+
+    const batchReviewThread = makeThread({
+      id: 'batch-review',
+      messages: [
+        {
+          id: 'm2',
+          role: 'assistant',
+          text: 'Lote parcial',
+          createdAt: '2026-11-28T10:02:00.000Z',
+          jurisdictionId: 've-seniat',
+          envelope: {
+            assistantMessage: 'Lote cargado',
+            classificationStatus: 'classified',
+            inlineComponents: [],
+            canvasComponents: [
+              {
+                type: 'batch_manifest',
+                id: 'bm-1',
+                title: 'Manifiesto de prueba',
+                currencyCode: 'USD',
+                items: [
+                  {
+                    lineNumber: 1,
+                    description: 'Válvula industrial',
+                    sourceDoc: 'factura.xlsx',
+                    quantityText: '1 u',
+                    fobValue: 100,
+                    currencyCode: 'USD',
+                    hsCode: '8481.80.99.00',
+                    adValoremPercent: 10,
+                    vatPercent: 16,
+                    legalRegime: 'Libre',
+                    status: 'needs_review',
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    });
+    const serverBatch = buildTriageInputFromRawMessages(
+      batchReviewThread.messages as unknown as Array<Record<string, unknown>>,
+    );
+    const serverBatchDecision = deriveDeterministicThreadTriage(serverBatch.triageInput);
+    expect(deriveThreadProcessSnapshot(batchReviewThread)).toMatchObject({
+      processKind: serverBatchDecision?.processKind,
+      operationalStatus: serverBatchDecision?.operationalStatus,
+      itemProgress: serverBatch.itemProgress,
+    });
+
+    const legacyRawSignals = buildTriageInputFromRawMessages([
+      {
+        role: 'assistant',
+        envelope: {
+          classificationStatus: 'pre_gate_blocked',
+          canvasComponents: [{ type: 'batch_manifest', items: [{ status: 'classified', workflowItemState: 'blocked' }] }],
+        },
+      },
+    ]);
+    expect(legacyRawSignals.triageInput.hasCriticalOgaOrPreGate).toBe(true);
+    expect(legacyRawSignals.itemProgress).toEqual({ total: 1, completed: 1, needsInfo: 1 });
   });
 });

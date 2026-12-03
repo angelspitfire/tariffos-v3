@@ -55,3 +55,11 @@ export {
   buildDefaultMerceologicalSheet,
   mergeUserEditedSheet,
 } from './lib/pipeline/merceological-edit.js';
+export {
+  deriveDeterministicThreadTriage,
+  type ThreadTriageInput,
+} from './lib/decision/thread-triage.js';
+export {
+  extractThreadTriageSignals,
+  type ExtractedThreadTriageSignals,
+} from './lib/decision/thread-triage-extract.js';

@@ -1,5 +1,8 @@
+import {
+  deriveDeterministicThreadTriage,
+  extractThreadTriageSignals,
+} from '@tariffos/agent/client';
 import type {
-  DossierReviewStatus,
   OperationalStatus,
   ProcessItemProgress,
   ProcessKind,
@@ -39,74 +42,38 @@ export interface ProcessHubFilters {
   currentUserId?: string;
 }
 
-/** Derives operational kind, status, HS headline, and batch progress from a thread. */
+/** Derives operational kind, status, HS headline, and batch progress via shared triage rules. */
 export function deriveThreadProcessSnapshot(thread: WorkspaceThread): ThreadProcessSnapshot {
-  let primaryHsCode = thread.primaryHsCode ?? null;
-  let itemProgress = thread.itemProgress ?? null;
-  let inferredKind: ProcessKind | null = null;
-  let reviewStatus: DossierReviewStatus | null = null;
-  let hasQuestionnaire = false;
-  let hasCalculator = false;
-  let hasCriticalFlag = false;
+  const { primaryHsCode: derivedHs, itemProgress: derivedProgress, triageInput } =
+    extractThreadTriageSignals(
+      thread.messages as unknown as ReadonlyArray<Record<string, unknown>>,
+      thread.processKind,
+    );
+  const triage = deriveDeterministicThreadTriage(triageInput);
 
-  for (let i = thread.messages.length - 1; i >= 0; i -= 1) {
-    const env = thread.messages[i]?.envelope;
-    if (!env) continue;
-    if (
-      env.inlineComponents.some(
-        (c) => c.type === 'legal_notice' && c.severity === 'restricted',
-      )
-    ) {
-      hasCriticalFlag = true;
-    }
-    const verdict = env.inlineComponents.find((c) => c.type === 'verdict');
-    if (verdict && verdict.type === 'verdict') {
-      if (!primaryHsCode) primaryHsCode = verdict.hsCode;
-      inferredKind ??= 'single_ruling';
-    }
-    if (env.inlineComponents.some((c) => c.type === 'questionnaire' || c.type === 'disambiguation')) {
-      hasQuestionnaire = true;
-    }
-    for (const canvas of env.canvasComponents) {
-      if (canvas.type === 'batch_manifest') {
-        const total = canvas.items.length;
-        const completed = canvas.items.filter((it) => it.status === 'classified').length;
-        const needsInfo = canvas.items.filter((it) => it.status === 'needs_review').length;
-        itemProgress = { total, completed, needsInfo };
-        primaryHsCode = `Lote · ${total} ítems`;
-        inferredKind = 'invoice_batch';
-      } else if (canvas.type === 'dossier') {
-        if (!primaryHsCode) primaryHsCode = canvas.hsCode;
-        reviewStatus ??= canvas.reviewStatus ?? null;
-        if (canvas.reviewStatus === 'in_review') hasCriticalFlag = true;
-        inferredKind ??= 'single_ruling';
-      } else if (canvas.type === 'calculator') {
-        hasCalculator = true;
-      }
-    }
-  }
-
-  let processKind: ProcessKind =
-    thread.processKind ??
-    inferredKind ??
-    (hasCriticalFlag ? 'oga_escalation' : hasCalculator ? 'cif_simulation' : 'single_ruling');
-  if (processKind === 'quick_lookup' && inferredKind) {
-    processKind = inferredKind;
+  const primaryHsCode = derivedHs ?? thread.primaryHsCode ?? null;
+  const itemProgress = derivedProgress ?? thread.itemProgress ?? null;
+  let processKind: ProcessKind = thread.processKind ?? triage?.processKind ?? 'single_ruling';
+  if (
+    triage &&
+    (processKind === 'quick_lookup' ||
+      triage.processKind === 'oga_escalation' ||
+      triage.processKind === 'invoice_batch')
+  ) {
+    processKind = triage.processKind;
   }
 
   let operationalStatus: OperationalStatus;
   if (thread.status === 'archived' || thread.operationalStatus === 'archived') {
     operationalStatus = 'archived';
-  } else if (reviewStatus === 'approved' || thread.operationalStatus === 'approved') {
+  } else if (triage?.operationalStatus === 'approved' || thread.operationalStatus === 'approved') {
     operationalStatus = 'approved';
-  } else if (itemProgress && itemProgress.total > 0 && itemProgress.needsInfo === 0 && itemProgress.completed >= itemProgress.total) {
-    operationalStatus = 'approved';
-  } else if (reviewStatus === 'in_review' || hasCriticalFlag || thread.operationalStatus === 'in_review') {
+  } else if (triage?.operationalStatus === 'in_review' || thread.operationalStatus === 'in_review') {
     operationalStatus = 'in_review';
-  } else if (hasQuestionnaire || (itemProgress?.needsInfo ?? 0) > 0 || thread.operationalStatus === 'needs_input') {
+  } else if (triage?.operationalStatus === 'needs_input' || thread.operationalStatus === 'needs_input') {
     operationalStatus = 'needs_input';
   } else {
-    operationalStatus = thread.operationalStatus ?? 'processing';
+    operationalStatus = triage?.operationalStatus ?? thread.operationalStatus ?? 'processing';
   }
 
   return { processKind, operationalStatus, primaryHsCode, itemProgress };

@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { AgencyRole, ApprovalWorkflowMode, SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
+import { createEveSyntheticThreadId } from './active-task-pool';
 import { createWorkspacePersistence } from './persistence';
 import { buildSkuPrecedentFromMessage } from './thread-mutations';
 import type { WorkspaceMessage, WorkspaceToast } from './types';
@@ -66,7 +67,7 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
   const ensureActiveThreadId = useCallback((): string => {
     const current = stateRef.current.activeThreadId;
     if (current) return current;
-    const id = `thread-eve-${Date.now()}`;
+    const id = createEveSyntheticThreadId(Date.now());
     dispatch({ type: 'SET_ACTIVE_THREAD', threadId: id });
     return id;
   }, [dispatch]);

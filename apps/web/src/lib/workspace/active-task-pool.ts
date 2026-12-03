@@ -5,6 +5,26 @@ import type { WorkspaceThread } from './types';
 import type { BatchBannerState } from './use-batch-job';
 
 export const MAX_BACKGROUND_TASK_SLOTS = 4;
+const EVE_THREAD_PREFIX = 'thread-eve-';
+
+/** Mints a canonical synthetic thread ID for an Eve conversation or slot. */
+export function createEveSyntheticThreadId(seed: string | number): string {
+  return `${EVE_THREAD_PREFIX}${seed}`;
+}
+
+/** Resolves the workspace thread ID targeted by a coordinator slot callback. */
+export function resolveSlotTargetThreadId(params: {
+  slotThreadId: string | null;
+  activeThreadId: string | null;
+  slotKey: string;
+  activeSlotKey: string;
+  fallbackToActiveThread?: boolean;
+}): string | undefined {
+  if (params.slotThreadId) return params.slotThreadId;
+  if (params.fallbackToActiveThread && params.activeThreadId) return params.activeThreadId;
+  if (params.slotKey !== params.activeSlotKey) return createEveSyntheticThreadId(params.slotKey);
+  return undefined;
+}
 
 export interface QueuedBatchRef {
   filingId: string;
