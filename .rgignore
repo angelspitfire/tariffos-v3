@@ -1,0 +1,8 @@
+# Keep agent/ripgrep searches fast and token-efficient by skipping large tracked data & build artifacts
+packages/database/seed-data/
+**/dist/
+**/.next/
+apps/web/test-results/
+playwright-report/
+coverage/
+pnpm-lock.yaml
