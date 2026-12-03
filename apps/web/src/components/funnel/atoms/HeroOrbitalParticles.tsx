@@ -27,17 +27,12 @@ const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 export interface HeroOrbitalParticlesProps {
   heroRef?: RefObject<HTMLElement | null>;
-  onMorphChange?: (morph: number) => void;
+  morphTargetRef?: RefObject<HTMLElement | null>;
 }
 
-export function HeroOrbitalParticles({ heroRef, onMorphChange }: HeroOrbitalParticlesProps) {
+export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalParticlesProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const prefersReducedMotion = useReducedMotion();
-  const onMorphRef = useRef(onMorphChange);
-
-  useEffect(() => {
-    onMorphRef.current = onMorphChange;
-  }, [onMorphChange]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -77,7 +72,12 @@ export function HeroOrbitalParticles({ heroRef, onMorphChange }: HeroOrbitalPart
       if (width === 0 || height === 0) return;
       const p = prefersReducedMotion ? 0 : getScrollProgress();
       const m = easeOutCubic(clamp01((p - 0.06) / 0.66));
-      onMorphRef.current?.(m);
+      const host = morphTargetRef?.current;
+      if (host) {
+        host.style.setProperty('--hero-morph', m.toFixed(4));
+        host.dataset.heroHidden = m > 0.354 ? 'true' : 'false';
+        host.dataset.heroChip = m > 0.86 ? 'true' : 'false';
+      }
 
       ctx.clearRect(0, 0, width, height);
       const isDark = document.documentElement.classList.contains('dark');
@@ -153,7 +153,7 @@ export function HeroOrbitalParticles({ heroRef, onMorphChange }: HeroOrbitalPart
       if (rafId) window.cancelAnimationFrame(rafId);
       observer?.disconnect();
     };
-  }, [heroRef, prefersReducedMotion]);
+  }, [heroRef, morphTargetRef, prefersReducedMotion]);
 
   return (
     <canvas
