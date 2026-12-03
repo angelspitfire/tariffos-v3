@@ -9,6 +9,21 @@ import { getOfflineAdminState } from '@/lib/admin/offline-store';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 
 const LEGACY_HIDDEN_SLUGS = new Set(['trial', 'basico', 'profesional', 'pro', 'corporate']);
+const PUBLIC_PLANS_CACHE_TTL_MS = 60_000;
+
+interface PublicPlansCacheEntry {
+  plans: SubscriptionPlanConfig[];
+  expiresAt: number;
+}
+
+const globalForPublicPlans = globalThis as unknown as {
+  __tariffosPublicPlansCache?: PublicPlansCacheEntry | null;
+};
+
+/** Invalidates the in-memory public plans TTL cache. */
+export function invalidatePublicPlansCache(): void {
+  globalForPublicPlans.__tariffosPublicPlansCache = null;
+}
 
 function isExplicitlyPublicInJson(rawFeatures: unknown): boolean {
   if (!rawFeatures || typeof rawFeatures !== 'object' || Array.isArray(rawFeatures)) {
@@ -59,6 +74,11 @@ export async function loadPublicPlans(): Promise<SubscriptionPlanConfig[]> {
       .sort((a, b) => a.sortOrder - b.sortOrder);
   }
 
+  const cached = globalForPublicPlans.__tariffosPublicPlansCache;
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.plans;
+  }
+
   try {
     const rows = await prisma.plan.findMany({ orderBy: { basePrice: 'asc' } });
     const mapped: SubscriptionPlanConfig[] = [];
@@ -102,8 +122,12 @@ export async function loadPublicPlans(): Promise<SubscriptionPlanConfig[]> {
         }),
       });
     }
-    if (mapped.length === 0) return [...SAAS_PLANS];
-    return mapped.sort((a, b) => a.sortOrder - b.sortOrder);
+    const sorted = mapped.length === 0 ? [...SAAS_PLANS] : mapped.sort((a, b) => a.sortOrder - b.sortOrder);
+    globalForPublicPlans.__tariffosPublicPlansCache = {
+      plans: sorted,
+      expiresAt: Date.now() + PUBLIC_PLANS_CACHE_TTL_MS,
+    };
+    return sorted;
   } catch (err: unknown) {
     console.warn('[loadPublicPlans] Falling back to static SAAS_PLANS:', err);
     return [...SAAS_PLANS];

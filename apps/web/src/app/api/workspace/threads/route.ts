@@ -28,19 +28,22 @@ export async function GET(request: Request): Promise<Response> {
       auth.context.tenantId,
       auth.context.userId,
     );
-    const [rows, grouped] = await Promise.all([
-      tenantDb.classificationSession.findMany({
-        where,
-        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
-        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      }),
-      tenantDb.classificationSession.groupBy({
-        by: ['operationalStatus'],
-        where: { tenantId: auth.context.tenantId, processKind: { not: 'quick_lookup' } },
-        _count: { _all: true },
-      }),
-    ]);
+    const [rows, grouped, liveFilings] = await tenantDb.$tenantTransaction(async (tx) =>
+      Promise.all([
+        tx.classificationSession.findMany({
+          where,
+          orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+          take: limit + 1,
+          ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+        }),
+        tx.classificationSession.groupBy({
+          by: ['operationalStatus'],
+          where: { tenantId: auth.context.tenantId, processKind: { not: 'quick_lookup' } },
+          _count: { _all: true },
+        }),
+        findLiveBatchFilings(tx, auth.context.tenantId),
+      ]),
+    );
 
     const hasMore = rows.length > limit;
     const pageRows = hasMore ? rows.slice(0, limit) : rows;
@@ -55,7 +58,6 @@ export async function GET(request: Request): Promise<Response> {
     for (const g of grouped) counts[g.operationalStatus] = g._count._all;
 
     const mapped = pageRows.map((row) => mapSessionRowToWorkspaceThread(row, false));
-    const liveFilings = await findLiveBatchFilings(tenantDb, auth.context.tenantId);
 
     return Response.json({
       threads: attachLiveFilingsToThreads(mapped, pageRows, liveFilings),
@@ -64,15 +66,17 @@ export async function GET(request: Request): Promise<Response> {
     });
   }
 
-  const [sessions, liveFilings] = await Promise.all([
-    tenantDb.classificationSession.findMany({
-      where: { tenantId: auth.context.tenantId },
-      include: { messages: { orderBy: { createdAt: 'asc' } } },
-      orderBy: { updatedAt: 'desc' },
-      take: DEFAULT_FULL_TAKE,
-    }),
-    findLiveBatchFilings(tenantDb, auth.context.tenantId),
-  ]);
+  const [sessions, liveFilings] = await tenantDb.$tenantTransaction(async (tx) =>
+    Promise.all([
+      tx.classificationSession.findMany({
+        where: { tenantId: auth.context.tenantId },
+        include: { messages: { orderBy: { createdAt: 'asc' } } },
+        orderBy: { updatedAt: 'desc' },
+        take: DEFAULT_FULL_TAKE,
+      }),
+      findLiveBatchFilings(tx, auth.context.tenantId),
+    ]),
+  );
 
   const mapped = sessions.map((s) => mapSessionRowToWorkspaceThread(s, true));
   return Response.json({

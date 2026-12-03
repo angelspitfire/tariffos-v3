@@ -63,9 +63,13 @@ describe('/api/workspace/threads', () => {
       source: 'system_one',
     });
     mocks.groupBy.mockResolvedValue([]);
-    mocks.transaction.mockImplementation(async (cb: (tx: unknown) => Promise<void>) =>
+    mocks.transaction.mockImplementation(async (cb: (tx: unknown) => Promise<unknown>) =>
       cb({
-        classificationSession: { upsert: mocks.txUpsert },
+        classificationSession: {
+          findMany: mocks.findMany,
+          groupBy: mocks.groupBy,
+          upsert: mocks.txUpsert,
+        },
         chatMessage: { deleteMany: mocks.txMsgDeleteMany, createMany: mocks.txMsgCreateMany },
       }),
     );
