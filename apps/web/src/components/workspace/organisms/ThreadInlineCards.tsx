@@ -75,6 +75,9 @@ export function ThreadInlineCards({
   const hasVerdict = visibleComponents.some((c) => c.type === 'verdict');
   const hasLegalNotice = visibleComponents.some((c) => c.type === 'legal_notice');
   const dossier = envelope.canvasComponents.find((c) => c.type === 'dossier');
+  const batchManifest = envelope.canvasComponents.find((c) => c.type === 'batch_manifest');
+  const batchClassifiedCount = batchManifest?.items.filter((i) => i.status === 'classified').length ?? 0;
+  const batchPendingCount = batchManifest?.items.filter((i) => i.status === 'needs_review').length ?? 0;
   const hasUnresolvedGaps = Boolean(dossier?.unresolved?.some((item) => item.trim().length > 0));
   const isPreliminary =
     envelope.classificationStatus === 'needs_details' ||
@@ -157,6 +160,8 @@ export function ThreadInlineCards({
               <DocumentSummaryCard
                 key={comp.id}
                 component={comp}
+                classifiedCount={batchClassifiedCount}
+                pendingCount={batchPendingCount}
                 onOpenBatch={() => actions.onOpenCanvasTab(message, 'batch_manifest')}
               />
             );

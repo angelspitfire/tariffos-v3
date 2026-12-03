@@ -189,4 +189,84 @@ describe('ThreadInlineCards clarify-first guardrail', () => {
     expect(screen.queryByRole('button', { name: /Opción A/i })).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
   });
+
+  it('shows batch triage semaphore and "Resolver N pendientes" CTA on DocumentSummaryCard when batch_manifest has pending items', () => {
+    const message: WorkspaceMessage = {
+      id: 'm-batch-sem-1',
+      role: 'assistant',
+      text: 'Lote procesado con 2 ítems por aclarar.',
+      createdAt: '2026-12-03T18:42:00.000Z',
+      jurisdictionId: 've-seniat',
+      envelope: {
+        assistantMessage: 'Lote procesado.',
+        classificationStatus: 'classified',
+        workflowState: 'classified',
+        inlineComponents: [
+          {
+            type: 'document_summary',
+            id: 'doc-sem-1',
+            docTypesDetected: ['Factura Comercial'],
+            documentReference: 'INV-2026-88',
+            itemsCount: 3,
+            isBatch: true,
+          },
+        ],
+        canvasComponents: [
+          {
+            type: 'batch_manifest',
+            id: 'bm-1',
+            title: 'Lote INV-2026-88',
+            currencyCode: 'USD',
+            items: [
+              {
+                lineNumber: 1,
+                sourceDoc: 'INV-2026-88',
+                description: 'Panel solar 550W',
+                quantityText: '10 u',
+                fobValue: 1000,
+                currencyCode: 'USD',
+                hsCode: '8541.43.00.00',
+                adValoremPercent: 0,
+                vatPercent: 16,
+                legalRegime: 'RL-1',
+                status: 'classified',
+              },
+              {
+                lineNumber: 2,
+                sourceDoc: 'INV-2026-88',
+                description: 'Motor eléctrico',
+                quantityText: '2 u',
+                fobValue: 600,
+                currencyCode: 'USD',
+                hsCode: '8501.52.10.00',
+                adValoremPercent: 14,
+                vatPercent: 16,
+                legalRegime: 'RL-1',
+                status: 'needs_review',
+              },
+              {
+                lineNumber: 3,
+                sourceDoc: 'INV-2026-88',
+                description: 'Transformador',
+                quantityText: '1 u',
+                fobValue: 900,
+                currencyCode: 'USD',
+                hsCode: '8504.22.00.00',
+                adValoremPercent: 14,
+                vatPercent: 16,
+                legalRegime: 'RL-20',
+                status: 'needs_review',
+              },
+            ],
+          },
+        ],
+      },
+    };
+
+    render(<ThreadInlineCards message={message} actions={noopActions} />);
+
+    expect(screen.getByText(/1 listo/i)).toBeInTheDocument();
+    expect(screen.getByText(/2 requieren aclaración/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Resolver 2 pendientes/i })).toBeInTheDocument();
+  });
 });
