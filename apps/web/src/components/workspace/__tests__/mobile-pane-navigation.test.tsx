@@ -47,15 +47,23 @@ vi.mock('@/lib/workspace/use-workspace-state', () => ({
     ingestExternalMessage: vi.fn(),
     syncChatMessages: vi.fn(),
     approveActiveDossier: vi.fn(),
+    approveThreadById: vi.fn(),
     requestDossierReview: vi.fn(),
     confirmBatchItem: vi.fn(),
+    adoptCandidate: vi.fn(),
+    updateDossierSheet: vi.fn(),
+    attachThreadBatchJob: vi.fn(),
+    updateThreadClientRef: vi.fn(),
+    archiveThread: vi.fn(),
+    selectThread: vi.fn(),
+    searchCloudThreads: vi.fn(),
     saveSku: vi.fn(),
     saveSkuFromMessage: vi.fn(),
     deleteSku: vi.fn(),
     pushToast: vi.fn(),
     addFiles: vi.fn(),
     removeAttachment: vi.fn(),
-    consumePendingAttachments: vi.fn(),
+    consumePendingAttachments: vi.fn(() => []),
   }),
 }));
 
@@ -66,18 +74,22 @@ vi.mock('@/lib/workspace/use-cloud-usage', () => ({
 
 vi.mock('@/lib/workspace/use-batch-job', () => ({
   useBatchJob: () => ({
+    activeJob: null,
+    activeJobsByFilingId: {},
     bannerState: null,
+    bannerStates: [],
+    attachBatchJob: vi.fn(),
     startBatchUpload: vi.fn(),
     dismissJob: vi.fn(),
   }),
 }));
 
-vi.mock('../molecules/WorkspaceThreadSlot', () => ({
-  WorkspaceThreadSlot: () => <div data-testid="mock-thread-slot">Thread</div>,
+vi.mock('../organisms/EveThreadSurface', () => ({
+  EveThreadSurface: () => <div data-testid="mock-thread-slot">Thread</div>,
 }));
 
-vi.mock('../molecules/WorkspaceSidebarSlot', () => ({
-  WorkspaceSidebarSlot: () => <div data-testid="mock-sidebar-slot" />,
+vi.mock('../organisms/WorkspaceSidebarHost', () => ({
+  WorkspaceSidebarHost: () => <div data-testid="mock-sidebar-slot" />,
 }));
 
 vi.mock('../organisms/WorkspaceCanvasPane', () => ({

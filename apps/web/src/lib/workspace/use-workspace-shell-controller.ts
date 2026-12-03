@@ -24,6 +24,7 @@ import {
   findDossierComponentsForThread,
   findPendingBatchJobThread,
   hasCompletedBatchMessage,
+  resolveVisibleThreads,
   shouldShowInlineBatchBanner,
 } from './workspace-shell-helpers';
 
@@ -59,16 +60,16 @@ export function useWorkspaceShellController() {
     pushToast: ws.pushToast,
   });
 
-  const preliminaryView = deriveWorkspaceShellView({
-    threads: ws.threads, activeThread: ws.activeThread, canvasComponents: ws.canvasComponents,
-    pendingAttachmentsCount: ws.pendingAttachments.length, pendingArtifacts: [], readOnlyReason,
-  });
+  const resolvedThreads = useMemo(
+    () => resolveVisibleThreads(ws.threads, ws.activeThread, readOnlyReason),
+    [readOnlyReason, ws.activeThread, ws.threads],
+  );
 
-  const activeThreadIdForHooks = preliminaryView.visibleActiveThread?.id ?? null;
+  const activeThreadIdForHooks = resolvedThreads.visibleActiveThread?.id ?? null;
   const presencePeers = useProcessPresence({ threadId: activeThreadIdForHooks, currentUser: team.currentUser });
   const taskBridge = useWorkspaceTaskBridge({
-    threads: ws.threads, visibleThreads: preliminaryView.visibleThreads, activeThreadId: activeThreadIdForHooks,
-    analyticsOpen, showDemoFallback: preliminaryView.showDemoFallback, batchBanner: batchJob.bannerState, batchBanners: batchJob.bannerStates,
+    threads: ws.threads, visibleThreads: resolvedThreads.visibleThreads, activeThreadId: activeThreadIdForHooks,
+    analyticsOpen, showDemoFallback: resolvedThreads.showDemoFallback, batchBanner: batchJob.bannerState, batchBanners: batchJob.bannerStates,
     bindEveSessionId: ws.bindEveSessionId, syncChatMessages: ws.syncChatMessages,
     onBatchQueued: (threadId, slotKey, job) => {
       if (hasCompletedBatchMessage(ws.threads, job.filingId)) return;
@@ -81,10 +82,15 @@ export function useWorkspaceShellController() {
     pushToast: ws.pushToast,
   });
 
-  const view = deriveWorkspaceShellView({
-    threads: ws.threads, activeThread: ws.activeThread, canvasComponents: ws.canvasComponents,
-    pendingAttachmentsCount: ws.pendingAttachments.length, pendingArtifacts: taskBridge.pendingArtifacts, readOnlyReason,
+  const derivedView = deriveWorkspaceShellView({
+    demoThread: resolvedThreads.demoThread,
+    showDemoFallback: resolvedThreads.showDemoFallback,
+    visibleActiveThread: resolvedThreads.visibleActiveThread,
+    canvasComponents: ws.canvasComponents,
+    pendingAttachmentsCount: ws.pendingAttachments.length,
+    pendingArtifacts: taskBridge.pendingArtifacts,
   });
+  const view = { ...resolvedThreads, ...derivedView };
 
   const attachBatchJob = batchJob.attachBatchJob;
   const activeBatchFilingId = batchJob.activeJob?.filingId ?? null;
