@@ -45,6 +45,8 @@ export interface ThreadSearchResult {
 export interface IPersistence {
   loadLocalBootstrap?: () => Promise<LocalBootstrapSnapshot>;
   loadThreads(): Promise<WorkspaceThread[]>;
+  getThread?: (threadId: string) => Promise<WorkspaceThread | null>;
+  syncThreadsBatch?: (upserts: readonly WorkspaceThread[], deleteIds: readonly string[]) => Promise<void>;
   loadThreadDetail?: (threadId: string) => Promise<WorkspaceThread | null>;
   patchThreadMeta?: (threadId: string, patch: ThreadMetadataPatch) => Promise<void>;
   searchThreads?: (params: ThreadSearchParams) => Promise<ThreadSearchResult>;

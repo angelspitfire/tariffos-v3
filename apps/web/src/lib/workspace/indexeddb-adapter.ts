@@ -86,6 +86,40 @@ export class IndexedDBAdapter implements IPersistence {
     return (items ?? []).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
+  async getThread(threadId: string): Promise<WorkspaceThread | null> {
+    const db = await this.getDb();
+    if (!db) return this.memoryThreads.get(threadId) ?? null;
+    const item = await this.runStore<WorkspaceThread | undefined>(STORE_THREADS, 'readonly', (s) =>
+      s.get(threadId)
+    );
+    return item ?? this.memoryThreads.get(threadId) ?? null;
+  }
+
+  async syncThreadsBatch(
+    upserts: readonly WorkspaceThread[],
+    deleteIds: readonly string[]
+  ): Promise<void> {
+    for (const id of deleteIds) this.memoryThreads.delete(id);
+    for (const thread of upserts) this.memoryThreads.set(thread.id, thread);
+    if (upserts.length === 0 && deleteIds.length === 0) return;
+
+    const db = await this.getDb();
+    if (!db) return;
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(STORE_THREADS, 'readwrite');
+        const store = tx.objectStore(STORE_THREADS);
+        for (const id of deleteIds) store.delete(id);
+        for (const thread of upserts) store.put(thread);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
   async saveThread(thread: WorkspaceThread): Promise<void> {
     this.memoryThreads.set(thread.id, thread);
     await this.runStore(STORE_THREADS, 'readwrite', (s) => s.put(thread));
