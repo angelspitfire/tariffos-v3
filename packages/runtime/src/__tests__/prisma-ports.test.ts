@@ -244,4 +244,26 @@ describe('createPrismaPipelinePorts', () => {
       },
     });
   });
+
+  it('exposes createPrismaTariffReadPorts for read/verify callers without LLM runners or rewriters', async () => {
+    const { createPrismaTariffReadPorts } = await import('../prisma-ports/prisma-tariff-read-ports.js');
+    mocks.nationalTariffFindFirst.mockResolvedValue({
+      hsCode: '8504409000',
+      description: 'Inversores',
+      adValorem: 14,
+      iva: 16,
+      customsFee: 1,
+      isBK: false,
+      isBIT: false,
+      legalNotes: null,
+    });
+    mocks.hsPermitRequirementFindMany.mockResolvedValue([]);
+
+    const readPorts = createPrismaTariffReadPorts();
+    const record = await readPorts.verifyHsCode('VE', '8504.40.90.00');
+    expect(record?.hsCode).toBe('8504409000');
+    expect('runRgiReasoning' in readPorts).toBe(false);
+    expect('evaluateMerceologyGate' in readPorts).toBe(false);
+    expect('rewriteQueryForTariff' in readPorts).toBe(false);
+  });
 });
