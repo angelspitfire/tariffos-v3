@@ -177,13 +177,6 @@ export {
   type EvalFailureStage,
 } from './lib/pipeline/eval-failure.js';
 export {
-  ExtractedInvoiceDocumentSchema,
-  extractInvoiceItemsWithLlm,
-  shouldUseLlmInvoiceExtraction,
-  type ExtractedInvoiceBatch,
-  type ExtractInvoiceLlmInput,
-} from './adapters/invoice-llm-extractor.js';
-export {
   extractPdfPagesFromBuffer,
   type PdfPagesExtractionResult,
 } from './lib/util/pdf-text.js';

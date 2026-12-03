@@ -36,22 +36,18 @@ export const classifyInvoiceBatchFn = inngest.createFunction(
 
     const progressChannel = createInngestProgressChannel(step.realtime);
     const publishProgress = async (
-      stepId: string,
       payload: Omit<BatchProgressEvent, 'filingId' | 'ts'>,
     ) => {
-      await progressChannel.publish(
-        {
-          filingId: data.filingId,
-          ...payload,
-          ts: Date.now(),
-        },
-        { stepId },
-      );
+      await progressChannel.publish({
+        filingId: data.filingId,
+        ...payload,
+        ts: Date.now(),
+      });
     };
 
-    const failBatch = async (stepId: string, errorMessage: string) => {
+    const failBatch = async (errorMessage: string) => {
       await markWorkerFilingFailed(data.tenantId, data.filingId);
-      await publishProgress(stepId, {
+      await publishProgress({
         stage: 'failed',
         label: errorMessage,
         completedItems: 0,
@@ -62,7 +58,7 @@ export const classifyInvoiceBatchFn = inngest.createFunction(
       return { filingId: data.filingId, linesProcessed: 0, summary: buildBatchSummary([]) };
     };
 
-    await publishProgress('emit-parsing', {
+    await publishProgress({
       stage: 'parsing',
       label: 'Extrayendo líneas de factura…',
       completedItems: 0,
@@ -75,17 +71,17 @@ export const classifyInvoiceBatchFn = inngest.createFunction(
     );
     const parsedItems = resolvedSource.items;
     if (parsedItems.length === 0) {
-      return failBatch('emit-failed-empty', 'No se encontraron ítems clasificables en el archivo.');
+      return failBatch('No se encontraron ítems clasificables en el archivo.');
     }
 
     const quotaCheck = await step.run('verify-deferred-quota', async () =>
       verifyDeferredWorkerQuota({ ...data, itemCount: parsedItems.length }),
     );
     if (!quotaCheck.allowed) {
-      return failBatch('emit-failed-quota', quotaCheck.error ?? 'Cuota insuficiente para procesar el lote.');
+      return failBatch(quotaCheck.error ?? 'Cuota insuficiente para procesar el lote.');
     }
 
-    await publishProgress('emit-deduplicating', {
+    await publishProgress({
       stage: 'deduplicating',
       label: 'Agrupando SKUs idénticos…',
       completedItems: 0,
@@ -101,7 +97,7 @@ export const classifyInvoiceBatchFn = inngest.createFunction(
       runStep: (stepId, fn) => step.run(stepId, fn),
       onChunkDone: async ({ chunkIndex, totalChunks, coveredCount, totalItems }) => {
         const pct = totalChunks > 0 ? Math.round(20 + ((chunkIndex + 1) / totalChunks) * 65) : 85;
-        await publishProgress(`emit-chunk-${chunkIndex}`, {
+        await publishProgress({
           stage: 'classifying',
           label: `Clasificando bloque ${chunkIndex + 1} de ${totalChunks}…`,
           completedItems: Math.min(coveredCount, totalItems),
@@ -113,7 +109,7 @@ export const classifyInvoiceBatchFn = inngest.createFunction(
       },
     });
 
-    await publishProgress('emit-persisting', {
+    await publishProgress({
       stage: 'persisting',
       label: 'Guardando expediente y métricas…',
       completedItems: batchResult.lines.length,
@@ -129,7 +125,7 @@ export const classifyInvoiceBatchFn = inngest.createFunction(
       }),
     );
 
-    await publishProgress('emit-completed', {
+    await publishProgress({
       stage: 'completed',
       label: 'Lote clasificado y listo para triage',
       completedItems: batchResult.lines.length,

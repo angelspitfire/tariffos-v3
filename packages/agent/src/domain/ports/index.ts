@@ -28,5 +28,4 @@ export {
   type BatchProgressEvent,
   type BatchProgressStage,
   type ProgressChannelPort,
-  type PublishProgressOptions,
 } from './progress-channel.port.js';

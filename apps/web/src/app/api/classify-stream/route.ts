@@ -1,19 +1,19 @@
 import { SUPPORTED_LIVE_COUNTRIES, isSupportedLiveCountry } from '@tariffos/agent';
-import { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride } from '@/lib/admin/llm-settings';
+import { getActiveLlmRuntimeConfig } from '@/lib/admin/llm-settings';
 import { runAuthorizedClassificationLine } from '@/lib/agent/authorized-classify';
-import { ClassifyStreamRequestSchema } from '@/lib/agent/classify-stream-schema';
+import {
+  ClassifyStreamRequestSchema,
+  buildFullClassificationDescription,
+} from '@/lib/agent/classify-stream-schema';
 import {
   checkTenantQuota,
   formatQuotaErrorResponse,
   persistClassificationOutcome,
   resolveCloudTenantContext,
 } from '@/lib/agent/cloud-session';
-import { buildFullClassificationDescription, evaluateDynamicHitl } from '@/lib/agent/dynamic-hitl';
 import { buildA2UIEnvelopeFromLine, buildHitlEnvelope } from '@/lib/agent/envelope-builder';
 import { classifyRequestOffline, detectMissingCriticalInfo } from '@/lib/agent/offline-classifier';
-import { createPrismaPipelinePorts } from '@/lib/agent/prisma-ports';
 import { encodeErrorEvent, encodeProgressEvent, encodeResultEvent } from '@/lib/agent/sse-encoder';
-import { resolvePipelineFlags, toPipelinePortFlagOverrides } from '@/lib/flags/pipeline-flags';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 
 export async function POST(request: Request): Promise<Response> {
@@ -72,7 +72,6 @@ export async function POST(request: Request): Promise<Response> {
   const runtimeLlm = cloudMode ? await getActiveLlmRuntimeConfig() : null;
   const canRunLivePipeline =
     cloudMode && Boolean(process.env.DATABASE_URL) && Boolean(runtimeLlm?.canRunLive);
-  const llmOverride = toRgiLlmRuntimeOverride(runtimeLlm);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
@@ -80,55 +79,23 @@ export async function POST(request: Request): Promise<Response> {
       const push = (frame: string) => controller.enqueue(encoder.encode(frame));
       try {
         if (canRunLivePipeline) {
-          const pipelineFlags = await resolvePipelineFlags({
-            tenant: { id: tenantId },
-            ...(userId ? { user: { id: userId } } : {}),
-            country: { code: input.countryCode },
-          });
-          const portOverrides = toPipelinePortFlagOverrides(pipelineFlags);
-          const ports = portOverrides
-            ? createPrismaPipelinePorts(llmOverride, portOverrides)
-            : createPrismaPipelinePorts(llmOverride);
-          const effectiveInput =
-            input.deepMode && !pipelineFlags.rgiDeepModeEnabled
-              ? { ...input, deepMode: false }
-              : input;
-
-          push(encodeProgressEvent({ stage: 'hybrid_retrieval', label: 'Recuperando candidatas NCM oficiales', progressPct: 40 }));
-          const candidates = await ports.searchTariffCandidates(
-            effectiveInput.countryCode,
-            buildFullClassificationDescription(effectiveInput),
-          );
-          const dynamicHitl = evaluateDynamicHitl({
-            query: effectiveInput.query,
-            attachmentsText: effectiveInput.attachmentsText,
-            hitlAnswers: effectiveInput.hitlAnswers,
-            candidates,
-            deepMode: effectiveInput.deepMode,
-          });
-          if (dynamicHitl) {
-            push(encodeProgressEvent({ stage: 'complete', label: 'Requiere validación técnica HITL', progressPct: 100 }));
-            push(encodeResultEvent(dynamicHitl));
-            return;
-          }
-
           const authorized = await runAuthorizedClassificationLine({
             tenantId,
             userId,
             isSuperAdmin,
-            countryCode: effectiveInput.countryCode,
+            countryCode: input.countryCode,
             item: {
               lineId: 'interactive-1',
-              sku: effectiveInput.sku,
-              description: buildFullClassificationDescription(effectiveInput),
-              originCountry: effectiveInput.originCountry,
-              cifValue: effectiveInput.cifValue,
-              ...(effectiveInput.imageDataUrls?.length
-                ? { imageDataUrls: effectiveInput.imageDataUrls }
+              sku: input.sku,
+              description: buildFullClassificationDescription(input),
+              originCountry: input.originCountry,
+              cifValue: input.cifValue,
+              ...(input.imageDataUrls?.length
+                ? { imageDataUrls: input.imageDataUrls }
                 : {}),
             },
             queryForAudit: input.query,
-            deepMode: effectiveInput.deepMode,
+            deepMode: input.deepMode,
             onProgress: (event) => push(encodeProgressEvent(event)),
           });
           const envelope = buildA2UIEnvelopeFromLine(authorized.line, input);
