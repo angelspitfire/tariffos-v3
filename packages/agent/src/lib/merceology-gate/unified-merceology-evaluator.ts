@@ -24,7 +24,7 @@ export interface UnifiedMerceologyGateInput {
   hitlAnswers?: Record<string, string>;
   competingCandidatesCount?: number;
   topCandidate?: HitlTentativeProposal;
-  mode?: 'individual' | 'batch';
+  mode?: 'individual' | 'batch' | 'offline';
 }
 
 export interface UnifiedMerceologyGateResult {
@@ -40,6 +40,10 @@ export interface UnifiedMerceologyGateResult {
 }
 
 const ELECTRIC_MOTOR_REGEX = /\b(motor|motores)\b/i;
+const OFFLINE_MOTOR_REQUIRED_KEYS = new Set<MerceologicalAttributeKey>([
+  'especificaciones_tecnicas',
+  'principio_funcionamiento',
+]);
 
 const DEFAULT_MOTOR_TENTATIVE_PROPOSAL: HitlTentativeProposal = {
   hsCode: '8501.52.10.00',
@@ -103,17 +107,33 @@ export function evaluateUnifiedMerceologyGate(
     };
   }
 
+  const isElectricMotor = ELECTRIC_MOTOR_REGEX.test(input.description);
+  if (input.mode === 'offline' && !isElectricMotor) {
+    return { needsHitl: false, blockingReason: null, sheet, missingKeys: [], missingLabels: [], questions: [] };
+  }
+
+  const effectiveSheet =
+    input.mode === 'offline'
+      ? {
+          ...sheet,
+          missingCriticalKeys: sheet.missingCriticalKeys.filter((k) => OFFLINE_MOTOR_REQUIRED_KEYS.has(k)),
+          missingCriticalLabels: sheet.attributes
+            .filter((a) => a.provenance === 'missing' && OFFLINE_MOTOR_REQUIRED_KEYS.has(a.key))
+            .map((a) => a.label),
+        }
+      : sheet;
+
   const motorTentative =
-    !input.topCandidate && ELECTRIC_MOTOR_REGEX.test(input.description)
+    !input.topCandidate && isElectricMotor
       ? DEFAULT_MOTOR_TENTATIVE_PROPOSAL
       : input.topCandidate;
 
   const hitlGate = evaluateHitlGate({
-    sheet,
-    confidencePct: input.confidencePct,
+    sheet: effectiveSheet,
+    confidencePct: input.mode === 'offline' && effectiveSheet.missingCriticalKeys.length === 0 ? 100 : input.confidencePct,
     confidenceThreshold: input.confidenceThreshold,
     topCandidate: motorTentative,
-    mode: input.mode,
+    mode: input.mode === 'batch' ? 'batch' : 'individual',
   });
 
   const needsHitl = hitlGate.needsInput && hitlGate.clarifyingQuestions.length > 0;

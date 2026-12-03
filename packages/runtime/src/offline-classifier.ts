@@ -39,7 +39,7 @@ export function detectMissingCriticalInfo(
   const result = evaluateUnifiedMerceologyGate({
     description: query,
     hitlAnswers,
-    mode: 'individual',
+    mode: 'offline',
   });
   return {
     needsHitl: result.needsHitl,

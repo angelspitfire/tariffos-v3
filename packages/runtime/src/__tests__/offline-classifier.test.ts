@@ -23,4 +23,9 @@ describe('offline-classifier unified merceology gate', () => {
     });
     expect(answered.needsHitl).toBe(false);
   });
+
+  it('does NOT trigger HITL on well-specified offline queries like 5kW inverters or 5HP motors', () => {
+    expect(detectMissingCriticalInfo('Inversor solar híbrido 5 kW 48V MPPT').needsHitl).toBe(false);
+    expect(detectMissingCriticalInfo('Motor eléctrico trifásico industrial 5 HP 220V 60Hz').needsHitl).toBe(false);
+  });
 });
