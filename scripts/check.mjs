@@ -118,6 +118,31 @@ if (dbChangedFiles.length > 0) {
   }
 }
 
+const changedWebFiles = changedFiles
+  .filter((f) => f.startsWith('apps/web/src/'))
+  .map((f) => f.slice('apps/web/'.length));
+
+// 2c. React Doctor audit on apps/web (full mode or --quick when web files changed)
+if (!QUICK || changedWebFiles.length > 0) {
+  if (
+    !runStep('2c/5 React Doctor (apps/web)', 'pnpx', [
+      'react-doctor@latest',
+      'apps/web',
+      '-y',
+      '--scope',
+      'full',
+      '--no-supply-chain',
+      '--no-telemetry',
+      '--blocking',
+      'warning',
+    ])
+  ) {
+    failed = true;
+  }
+} else {
+  console.log('\n==> 2c/5 React Doctor (apps/web) [skipped in --quick mode: no changed apps/web/src files]');
+}
+
 // 3. Module size guardrail on changed/new non-test source files
 console.log(`\n==> 3/5 Module size (warn > ${WARN_LINES}, fail > ${MAX_LINES} lines)`);
 const nonTestChanged = changedFiles.filter(
@@ -207,9 +232,6 @@ if (adminBoundaryIssues.length > 0) {
 }
 
 // 4. Unit tests (related tests in --quick mode, full suite otherwise)
-const changedWebFiles = changedFiles
-  .filter((f) => f.startsWith('apps/web/src/'))
-  .map((f) => f.slice('apps/web/'.length));
 if (QUICK) {
   if (changedWebFiles.length > 0) {
     if (
