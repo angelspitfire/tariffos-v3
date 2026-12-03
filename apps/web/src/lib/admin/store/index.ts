@@ -1,9 +1,11 @@
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { createInMemoryBillingHandlers } from './in-memory/billing';
 import { createInMemoryCatalogHandlers } from './in-memory/catalog';
+import { createInMemoryIngestionHandlers } from './in-memory/ingestion';
 import { createInMemoryTenantHandlers } from './in-memory/tenants';
 import { createPrismaBillingHandlers } from './prisma/billing';
 import { createPrismaCatalogHandlers } from './prisma/catalog';
+import { createPrismaIngestionHandlers } from './prisma/ingestion';
 import { createPrismaTelemetryHandlers } from './prisma/telemetry';
 import { createPrismaTenantLifecycleHandlers } from './prisma/tenants-lifecycle';
 import { createPrismaTenantQueryHandlers } from './prisma/tenants-queries';
@@ -15,6 +17,7 @@ export function createInMemoryAdminStore(): AdminStore {
     ...createInMemoryCatalogHandlers(),
     ...createInMemoryBillingHandlers(),
     ...createInMemoryTenantHandlers(),
+    ...createInMemoryIngestionHandlers(),
   };
 }
 
@@ -26,6 +29,7 @@ export function createPrismaAdminStore(): AdminStore {
     ...createPrismaBillingHandlers(),
     ...createPrismaTenantQueryHandlers(),
     ...createPrismaTenantLifecycleHandlers(),
+    ...createPrismaIngestionHandlers(),
   };
 }
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { runAdminBoundaryGuardrails } from './lib/admin-boundary-guardrail.mjs';
 import { isDbRelatedPath } from './lib/db-guardrails.mjs';
 import { checkMachineLocalPaths, checkRepoHygiene, runArchitecturalUiGuardrails } from './lib/repo-guardrails.mjs';
 import { runTenantApiGuardrails } from './lib/tenant-api-guardrail.mjs';
@@ -191,6 +192,18 @@ if (tenantApiIssues.length > 0) {
   failed = true;
 } else {
   console.log('   OK: user API routes enforce db.forTenant() isolation');
+}
+
+// 3f. Admin boundary guardrail (AdminStore in /api/admin/* + decoupled from funnel billing)
+console.log('\n==> 3f/5 Admin boundary guardrail (AdminStore + funnel decoupling)');
+const adminBoundaryIssues = runAdminBoundaryGuardrails(process.cwd());
+if (adminBoundaryIssues.length > 0) {
+  for (const issue of adminBoundaryIssues.slice(0, 20)) {
+    console.error(`   FAIL [${issue.code}]: ${issue.message}`);
+  }
+  failed = true;
+} else {
+  console.log('   OK: admin API routes use AdminStore and stay decoupled from funnel billing');
 }
 
 // 4. Unit tests (related tests in --quick mode, full suite otherwise)

@@ -8,6 +8,7 @@ import {
   checkMachineLocalPaths,
   checkRepoHygiene,
 } from '../../../../../scripts/lib/repo-guardrails.mjs';
+import { checkAdminBoundaryGuardrails } from '../../../../../scripts/lib/admin-boundary-guardrail.mjs';
 
 describe('repo-guardrails', () => {
   it('flags .next-check, .next-e2e, playwright-report, and test-results as forbidden tracked artifacts', () => {
@@ -135,5 +136,39 @@ describe('repo-guardrails', () => {
     ]);
     expect(bad).toHaveLength(2);
     expect(bad.every((i) => i.code === 'atomic_design_inversion')).toBe(true);
+  });
+
+  it('enforces AdminStore and admin/funnel billing boundaries across admin routes and modules', () => {
+    const ok = checkAdminBoundaryGuardrails([
+      {
+        file: 'apps/web/src/app/api/admin/plans/route.ts',
+        content: "import { getAdminStore } from '@/lib/admin/store';",
+      },
+      {
+        file: 'apps/web/src/lib/admin/store/index.ts',
+        content: "import { isCloudModeEnabled } from '@/lib/runtime-config';",
+      },
+      {
+        file: 'apps/web/src/lib/admin/store/in-memory/catalog.ts',
+        content: "import { getOfflineAdminState } from '@/lib/admin/offline-store';",
+      },
+    ]);
+    expect(ok).toEqual([]);
+
+    const bad = checkAdminBoundaryGuardrails([
+      {
+        file: 'apps/web/src/app/api/admin/plans/route.ts',
+        content: "import { isCloudModeEnabled } from '@/lib/runtime-config';\nimport { getOfflineAdminState } from '@/lib/admin/offline-store';",
+      },
+      {
+        file: 'apps/web/src/components/admin/organisms/AdminBillingQueue.tsx',
+        content: "import { createBillingActivationAdapter } from '@/lib/funnel/billing-port';",
+      },
+    ]);
+    expect(bad.map((i) => i.code)).toEqual([
+      'admin_route_bypasses_store',
+      'admin_route_bypasses_store',
+      'admin_funnel_billing_coupling',
+    ]);
   });
 });

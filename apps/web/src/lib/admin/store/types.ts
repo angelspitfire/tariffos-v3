@@ -12,11 +12,20 @@ import type {
   AdminUsageRow,
   AdminVerifyPaymentInput,
   CreatePlanInput,
+  CountryConfigInput,
+  CountryIngestionSummary,
   DeactivateTenantInput,
   LeadStatus,
+  LegalDocumentStatus,
+  LegalDocumentUploadInput,
+  LegalDraftDiff,
+  LegalDraftSummary,
   ManualPaymentRecord,
   OffboardUserInput,
   PlatformAdminRecord,
+  PublishDraftResult,
+  SignedUploadRequest,
+  SignedUploadResponse,
   UpdateLeadInput,
   UpdatePlanInput,
 } from '@tariffos/shared-types';
@@ -26,7 +35,7 @@ export type AdminStoreMode = 'offline' | 'cloud';
 
 export type AdminStoreResult<T> =
   | { ok: true; data: T }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; code?: string };
 
 export interface AdminOverviewData {
   totalTenants: number;
@@ -103,6 +112,20 @@ export interface AdminStore {
   deactivateTenant(id: string, input: DeactivateTenantInput, actor: PlatformAdminContext): Promise<AdminStoreResult<Record<string, unknown>>>;
   reactivateTenant(id: string, input: { reason: string; unbanMembers: boolean }, actor: PlatformAdminContext): Promise<AdminStoreResult<Record<string, unknown>>>;
   offboardMember(tenantId: string, userId: string, input: OffboardUserInput, actor: PlatformAdminContext): Promise<AdminStoreResult<{ removedUserId: string }>>;
+  listIngestionCountries(): Promise<CountryIngestionSummary[]>;
+  upsertIngestionCountry(input: CountryConfigInput, actor: PlatformAdminContext): Promise<CountryConfigInput>;
+  listIngestionDocuments(countryCode: string, status?: LegalDocumentStatus): Promise<LegalDraftSummary[]>;
+  stageIngestionDocument(
+    input: LegalDocumentUploadInput,
+    actor: PlatformAdminContext,
+  ): Promise<AdminStoreResult<{ queued: boolean; document?: LegalDraftSummary; parentId?: string }>>;
+  getIngestionDraftDiff(id: string): Promise<AdminStoreResult<LegalDraftDiff>>;
+  publishIngestionDraft(
+    id: string,
+    actor: PlatformAdminContext,
+  ): Promise<AdminStoreResult<PublishDraftResult & { indexingEnqueued?: boolean; warning?: string }>>;
+  discardIngestionDraft(id: string, actor: PlatformAdminContext): Promise<AdminStoreResult<{ deletedId: string }>>;
+  createIngestionUploadUrl(input: SignedUploadRequest): Promise<AdminStoreResult<SignedUploadResponse>>;
 }
 
 export type { LeadStatus };
