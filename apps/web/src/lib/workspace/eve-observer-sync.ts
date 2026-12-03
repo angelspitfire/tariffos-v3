@@ -5,6 +5,8 @@ import type { WorkspaceMessage } from './types';
 
 export interface EveObserverCachedMsg {
   content: unknown;
+  nonTextParts: readonly unknown[];
+  settled: boolean;
   jurisdictionId: string;
   mode: ApprovalWorkflowMode;
   normalized: WorkspaceMessage;
@@ -16,6 +18,42 @@ export interface EveSyncBatchResult {
   latestCanvasMsgId: string | null;
   newEnvelopes: WorkspaceMessage[];
   signature: string;
+}
+
+function isTextPart(part: unknown): boolean {
+  return Boolean(part && typeof part === 'object' && (part as { type?: unknown }).type === 'text');
+}
+
+function extractNonTextParts(content: readonly unknown[]): unknown[] {
+  const parts: unknown[] = [];
+  for (const part of content) {
+    if (!isTextPart(part)) parts.push(part);
+  }
+  return parts;
+}
+
+function sameNonTextParts(prev: readonly unknown[], content: readonly unknown[]): boolean {
+  let idx = 0;
+  for (const part of content) {
+    if (isTextPart(part)) continue;
+    if (idx >= prev.length || prev[idx] !== part) return false;
+    idx += 1;
+  }
+  return idx === prev.length;
+}
+
+function buildSyncSignature(mappedAll: readonly WorkspaceMessage[], isRunning: boolean): string {
+  const parts: string[] = [isRunning ? 'streaming' : 'settled'];
+  for (const m of mappedAll) {
+    const canvasSig =
+      m.envelope?.canvasComponents
+        .map((c) => (c.type === 'dossier' ? `${c.id}:${c.reviewStatus}` : c.id))
+        .join(',') ?? '';
+    parts.push(
+      `${m.id}|${m.role}|${isRunning ? '' : m.text}|${m.envelope?.classificationStatus ?? ''}|${canvasSig}`,
+    );
+  }
+  return parts.join('\u001f');
 }
 
 /**
@@ -45,14 +83,26 @@ export function collectEveObserverSyncBatch(params: {
     let normalized: WorkspaceMessage;
     let envSig: string | null = null;
 
-    if (
-      cached &&
-      cached.content === msg.content &&
-      cached.jurisdictionId === params.jurisdictionId &&
-      cached.mode === params.approvalWorkflowMode
-    ) {
-      normalized = cached.normalized;
-      envSig = cached.envSig;
+    const sameConfig =
+      Boolean(cached) &&
+      cached!.jurisdictionId === params.jurisdictionId &&
+      cached!.mode === params.approvalWorkflowMode;
+    const exactHit =
+      sameConfig &&
+      cached!.content === msg.content &&
+      (params.isRunning || cached!.settled);
+    const streamingTextOnlyHit =
+      sameConfig &&
+      params.isRunning &&
+      sameNonTextParts(cached!.nonTextParts, msg.content);
+
+    if (exactHit || streamingTextOnlyHit) {
+      normalized = cached!.normalized;
+      envSig = cached!.envSig;
+      if (streamingTextOnlyHit) {
+        cached!.content = msg.content;
+        cached!.settled = false;
+      }
     } else {
       const mapped = toWorkspaceMessageFromEve({
         id: msg.id,
@@ -73,6 +123,8 @@ export function collectEveObserverSyncBatch(params: {
           : null;
       params.msgCache.set(msg.id, {
         content: msg.content,
+        nonTextParts: extractNonTextParts(msg.content),
+        settled: !params.isRunning,
         jurisdictionId: params.jurisdictionId,
         mode: params.approvalWorkflowMode,
         normalized,
@@ -95,16 +147,8 @@ export function collectEveObserverSyncBatch(params: {
     }
   }
 
-  const signature = JSON.stringify([
-    params.isRunning ? 'streaming' : 'settled',
-    ...mappedAll.map((m) => [
-      m.id,
-      m.role,
-      ...(params.isRunning ? [] : [m.text]),
-      m.envelope?.classificationStatus ?? null,
-      m.envelope?.canvasComponents.map((c) => (c.type === 'dossier' ? `${c.id}:${c.reviewStatus}` : c.id)) ?? [],
-    ]),
-  ]);
+  const signature =
+    params.isRunning && !latestCanvasMsgId ? '' : buildSyncSignature(mappedAll, params.isRunning);
 
   return { mappedAll, latestCanvasMsgId, newEnvelopes, signature };
 }
