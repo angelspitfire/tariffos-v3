@@ -28,8 +28,8 @@ describe('Landing SEO DOM spacing and CRO invariants', () => {
 
   it('separates Haforis wordmark and badge text with whitespace in BrandMark', () => {
     const { container } = render(<BrandMark showBadge badgeText="RGI 1 a 6, VE-SENIAT" />);
-    expect(container.textContent).not.toContain('HaforisRGI');
-    expect(container.textContent).toContain('Haforis RGI 1 a 6, VE-SENIAT');
+    expect(container.textContent).not.toContain('haforis.RGI');
+    expect(container.textContent).toContain('haforis. RGI 1 a 6, VE-SENIAT');
   });
 
   it('renders a single Iniciar sesión link pointing to /login when logged out', () => {
@@ -41,6 +41,7 @@ describe('Landing SEO DOM spacing and CRO invariants', () => {
     );
     const loginLink = screen.getByRole('link', { name: 'Iniciar sesión' });
     expect(loginLink).toHaveAttribute('href', '/login');
+    expect(loginLink.className).not.toMatch(/\bhidden\b/);
   });
 
   it('separates multi-line SVG tspan labels with whitespace in LandingNeuralGraphSvg', () => {

@@ -11,8 +11,8 @@ import { SectionReveal } from '../atoms/SectionReveal';
 import { GeoCountrySuggestionBanner } from '../molecules/GeoCountrySuggestionBanner';
 import { PublicMarketingShell } from '../organisms/PublicMarketingShell';
 import { LandingHero } from '../organisms/LandingHero';
-import { LandingShowcaseCarousel } from '../organisms/LandingShowcaseCarousel';
-import { LandingWorkflowSection } from '../organisms/LandingWorkflowSection';
+import { LandingCapabilitiesRows } from '../organisms/LandingCapabilitiesRows';
+import { LandingPinnedJourney } from '../organisms/LandingPinnedJourney';
 import { PricingSection } from '../organisms/PricingSection';
 import { LandingLeadCaptureSection } from '../organisms/LandingLeadCaptureSection';
 import { LandingFaqFooter } from '../organisms/LandingFaqFooter';
@@ -49,12 +49,10 @@ export function LandingPageTemplate({
       <ScrollProgressBar />
       <LandingHero config={config} />
       <div aria-hidden="true" className="haforis-section-seam" />
-      <SectionReveal variant="scale">
-        <LandingShowcaseCarousel />
-      </SectionReveal>
+      <LandingPinnedJourney />
       <div aria-hidden="true" className="haforis-section-seam" />
-      <SectionReveal variant="glide">
-        <LandingWorkflowSection />
+      <SectionReveal variant="scale">
+        <LandingCapabilitiesRows />
       </SectionReveal>
       <div aria-hidden="true" className="haforis-section-seam" />
       <SectionReveal variant="scale">

@@ -21,7 +21,7 @@ describe('LandingHero', () => {
     const user = userEvent.setup();
     render(<LandingHero requiresAuth={false} />);
 
-    await user.click(screen.getByRole('button', { name: /Laptop Dell Latitude i7/i }));
+    await user.click(screen.getAllByRole('button', { name: /Laptop Dell Latitude i7/i })[0]!);
     const input = screen.getByLabelText(/Describe una mercancía/i);
     expect(input).toHaveValue('Laptop Dell Latitude i7 16GB RAM SSD 512GB');
 
@@ -59,11 +59,11 @@ describe('LandingHero', () => {
     expect(screen.getByText(/RL 9 · COMEX/i)).toBeInTheDocument();
     expect(screen.getByText(/Decreto 4\.944 \/ 5\.198/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Laptop Dell Latitude i7/i }));
+    await user.click(screen.getAllByRole('button', { name: /Laptop Dell Latitude i7/i })[0]!);
     expect(await screen.findByText('8471.30.19.90')).toBeInTheDocument();
     expect(screen.getByText(/Condición: BIT/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Aceite de oliva 1L/i }));
+    await user.click(screen.getAllByRole('button', { name: /Aceite de oliva 1L/i })[0]!);
     expect(await screen.findByText('1509.20.00.10')).toBeInTheDocument();
     expect(screen.getByText('10%')).toBeInTheDocument();
     expect(screen.getByText(/RL 5, 12, 20/i)).toBeInTheDocument();
@@ -74,8 +74,8 @@ describe('LandingHero', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: /Clasificación arancelaria auditable con respaldo RGI/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/merceología venezolana/i)).toBeInTheDocument();
-    expect(screen.getByText(/100% acreditable al Plan Agencia/i)).toBeInTheDocument();
+    expect(screen.getByText(/250 clasificaciones sin vencimiento/i)).toBeInTheDocument();
+    expect(screen.getByText(/100% acreditables al Plan Agencia/i)).toBeInTheDocument();
     expect(
       screen.getAllByRole('link', { name: /Dictamen PDF de ejemplo/i })[0],
     ).toHaveAttribute('href', '/samples/dictamen-ejemplo-tariffos.pdf');

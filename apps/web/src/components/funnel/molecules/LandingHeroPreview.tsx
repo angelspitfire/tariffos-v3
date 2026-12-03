@@ -5,10 +5,12 @@ import { Scale, Search, Sparkles } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { LupiMascot } from '@/components/workspace/atoms/LupiMascot';
 import { HERO_SAMPLE_CASES } from '@/lib/funnel/hero-samples';
+import { DemoStatusRing } from '../atoms/DemoStatusRing';
 import { FunnelBadge } from '../atoms/FunnelBadge';
 import { FunnelButton } from '../atoms/FunnelButton';
 import { HeroSpotlightFrame } from '../atoms/HeroSpotlightFrame';
 import { NcmDigitTicker } from '../atoms/NcmDigitTicker';
+import { useHeroDemoAutoplay } from '../hooks/use-hero-demo-autoplay';
 import { HeroPreviewAuditColumn } from './HeroPreviewAuditColumn';
 
 export interface LandingHeroPreviewProps {
@@ -27,27 +29,23 @@ export function LandingHeroPreview({
   isAuthenticated = false,
 }: LandingHeroPreviewProps) {
   const prefersReducedMotion = useReducedMotion();
-  const normalized = heroPrompt.toLowerCase();
+  const autoplay = useHeroDemoAutoplay(heroPrompt, () => onChangePrompt(''));
+  const normalized = heroPrompt.trim().toLowerCase();
 
   const activeCase =
-    normalized.includes('laptop') || normalized.includes('dell')
-      ? HERO_SAMPLE_CASES[1]
-      : normalized.includes('aceite') || normalized.includes('oliva')
-      ? HERO_SAMPLE_CASES[2]
-      : HERO_SAMPLE_CASES[0];
+    normalized.length === 0
+      ? (HERO_SAMPLE_CASES[autoplay.autoIndex] ?? HERO_SAMPLE_CASES[0])
+      : normalized.includes('laptop') || normalized.includes('dell')
+        ? HERO_SAMPLE_CASES[1]
+        : normalized.includes('aceite') || normalized.includes('oliva')
+          ? HERO_SAMPLE_CASES[2]
+          : HERO_SAMPLE_CASES[0];
 
   return (
     <HeroSpotlightFrame className="haforis-surface-lit tos-comet-border rounded-[24px] border border-border-strong/70 ring-1 ring-accent-border/35">
-      <div
-        data-slot="hero"
-        data-kind="product"
-        className="p-5 sm:p-7 space-y-5"
-      >
+      <div ref={autoplay.containerRef} data-slot="hero" data-kind="product" className="p-5 sm:p-7 space-y-5">
       <div className="space-y-3">
-        <form
-          onSubmit={onSubmitPrompt}
-          className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
-        >
+        <form onSubmit={onSubmitPrompt} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
           <div className="flex-1 flex items-center gap-3 px-4 min-h-[48px] rounded-full border border-border-subtle bg-surface-input focus-within:outline-2 focus-within:outline-accent-brand focus-within:outline-offset-[-2px] min-w-0">
             <Search className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />
             <input
@@ -55,7 +53,10 @@ export function LandingHeroPreview({
               name="mercancia"
               autoComplete="off"
               value={heroPrompt}
-              onChange={(e) => onChangePrompt(e.target.value)}
+              onChange={(e) => {
+                autoplay.pauseForInteraction();
+                onChangePrompt(e.target.value);
+              }}
               placeholder="Describe una mercancía…"
               aria-label="Describe una mercancía para probar Haforis"
               className="w-full bg-transparent text-sm text-ink-primary placeholder:text-ink-subtle focus:outline-none min-w-0"
@@ -80,7 +81,10 @@ export function LandingHeroPreview({
                 <button
                   key={sample.key}
                   type="button"
-                  onClick={() => onChangePrompt(sample.prompt)}
+                  onClick={() => {
+                    autoplay.pauseForInteraction();
+                    onChangePrompt(sample.prompt);
+                  }}
                   className={`px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     isSelected
                       ? 'bg-surface-inverted text-ink-on-inverted'
@@ -121,7 +125,16 @@ export function LandingHeroPreview({
                   <span aria-hidden="true">/</span>
                   <span>{activeCase.jurisdiction}</span>
                 </div>
-                <FunnelBadge variant="success">Confianza {activeCase.confidence}%</FunnelBadge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <DemoStatusRing
+                    label={autoplay.currentStage.label}
+                    progress={autoplay.currentStage.progress}
+                    isCompleted={autoplay.isCompleted}
+                    isPaused={autoplay.isPaused}
+                    onTogglePause={autoplay.togglePause}
+                  />
+                  <FunnelBadge variant="success">Confianza {activeCase.confidence}%</FunnelBadge>
+                </div>
               </div>
 
               <p className="text-sm text-ink-secondary leading-relaxed">
