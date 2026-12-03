@@ -62,6 +62,19 @@ export function useActiveTaskPool(params?: UseActiveTaskPoolParams) {
 
   const commitSlots = useCallback((updater: (prev: TaskSlot[]) => TaskSlot[]) => {
     const next = updater(slotsRef.current);
+    const liveKeys = new Set(next.map((s) => s.slotKey));
+    for (const key of slotThreadMapRef.current.keys()) {
+      if (!liveKeys.has(key)) slotThreadMapRef.current.delete(key);
+    }
+    for (const key of reportMapRef.current.keys()) {
+      if (!liveKeys.has(key)) reportMapRef.current.delete(key);
+    }
+    for (const [key, timer] of timersRef.current.entries()) {
+      if (!liveKeys.has(key)) {
+        window.clearTimeout(timer);
+        timersRef.current.delete(key);
+      }
+    }
     slotsRef.current = next;
     setSlots(next);
   }, []);
