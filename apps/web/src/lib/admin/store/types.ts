@@ -1,0 +1,92 @@
+import type {
+  AdminAiQualityArtifactDetail,
+  AdminAiQualityArtifactSummary,
+  AdminAiQualityModelStat,
+  AdminAuditLogItem,
+  AdminLeadRecord,
+  AdminPlanRecord,
+  AdminRecordManualPaymentInput,
+  AdminUsageRow,
+  AdminVerifyPaymentInput,
+  CreatePlanInput,
+  LeadStatus,
+  ManualPaymentRecord,
+  PlatformAdminRecord,
+  UpdateLeadInput,
+  UpdatePlanInput,
+} from '@tariffos/shared-types';
+import type { PlatformAdminContext } from '../admin-session';
+
+export type AdminStoreMode = 'offline' | 'cloud';
+
+export type AdminStoreResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; error: string };
+
+export interface AdminOverviewData {
+  totalTenants: number;
+  activeTenants: number;
+  trialingTenants: number;
+  canceledTenants: number;
+  pendingPayments: number;
+  pendingPaymentsAmountUsd: number;
+  pendingLeads: number;
+  totalLeads: number;
+  totalPlans: number;
+  monthlyClassifications: number;
+  monthlyTokens: number;
+  nearLimitTenants: number;
+}
+
+export interface AdminAuditEventInput {
+  actor: PlatformAdminContext;
+  action: string;
+  targetType: string;
+  targetId: string;
+  tenantId?: string | null;
+  reason?: string | null;
+  beforeState?: unknown;
+  afterState?: unknown;
+}
+
+export interface AdminAiQualityQuery {
+  tenantId?: string;
+  modelFilter?: string;
+  q?: string;
+  maxConfidence: number | null;
+  limit: number;
+}
+
+export interface AdminAiQualityListResult {
+  artifacts: AdminAiQualityArtifactSummary[];
+  total: number;
+  modelStats: AdminAiQualityModelStat[];
+}
+
+export interface AdminEmailProviderStatus {
+  configured: boolean;
+  provider: string;
+  fromAddress: string | null;
+}
+
+export interface AdminStore {
+  readonly mode: AdminStoreMode;
+  listPlans(): Promise<AdminPlanRecord[]>;
+  createPlan(input: CreatePlanInput, actor: PlatformAdminContext): Promise<AdminStoreResult<AdminPlanRecord>>;
+  updatePlan(id: string, input: UpdatePlanInput, actor: PlatformAdminContext): Promise<AdminStoreResult<AdminPlanRecord>>;
+  listLeads(filters: { status?: string; country?: string; query?: string }): Promise<AdminLeadRecord[]>;
+  updateLead(id: string, input: UpdateLeadInput, actor: PlatformAdminContext): Promise<AdminStoreResult<AdminLeadRecord>>;
+  listPayments(statusFilter?: string): Promise<ManualPaymentRecord[]>;
+  recordManualPayment(input: AdminRecordManualPaymentInput, actor: PlatformAdminContext): Promise<AdminStoreResult<ManualPaymentRecord>>;
+  verifyPayment(input: AdminVerifyPaymentInput, actor: PlatformAdminContext): Promise<AdminStoreResult<ManualPaymentRecord>>;
+  getReceiptSignedUrl(key: string): Promise<AdminStoreResult<string>>;
+  listAuditLogs(filters: { tenantId?: string; action?: string }): Promise<AdminAuditLogItem[]>;
+  recordAuditEvent(input: AdminAuditEventInput): Promise<void>;
+  getOverview(now?: Date): Promise<AdminOverviewData>;
+  getUsage(month: number, year: number): Promise<AdminUsageRow[]>;
+  listPlatformAdmins(): Promise<{ admins: PlatformAdminRecord[]; emailProvider: AdminEmailProviderStatus }>;
+  listAiQuality(query: AdminAiQualityQuery): Promise<AdminAiQualityListResult>;
+  getAiQualityDetail(id: string): Promise<AdminAiQualityArtifactDetail | null>;
+}
+
+export type { LeadStatus };
