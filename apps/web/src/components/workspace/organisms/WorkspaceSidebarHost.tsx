@@ -1,10 +1,11 @@
 'use client';
 
+import { memo } from 'react';
 import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
 import { ThreadSidebar } from './ThreadSidebar';
 
 /** Renders the persistent desktop sidebar (expanded or rail) and the mobile slide-over drawer. */
-export function WorkspaceSidebarHost() {
+export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
   const s = useWorkspaceSession();
   const shared = {
     threads: s.visibleThreads,
@@ -63,4 +64,4 @@ export function WorkspaceSidebarHost() {
       ) : null}
     </>
   );
-}
+});

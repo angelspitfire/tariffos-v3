@@ -1,136 +1,133 @@
-import { canConfigureApprovalPolicy } from '@tariffos/shared-types';
-import type { useWorkspaceShellController } from '@/lib/workspace/use-workspace-shell-controller';
-import type { CanvasActionsContextValue } from './CanvasActionsContext';
+'use client';
+
+import { useEffect, useMemo, useRef } from 'react';
+import type { WorkspaceOverlayContextValue } from './WorkspaceOverlayContext';
 import type { WorkspaceSessionContextValue } from './WorkspaceSessionContext';
+import type { WorkspaceShellController } from './useCanvasActionsContextValue';
 
-export type WorkspaceShellController = ReturnType<typeof useWorkspaceShellController>;
+export { useCanvasActionsContextValue, type WorkspaceShellController } from './useCanvasActionsContextValue';
 
-export function buildWorkspaceSessionContext(ctrl: WorkspaceShellController): WorkspaceSessionContextValue {
-  const {
-    team, ws, layout, batchJob, taskBridge, inlineActions, signature, plan, readOnlyReason,
-    presencePeers, threadsById, demoThread, showDemoFallback, visibleThreads, visibleActiveThread,
-    filesCount, showInlineBatchBanner, sendToAgent, onNewThread, onSelectThread,
-    handleSelectBackgroundTask, handleRegisterAgentSend, handleExportProcessPdf,
-  } = ctrl;
-
-  return {
-    threads: ws.threads,
-    visibleThreads,
-    threadsById,
-    visibleActiveThread,
-    demoThread,
-    showDemoFallback,
-    threadsLoading: ws.threadsLoading,
-    activeThreadId: ws.activeThreadId,
-    jurisdiction: ws.jurisdiction,
-    profile: ws.profile,
-    plan,
-    agencyRole: team.role,
-    team,
-    skuPrecedents: ws.skuPrecedents,
-    pendingAttachments: ws.pendingAttachments,
-    slots: taskBridge.slots,
-    activeSlotKey: taskBridge.activeSlotKey,
-    liveTaskByThreadId: taskBridge.liveTaskByThreadId,
-    backgroundTasks: taskBridge.backgroundTasks,
-    presencePeers,
-    readOnlyReason,
-    inlineActions,
-    batchBanner: batchJob.bannerState,
-    showInlineBatchBanner,
-    isDark: layout.isDark,
-    sidebarOpen: layout.sidebarOpen,
-    mobileDrawerOpen: layout.mobileDrawerOpen,
-    analyticsOpen: layout.analyticsOpen,
-    skuModalOpen: layout.skuModalOpen,
-    filesPanelOpen: layout.filesPanelOpen,
-    settingsModalOpen: layout.settingsModalOpen,
-    signaturePendingHsCode: signature.pendingHsCode,
-    filesCount,
-    setSidebarOpen: layout.setSidebarOpen,
-    setMobileDrawerOpen: layout.setMobileDrawerOpen,
-    setAnalyticsOpen: layout.setAnalyticsOpen,
-    setSkuModalOpen: layout.setSkuModalOpen,
-    setFilesPanelOpen: layout.setFilesPanelOpen,
-    setSettingsModalOpen: layout.setSettingsModalOpen,
-    onToggleTheme: layout.handleToggleTheme,
-    onChangeJurisdiction: ws.setJurisdictionId,
-    onChangeApprovalMode: ws.setApprovalWorkflowMode,
-    onUpdateProfile: ws.updateProfile,
-    onNewThread,
-    onSelectThread,
-    onDeleteThread: (id) => { taskBridge.removeSlotForThread(id); ws.deleteThread(id); },
-    onSearchRemote: (q) => void ws.searchCloudThreads(q),
-    onSelectBackgroundTask: handleSelectBackgroundTask,
-    onQuickSealProcess: (id) => ws.approveThreadById(id, team.role),
-    onExportProcessPdf: handleExportProcessPdf,
-    onArchiveProcess: ws.archiveThread,
-    onUpdateThreadClientRef: ws.updateThreadClientRef,
-    onAddFiles: (files) => void ws.addFiles(files),
-    onRemoveAttachment: ws.removeAttachment,
-    onConsumeAttachments: ws.consumePendingAttachments,
-    onRunSample: (s) => void sendToAgent(s.description),
-    onRunBatchSample: (b) => void sendToAgent(b.promptText, { attachmentsText: b.documentText, isBatchHint: true }),
-    onSessionIdDiscovered: taskBridge.handleSessionIdDiscovered,
-    onSyncChatMessages: taskBridge.handleSyncChatMessages,
-    onRuntimeStatus: taskBridge.reportSlotStatus,
-    onRegisterAgentSend: handleRegisterAgentSend,
-    onDismissBatchBanner: () => batchJob.dismissJob(),
-    onClassifyPrompt: (prompt) => void sendToAgent(prompt),
-    onSaveSku: ws.saveSku,
-    onDeleteSku: ws.deleteSku,
-    onClearLocalData: () => void ws.clearLocalData(),
-    onSaveSignatureAndSeal: signature.save,
-    onCancelSignature: signature.cancel,
-    onToast: ws.pushToast,
-  };
+export function useWorkspaceOverlayContextValue(
+  ctrl: WorkspaceShellController,
+): WorkspaceOverlayContextValue {
+  const { skuModalOpen, filesPanelOpen, settingsModalOpen } = ctrl.layout;
+  const signaturePendingHsCode = ctrl.signature.pendingHsCode;
+  return useMemo(
+    () => ({ skuModalOpen, filesPanelOpen, settingsModalOpen, signaturePendingHsCode }),
+    [skuModalOpen, filesPanelOpen, settingsModalOpen, signaturePendingHsCode],
+  );
 }
 
-export function buildCanvasActionsContext(ctrl: WorkspaceShellController): CanvasActionsContextValue {
-  const { team, ws, layout, canvasCtrl, threadArtifacts, hasCanvas, mobileCanvasLabel, sendToAgent, handleExportPdf, closeCanvas } = ctrl;
-  return {
-    showCanvas: layout.showCanvas,
-    hasCanvas,
-    canvasFullscreen: layout.canvasFullscreen,
-    mobilePane: layout.mobilePane,
-    mobileCanvasLabel,
-    chatWidthPct: layout.chatWidthPct,
-    activeComponents: canvasCtrl.activeComponents,
-    activeTab: canvasCtrl.activeArtifact?.kind ?? ws.activeTab,
-    activeArtifactId: canvasCtrl.activeMessageId ?? ws.selectedCanvasMsgId,
-    canvasArtifacts: canvasCtrl.canvasArtifacts,
-    openTabs: canvasCtrl.openTabs,
-    activeArtifactKey: canvasCtrl.activeArtifact?.key ?? null,
-    activePending: canvasCtrl.activePending,
-    unseenArtifactKeys: canvasCtrl.unseenKeys,
-    readyAlertCount: canvasCtrl.readyAlertCount,
-    isGeneratingInCanvas: canvasCtrl.isGeneratingInCanvas,
-    threadArtifacts,
-    canConfigureApprovalPolicy: canConfigureApprovalPolicy(team.role),
-    onSelectArtifactTab: canvasCtrl.selectTab,
-    onCloseArtifactTab: canvasCtrl.closeTab,
-    onOpenArtifactFromDrawer: canvasCtrl.openFromApp,
-    onSelectTab: ws.setActiveTab,
-    onSelectArtifact: ws.setSelectedCanvasMsgId,
-    onSelectMobilePane: (pane) => {
-      if (pane === 'canvas') layout.setCanvasDismissed(false);
-      layout.setMobilePane(pane);
-    },
-    onToggleFullscreen: () => layout.setCanvasFullscreen((p) => !p),
-    onToggleFromHeader: canvasCtrl.toggleFromHeader,
-    onCloseCanvas: closeCanvas,
-    onStartResize: layout.handleStartResize,
-    onResizeKeyDown: layout.handleResizeKeyDown,
-    onApproveDossier: () => ws.approveActiveDossier(team.role, { msgId: canvasCtrl.activeMessageId }),
-    onRequestDossierReview: (note, assignee, name) =>
-      ws.requestDossierReview(note, assignee, name, canvasCtrl.activeMessageId),
-    onChangeWorkflowMode: canConfigureApprovalPolicy(team.role) ? ws.setApprovalWorkflowMode : undefined,
-    onReevaluateSpecs: (specs) =>
-      void sendToAgent(`Reevaluar dictamen con ficha actualizada: ${specs.map((s) => `${s.key}: ${s.value}`).join('; ')}`),
-    onSaveSku: () => ws.saveSkuFromMessage(),
-    onSaveSignature: (p) => ws.updateProfile({ fullName: p.fullName, brokerLicense: p.brokerLicense, brokerSignatureDataUrl: p.signatureDataUrl }),
-    onExportPdf: () => handleExportPdf([...canvasCtrl.activeComponents]),
-    onConfirmBatchItem: (line, upd) => ws.confirmBatchItem(line, upd, canvasCtrl.activeMessageId),
-    onAdoptCandidate: (cand) => ws.adoptCandidate(cand, canvasCtrl.activeMessageId),
-  };
+export function useWorkspaceSessionContextValue(
+  ctrl: WorkspaceShellController,
+): WorkspaceSessionContextValue {
+  const ctrlRef = useRef(ctrl);
+  useEffect(() => {
+    ctrlRef.current = ctrl;
+  });
+
+  const stableHandlers = useMemo(
+    () => ({
+      setSidebarOpen: (u: (prev: boolean) => boolean) => ctrlRef.current.layout.setSidebarOpen(u),
+      setMobileDrawerOpen: (o: boolean) => ctrlRef.current.layout.setMobileDrawerOpen(o),
+      setAnalyticsOpen: (o: boolean | ((prev: boolean) => boolean)) => ctrlRef.current.layout.setAnalyticsOpen(o),
+      setSkuModalOpen: (o: boolean) => ctrlRef.current.layout.setSkuModalOpen(o),
+      setFilesPanelOpen: (o: boolean) => ctrlRef.current.layout.setFilesPanelOpen(o),
+      setSettingsModalOpen: (o: boolean) => ctrlRef.current.layout.setSettingsModalOpen(o),
+      onToggleTheme: () => ctrlRef.current.layout.handleToggleTheme(),
+      onChangeJurisdiction: (id: string) => ctrlRef.current.ws.setJurisdictionId(id),
+      onChangeApprovalMode: (m: Parameters<WorkspaceSessionContextValue['onChangeApprovalMode']>[0]) =>
+        ctrlRef.current.ws.setApprovalWorkflowMode(m),
+      onUpdateProfile: (p: Parameters<WorkspaceSessionContextValue['onUpdateProfile']>[0]) =>
+        ctrlRef.current.ws.updateProfile(p),
+      onNewThread: () => ctrlRef.current.onNewThread(),
+      onSelectThread: (id: string) => ctrlRef.current.onSelectThread(id),
+      onDeleteThread: (id: string) => {
+        ctrlRef.current.taskBridge.removeSlotForThread(id);
+        ctrlRef.current.ws.deleteThread(id);
+      },
+      onSearchRemote: (q: string) => void ctrlRef.current.ws.searchCloudThreads(q),
+      onSelectBackgroundTask: (t: Parameters<WorkspaceSessionContextValue['onSelectBackgroundTask']>[0]) =>
+        ctrlRef.current.handleSelectBackgroundTask(t),
+      onQuickSealProcess: (id: string) => ctrlRef.current.ws.approveThreadById(id, ctrlRef.current.team.role),
+      onExportProcessPdf: (id: string) => ctrlRef.current.handleExportProcessPdf(id),
+      onArchiveProcess: (id: string) => ctrlRef.current.ws.archiveThread(id),
+      onUpdateThreadClientRef: (id: string, val: string | null) => ctrlRef.current.ws.updateThreadClientRef(id, val),
+      onAddFiles: (files: FileList) => void ctrlRef.current.ws.addFiles(files),
+      onRemoveAttachment: (id: string) => ctrlRef.current.ws.removeAttachment(id),
+      onConsumeAttachments: () => ctrlRef.current.ws.consumePendingAttachments(),
+      onRunSample: (s: Parameters<WorkspaceSessionContextValue['onRunSample']>[0]) =>
+        void ctrlRef.current.sendToAgent(s.description),
+      onRunBatchSample: (b: Parameters<WorkspaceSessionContextValue['onRunBatchSample']>[0]) =>
+        void ctrlRef.current.sendToAgent(b.promptText, { attachmentsText: b.documentText, isBatchHint: true }),
+      onSessionIdDiscovered: (slotKey: string, sessionId: string) =>
+        ctrlRef.current.taskBridge.handleSessionIdDiscovered(slotKey, sessionId),
+      onSyncChatMessages: (
+        slotKey: string,
+        messages: Parameters<WorkspaceSessionContextValue['onSyncChatMessages']>[1],
+        latestCanvasMsgId: string | null,
+      ) => ctrlRef.current.taskBridge.handleSyncChatMessages(slotKey, messages, latestCanvasMsgId),
+      onRuntimeStatus: (
+        slotKey: string,
+        report: Parameters<WorkspaceSessionContextValue['onRuntimeStatus']>[1],
+      ) => ctrlRef.current.taskBridge.reportSlotStatus(slotKey, report),
+      onRegisterAgentSend: (fn: ((text: string) => void) | null) => ctrlRef.current.handleRegisterAgentSend(fn),
+      onDismissBatchBanner: () => ctrlRef.current.batchJob.dismissJob(),
+      onClassifyPrompt: (prompt: string) => void ctrlRef.current.sendToAgent(prompt),
+      onSaveSku: (p: Parameters<WorkspaceSessionContextValue['onSaveSku']>[0]) => ctrlRef.current.ws.saveSku(p),
+      onDeleteSku: (id: string) => ctrlRef.current.ws.deleteSku(id),
+      onClearLocalData: () => void ctrlRef.current.ws.clearLocalData(),
+      onSaveSignatureAndSeal: (p: Parameters<WorkspaceSessionContextValue['onSaveSignatureAndSeal']>[0]) =>
+        ctrlRef.current.signature.save(p),
+      onCancelSignature: () => ctrlRef.current.signature.cancel(),
+      onToast: (title: string, variant?: Parameters<WorkspaceSessionContextValue['onToast']>[1]) =>
+        ctrlRef.current.ws.pushToast(title, variant),
+    }),
+    [],
+  );
+
+  const { team, ws, layout, batchJob, taskBridge, inlineActions, plan, readOnlyReason, presencePeers, threadsById, demoThread, showDemoFallback, visibleThreads, visibleActiveThread, filesCount, showInlineBatchBanner } = ctrl;
+
+  return useMemo(
+    () => ({
+      threads: ws.threads,
+      visibleThreads,
+      threadsById,
+      visibleActiveThread,
+      demoThread,
+      showDemoFallback,
+      threadsLoading: ws.threadsLoading,
+      activeThreadId: ws.activeThreadId,
+      jurisdiction: ws.jurisdiction,
+      profile: ws.profile,
+      plan,
+      agencyRole: team.role,
+      team,
+      skuPrecedents: ws.skuPrecedents,
+      pendingAttachments: ws.pendingAttachments,
+      slots: taskBridge.slots,
+      activeSlotKey: taskBridge.activeSlotKey,
+      liveTaskByThreadId: taskBridge.liveTaskByThreadId,
+      backgroundTasks: taskBridge.backgroundTasks,
+      presencePeers,
+      readOnlyReason,
+      inlineActions,
+      batchBanner: batchJob.bannerState,
+      showInlineBatchBanner,
+      isDark: layout.isDark,
+      sidebarOpen: layout.sidebarOpen,
+      mobileDrawerOpen: layout.mobileDrawerOpen,
+      analyticsOpen: layout.analyticsOpen,
+      filesCount,
+      ...stableHandlers,
+    }),
+    [
+      ws.threads, visibleThreads, threadsById, visibleActiveThread, demoThread, showDemoFallback,
+      ws.threadsLoading, ws.activeThreadId, ws.jurisdiction, ws.profile, plan, team,
+      ws.skuPrecedents, ws.pendingAttachments, taskBridge.slots, taskBridge.activeSlotKey,
+      taskBridge.liveTaskByThreadId, taskBridge.backgroundTasks, presencePeers, readOnlyReason,
+      inlineActions, batchJob.bannerState, showInlineBatchBanner, layout.isDark, layout.sidebarOpen,
+      layout.mobileDrawerOpen, layout.analyticsOpen, filesCount, stableHandlers,
+    ],
+  );
 }
