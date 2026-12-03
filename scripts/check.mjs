@@ -8,6 +8,7 @@ import { runTenantApiGuardrails } from './lib/tenant-api-guardrail.mjs';
 import { verifyWorkspacePackageOutputs } from './lib/workspace-build-guardrail.mjs';
 
 const QUICK = process.argv.includes('--quick');
+const SKIP_REACT = process.argv.includes('--skip-react');
 const WARN_LINES = 200;
 const MAX_LINES = 300;
 
@@ -122,11 +123,14 @@ const changedWebFiles = changedFiles
   .filter((f) => f.startsWith('apps/web/src/'))
   .map((f) => f.slice('apps/web/'.length));
 
-// 2c. React Doctor audit on apps/web (full mode or --quick when web files changed)
-if (!QUICK || changedWebFiles.length > 0) {
+// 2c. React Doctor audit on apps/web (full mode or --quick when web files changed; skipped with --skip-react)
+if (SKIP_REACT) {
+  console.log('\n==> 2c/5 React Doctor (apps/web) [skipped via --skip-react]');
+} else if (!QUICK || changedWebFiles.length > 0) {
   if (
-    !runStep('2c/5 React Doctor (apps/web)', 'pnpx', [
-      'react-doctor@latest',
+    !runStep('2c/5 React Doctor (apps/web)', 'pnpm', [
+      'exec',
+      'react-doctor',
       'apps/web',
       '-y',
       '--scope',
@@ -134,7 +138,7 @@ if (!QUICK || changedWebFiles.length > 0) {
       '--no-supply-chain',
       '--no-telemetry',
       '--blocking',
-      'warning',
+      'error',
     ])
   ) {
     failed = true;
