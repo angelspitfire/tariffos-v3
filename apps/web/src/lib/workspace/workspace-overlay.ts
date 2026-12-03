@@ -77,14 +77,28 @@ export function extractOverlayFromThread(thread: WorkspaceThread | null): Thread
   for (const msg of thread.messages) {
     if (!msg.envelope) continue;
     const msgOverlay: MessageOperatorOverlay = {};
+    const comparison = msg.envelope.canvasComponents.find((c) => c.type === 'comparison');
+    const recCand = comparison?.candidates.find((c) => c.recommended);
     for (const comp of msg.envelope.canvasComponents) {
       if (comp.type === 'dossier') {
         const hasStatus = comp.reviewStatus === 'approved' || comp.reviewStatus === 'in_review';
         const hasSheet = Boolean(comp.merceologicalSheet?.confirmedByUser);
-        if (hasStatus || hasSheet) {
+        const adoptedCandidate =
+          recCand &&
+          comp.hsCode === recCand.hsCode &&
+          comp.confidenceReason === recCand.rgiRationale
+            ? {
+                ...recCand,
+                title: comp.officialDescription || recCand.title,
+                ...(comp.confidencePct !== undefined ? { confidencePct: comp.confidencePct } : {}),
+                ...(comp.confidenceLevel ? { confidenceLabel: comp.confidenceLevel } : {}),
+              }
+            : undefined;
+        if (hasStatus || hasSheet || adoptedCandidate) {
           msgOverlay.dossier = {
             ...(hasStatus ? { reviewStatus: comp.reviewStatus, approvalMeta: comp.approvalMeta } : {}),
             ...(hasSheet && comp.merceologicalSheet ? { merceologicalSheet: comp.merceologicalSheet } : {}),
+            ...(adoptedCandidate ? { adoptedCandidate } : {}),
           };
         }
       } else if (comp.type === 'batch_manifest') {

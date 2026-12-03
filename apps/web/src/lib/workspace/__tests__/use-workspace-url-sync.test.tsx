@@ -94,6 +94,40 @@ describe('useWorkspaceUrlSync & accessible split resizer (Plan 3.3 + 3.4)', () =
     expect(window.location.search).toBe('?view=processes');
   });
 
+  it('hydrates hierarchy and comparison from URL ?tab= and ignores invalid legacy tab names', () => {
+    window.history.replaceState(null, '', '/app?thread=thr-1&tab=hierarchy');
+    const onHydrateTab = vi.fn();
+
+    render(
+      <UrlSyncHarness
+        activeThreadId="thr-1"
+        activeTab="dossier"
+        analyticsOpen={false}
+        hasCanvas={true}
+        onHydrateThread={vi.fn()}
+        onHydrateTab={onHydrateTab}
+        onHydrateAnalytics={vi.fn()}
+      />,
+    );
+
+    expect(onHydrateTab).toHaveBeenCalledWith('hierarchy');
+
+    onHydrateTab.mockClear();
+    window.history.replaceState(null, '', '/app?thread=thr-1&tab=customs_forms');
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    expect(onHydrateTab).not.toHaveBeenCalled();
+
+    window.history.replaceState(null, '', '/app?thread=thr-1&tab=comparison');
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+
+    expect(onHydrateTab).toHaveBeenCalledWith('comparison');
+  });
+
   it('adjusts chatWidthPct by ±4% via ArrowLeft/ArrowRight on role="separator"', () => {
     render(<ResizerHarness />);
     const sep = screen.getByRole('separator');

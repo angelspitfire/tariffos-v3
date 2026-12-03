@@ -3,16 +3,16 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import type { CanvasTabType } from '@tariffos/shared-types';
 
-const VALID_TABS = new Set<string>([
-  'dossier',
-  'calculator',
-  'batch_manifest',
-  'rgi_comparator',
-  'regulatory_diff',
-  'sku_catalog',
-  'tariff_schedule',
-  'customs_forms',
-]);
+const CANVAS_TAB_MAP: Record<CanvasTabType, true> = {
+  hierarchy: true,
+  calculator: true,
+  comparison: true,
+  dossier: true,
+  batch_manifest: true,
+  rgi_comparator: true,
+  regulatory_diff: true,
+};
+const VALID_TABS = new Set<string>(Object.keys(CANVAS_TAB_MAP));
 
 export interface UseWorkspaceUrlSyncParams {
   activeThreadId: string | null;
