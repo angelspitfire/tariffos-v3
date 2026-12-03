@@ -41,6 +41,7 @@ describe('Landing SEO DOM spacing and CRO invariants', () => {
     );
     const loginLink = screen.getByRole('link', { name: 'Iniciar sesión' });
     expect(loginLink).toHaveAttribute('href', '/login');
+    expect(loginLink.className).not.toMatch(/\bhidden\b/);
   });
 
   it('separates multi-line SVG tspan labels with whitespace in LandingNeuralGraphSvg', () => {
