@@ -1,10 +1,6 @@
-import { parseEveToolResult } from '@tariffos/shared-types';
-import {
-  arePendingArtifactsEqual,
-  extractPendingCanvasArtifactsFromEve,
-  type PendingCanvasArtifact,
-} from './canvas-streaming';
-import { getEveToolActivity } from './eve-tool-labels';
+import type { CanvasArtifactKind } from './canvas-artifacts';
+import { arePendingArtifactsEqual, type PendingCanvasArtifact } from './canvas-streaming';
+import { projectEveMessageContent, type EveMessageStructuralProjection } from './eve-turn-projection';
 import type { WorkspaceThread } from './types';
 import type { BatchBannerState } from './use-batch-job';
 
@@ -46,50 +42,30 @@ export interface UnifiedLiveTask {
   progressPct?: number;
 }
 
-function toRecord(v: unknown): Record<string, unknown> | null {
-  return v && typeof v === 'object' ? (v as Record<string, unknown>) : null;
-}
-
-function readPreliminaryPhase(result: unknown): string | undefined {
-  const rec = toRecord(result);
-  return typeof rec?.phase === 'string' && rec.phase.trim() ? rec.phase.trim() : undefined;
-}
-
-function inspectAssistantCanvasOutcome(
-  messages: readonly { id?: string; role?: string; content?: readonly unknown[] }[],
-): { hasFinishedCanvas: boolean; latestHsCode?: string; queuedBatchJob?: QueuedBatchRef } {
-  for (let mIdx = messages.length - 1; mIdx >= 0; mIdx -= 1) {
-    const msg = messages[mIdx];
-    if (msg?.role !== 'assistant' || !Array.isArray(msg.content)) continue;
-    let hasFinishedCanvas = false;
-    let latestHsCode: string | undefined;
-    let queuedBatchJob: QueuedBatchRef | undefined;
-
-    for (const rawPart of msg.content) {
-      const part = toRecord(rawPart);
-      if (!part || part.type !== 'tool-call' || part.isError === true || part.isPreliminary === true) continue;
-      const parsed = parseEveToolResult(part.result);
-      if (parsed?.kind === 'batch_queued') {
-        queuedBatchJob = {
-          filingId: parsed.filingId,
-          fileName: parsed.fileName,
-          totalItems: parsed.totalItems,
-        };
-      }
-      const res = toRecord(part.result);
-      const env = toRecord(res?.envelope);
-      const canvas = Array.isArray(env?.canvasComponents) ? env.canvasComponents : [];
-      if (canvas.length > 0 || toRecord(res?.calculatorComponent)) {
-        hasFinishedCanvas = true;
-        for (const comp of canvas) {
-          const code = toRecord(comp)?.hsCode;
-          if (typeof code === 'string' && code.trim()) latestHsCode = code.trim();
-        }
-      }
-    }
-    return { hasFinishedCanvas, latestHsCode, queuedBatchJob };
+/** Builds a `LiveRuntimeReport` directly from cached single-pass Eve projections. */
+export function buildLiveRuntimeReportFromProjection(params: {
+  isRunning: boolean;
+  lastAssistantProjection: EveMessageStructuralProjection | null;
+  pendingArtifacts: PendingCanvasArtifact[];
+}): LiveRuntimeReport {
+  const outcome = params.lastAssistantProjection;
+  if (!params.isRunning) {
+    return {
+      isRunning: false,
+      phaseLabel: '',
+      pendingArtifacts: [],
+      hasFinishedCanvas: outcome?.hasFinishedCanvas ?? false,
+      ...(outcome?.latestHsCode ? { latestHsCode: outcome.latestHsCode } : {}),
+      ...(outcome?.queuedBatchJob ? { queuedBatchJob: outcome.queuedBatchJob } : {}),
+    };
   }
-  return { hasFinishedCanvas: false };
+  return {
+    isRunning: true,
+    phaseLabel: outcome?.latestRunningPhaseLabel ?? 'Analizando consulta…',
+    pendingArtifacts: params.pendingArtifacts,
+    hasFinishedCanvas: false,
+    ...(outcome?.queuedBatchJob ? { queuedBatchJob: outcome.queuedBatchJob } : {}),
+  };
 }
 
 /** Extracts live phase, running state, pending Canvas artifacts, and outcome from Eve messages. */
@@ -97,40 +73,23 @@ export function extractLiveRuntimeReportFromEve(
   messages: readonly { id?: string; role?: string; content?: readonly unknown[] }[],
   isRunning: boolean,
 ): LiveRuntimeReport {
-  const outcome = inspectAssistantCanvasOutcome(messages);
-  if (!isRunning) {
-    return {
-      isRunning: false,
-      phaseLabel: '',
-      pendingArtifacts: [],
-      hasFinishedCanvas: outcome.hasFinishedCanvas,
-      ...(outcome.latestHsCode ? { latestHsCode: outcome.latestHsCode } : {}),
-      ...(outcome.queuedBatchJob ? { queuedBatchJob: outcome.queuedBatchJob } : {}),
-    };
-  }
+  const pendingByKind = new Map<CanvasArtifactKind, PendingCanvasArtifact>();
+  let lastAssistantProjection: EveMessageStructuralProjection | null = null;
 
-  let latestPhase = 'Analizando consulta…';
-  for (let mIdx = messages.length - 1; mIdx >= 0; mIdx -= 1) {
-    const msg = messages[mIdx];
+  for (const msg of messages) {
     if (msg?.role !== 'assistant' || !Array.isArray(msg.content)) continue;
-    for (let idx = msg.content.length - 1; idx >= 0; idx -= 1) {
-      const part = toRecord(msg.content[idx]);
-      if (!part || part.type !== 'tool-call' || typeof part.toolName !== 'string' || part.isError === true) continue;
-      const isPreliminary = part.isPreliminary === true;
-      if (part.result !== undefined && !isPreliminary) continue;
-      latestPhase = getEveToolActivity(part.toolName, false, part.args, isPreliminary ? readPreliminaryPhase(part.result) : undefined).label;
-      break;
+    const projected = projectEveMessageContent(msg.content);
+    lastAssistantProjection = projected;
+    if (isRunning) {
+      for (const [kind, artifact] of projected.pendingArtifactsByKind) pendingByKind.set(kind, artifact);
     }
-    break;
   }
 
-  return {
-    isRunning: true,
-    phaseLabel: latestPhase,
-    pendingArtifacts: extractPendingCanvasArtifactsFromEve(messages, true),
-    hasFinishedCanvas: false,
-    ...(outcome.queuedBatchJob ? { queuedBatchJob: outcome.queuedBatchJob } : {}),
-  };
+  return buildLiveRuntimeReportFromProjection({
+    isRunning,
+    lastAssistantProjection,
+    pendingArtifacts: isRunning ? Array.from(pendingByKind.values()) : [],
+  });
 }
 
 /** Structural comparison preventing redundant pool state updates on text streaming deltas. */

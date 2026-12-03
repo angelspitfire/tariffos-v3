@@ -5,7 +5,6 @@ import { useAui, useAuiState } from '@assistant-ui/react';
 import type { ApprovalWorkflowMode } from '@tariffos/shared-types';
 import {
   areLiveRuntimeReportsEqual,
-  extractLiveRuntimeReportFromEve,
   type LiveRuntimeReport,
 } from '@/lib/workspace/active-task-pool';
 import {
@@ -13,7 +12,7 @@ import {
   type PendingCanvasArtifact,
 } from '@/lib/workspace/canvas-streaming';
 import {
-  collectEveObserverSyncBatch,
+  observeEveThreadTick,
   type EveObserverCachedMsg,
 } from '@/lib/workspace/eve-observer-sync';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
@@ -70,7 +69,15 @@ export function EveRuntimeObserver({
       nextMessages: typeof messages,
       nextIsRunning: boolean,
     ) => {
-      const report = extractLiveRuntimeReportFromEve(nextMessages, nextIsRunning);
+      const { report, batch } = observeEveThreadTick({
+        messages: nextMessages,
+        isRunning: nextIsRunning,
+        jurisdictionId,
+        approvalWorkflowMode,
+        msgCache: msgCacheRef.current,
+        seenEnvelopes: seenEnvelopesRef.current,
+      });
+
       if (!arePendingArtifactsEqual(lastPendingRef.current, report.pendingArtifacts)) {
         lastPendingRef.current = report.pendingArtifacts;
         onStreamingActivity?.(report.pendingArtifacts);
@@ -81,15 +88,6 @@ export function EveRuntimeObserver({
       }
 
       if (nextMessages.length === 0) return;
-
-      const batch = collectEveObserverSyncBatch({
-        messages: nextMessages,
-        isRunning: nextIsRunning,
-        jurisdictionId,
-        approvalWorkflowMode,
-        msgCache: msgCacheRef.current,
-        seenEnvelopes: seenEnvelopesRef.current,
-      });
 
       for (const envMsg of batch.newEnvelopes) {
         onEnvelopeDiscovered?.(envMsg);
