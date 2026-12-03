@@ -4,7 +4,7 @@ import {
   A2UIMerceologicalSheetSchema,
   GroundingSourceSchema,
 } from './a2ui-merceology.js';
-import { HitlClarifyingQuestionSchema } from './a2ui-batch.js';
+import { HitlClarifyingQuestionSchema } from './a2ui-shared.js';
 import {
   A2UICanvasComponentSchema,
   ApprovalWorkflowModeSchema,

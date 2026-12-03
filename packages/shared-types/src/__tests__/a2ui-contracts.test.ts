@@ -91,4 +91,12 @@ describe('A2UI & ApprovalWorkflowMode contracts', () => {
     expect(enterprise?.customPricing).toBe(true);
     expect(enterprise?.monthlyPriceUsd).toBe(0);
   });
+
+  it('prunes deprecated v1 diagnostic exports from the public package barrel', async () => {
+    const barrel = (await import('../index.js')) as Record<string, unknown>;
+    expect('ClassificationDiagnosticV1Schema' in barrel).toBe(false);
+    expect('MerceologicalSheetSchema' in barrel).toBe(false);
+    expect('A2UIRgiPathStepSchema' in barrel).toBe(true);
+    expect('HitlClarifyingQuestionSchema' in barrel).toBe(true);
+  });
 });
