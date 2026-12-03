@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { isDbRelatedPath } from './lib/db-guardrails.mjs';
 import { checkMachineLocalPaths, checkRepoHygiene, runArchitecturalUiGuardrails } from './lib/repo-guardrails.mjs';
+import { runTenantApiGuardrails } from './lib/tenant-api-guardrail.mjs';
 import { verifyWorkspacePackageOutputs } from './lib/workspace-build-guardrail.mjs';
 
 const QUICK = process.argv.includes('--quick');
@@ -178,6 +179,18 @@ if (uiIssues.length > 0) {
   failed = true;
 } else {
   console.log('   OK: WorkspaceDialogShell uniqueness & tokens.css custom properties verified');
+}
+
+// 3e. Tenant API route guardrail (forSystem forbidden in user API routes)
+console.log('\n==> 3e/5 Tenant API guardrail (db.forTenant in user routes)');
+const tenantApiIssues = runTenantApiGuardrails(process.cwd());
+if (tenantApiIssues.length > 0) {
+  for (const issue of tenantApiIssues.slice(0, 20)) {
+    console.error(`   FAIL [${issue.code}]: ${issue.message}`);
+  }
+  failed = true;
+} else {
+  console.log('   OK: user API routes enforce db.forTenant() isolation');
 }
 
 // 4. Unit tests (related tests in --quick mode, full suite otherwise)

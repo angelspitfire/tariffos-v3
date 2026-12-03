@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { checkRepoHygiene } from '../../../../scripts/lib/repo-guardrails.mjs';
+import { checkForbiddenForSystemInUserApiRoutes } from '../../../../scripts/lib/tenant-api-guardrail.mjs';
 
 describe('checkRepoHygiene', () => {
   it('passes for clean TypeScript source files and allowed root config/script files', () => {
@@ -54,5 +55,25 @@ describe('checkRepoHygiene', () => {
     ]);
 
     expect(issues.map((i) => i.code)).toEqual(['tracked_artifact', 'forbidden_js_source']);
+  });
+});
+
+describe('checkForbiddenForSystemInUserApiRoutes', () => {
+  it('flags db.forSystem() in user API routes while permitting admin and narrow allowlisted routes', () => {
+    const entries = [
+      { file: 'apps/web/src/app/api/admin/plans/route.ts', content: 'await db.forSystem().plan.findMany();' },
+      { file: 'apps/web/src/app/api/onboarding/route.ts', content: 'const s = db.forSystem();' },
+      { file: 'apps/web/src/app/api/leads/route.ts', content: 'await db.forSystem().waitlistLead.upsert({});' },
+      { file: 'apps/web/src/app/api/workspace/profile/route.ts', content: 'await db.forSystem().userProfile.findUnique({});' },
+      { file: 'apps/web/src/app/api/workspace/threads/route.ts', content: 'await db.forSystem().classificationSession.findUnique({});' },
+      { file: 'apps/web/src/app/api/workspace/threads/[id]/route.ts', content: 'await db.forTenant(t).classificationSession.findFirst({});' },
+    ];
+
+    const issues = checkForbiddenForSystemInUserApiRoutes(entries);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({
+      code: 'forbidden_for_system',
+      file: 'apps/web/src/app/api/workspace/threads/route.ts',
+    });
   });
 });
