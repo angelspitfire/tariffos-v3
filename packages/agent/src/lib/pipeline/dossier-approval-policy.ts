@@ -102,7 +102,7 @@ export function resolveInitialDossierReview(
       reviewStatus: 'in_review',
       agentReviewTrigger: {
         invokedBySkill: 'Agente Clasificador (RGI)',
-        reason: `${reasons.join('. ')}.`,
+        reason: `${reasons.map((r) => r.trim().replace(/\.+$/, '')).filter(Boolean).join('. ')}.`,
         ...(missingFields.length > 0 ? { missingFields } : {}),
       },
     };

@@ -105,4 +105,24 @@ describe('dossier-approval-policy', () => {
     const dossier = next.canvasComponents[0];
     expect(dossier?.type === 'dossier' && dossier.reviewStatus).toBe('in_review');
   });
+
+  it('does not append a duplicate trailing period when a warning flag already ends with a period', () => {
+    const resolved = resolveInitialDossierReview(
+      makeDossier({
+        flags: [
+          {
+            type: 'warn',
+            title: 'Salvaguardias',
+            text: 'Requiere verificación en Ministerio de Economía.',
+          },
+        ],
+      }),
+      'agent_decides',
+    );
+
+    expect(resolved.agentReviewTrigger?.reason).toBe(
+      'Requiere verificación en Ministerio de Economía.',
+    );
+    expect(resolved.agentReviewTrigger?.reason).not.toContain('..');
+  });
 });

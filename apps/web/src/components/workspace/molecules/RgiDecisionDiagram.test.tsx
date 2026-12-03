@@ -55,7 +55,26 @@ describe('RgiDecisionDiagram', () => {
     expect(svg).not.toBeNull();
     expect(winningEdges.length).toBeGreaterThanOrEqual(2);
     expect(divergingEdges.length).toBe(1);
+    const diagramSvg = screen.getByRole('img', { name: /Diagrama de decisión RGI de 0901\.21\.00\.20/i });
     expect(winningNodes.length).toBeGreaterThanOrEqual(3);
     expect(secondaryNodes.length).toBe(1);
+    expect(diagramSvg.style.minWidth).toBe('620px');
+  });
+
+  it('scales responsively without fixed minWidth in compact mode so the terminal node does not clip', () => {
+    render(
+      <RgiDecisionDiagram
+        variant="compact"
+        hsCode="8504.22.00.00"
+        confidencePct={95}
+        rgiSteps={[
+          { rule: 'RGI 1', application: 'Partida 85.04', conclusion: 'Partida 85.04' },
+          { rule: 'RGI 6', application: 'Subpartida 8504.22', conclusion: '8504.22.00.00' },
+        ]}
+      />,
+    );
+
+    const diagramSvg = screen.getByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i });
+    expect(diagramSvg.style.minWidth).toBe('');
   });
 });
