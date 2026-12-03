@@ -275,8 +275,9 @@ describe('EveMessageItem status handling', () => {
       />,
     );
 
-    expect(screen.getByText('Haforis')).toBeInTheDocument();
+    expect(screen.getByText(/haforis/i)).toBeInTheDocument();
     expect(screen.queryByText('TariffOS')).toBeNull();
+    expect(screen.getByRole('button', { name: /Copiar respuesta/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ver expediente completo/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Calcular liquidación CIF/i })).toBeNull();
     expect(document.querySelector('.tos-rise')).toBeNull();
