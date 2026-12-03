@@ -60,7 +60,7 @@ export function ComposerSendActions({
             type="button"
             onClick={onAttachmentOnlySend}
             aria-label="Enviar"
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-white whitespace-nowrap shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Enviar</span>
@@ -68,7 +68,7 @@ export function ComposerSendActions({
         ) : (
           <ComposerPrimitive.Send
             aria-label="Enviar"
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:opacity-40"
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-white whitespace-nowrap shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:opacity-40 disabled:shadow-none"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Enviar</span>
