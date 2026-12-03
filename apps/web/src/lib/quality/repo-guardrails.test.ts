@@ -122,8 +122,8 @@ describe('repo-guardrails', () => {
         content: "import { Badge } from '../atoms/Badge';\nimport { Helper } from './Helper';",
       },
       {
-        file: 'apps/web/src/components/funnel/molecules/LandingLoopSvg.test.tsx',
-        content: "import { LandingLoopHero } from '../organisms/LandingLoopHero';",
+        file: 'apps/web/src/components/funnel/molecules/HeroQuickTryBar.test.tsx',
+        content: "import { LandingHero } from '../organisms/LandingHero';",
       },
     ]);
     expect(ok).toEqual([]);
