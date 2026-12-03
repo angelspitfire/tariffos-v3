@@ -39,6 +39,31 @@ describe('DossierPendingQuestionsCard', () => {
     ]);
   });
 
+  it('associates the custom answer textbox with its question for assistive technology', async () => {
+    const user = userEvent.setup();
+    const onSubmitAnswers = vi.fn();
+
+    render(
+      <DossierPendingQuestionsCard
+        questions={['País de origen específico por confirmar']}
+        onSubmitAnswers={onSubmitAnswers}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Otro' }));
+    const customInput = screen.getByRole('textbox', {
+      name: 'País de origen específico por confirmar',
+    });
+    expect(customInput).toBeInTheDocument();
+
+    await user.type(customInput, 'Brasil');
+    await user.click(screen.getByRole('button', { name: /Responder y actualizar dictamen/i }));
+
+    expect(onSubmitAnswers).toHaveBeenCalledWith([
+      { key: 'País de origen específico por confirmar', value: 'Brasil' },
+    ]);
+  });
+
   it('renders nothing when there are no pending questions', () => {
     const { container } = render(
       <DossierPendingQuestionsCard questions={[]} onSubmitAnswers={vi.fn()} />,

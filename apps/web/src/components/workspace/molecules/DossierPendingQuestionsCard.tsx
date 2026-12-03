@@ -59,7 +59,9 @@ function PendingQuestionRow({
 
   return (
     <div className="space-y-1.5">
-      <div className="text-xs font-medium text-ink-primary">{question}</div>
+      <div id={`${inputId}-label`} className="text-xs font-medium text-ink-primary">
+        {question}
+      </div>
       <div className="flex flex-wrap gap-1.5">
         {quickOptions.map((opt) => (
           <button
@@ -91,6 +93,7 @@ function PendingQuestionRow({
           id={`${inputId}-custom`}
           type="text"
           autoComplete="off"
+          aria-labelledby={`${inputId}-label`}
           value={value}
           placeholder="Especificar respuesta…"
           onChange={(e) => onChange(e.target.value)}
