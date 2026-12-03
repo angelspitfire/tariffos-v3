@@ -27,6 +27,18 @@ function buildFollowUpChips({
   onOpenTab,
 }: FollowUpChipsProps): FollowUpChipItem[] {
   const envelope = message.envelope;
+  const isWaitingForUserInput =
+    envelope?.workflowState === 'needs_input' ||
+    Boolean(
+      envelope?.inlineComponents.some(
+        (c) =>
+          c.type === 'questionnaire' ||
+          c.type === 'disambiguation' ||
+          (c.type === 'merceological_sheet' && c.mode === 'hitl_validation'),
+      ),
+    );
+  if (isWaitingForUserInput) return [];
+
   const dossier = envelope?.canvasComponents.find((c) => c.type === 'dossier');
   const hasCalculator = Boolean(envelope?.canvasComponents.some((c) => c.type === 'calculator'));
   const hasComparison = Boolean(envelope?.canvasComponents.some((c) => c.type === 'comparison'));

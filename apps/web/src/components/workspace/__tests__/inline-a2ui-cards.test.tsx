@@ -553,4 +553,33 @@ describe('Inline A2UI cards', () => {
     await user.click(screen.getByRole('button', { name: /Responder en chat/i }));
     expect(document.activeElement).toBe(screen.getByTestId('active-composer'));
   });
+
+  it('MerceologicalSheetCard renders a full-width textarea for long technical specs and submits on Enter', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const longSpec =
+      'Pantalla LCD 15 pulgadas; 2 transductores (convexo abdominal y lineal vascular); batería recargable de litio';
+    const sheet = buildDefaultMerceologicalSheet('Ultrasonido Doppler a color', {
+      especificaciones_tecnicas: longSpec,
+    });
+
+    render(
+      <MerceologicalSheetCard
+        component={{
+          type: 'merceological_sheet',
+          id: 'ms-long',
+          mode: 'hitl_validation',
+          title: 'Confirma las especificaciones',
+          sheet,
+        }}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    const specField = screen.getByLabelText(/Especificaciones técnicas/i);
+    expect(specField.tagName).toBe('TEXTAREA');
+    expect(specField.closest('label')?.className).toContain('sm:col-span-2');
+    await user.type(specField, '{Enter}');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
 });

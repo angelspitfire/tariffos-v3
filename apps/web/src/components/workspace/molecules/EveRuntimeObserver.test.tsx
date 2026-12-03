@@ -185,4 +185,30 @@ describe('EveRuntimeObserver', () => {
       'a-1',
     );
   });
+
+  it('re-registers the imperative send callback when a mounted slot becomes active again', () => {
+    const noopRegister = vi.fn();
+    const activeRegister = vi.fn();
+
+    const { rerender } = render(
+      <EveRuntimeObserver
+        jurisdictionId="ve-seniat"
+        approvalWorkflowMode="agent_decides"
+        onRegisterSend={noopRegister}
+      />,
+    );
+
+    expect(noopRegister).toHaveBeenCalledWith(expect.any(Function));
+    expect(activeRegister).not.toHaveBeenCalled();
+
+    rerender(
+      <EveRuntimeObserver
+        jurisdictionId="ve-seniat"
+        approvalWorkflowMode="agent_decides"
+        onRegisterSend={activeRegister}
+      />,
+    );
+
+    expect(activeRegister).toHaveBeenCalledWith(expect.any(Function));
+  });
 });
