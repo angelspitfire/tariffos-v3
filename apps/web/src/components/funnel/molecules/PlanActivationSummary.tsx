@@ -4,7 +4,7 @@ import type {
   SubscriptionBillingCycle,
   SubscriptionPlanConfig,
 } from '@tariffos/shared-types';
-import { isPlanAnnualOnly, isPlanOneTime } from '@/lib/funnel/plan-recommender';
+import { isPlanOneTime, resolvePlanOffer } from '@/lib/funnel/plan-pricing';
 import { FunnelBadge } from '../atoms/FunnelBadge';
 import { FunnelCard } from '../atoms/FunnelCard';
 
@@ -63,10 +63,8 @@ export function PlanActivationSummary({
         <div className="space-y-2">
           {paidPlans.map((plan) => {
             const selected = plan.planId === selectedPlanId;
-            const oneTime = isPlanOneTime(plan);
-            const annualOnly = isPlanAnnualOnly(plan);
-            const showAnnual = !oneTime && (annualOnly || effectiveCycle === 'annual');
-            const price = showAnnual ? plan.annualPriceUsd : plan.monthlyPriceUsd;
+            const offer = resolvePlanOffer(plan, effectiveCycle);
+            const { isOneTime: oneTime, isAnnualOnly: annualOnly, showAnnual } = offer;
 
             return (
               <button
@@ -92,7 +90,7 @@ export function PlanActivationSummary({
                     ) : null}
                   </div>
                   <span className="font-mono text-sm font-bold text-ink-primary tabular-nums">
-                    ${price.toLocaleString('en-US')}{oneTime ? ' único' : `/${showAnnual ? 'año' : 'mes'}`}
+                    {offer.priceText}{oneTime ? ' único' : `/${showAnnual ? 'año' : 'mes'}`}
                   </span>
                 </div>
                 <p className="text-[11px] text-ink-muted mt-0.5">

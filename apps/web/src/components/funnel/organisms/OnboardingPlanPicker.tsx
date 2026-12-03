@@ -7,13 +7,8 @@ import {
   type SubscriptionBillingCycle,
   type SubscriptionPlanConfig,
 } from '@tariffos/shared-types';
-import {
-  isPlanAnnualOnly,
-  isPlanCustomPricing,
-  isPlanFree,
-  isPlanOneTime,
-  type PlanRecommendation,
-} from '@/lib/funnel/plan-recommender';
+import { isPlanCustomPricing, resolvePlanOffer } from '@/lib/funnel/plan-pricing';
+import type { PlanRecommendation } from '@/lib/funnel/plan-recommender';
 import { FunnelBadge } from '../atoms/FunnelBadge';
 import { PlanRecommender } from './PlanRecommender';
 
@@ -88,21 +83,15 @@ export function OnboardingPlanPicker({
         {visiblePlans.map((plan) => {
           const selected = plan.planId === selectedPlanId;
           const isRec = plan.planId === recommendedPlanId;
-          const oneTime = isPlanOneTime(plan);
-          const annualOnly = isPlanAnnualOnly(plan);
-          const showAnnual = !oneTime && (annualOnly || billingCycle === 'annual');
-          const resolvedCycle: SubscriptionBillingCycle = oneTime
-            ? 'monthly'
-            : annualOnly
-              ? 'annual'
-              : billingCycle;
-          const priceText = isPlanFree(plan)
+          const offer = resolvePlanOffer(plan, billingCycle);
+          const resolvedCycle = offer.effectiveCycle;
+          const priceText = offer.isFree
             ? '$0'
-            : oneTime
+            : offer.isOneTime
               ? `$${plan.monthlyPriceUsd} · pago único (${plan.monthlyQuota} clasif.)`
-              : showAnnual
-                ? `$${plan.annualPriceUsd.toLocaleString('en-US')}/año (${plan.monthlyQuota.toLocaleString('en-US')}/mes)`
-                : `$${plan.monthlyPriceUsd.toLocaleString('en-US')}/mes (${plan.monthlyQuota.toLocaleString('en-US')}/mes)`;
+              : offer.showAnnual
+                ? `${offer.priceText}/año (${plan.monthlyQuota.toLocaleString('en-US')}/mes)`
+                : `${offer.priceText}/mes (${plan.monthlyQuota.toLocaleString('en-US')}/mes)`;
           return (
             <button
               key={plan.planId}

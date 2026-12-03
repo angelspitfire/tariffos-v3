@@ -13,13 +13,13 @@ import {
   type SubmitManualPaymentPayload,
 } from '@/lib/funnel/billing-port';
 import { readMockProfile, readMockSession } from '@/lib/funnel/funnel-storage';
-import { computeEligiblePilotCredit } from '@/lib/funnel/pilot-credit';
 import {
   isPlanAnnualOnly,
   isPlanCustomPricing,
   isPlanOneTime,
-  type PlanRecommendation,
-} from '@/lib/funnel/plan-recommender';
+  resolvePlanOffer,
+} from '@/lib/funnel/plan-pricing';
+import type { PlanRecommendation } from '@/lib/funnel/plan-recommender';
 import { PaymentSubmittedBanner } from '../molecules/PaymentSubmittedBanner';
 import { PlanActivationHeader } from '../molecules/PlanActivationHeader';
 import { PlanActivationSummary } from '../molecules/PlanActivationSummary';
@@ -50,25 +50,17 @@ function resolveActivationPricing(
   billingCycle: SubscriptionBillingCycle,
   payments: readonly ManualPaymentRecord[],
 ) {
-  const activeAnnualOnly = activePlan ? isPlanAnnualOnly(activePlan) : false;
-  const activeOneTime = activePlan ? isPlanOneTime(activePlan) : false;
-  const effectiveCycle: SubscriptionBillingCycle = activeOneTime
-    ? 'monthly'
-    : activeAnnualOnly
-      ? 'annual'
-      : billingCycle;
-  const rawExpectedAmount = !activePlan
-    ? 0
-    : activeOneTime || effectiveCycle !== 'annual'
-      ? activePlan.monthlyPriceUsd
-      : activePlan.annualPriceUsd;
-  const pilotCredit = computeEligiblePilotCredit(payments);
-  const appliedPilotCredit = activePlan?.planId === 'agencia' && pilotCredit ? pilotCredit : null;
-  const expectedAmount = appliedPilotCredit
-    ? Math.max(0, rawExpectedAmount - appliedPilotCredit.amountUsd)
-    : rawExpectedAmount;
-
-  return { activeAnnualOnly, effectiveCycle, rawExpectedAmount, appliedPilotCredit, expectedAmount };
+  if (!activePlan) {
+    return { activeAnnualOnly: false, effectiveCycle: billingCycle, rawExpectedAmount: 0, appliedPilotCredit: null, expectedAmount: 0 };
+  }
+  const offer = resolvePlanOffer(activePlan, billingCycle, payments);
+  return {
+    activeAnnualOnly: offer.isAnnualOnly,
+    effectiveCycle: offer.effectiveCycle,
+    rawExpectedAmount: offer.listAmountUsd,
+    appliedPilotCredit: offer.creditApplied,
+    expectedAmount: offer.payableAmountUsd,
+  };
 }
 
 export function PlanActivationTemplate({

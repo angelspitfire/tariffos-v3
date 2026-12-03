@@ -1,13 +1,10 @@
 import type { SubscriptionPlanConfig } from '@tariffos/shared-types';
-import {
-  isPlanAnnualOnly,
-  isPlanCustomPricing,
-  isPlanFree,
-  isPlanOneTime,
-  type PlanRecommendation,
-  type RecommenderCapability,
-  type RecommenderTeamSize,
-  type RecommenderVolumeTier,
+import { resolvePlanOffer } from './plan-pricing';
+import type {
+  PlanRecommendation,
+  RecommenderCapability,
+  RecommenderTeamSize,
+  RecommenderVolumeTier,
 } from './plan-recommender';
 
 export const RECOMMENDER_VOLUME_OPTIONS: ReadonlyArray<{
@@ -44,14 +41,5 @@ export function formatRecommendationPrice(
   recommendation: PlanRecommendation,
 ): string {
   if (!matchedPlan) return '';
-  if (isPlanCustomPricing(matchedPlan)) return 'A medida';
-  if (isPlanOneTime(matchedPlan)) {
-    return `$${matchedPlan.monthlyPriceUsd.toLocaleString('en-US')} pago único`;
-  }
-  if (isPlanFree(matchedPlan)) return '$0';
-  const showAnnual =
-    recommendation.recommendedCycle === 'annual' || isPlanAnnualOnly(matchedPlan);
-  return showAnnual
-    ? `$${matchedPlan.annualPriceUsd.toLocaleString('en-US')}/año`
-    : `$${matchedPlan.monthlyPriceUsd.toLocaleString('en-US')}/mes`;
+  return resolvePlanOffer(matchedPlan, recommendation.recommendedCycle).compactPriceLabel;
 }

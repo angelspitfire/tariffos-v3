@@ -1,13 +1,8 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import type { SubscriptionPlanConfig } from '@tariffos/shared-types';
-import {
-  isPlanAnnualOnly,
-  isPlanCustomPricing,
-  isPlanFree,
-  isPlanOneTime,
-  type PlanRecommendation,
-} from '@/lib/funnel/plan-recommender';
+import { resolvePlanOffer } from '@/lib/funnel/plan-pricing';
+import type { PlanRecommendation } from '@/lib/funnel/plan-recommender';
 import { FunnelBadge } from '../atoms/FunnelBadge';
 import { FunnelButton } from '../atoms/FunnelButton';
 
@@ -21,27 +16,11 @@ function buildRecommendationView(
   recommendation: PlanRecommendation,
   matchedPlan?: SubscriptionPlanConfig,
 ) {
-  const custom = matchedPlan ? isPlanCustomPricing(matchedPlan) : false;
-  const oneTime = matchedPlan ? isPlanOneTime(matchedPlan) : false;
-  const free = matchedPlan ? isPlanFree(matchedPlan) : false;
-  const annualOnly = matchedPlan ? isPlanAnnualOnly(matchedPlan) : false;
-
-  let priceLabel = '';
-  if (matchedPlan) {
-    if (custom) priceLabel = 'A medida';
-    else if (oneTime) priceLabel = `$${matchedPlan.monthlyPriceUsd.toLocaleString('en-US')} pago único`;
-    else if (free) priceLabel = '$0';
-    else if (recommendation.recommendedCycle === 'annual' || annualOnly) {
-      priceLabel = `$${matchedPlan.annualPriceUsd.toLocaleString('en-US')}/año`;
-    } else {
-      priceLabel = `$${matchedPlan.monthlyPriceUsd.toLocaleString('en-US')}/mes`;
-    }
-  }
-
+  const offer = matchedPlan ? resolvePlanOffer(matchedPlan, recommendation.recommendedCycle) : null;
   return {
-    custom,
-    priceLabel,
-    showCycleSuffix: !free && !custom && !oneTime,
+    custom: offer?.isCustomPricing ?? false,
+    priceLabel: offer?.compactPriceLabel ?? '',
+    showCycleSuffix: Boolean(offer && !offer.isFree && !offer.isCustomPricing && !offer.isOneTime),
     cycleLabel: recommendation.recommendedCycle === 'annual' ? 'Anual' : 'Mensual',
   };
 }

@@ -14,8 +14,8 @@ import {
   isPlanAnnualOnly,
   isPlanCustomPricing,
   isPlanFree,
-  type PlanRecommendation,
-} from '@/lib/funnel/plan-recommender';
+} from '@/lib/funnel/plan-pricing';
+import type { PlanRecommendation } from '@/lib/funnel/plan-recommender';
 import { CorporatePlanBanner } from '../molecules/CorporatePlanBanner';
 import { PlanCard } from '../molecules/PlanCard';
 import { TrialPlanBanner } from '../molecules/TrialPlanBanner';
