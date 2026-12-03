@@ -113,6 +113,7 @@ export async function executeChunkedBatchPlan(
         tenantId: params.tenantId,
         countryCode: params.countryCode,
         deepMode: params.deepMode && pipelineFlags.rgiDeepModeEnabled,
+        skipDedup: true,
       });
       return { lines: result.lines, webGroundingUsed: result.stats.webGroundingUsed };
     })) as ChunkOutcome;

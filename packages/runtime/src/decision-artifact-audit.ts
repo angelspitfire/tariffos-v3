@@ -109,26 +109,11 @@ export async function persistClassificationOutcome(
     console.warn('[classify-stream] Skipping DecisionArtifact persistence:', err);
   }
 
-  const inputTokens = line.tokenUsage?.inputTokens ?? 0;
-  const outputTokens = line.tokenUsage?.outputTokens ?? 0;
-  if (typeof billingService.recordUsageDelta === 'function') {
-    await billingService.recordUsageDelta(tenantId, {
-      count: 1,
-      inputTokens,
-      outputTokens,
-    });
-    return auditMeta;
-  }
-
-  if (typeof billingService.incrementUsage === 'function') {
-    await billingService.incrementUsage(tenantId, 'classification', 1);
-  }
-  if (
-    (inputTokens > 0 || outputTokens > 0) &&
-    typeof billingService.incrementTokenUsage === 'function'
-  ) {
-    await billingService.incrementTokenUsage(tenantId, inputTokens, outputTokens);
-  }
+  await billingService.recordUsageDelta(tenantId, {
+    count: 1,
+    inputTokens: line.tokenUsage?.inputTokens ?? 0,
+    outputTokens: line.tokenUsage?.outputTokens ?? 0,
+  });
 
   return auditMeta;
 }

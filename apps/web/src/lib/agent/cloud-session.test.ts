@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   countryFindUnique: vi.fn(),
   isSuperAdminUser: vi.fn(),
   checkBillingLimit: vi.fn(),
+  recordUsageDelta: vi.fn(),
   provisionInternalAdminWorkspace: vi.fn(),
 }));
 
@@ -40,6 +41,7 @@ vi.mock('@tariffos/database', () => {
     },
     billingService: {
       checkBillingLimit: mocks.checkBillingLimit,
+      recordUsageDelta: mocks.recordUsageDelta,
     },
     provisionInternalAdminWorkspace: mocks.provisionInternalAdminWorkspace,
   };

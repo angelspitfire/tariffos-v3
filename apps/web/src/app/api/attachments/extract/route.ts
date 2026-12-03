@@ -1,11 +1,14 @@
 import { extractPdfPagesFromBuffer } from '@tariffos/agent';
-import { formatRowsToDelimitedText, parseXlsxBufferToRows } from '@tariffos/runtime';
+import {
+  MAX_BATCH_IMAGE_BYTES,
+  MAX_BATCH_PDF_PAGES,
+  MAX_BATCH_UPLOAD_BYTES,
+  formatRowsToDelimitedText,
+  parseXlsxBufferToRows,
+} from '@tariffos/runtime';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
-const MAX_PDF_PAGES = 15;
 const MAX_EXTRACTED_CHARS = 48_000;
 const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/webp']);
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -30,7 +33,7 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: 'Missing file upload field' }, { status: 400 });
   }
 
-  if (entry.size > MAX_UPLOAD_BYTES) {
+  if (entry.size > MAX_BATCH_UPLOAD_BYTES) {
     return Response.json({ error: 'File exceeds 10 MB limit' }, { status: 413 });
   }
 
@@ -48,7 +51,7 @@ export async function POST(request: Request): Promise<Response> {
 
   if (mime === 'application/pdf' || nameLower.endsWith('.pdf')) {
     const bytes = new Uint8Array(await entry.arrayBuffer());
-    const { pages } = await extractPdfPagesFromBuffer(bytes, { maxPages: MAX_PDF_PAGES });
+    const { pages } = await extractPdfPagesFromBuffer(bytes, { maxPages: MAX_BATCH_PDF_PAGES });
 
     return Response.json({
       kind: 'pdf',
@@ -59,8 +62,8 @@ export async function POST(request: Request): Promise<Response> {
 
   if (ALLOWED_IMAGE_MIME.has(mime)) {
     const normalizedMime = mime === 'image/jpg' ? 'image/jpeg' : mime;
-    if (entry.size > MAX_IMAGE_BYTES) {
-      return Response.json({ error: 'Image exceeds 4 MB limit' }, { status: 413 });
+    if (entry.size > MAX_BATCH_IMAGE_BYTES) {
+      return Response.json({ error: 'Image exceeds 6 MB limit' }, { status: 413 });
     }
     const buffer = Buffer.from(await entry.arrayBuffer());
     return Response.json({

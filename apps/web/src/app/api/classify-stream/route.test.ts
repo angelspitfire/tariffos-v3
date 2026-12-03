@@ -9,7 +9,7 @@ import {
 const mocks = vi.hoisted(() => ({
   getAuthenticatedUser: vi.fn(),
   checkBillingLimit: vi.fn(),
-  incrementUsage: vi.fn(),
+  recordUsageDelta: vi.fn(),
   membershipFindFirst: vi.fn(),
   decisionArtifactCreate: vi.fn(),
   classifyInvoiceBatch: vi.fn(),
@@ -45,7 +45,7 @@ vi.mock('@tariffos/database', () => {
     },
     billingService: {
       checkBillingLimit: mocks.checkBillingLimit,
-      incrementUsage: mocks.incrementUsage,
+      recordUsageDelta: mocks.recordUsageDelta,
     },
     prisma: mockPrisma,
     db: {
@@ -233,7 +233,7 @@ describe('POST /api/classify-stream', () => {
     mocks.membershipFindFirst.mockResolvedValue({ tenantId: 'tenant-1', role: 'OWNER' });
     mocks.checkBillingLimit.mockResolvedValue({ allowed: true });
     mocks.decisionArtifactCreate.mockResolvedValue({ id: 'art-1' });
-    mocks.incrementUsage.mockResolvedValue(undefined);
+    mocks.recordUsageDelta.mockResolvedValue(undefined);
 
     const req = new Request('http://localhost/api/classify-stream', {
       method: 'POST',
@@ -263,7 +263,11 @@ describe('POST /api/classify-stream', () => {
         sourceSha256: expect.stringMatching(/^[a-f0-9]{64}$/),
       }),
     });
-    expect(mocks.incrementUsage).toHaveBeenCalledWith('tenant-1', 'classification', 1);
+    expect(mocks.recordUsageDelta).toHaveBeenCalledWith('tenant-1', {
+      count: 1,
+      inputTokens: 0,
+      outputTokens: 0,
+    });
   });
 
   it('rejects non-VE jurisdictions in cloud mode with 422', async () => {
@@ -336,7 +340,7 @@ describe('POST /api/classify-stream', () => {
     mocks.membershipFindFirst.mockResolvedValue({ tenantId: 'tenant-1', role: 'OWNER' });
     mocks.checkBillingLimit.mockResolvedValue({ allowed: true });
     mocks.decisionArtifactCreate.mockResolvedValue({ id: 'art-live-1' });
-    mocks.incrementUsage.mockResolvedValue(undefined);
+    mocks.recordUsageDelta.mockResolvedValue(undefined);
     mocks.classifyInvoiceBatch.mockResolvedValueOnce({
       lines: [
         {

@@ -8,6 +8,7 @@ export {
 export {
   BatchUploadUrlRequestSchema,
   createBatchSignedUploadUrl,
+  createSignedBucketUploadUrl,
   downloadBatchFileFromStorage,
 } from './batch-storage.js';
 export { formatRowsToDelimitedText, parseXlsxBufferToRows } from './xlsx-parser.js';
@@ -20,6 +21,9 @@ export {
 } from './batch-helpers.js';
 export {
   BatchFileExtractionError,
+  MAX_BATCH_IMAGE_BYTES,
+  MAX_BATCH_PDF_PAGES,
+  MAX_BATCH_UPLOAD_BYTES,
   extractBatchItemsFromFile,
   type BatchDocumentMetadata,
   type ExtractBatchFileOptions,

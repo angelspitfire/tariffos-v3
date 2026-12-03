@@ -37,8 +37,8 @@ export const BatchUploadUrlRequestSchema = z.object({
   sizeBytes: z.number().int().positive().max(MAX_BATCH_STORAGE_BYTES),
 });
 
-function sanitizeFileName(name: string): string {
-  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 140) || 'invoice.bin';
+function sanitizeFileName(name: string, fallback = 'invoice.bin'): string {
+  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 140) || fallback;
 }
 
 function inferMimeFromFileName(fileName: string): string {
@@ -47,35 +47,56 @@ function inferMimeFromFileName(fileName: string): string {
   return ext ? MIME_BY_EXTENSION[ext]! : 'application/octet-stream';
 }
 
+export async function createSignedBucketUploadUrl(params: {
+  tenantId: string;
+  fileName: string;
+  bucket: string;
+  maxFileBytes: number;
+  defaultFileName?: string;
+  errorMessage?: string;
+  createClient?: () => ReturnType<typeof createSupabaseAdminClient>;
+}): Promise<{ storageKey: string; signedUrl: string }> {
+  const safeName = sanitizeFileName(params.fileName, params.defaultFileName ?? 'upload.bin');
+  const storageKey = `${params.tenantId}/${Date.now()}-${safeName}`;
+  const supabase = (params.createClient ?? createSupabaseAdminClient)();
+
+  let { data, error } = await supabase.storage
+    .from(params.bucket)
+    .createSignedUploadUrl(storageKey);
+
+  if (error && /bucket/i.test(error.message)) {
+    await supabase.storage
+      .createBucket(params.bucket, {
+        public: false,
+        fileSizeLimit: params.maxFileBytes,
+      })
+      .catch(() => undefined);
+    ({ data, error } = await supabase.storage
+      .from(params.bucket)
+      .createSignedUploadUrl(storageKey));
+  }
+
+  if (error || !data?.signedUrl) {
+    throw new Error(error?.message ?? params.errorMessage ?? 'No se pudo generar URL de subida.');
+  }
+
+  return { storageKey, signedUrl: data.signedUrl };
+}
+
 export async function createBatchSignedUploadUrl(
   tenantId: string,
   fileName: string,
   createClient: () => ReturnType<typeof createSupabaseAdminClient> = createSupabaseAdminClient,
 ): Promise<{ storageKey: string; signedUrl: string }> {
-  const storageKey = `${tenantId}/${Date.now()}-${sanitizeFileName(fileName)}`;
-  const supabase = createClient();
-
-  let { data, error } = await supabase.storage
-    .from(BATCH_INVOICES_BUCKET)
-    .createSignedUploadUrl(storageKey);
-
-  if (error && /bucket/i.test(error.message)) {
-    await supabase.storage
-      .createBucket(BATCH_INVOICES_BUCKET, {
-        public: false,
-        fileSizeLimit: MAX_BATCH_STORAGE_BYTES,
-      })
-      .catch(() => undefined);
-    ({ data, error } = await supabase.storage
-      .from(BATCH_INVOICES_BUCKET)
-      .createSignedUploadUrl(storageKey));
-  }
-
-  if (error || !data?.signedUrl) {
-    throw new Error(error?.message ?? 'No se pudo generar URL de subida para el lote.');
-  }
-
-  return { storageKey, signedUrl: data.signedUrl };
+  return createSignedBucketUploadUrl({
+    tenantId,
+    fileName,
+    bucket: BATCH_INVOICES_BUCKET,
+    maxFileBytes: MAX_BATCH_STORAGE_BYTES,
+    defaultFileName: 'invoice.bin',
+    errorMessage: 'No se pudo generar URL de subida para el lote.',
+    createClient,
+  });
 }
 
 export async function downloadBatchFileFromStorage(

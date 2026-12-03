@@ -824,4 +824,33 @@ describe('classifyInvoiceBatch', () => {
     expect(fetchWebSpecs).not.toHaveBeenCalled();
     expect(ports.runRgiReasoning).not.toHaveBeenCalled();
   });
+
+  it('skips internal re-deduplication when options.skipDedup is enabled for pre-deduplicated chunks', async () => {
+    const runRgiReasoning = vi.fn().mockResolvedValue({
+      hsCode: '8471.30.90.90',
+      confidenceLevel: 'Alto',
+      confidencePct: 93,
+      confidenceReason: 'Verified',
+      rgiSteps: [],
+      alternatives: [],
+      rejected: [],
+      flags: [],
+      unresolved: [],
+      modelUsed: 'reasoning-model',
+    });
+    const ports = createBasePorts({ runRgiReasoning });
+    const items = [
+      { lineId: 'L1', description: 'Servidor Rack 2U Xeon 64GB RAM', originCountry: 'CN', cifValue: 1000 },
+      { lineId: 'L2', description: 'Servidor Rack 2U Xeon 64GB RAM', originCountry: 'CN', cifValue: 2000 },
+    ];
+
+    const result = await classifyInvoiceBatch(items, ports, {
+      tenantId: 't1',
+      countryCode: 'VE',
+      skipDedup: true,
+    });
+
+    expect(result.stats.uniqueItems).toBe(2);
+    expect(runRgiReasoning).toHaveBeenCalledTimes(2);
+  });
 });

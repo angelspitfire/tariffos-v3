@@ -143,4 +143,17 @@ describe('POST /api/attachments/extract', () => {
     expect(json.rowCount).toBe(2);
     expect(json.text).toContain('MTR-5 | Motor 5HP');
   });
+
+  it('aligns image upload limit to 6 MB matching batch-file-extractor (accepts 5 MB image)', async () => {
+    const fiveMb = new Uint8Array(5 * 1024 * 1024);
+    const form = new FormData();
+    form.append('file', new File([fiveMb], 'foto.png', { type: 'image/png' }));
+    const req = new NextRequest('http://localhost/api/attachments/extract', {
+      method: 'POST',
+      body: form,
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+  });
 });

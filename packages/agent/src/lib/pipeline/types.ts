@@ -119,6 +119,7 @@ export interface PipelineRunOptions {
   tenantId: string;
   countryCode: string;
   deepMode?: boolean;
+  skipDedup?: boolean;
   maxWebGrounding?: number;
   onProgress?: (event: StreamProgressEvent) => void;
 }

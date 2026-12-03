@@ -28,7 +28,6 @@ export async function POST(request: Request): Promise<Response> {
   const isMultipart = contentType.includes('multipart/form-data');
 
   let payload: ParsedBatchPayload;
-  let preQuotaCount = 1;
   let quotaPrechecked = false;
 
   if (isMultipart) {
@@ -68,7 +67,6 @@ export async function POST(request: Request): Promise<Response> {
     const jsonPayload = await parseJsonBatch(request, { cloudMode, tenantId: cloudTenantId });
     if (jsonPayload instanceof Response) return jsonPayload;
     payload = jsonPayload;
-    preQuotaCount = Math.max(1, payload.items.length || 1);
   }
 
   const hasDeferredStorage = Boolean(payload.storageKey && payload.deferExtraction);
@@ -79,33 +77,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  if (cloudMode && !quotaPrechecked) {
-    if (!isSupportedLiveCountry(payload.countryCode)) {
-      return Response.json(
-        {
-          error: `La jurisdicción ${payload.countryCode} aún no tiene arancel cargado en modo Cloud. Disponible actualmente: ${SUPPORTED_LIVE_COUNTRIES.join(', ')}.`,
-          countryCode: payload.countryCode,
-          supportedCountries: [...SUPPORTED_LIVE_COUNTRIES],
-        },
-        { status: 422 },
-      );
-    }
-    const quota = await checkTenantQuota(cloudTenantId, {
-      requestedCount: preQuotaCount,
-      isBatch: true,
-      ...(cloudIsSuperAdmin ? { isSuperAdmin: true } : {}),
-    });
-    if (!quota.allowed) {
-      const formatted = formatQuotaErrorResponse(quota.reason, { isBatch: true });
-      return Response.json(
-        { error: formatted.error, reason: formatted.reason },
-        { status: formatted.status },
-      );
-    }
-    quotaPrechecked = true;
-  }
-
-  const skipInitialQuotaCheck = quotaPrechecked && payload.items.length <= preQuotaCount;
+  const skipInitialQuotaCheck = isMultipart && quotaPrechecked && payload.items.length <= 1;
   const dispatched = await dispatchWebBatchJob({
     filingId: payload.filingId,
     tenantId: cloudTenantId,

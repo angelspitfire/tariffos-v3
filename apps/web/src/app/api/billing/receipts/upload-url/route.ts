@@ -1,4 +1,4 @@
-import { createSupabaseAdminClient } from '@tariffos/runtime';
+import { createSignedBucketUploadUrl, createSupabaseAdminClient } from '@tariffos/runtime';
 import { z } from 'zod';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import {
@@ -13,10 +13,6 @@ const ReceiptUploadRequestSchema = z.object({
   contentType: z.enum(ALLOWED_RECEIPT_MIME_TYPES),
   sizeBytes: z.number().int().positive().max(MAX_RECEIPT_SIZE_BYTES),
 });
-
-function sanitizeFileName(name: string): string {
-  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'comprobante.bin';
-}
 
 export async function POST(request: Request): Promise<Response> {
   let rawBody: unknown;
@@ -43,38 +39,25 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: auth.error }, { status: auth.status });
   }
 
-  const storageKey = `${auth.context.tenantId}/${Date.now()}-${sanitizeFileName(parsed.data.fileName)}`;
-  const supabase = createSupabaseAdminClient();
-  let { data, error } = await supabase.storage
-    .from(PAYMENT_RECEIPTS_BUCKET)
-    .createSignedUploadUrl(storageKey);
+  try {
+    const { storageKey, signedUrl } = await createSignedBucketUploadUrl({
+      tenantId: auth.context.tenantId,
+      fileName: parsed.data.fileName,
+      bucket: PAYMENT_RECEIPTS_BUCKET,
+      maxFileBytes: MAX_RECEIPT_SIZE_BYTES,
+      defaultFileName: 'comprobante.bin',
+      errorMessage: 'No se pudo generar URL de subida para el comprobante.',
+      createClient: createSupabaseAdminClient,
+    });
 
-  if (error && /bucket/i.test(error.message)) {
-    await supabase.storage
-      .createBucket(PAYMENT_RECEIPTS_BUCKET, {
-        public: false,
-        fileSizeLimit: MAX_RECEIPT_SIZE_BYTES,
-      })
-      .catch(() => undefined);
-    ({ data, error } = await supabase.storage
-      .from(PAYMENT_RECEIPTS_BUCKET)
-      .createSignedUploadUrl(storageKey));
-  }
-
-  if (error || !data?.signedUrl) {
     return Response.json(
-      { error: error?.message ?? 'No se pudo generar URL de subida para el comprobante.' },
+      { mode: 'cloud', directInline: false, storageKey, signedUrl },
+      { status: 200 },
+    );
+  } catch (err) {
+    return Response.json(
+      { error: err instanceof Error ? err.message : 'No se pudo generar URL de subida para el comprobante.' },
       { status: 500 },
     );
   }
-
-  return Response.json(
-    {
-      mode: 'cloud',
-      directInline: false,
-      storageKey,
-      signedUrl: data.signedUrl,
-    },
-    { status: 200 },
-  );
 }
