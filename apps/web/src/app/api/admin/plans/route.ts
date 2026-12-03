@@ -1,48 +1,12 @@
-import { prisma, recordAdminAudit } from '@tariffos/database';
+import { prisma, recordAdminAudit, type Prisma } from '@tariffos/database';
 import {
   CreatePlanInputSchema,
   type AdminPlanRecord,
 } from '@tariffos/shared-types';
-import {
-  extractPlanFeaturesMeta,
-  parseJsonBody,
-  requireAdmin,
-} from '@/lib/admin/http-helpers';
+import { parseJsonBody, requireAdmin } from '@/lib/admin/http-helpers';
 import { appendOfflineAudit, getOfflineAdminState } from '@/lib/admin/offline-store';
+import { mapCloudPlanRow, mergePlanFeaturesJson } from '@/lib/admin/plan-features-codec';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
-
-function mapCloudPlan(row: {
-  id: string;
-  name: string;
-  description: string | null;
-  basePrice: number;
-  classificationLimit: number;
-  maxTokens: number;
-  overagePrice: number;
-  allowOverage: boolean;
-  features: unknown;
-  _count?: { tenants: number };
-}): AdminPlanRecord {
-  const meta = extractPlanFeaturesMeta(row.features);
-  return {
-    id: row.id,
-    name: row.name,
-    displayName: meta.displayName ?? row.name,
-    description: row.description,
-    basePrice: row.basePrice,
-    annualPriceUsd: meta.annualPriceUsd ?? row.basePrice * 10,
-    annualOnly: meta.annualOnly,
-    classificationLimit: row.classificationLimit,
-    maxTokens: row.maxTokens,
-    maxUsers: meta.maxUsers,
-    overagePrice: row.overagePrice,
-    allowOverage: row.allowOverage,
-    isPublic: meta.isPublic,
-    isArchived: meta.isArchived,
-    features: meta.items,
-    tenantCount: row._count?.tenants ?? 0,
-  };
-}
 
 export async function GET(): Promise<Response> {
   const guard = await requireAdmin('admin:read');
@@ -57,7 +21,7 @@ export async function GET(): Promise<Response> {
     include: { _count: { select: { tenants: true } } },
   });
 
-  return Response.json({ mode: 'cloud', plans: rows.map(mapCloudPlan) }, { status: 200 });
+  return Response.json({ mode: 'cloud', plans: rows.map(mapCloudPlanRow) }, { status: 200 });
 }
 
 export async function POST(request: Request): Promise<Response> {
@@ -124,16 +88,20 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const created = await prisma.$transaction(async (tx) => {
-    const featuresPayload = {
-      displayName: input.displayName,
-      monthlyPriceUsd: input.basePrice,
-      annualPriceUsd: input.annualPriceUsd ?? input.basePrice * 10,
-      annualOnly: input.annualOnly,
-      maxUsers: input.maxUsers,
-      isPublic: input.isPublic,
-      isArchived: false,
-      items: input.features,
-    };
+    const featuresPayload = mergePlanFeaturesJson(
+      {},
+      {
+        displayName: input.displayName,
+        monthlyPriceUsd: input.basePrice,
+        annualPriceUsd: input.annualPriceUsd,
+        annualOnly: input.annualOnly,
+        maxUsers: input.maxUsers,
+        isPublic: input.isPublic,
+        isArchived: false,
+        items: input.features,
+      },
+      { name: slug, basePrice: input.basePrice },
+    );
     const planRow = await tx.plan.create({
       data: {
         name: slug,
@@ -144,7 +112,7 @@ export async function POST(request: Request): Promise<Response> {
         maxTokens: input.maxTokens,
         overagePrice: input.overagePrice,
         allowOverage: input.allowOverage,
-        features: featuresPayload,
+        features: featuresPayload as Prisma.InputJsonValue,
       },
     });
     await recordAdminAudit(tx, {
@@ -160,5 +128,5 @@ export async function POST(request: Request): Promise<Response> {
     return planRow;
   });
 
-  return Response.json({ mode: 'cloud', plan: mapCloudPlan(created) }, { status: 201 });
+  return Response.json({ mode: 'cloud', plan: mapCloudPlanRow(created) }, { status: 201 });
 }

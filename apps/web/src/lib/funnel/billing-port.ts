@@ -41,13 +41,14 @@ export function createBillingActivationAdapter(options?: {
   adminMode?: boolean;
 }): IBillingActivationPort {
   const cloudMode = options?.cloudMode ?? isCloudModeEnabled();
+  const useServerApi = cloudMode || Boolean(options?.adminMode);
   const paymentsEndpoint = options?.adminMode
     ? '/api/admin/billing/payments'
     : '/api/billing/payments';
 
   return {
     async listPayments(): Promise<ManualPaymentRecord[]> {
-      if (cloudMode) {
+      if (useServerApi) {
         const data = await fetchJsonOrThrow<{ payments?: ManualPaymentRecord[] }>(paymentsEndpoint, {
           method: 'GET',
         });
@@ -93,7 +94,7 @@ export function createBillingActivationAdapter(options?: {
     },
 
     async approvePayment(paymentId: string): Promise<ManualPaymentRecord> {
-      if (cloudMode) {
+      if (useServerApi) {
         const data = await fetchJsonOrThrow<{ payment?: ManualPaymentRecord }>(
           '/api/admin/billing/payments',
           {
@@ -132,7 +133,7 @@ export function createBillingActivationAdapter(options?: {
 
     async rejectPayment(paymentId: string, reason: string): Promise<ManualPaymentRecord> {
       const cleanReason = reason.trim() || 'Referencia no localizada en estado de cuenta.';
-      if (cloudMode) {
+      if (useServerApi) {
         const data = await fetchJsonOrThrow<{ payment?: ManualPaymentRecord }>(
           '/api/admin/billing/payments',
           {

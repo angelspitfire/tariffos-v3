@@ -1,11 +1,8 @@
-import { prisma, recordAdminAudit } from '@tariffos/database';
+import { prisma, recordAdminAudit, type Prisma } from '@tariffos/database';
 import { UpdatePlanInputSchema } from '@tariffos/shared-types';
-import {
-  extractPlanFeaturesMeta,
-  parseJsonBody,
-  requireAdmin,
-} from '@/lib/admin/http-helpers';
+import { parseJsonBody, requireAdmin } from '@/lib/admin/http-helpers';
 import { appendOfflineAudit, getOfflineAdminState } from '@/lib/admin/offline-store';
+import { mapCloudPlanRow, mergePlanFeaturesJson } from '@/lib/admin/plan-features-codec';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 
 export async function PATCH(
@@ -69,17 +66,20 @@ export async function PATCH(
   const existing = await prisma.plan.findUnique({ where: { id } });
   if (!existing) return Response.json({ error: 'Plan not found' }, { status: 404 });
 
-  const prevMeta = extractPlanFeaturesMeta(existing.features);
-  const nextFeatures = {
-    displayName: input.displayName ?? prevMeta.displayName ?? existing.name,
-    monthlyPriceUsd: input.basePrice ?? existing.basePrice,
-    annualPriceUsd: input.annualPriceUsd ?? prevMeta.annualPriceUsd ?? existing.basePrice * 10,
-    annualOnly: input.annualOnly ?? prevMeta.annualOnly,
-    maxUsers: input.maxUsers ?? prevMeta.maxUsers,
-    isPublic: input.isPublic ?? prevMeta.isPublic,
-    isArchived: input.isArchived ?? prevMeta.isArchived,
-    items: input.features ?? prevMeta.items,
-  };
+  const nextFeatures = mergePlanFeaturesJson(
+    existing.features,
+    {
+      displayName: input.displayName,
+      monthlyPriceUsd: input.basePrice ?? existing.basePrice,
+      annualPriceUsd: input.annualPriceUsd,
+      annualOnly: input.annualOnly,
+      maxUsers: input.maxUsers,
+      isPublic: input.isPublic,
+      isArchived: input.isArchived,
+      items: input.features,
+    },
+    { name: existing.name, basePrice: existing.basePrice },
+  );
 
   const updated = await prisma.$transaction(async (tx) => {
     const row = await tx.plan.update({
@@ -92,8 +92,9 @@ export async function PATCH(
         maxTokens: input.maxTokens ?? existing.maxTokens,
         overagePrice: input.overagePrice ?? existing.overagePrice,
         allowOverage: input.allowOverage ?? existing.allowOverage,
-        features: nextFeatures,
+        features: nextFeatures as Prisma.InputJsonValue,
       },
+      include: { _count: { select: { tenants: true } } },
     });
     await recordAdminAudit(tx, {
       actorUserId: guard.context.userId,
@@ -109,5 +110,5 @@ export async function PATCH(
     return row;
   });
 
-  return Response.json({ mode: 'cloud', plan: updated }, { status: 200 });
+  return Response.json({ mode: 'cloud', plan: mapCloudPlanRow(updated) }, { status: 200 });
 }
