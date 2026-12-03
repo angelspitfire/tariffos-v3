@@ -229,4 +229,101 @@ describe('IndexedDBAdapter and DualWritePersistence', () => {
     });
     expect(parsed.autoOpenCanvas).toBe(false);
   });
+
+  it('serializes in-flight saveThread -> patchThreadMeta -> deleteThread in FIFO order per threadId', async () => {
+    const local = new IndexedDBAdapter({ forceMemoryFallback: true });
+    const events: string[] = [];
+    let releaseSave!: () => void;
+    let releasePatch!: () => void;
+
+    const cloud = makeCloudStub({
+      saveThread: vi.fn<IPersistence['saveThread']>().mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            events.push('put:start');
+            releaseSave = () => {
+              events.push('put:end');
+              resolve();
+            };
+          }),
+      ),
+      patchThreadMeta: vi.fn<NonNullable<IPersistence['patchThreadMeta']>>().mockImplementation(
+        () =>
+          new Promise<void>((resolve) => {
+            events.push('patch:start');
+            releasePatch = () => {
+              events.push('patch:end');
+              resolve();
+            };
+          }),
+      ),
+      deleteThread: vi.fn<IPersistence['deleteThread']>().mockImplementation(async () => {
+        events.push('delete:start');
+        events.push('delete:end');
+      }),
+    });
+
+    const dual = new DualWritePersistence(local, cloud);
+    const pSave = dual.saveThread(SAMPLE_THREAD);
+    const pPatch = dual.patchThreadMeta(SAMPLE_THREAD.id, { clientRef: 'ACME-01' });
+    const pDelete = dual.deleteThread(SAMPLE_THREAD.id);
+
+    await vi.waitFor(() => expect(events).toEqual(['put:start']));
+    expect(cloud.patchThreadMeta).not.toHaveBeenCalled();
+    expect(cloud.deleteThread).not.toHaveBeenCalled();
+
+    releaseSave();
+    await vi.waitFor(() => expect(events).toEqual(['put:start', 'put:end', 'patch:start']));
+    expect(cloud.deleteThread).not.toHaveBeenCalled();
+
+    releasePatch();
+    await Promise.all([pSave, pPatch, pDelete]);
+    expect(events).toEqual(['put:start', 'put:end', 'patch:start', 'patch:end', 'delete:start', 'delete:end']);
+  });
+
+  it('merges patchThreadMeta into pending debounced saveThread and prevents stale PUT from overwriting PATCH', async () => {
+    vi.useFakeTimers();
+    try {
+      const local = new IndexedDBAdapter({ forceMemoryFallback: true });
+      const callOrder: string[] = [];
+      const saveThreadCloud = vi.fn<IPersistence['saveThread']>().mockImplementation(async (t) => {
+        callOrder.push(`put:${t.clientRef ?? 'none'}`);
+      });
+      const patchThreadCloud = vi.fn<NonNullable<IPersistence['patchThreadMeta']>>().mockImplementation(async (_id, patch) => {
+        callOrder.push(`patch:${patch.clientRef ?? 'none'}`);
+      });
+      const cloud = makeCloudStub({ saveThread: saveThreadCloud, patchThreadMeta: patchThreadCloud });
+
+      const dual = new DualWritePersistence(local, cloud, { cloudSaveDebounceMs: 400 });
+      await dual.saveThread(SAMPLE_THREAD);
+      await dual.patchThreadMeta(SAMPLE_THREAD.id, { clientRef: 'CLI-99', operationalStatus: 'in_review' });
+
+      expect(callOrder).toEqual(['put:CLI-99', 'patch:CLI-99']);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(saveThreadCloud).toHaveBeenCalledTimes(1);
+      expect(patchThreadCloud).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels pending debounced saveThread when deleteThread runs on the same threadId', async () => {
+    vi.useFakeTimers();
+    try {
+      const local = new IndexedDBAdapter({ forceMemoryFallback: true });
+      const saveThreadCloud = vi.fn<IPersistence['saveThread']>().mockResolvedValue(undefined);
+      const deleteThreadCloud = vi.fn<IPersistence['deleteThread']>().mockResolvedValue(undefined);
+      const cloud = makeCloudStub({ saveThread: saveThreadCloud, deleteThread: deleteThreadCloud });
+
+      const dual = new DualWritePersistence(local, cloud, { cloudSaveDebounceMs: 400 });
+      await dual.saveThread(SAMPLE_THREAD);
+      await dual.deleteThread(SAMPLE_THREAD.id);
+
+      await vi.advanceTimersByTimeAsync(500);
+      expect(saveThreadCloud).not.toHaveBeenCalled();
+      expect(deleteThreadCloud).toHaveBeenCalledWith(SAMPLE_THREAD.id);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
