@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { BookmarkPlus, FileDown, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
 import type {
   A2UIDossierComponent,
   AgencyMemberSummary,
@@ -11,10 +11,10 @@ import type {
   UserProfileSettings,
 } from '@tariffos/shared-types';
 import { resolveInitialDossierReview } from '@/lib/workspace/dossier-approval-policy';
-import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
-import { CopyHsButton } from '../atoms/CopyHsButton';
 import { DossierApprovalBar } from '../molecules/DossierApprovalBar';
 import { DossierComplianceSection } from '../molecules/DossierComplianceSection';
+import { DossierHeaderSection } from '../molecules/DossierHeaderSection';
+import { DossierPendingQuestionsCard } from '../molecules/DossierPendingQuestionsCard';
 import { MerceologicalSpecsCard, type TechnicalSpecItem } from '../molecules/MerceologicalSpecsCard';
 import { OfficialScheduleAuditBar } from '../molecules/OfficialScheduleAuditBar';
 import { ProcessActivityStrip } from '../molecules/ProcessActivityStrip';
@@ -39,85 +39,21 @@ export interface DossierViewProps {
   onOpenRgi?: () => void;
 }
 
-const FOCUS_RING = 'focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
-
-function DossierHeaderSection({
-  dossier,
-  isApproved,
-  onSaveSku,
-  onExportClick,
-}: {
-  dossier: A2UIDossierComponent;
-  isApproved: boolean;
-  onSaveSku?: () => void;
-  onExportClick: () => void;
-}) {
-  return (
-    <header className="flex flex-wrap items-start justify-between gap-3 px-5 py-4">
-      <div className="min-w-0 space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="text-base font-semibold tracking-tight text-ink-primary">Dictamen Técnico</h2>
-          <span className="rounded-md border border-border-subtle bg-surface-muted px-2 py-0.5 text-xs font-medium text-ink-muted">
-            {dossier.jurisdictionName}
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <CopyHsButton hsCode={dossier.hsCode} size="lg" />
-          <ConfidenceBadge label={dossier.confidenceLevel} pct={dossier.confidencePct} />
-          {dossier.statisticalUnit ? (
-            <span className="rounded-md border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-xs text-ink-secondary">
-              UF: {dossier.statisticalUnit}
-            </span>
-          ) : null}
-        </div>
-        <p className="max-w-[72ch] text-sm font-medium leading-relaxed text-ink-primary">{dossier.officialDescription}</p>
-        {dossier.confidenceReason ? <p className="max-w-[72ch] text-xs leading-relaxed text-ink-muted">{dossier.confidenceReason}</p> : null}
-      </div>
-
-      <div className="no-print flex flex-wrap gap-1.5">
-        {onSaveSku ? (
-          <button type="button" onClick={onSaveSku} className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-muted px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover ${FOCUS_RING}`}>
-            <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
-            Guardar SKU
-          </button>
-        ) : null}
-        <button
-          type="button"
-          onClick={onExportClick}
-          className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-[background-color,box-shadow] ${FOCUS_RING} ${
-            isApproved
-              ? 'bg-accent-brand text-white shadow-[var(--shadow-btn-lit)] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)]'
-              : 'border border-border-subtle bg-surface-panel text-ink-primary hover:bg-surface-hover'
-          }`}
-        >
-          <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-          Descargar PDF
-        </button>
-      </div>
-    </header>
-  );
+function resolveDossierSpecs(dossier: A2UIDossierComponent): TechnicalSpecItem[] {
+  if (dossier.technicalSpecs.length > 0) return [...dossier.technicalSpecs];
+  const sheetAttrs = dossier.merceologicalSheet?.attributes ?? [];
+  return sheetAttrs
+    .filter((attr) => attr.value.trim().length > 0)
+    .map((attr) => ({ key: attr.label, value: attr.value.trim() }));
 }
 
 function DossierExtraSections({ dossier }: { dossier: A2UIDossierComponent }) {
   const hasCompliance =
     (dossier.flags?.length ?? 0) > 0 ||
-    (dossier.rejectedAlternatives?.length ?? 0) > 0 ||
-    (dossier.unresolved?.length ?? 0) > 0;
+    (dossier.rejectedAlternatives?.length ?? 0) > 0;
 
   return (
     <>
-      {hasCompliance ? (
-        <div className="px-5 py-4">
-          <DossierComplianceSection
-            flags={dossier.flags}
-            rejectedAlternatives={dossier.rejectedAlternatives}
-            unresolved={dossier.unresolved}
-            verifiedAgainstOfficial={dossier.verifiedAgainstOfficial}
-            jurisdictionName={dossier.jurisdictionName}
-          />
-        </div>
-      ) : null}
-
       {dossier.permits.length > 0 ? (
         <section className="border-l-2 border-l-amber-500/70 bg-amber-500/[0.04] px-5 py-4">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
@@ -133,6 +69,18 @@ function DossierExtraSections({ dossier }: { dossier: A2UIDossierComponent }) {
             ))}
           </ul>
         </section>
+      ) : null}
+
+      {hasCompliance ? (
+        <div className="px-5 py-4">
+          <DossierComplianceSection
+            flags={dossier.flags}
+            rejectedAlternatives={dossier.rejectedAlternatives}
+            unresolved={[]}
+            verifiedAgainstOfficial={dossier.verifiedAgainstOfficial}
+            jurisdictionName={dossier.jurisdictionName}
+          />
+        </div>
       ) : null}
 
       {dossier.legalNotes.length > 0 ? (
@@ -153,6 +101,8 @@ export function DossierView({
 }: DossierViewProps) {
   const [signatureOpen, setSignatureOpen] = useState(false);
   const isApproved = resolveInitialDossierReview(dossier, workflowMode).reviewStatus === 'approved';
+  const effectiveSpecs = resolveDossierSpecs(dossier);
+  const pendingQuestions = (dossier.unresolved ?? []).filter((q) => q.trim().length > 0);
 
   const handleExportClick = () => {
     if (!profile.brokerSignatureDataUrl && onSaveSignature) {
@@ -166,19 +116,28 @@ export function DossierView({
     <div className="p-4">
       <article className="divide-y divide-border-hairline overflow-hidden rounded-card border border-border-subtle bg-surface-panel shadow-[var(--shadow-surface-lit)]">
         <DossierHeaderSection dossier={dossier} isApproved={isApproved} onSaveSku={onSaveSku} onExportClick={handleExportClick} />
+        <OfficialScheduleAuditBar hsCode={dossier.hsCode} verified={dossier.verifiedAgainstOfficial ?? true} jurisdictionName={dossier.jurisdictionName} embedded />
+        <MerceologicalSpecsCard specs={effectiveSpecs} hsCode={dossier.hsCode} onReevaluate={onReevaluateSpecs} embedded />
+        <DossierPendingQuestionsCard
+          questions={pendingQuestions}
+          onSubmitAnswers={
+            onReevaluateSpecs
+              ? (answers) => onReevaluateSpecs([...effectiveSpecs, ...answers])
+              : undefined
+          }
+          embedded
+        />
+        <RgiDecisionDiagram
+          hsCode={dossier.hsCode} confidencePct={dossier.confidencePct} rgiSteps={dossier.rgiSteps}
+          rejectedAlternatives={dossier.rejectedAlternatives} flagsCount={dossier.flags?.length ?? 0}
+          unresolvedCount={pendingQuestions.length} onOpenRgi={onOpenRgi} embedded
+        />
+        <DossierExtraSections dossier={dossier} />
         <DossierApprovalBar
           dossier={dossier} workflowMode={workflowMode} agencyRole={agencyRole} teamMembers={teamMembers}
           assignedToUserId={assignedToUserId} onApprove={onApprove} onRequestReview={onRequestReview}
           onChangeWorkflowMode={onChangeWorkflowMode} embedded
         />
-        <OfficialScheduleAuditBar hsCode={dossier.hsCode} verified={dossier.verifiedAgainstOfficial ?? true} jurisdictionName={dossier.jurisdictionName} embedded />
-        <RgiDecisionDiagram
-          hsCode={dossier.hsCode} confidencePct={dossier.confidencePct} rgiSteps={dossier.rgiSteps}
-          rejectedAlternatives={dossier.rejectedAlternatives} flagsCount={dossier.flags?.length ?? 0}
-          unresolvedCount={dossier.unresolved?.length ?? 0} onOpenRgi={onOpenRgi} embedded
-        />
-        <MerceologicalSpecsCard specs={dossier.technicalSpecs} hsCode={dossier.hsCode} onReevaluate={onReevaluateSpecs} embedded />
-        <DossierExtraSections dossier={dossier} />
         <ProcessActivityStrip events={processEvents} />
       </article>
 
