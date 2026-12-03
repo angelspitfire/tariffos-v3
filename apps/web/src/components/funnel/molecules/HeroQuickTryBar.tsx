@@ -10,17 +10,19 @@ export interface HeroQuickTryBarProps {
 
 export function HeroQuickTryBar({ morphProgress, onSelectSample }: HeroQuickTryBarProps) {
   const tryOpacity = Math.max(0, 1 - morphProgress * 2.4);
+  const isPanelHidden = tryOpacity < 0.15;
   const showFormedChip = morphProgress > 0.86;
   const primarySample = HERO_SAMPLE_CASES[0];
 
   return (
     <div className="relative z-10 w-full max-w-[690px] mx-auto px-2 min-h-[144px] flex flex-col items-center justify-center">
       <div
-        aria-hidden={tryOpacity < 0.15}
+        aria-hidden={isPanelHidden}
+        inert={isPanelHidden || undefined}
         style={{
           opacity: tryOpacity,
           transform: `translateY(${-morphProgress * 14}px) scale(${1 - morphProgress * 0.03})`,
-          pointerEvents: tryOpacity < 0.15 ? 'none' : 'auto',
+          pointerEvents: isPanelHidden ? 'none' : 'auto',
         }}
         className="w-full rounded-[22px] border border-border-subtle bg-surface-panel/92 backdrop-blur-md p-3.5 shadow-[0_22px_48px_-32px_oklch(20%_0.05_264/0.42)] transition-opacity duration-200"
       >

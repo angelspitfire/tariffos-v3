@@ -34,11 +34,23 @@ export function usePinnedJourney() {
   const [activeStep, setActiveStep] = useState(0);
   const [spineProgress, setSpineProgress] = useState(0.25);
   const [digitProgress, setDigitProgress] = useState(1);
+  const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const desktopQuery = window.matchMedia('(min-width: 1024px)');
-    if (!desktopQuery.matches || prefersReducedMotion) return;
+    setIsDesktop(desktopQuery.matches);
+    const handleMediaChange = (event: MediaQueryListEvent) => {
+      setIsDesktop(event.matches);
+    };
+    desktopQuery.addEventListener('change', handleMediaChange);
+    return () => {
+      desktopQuery.removeEventListener('change', handleMediaChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isDesktop || prefersReducedMotion || typeof window === 'undefined') return;
 
     const handleScroll = () => {
       const el = containerRef.current;
@@ -56,8 +68,10 @@ export function usePinnedJourney() {
 
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [prefersReducedMotion]);
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+    };
+  }, [isDesktop, prefersReducedMotion]);
 
   const selectStep = (index: number) => {
     setActiveStep(index);

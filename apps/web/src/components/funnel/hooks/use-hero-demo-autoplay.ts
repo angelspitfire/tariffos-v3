@@ -11,7 +11,7 @@ export const DEMO_PIPELINE_STAGES = [
   { label: 'Verificado contra Arancel 2026', progress: 1 },
 ] as const;
 
-export function useHeroDemoAutoplay(heroPrompt: string) {
+export function useHeroDemoAutoplay(heroPrompt: string, onClearPrompt?: () => void) {
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [autoIndex, setAutoIndex] = useState(0);
@@ -20,7 +20,8 @@ export function useHeroDemoAutoplay(heroPrompt: string) {
   const [isVisible, setIsVisible] = useState(false);
 
   const hasCustomPrompt = heroPrompt.trim().length > 0;
-  const isPlaying = !hasCustomPrompt && !isPaused && !prefersReducedMotion && isVisible;
+  const effectivePaused = isPaused || hasCustomPrompt;
+  const isPlaying = !effectivePaused && !prefersReducedMotion && isVisible;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -61,13 +62,24 @@ export function useHeroDemoAutoplay(heroPrompt: string) {
   const currentStage =
     DEMO_PIPELINE_STAGES[stageIndex] ?? DEMO_PIPELINE_STAGES[DEMO_PIPELINE_STAGES.length - 1];
 
+  const togglePause = () => {
+    if (effectivePaused) {
+      setIsPaused(false);
+      if (hasCustomPrompt) {
+        onClearPrompt?.();
+      }
+      return;
+    }
+    setIsPaused(true);
+  };
+
   return {
     containerRef,
     autoIndex,
     currentStage,
     isCompleted: stageIndex === DEMO_PIPELINE_STAGES.length - 1,
-    isPaused: isPaused || hasCustomPrompt,
-    togglePause: () => setIsPaused((prev) => !prev),
+    isPaused: effectivePaused,
+    togglePause,
     pauseForInteraction: () => setIsPaused(true),
   };
 }

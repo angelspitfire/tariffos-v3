@@ -29,7 +29,7 @@ export function LandingHeroPreview({
   isAuthenticated = false,
 }: LandingHeroPreviewProps) {
   const prefersReducedMotion = useReducedMotion();
-  const autoplay = useHeroDemoAutoplay(heroPrompt);
+  const autoplay = useHeroDemoAutoplay(heroPrompt, () => onChangePrompt(''));
   const normalized = heroPrompt.trim().toLowerCase();
 
   const activeCase =
