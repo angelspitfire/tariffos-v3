@@ -1,10 +1,10 @@
-import { UpdateLlmSettingsBodySchema } from '@tariffos/shared-types';
-import { parseJsonBody, requireAdmin } from '@/lib/admin/http-helpers';
 import {
   getAdminLlmSettingsPayload,
   resetLlmRuntimeConfig,
   saveLlmRuntimeConfig,
-} from '@/lib/admin/llm-settings';
+} from '@tariffos/runtime';
+import { UpdateLlmSettingsBodySchema } from '@tariffos/shared-types';
+import { parseJsonBody, requireAdmin } from '@/lib/admin/http-helpers';
 import { getAdminStore } from '@/lib/admin/store';
 
 export async function GET(): Promise<Response> {

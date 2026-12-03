@@ -15,18 +15,22 @@ const mocks = vi.hoisted(() => ({
   recordAdminAudit: vi.fn<() => Promise<void>>(),
 }));
 
-vi.mock('@/lib/supabase/admin', () => ({
-  createSupabaseAdminClient: () => ({
-    auth: {
-      admin: {
-        inviteUserByEmail: vi.fn(async () => ({ data: { user: { id: 'usr-cloud-1' } }, error: null })),
-        createUser: vi.fn(),
-        listUsers: vi.fn(),
-        updateUserById: vi.fn(),
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
+  return {
+    ...actual,
+    createSupabaseAdminClient: () => ({
+      auth: {
+        admin: {
+          inviteUserByEmail: vi.fn(async () => ({ data: { user: { id: 'usr-cloud-1' } }, error: null })),
+          createUser: vi.fn(),
+          listUsers: vi.fn(),
+          updateUserById: vi.fn(),
+        },
       },
-    },
-  }),
-}));
+    }),
+  };
+});
 
 vi.mock('@tariffos/database', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tariffos/database')>();

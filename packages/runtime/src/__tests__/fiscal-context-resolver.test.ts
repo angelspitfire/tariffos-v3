@@ -1,4 +1,8 @@
-import { InMemoryFiscalContextResolver, type JurisdictionScheduleSnapshot } from '@tariffos/agent';
+import {
+  calculateCustomsDuties,
+  InMemoryFiscalContextResolver,
+  type JurisdictionScheduleSnapshot,
+} from '@tariffos/agent';
 import { describe, expect, it, vi } from 'vitest';
 import { createPrismaFiscalContextResolver } from '../fiscal-context-resolver.js';
 
@@ -85,7 +89,7 @@ describe('FiscalContextResolverPort adapters', () => {
       valuationBasis: 'CIF',
       settlementCurrency: { code: 'VES', minorUnits: 2 },
     });
-    expect(schedule?.taxes.map((t) => t.taxCode)).toEqual(['AD_VALOREM', 'CUSTOMS_FEE', 'IVA']);
+    expect(schedule?.taxes.map((t) => t.taxCode)).toEqual(['AD_VALOREM', 'CUSTOMS_FEE', 'VAT']);
 
     const fx = await resolver.resolveExchangeRateAtDate({
       fromCurrency: 'USD',
@@ -98,5 +102,14 @@ describe('FiscalContextResolverPort adapters', () => {
       toCurrency: 'VES',
       rate: '48.25',
     });
+
+    const duty = calculateCustomsDuties(
+      { calculationDate: '2026-12-02', incoterm: 'CIF', invoiceAmount: '1000.00' },
+      schedule!,
+      fx!,
+    );
+    const vatStep = duty.steps.find((s) => s.taxCode === 'VAT');
+    expect(vatStep?.amountInValuationCurrency).toBe('184.00');
+    expect(duty.totalTaxes).toBe('334.00');
   });
 });

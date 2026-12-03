@@ -124,6 +124,10 @@ export {
   type ThreadTriageInput,
 } from './lib/decision/thread-triage.js';
 export {
+  extractThreadTriageSignals,
+  type ExtractedThreadTriageSignals,
+} from './lib/decision/thread-triage-extract.js';
+export {
   AUTO_APPROVE_CONFIDENCE_THRESHOLD,
   REVIEW_CONFIDENCE_THRESHOLD,
   SUPPORTED_LIVE_COUNTRIES,
@@ -135,6 +139,8 @@ export {
   canRunLiveLlmForProvider,
   getLlmProvider,
   listConfiguredLlmProviders,
+  resolveApiKeyForProvider,
+  resolveBaseUrlForProvider,
   resolveEmbeddingDims,
   resolveEmbeddingModel,
   resolveMaxRpm,

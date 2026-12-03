@@ -134,7 +134,9 @@ export async function classifyInvoiceBatch(
   ports: PipelinePorts,
   options: PipelineRunOptions,
 ): Promise<BatchPipelineResult> {
-  const groups = deduplicateInvoiceItems(items);
+  const groups = options.skipDedup
+    ? items.map((item) => ({ key: item.lineId, representative: item, members: [item] }))
+    : deduplicateInvoiceItems(items);
   const maxGrounding =
     options.maxWebGrounding ??
     (options.deepMode ? Number.MAX_SAFE_INTEGER : DEFAULT_MAX_WEB_GROUNDING_STANDARD);

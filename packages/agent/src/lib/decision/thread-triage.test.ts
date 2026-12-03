@@ -165,4 +165,22 @@ describe('thread-triage (System 1 hybrid process classifier)', () => {
     expect(questionFallback.processKind).toBe('quick_lookup');
     expect(questionFallback.retentionPolicy).toBe('ephemeral_48h');
   });
+
+  it('transitions operationalStatus to approved when an OGA-escalated dossier is sealed', async () => {
+    const provider: DecisionProvider = {
+      name: 'unused',
+      classifyChoice: vi.fn(),
+    };
+    const sealedOga = await classifyThreadIntent(
+      baseInput({
+        hasCriticalOgaOrPreGate: true,
+        hasDossier: true,
+        dossierReviewStatus: 'approved',
+      }),
+      provider,
+    );
+    expect(sealedOga.processKind).toBe('oga_escalation');
+    expect(sealedOga.operationalStatus).toBe('approved');
+    expect(sealedOga.source).toBe('deterministic');
+  });
 });

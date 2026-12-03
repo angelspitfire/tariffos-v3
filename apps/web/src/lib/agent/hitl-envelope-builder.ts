@@ -4,7 +4,7 @@ import {
   type A2UIMerceologicalSheet,
 } from '@tariffos/shared-types';
 import type { ClassifyStreamRequest } from './classify-stream-schema';
-import type { MissingHitlAnalysis } from './offline-classifier';
+import type { MissingHitlAnalysis } from '@tariffos/runtime';
 
 export function buildHitlEnvelope(
   input: ClassifyStreamRequest,
@@ -25,16 +25,19 @@ export function buildHitlEnvelope(
         weight: 20,
         critical: true,
       },
-      ...analysis.missingKeys.map((key, idx) => ({
-        key,
-        label: analysis.missingLabels[idx] ?? key,
-        category: 'technical' as const,
-        value: '',
-        provenance: 'missing' as const,
-        weight: 30,
-        critical: true,
-        placeholder: analysis.questions[idx]?.placeholder,
-      })),
+      ...analysis.missingKeys
+        .map((key, idx) => ({ key, idx }))
+        .filter(({ key }) => key !== 'naturaleza_materia')
+        .map(({ key, idx }) => ({
+          key,
+          label: analysis.missingLabels[idx] ?? key,
+          category: 'technical' as const,
+          value: '',
+          provenance: 'missing' as const,
+          weight: 30,
+          critical: true,
+          placeholder: analysis.questions[idx]?.placeholder,
+        })),
     ],
     missingCriticalKeys: analysis.missingKeys,
     missingCriticalLabels: analysis.missingLabels,

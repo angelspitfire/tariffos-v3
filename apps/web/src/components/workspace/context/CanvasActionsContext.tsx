@@ -58,6 +58,10 @@ const CanvasActionsContext = createContext<CanvasActionsContextValue | null>(nul
 
 export const CanvasActionsProvider = CanvasActionsContext.Provider;
 
+export function useOptionalCanvasActions(): CanvasActionsContextValue | null {
+  return useContext(CanvasActionsContext);
+}
+
 export function useCanvasActions(): CanvasActionsContextValue {
   const ctx = useContext(CanvasActionsContext);
   if (!ctx) throw new Error('useCanvasActions must be used inside CanvasActionsProvider.');

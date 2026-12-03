@@ -9,6 +9,7 @@ import type {
   ThreadSearchResult,
 } from './persistence-port';
 import { SupabaseCloudAdapter } from './supabase-cloud-adapter';
+import { applyThreadMetadataPatch, ThreadMutationQueue } from './thread-mutation-queue';
 import type { WorkspaceThread } from './types';
 
 export type {
@@ -29,10 +30,7 @@ async function bestEffort(work: () => Promise<void>): Promise<void> {
 
 export class DualWritePersistence implements IPersistence {
   private readonly cloudSaveDebounceMs: number;
-  private readonly pendingThreadSaves = new Map<
-    string,
-    { timer: ReturnType<typeof setTimeout>; thread: WorkspaceThread }
-  >();
+  private readonly threadQueue = new ThreadMutationQueue();
 
   constructor(
     private readonly local: IPersistence,
@@ -91,7 +89,7 @@ export class DualWritePersistence implements IPersistence {
     if (!this.cloud?.loadThreadDetail) return localMatch;
     try {
       const full = await this.cloud.loadThreadDetail(threadId);
-      if (full) await bestEffort(() => this.local.saveThread(full));
+      if (full) await this.threadQueue.enqueue(threadId, () => bestEffort(() => this.local.saveThread(full)));
       return full ?? localMatch;
     } catch {
       return localMatch;
@@ -99,11 +97,18 @@ export class DualWritePersistence implements IPersistence {
   }
 
   async patchThreadMeta(threadId: string, patch: ThreadMetadataPatch): Promise<void> {
-    const existing = await this.getLocalThread(threadId);
-    if (existing) {
-      await this.local.saveThread({ ...existing, ...patch, updatedAt: new Date().toISOString() });
-    }
-    if (this.cloud?.patchThreadMeta) await bestEffort(() => this.cloud!.patchThreadMeta!(threadId, patch));
+    const pending = this.threadQueue.takePendingSave(threadId);
+    const now = new Date().toISOString();
+    await this.threadQueue.enqueue(threadId, async () => {
+      const base = pending?.thread ?? (await this.getLocalThread(threadId));
+      const patched = base ? applyThreadMetadataPatch(base, patch, now) : null;
+      if (patched) await this.local.saveThread(patched);
+      if (pending && this.cloud) {
+        const toFlush = patched ?? applyThreadMetadataPatch(pending.thread, patch, now);
+        await bestEffort(() => this.cloud!.saveThread(toFlush));
+      }
+      if (this.cloud?.patchThreadMeta) await bestEffort(() => this.cloud!.patchThreadMeta!(threadId, patch));
+    });
   }
 
   async searchThreads(params: ThreadSearchParams): Promise<ThreadSearchResult> {
@@ -112,24 +117,26 @@ export class DualWritePersistence implements IPersistence {
   }
 
   async saveThread(thread: WorkspaceThread): Promise<void> {
-    await this.local.saveThread(thread);
-    if (!this.cloud) return;
-    if (this.cloudSaveDebounceMs <= 0) { await bestEffort(() => this.cloud!.saveThread(thread)); return; }
-    const prev = this.pendingThreadSaves.get(thread.id);
-    if (prev) clearTimeout(prev.timer);
-    const timer = setTimeout(() => {
-      const pending = this.pendingThreadSaves.get(thread.id);
-      this.pendingThreadSaves.delete(thread.id);
-      if (pending) void bestEffort(() => this.cloud!.saveThread(pending.thread));
-    }, this.cloudSaveDebounceMs);
-    this.pendingThreadSaves.set(thread.id, { timer, thread });
+    if (this.cloud && this.cloudSaveDebounceMs > 0) {
+      this.threadQueue.scheduleDebouncedSave(thread, this.cloudSaveDebounceMs, (latest) =>
+        bestEffort(() => this.cloud!.saveThread(latest)),
+      );
+    }
+    await this.threadQueue.enqueue(thread.id, async () => {
+      await this.local.saveThread(thread);
+      if (this.cloud && this.cloudSaveDebounceMs <= 0) {
+        await bestEffort(() => this.cloud!.saveThread(thread));
+      }
+    });
   }
 
   async deleteThread(threadId: string): Promise<void> {
-    const prev = this.pendingThreadSaves.get(threadId);
-    if (prev) { clearTimeout(prev.timer); this.pendingThreadSaves.delete(threadId); }
-    await this.local.deleteThread(threadId);
-    if (this.cloud) await bestEffort(() => this.cloud!.deleteThread(threadId));
+    this.threadQueue.takePendingSave(threadId);
+    await this.threadQueue.enqueue(threadId, async () => {
+      this.threadQueue.takePendingSave(threadId);
+      await this.local.deleteThread(threadId);
+      if (this.cloud) await bestEffort(() => this.cloud!.deleteThread(threadId));
+    });
   }
 
   async loadSkuPrecedents(): Promise<SkuPrecedent[]> {
@@ -178,8 +185,7 @@ export class DualWritePersistence implements IPersistence {
   }
 
   async clearLocal(): Promise<void> {
-    for (const entry of this.pendingThreadSaves.values()) clearTimeout(entry.timer);
-    this.pendingThreadSaves.clear();
+    this.threadQueue.clearAll();
     await this.local.clearLocal();
   }
 }

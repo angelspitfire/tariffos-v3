@@ -1,7 +1,7 @@
 import { db } from '@tariffos/database';
+import { saveProductMasterEmbedding } from '@tariffos/runtime';
 import { SkuPrecedentSchema, type SkuPrecedent } from '@tariffos/shared-types';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
-import { saveProductMasterEmbedding } from '@/lib/agent/product-master-embedding';
 
 interface ProductMetadata {
   precedentId?: string;

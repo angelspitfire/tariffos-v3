@@ -36,6 +36,7 @@ vi.mock('@tariffos/database', () => ({
   },
 }));
 
+import { getOfflineAdminState, resetOfflineAdminState } from '@/lib/admin/offline-store';
 import { GET, PATCH, POST } from './route';
 
 describe('/api/billing/payments', () => {
@@ -78,9 +79,13 @@ describe('/api/billing/payments', () => {
     expect(listRes.status).toBe(200);
     const listed = (await listRes.json()) as { payments: Array<{ paymentId: string }> };
     expect(listed.payments.some((p) => p.paymentId === created.payment.paymentId)).toBe(true);
+    expect(
+      getOfflineAdminState().payments.some((p) => p.paymentId === created.payment.paymentId),
+    ).toBe(true);
 
     const patchRes = await PATCH();
     expect(patchRes.status).toBe(403);
+    resetOfflineAdminState();
   });
 
   it('rejects PATCH in cloud mode even for authenticated tenant owners', async () => {

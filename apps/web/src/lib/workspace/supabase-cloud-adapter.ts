@@ -1,4 +1,5 @@
 import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
+import { fetchJsonOrThrow } from '@/lib/http/fetch-json';
 import type {
   IPersistence,
   ThreadMetadataPatch,
@@ -7,15 +8,11 @@ import type {
 } from './persistence';
 import type { WorkspaceThread } from './types';
 
-async function fetchJsonOrThrow<T>(url: string, init?: RequestInit): Promise<T> {
-  if (typeof fetch === 'undefined') {
-    throw new Error('Fetch API is unavailable');
-  }
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    throw new Error(`Workspace cloud request failed with HTTP ${res.status}`);
-  }
-  return (await res.json()) as T;
+function fetchCloudJson<T>(url: string, init?: RequestInit): Promise<T> {
+  return fetchJsonOrThrow<T>(url, init, {
+    fallbackErrorPrefix: 'Workspace cloud request failed with HTTP',
+    requireNonEmptyBody: true,
+  });
 }
 
 /**
@@ -24,21 +21,21 @@ async function fetchJsonOrThrow<T>(url: string, init?: RequestInit): Promise<T> 
  */
 export class SupabaseCloudAdapter implements IPersistence {
   async loadThreads(): Promise<WorkspaceThread[]> {
-    const data = await fetchJsonOrThrow<{ threads?: WorkspaceThread[] }>(
+    const data = await fetchCloudJson<{ threads?: WorkspaceThread[] }>(
       '/api/workspace/threads?view=summary&limit=50',
     );
     return Array.isArray(data?.threads) ? data.threads : [];
   }
 
   async loadThreadDetail(threadId: string): Promise<WorkspaceThread | null> {
-    const data = await fetchJsonOrThrow<{ thread?: WorkspaceThread | null }>(
+    const data = await fetchCloudJson<{ thread?: WorkspaceThread | null }>(
       `/api/workspace/threads/${encodeURIComponent(threadId)}`,
     );
     return data?.thread ?? null;
   }
 
   async patchThreadMeta(threadId: string, patch: ThreadMetadataPatch): Promise<void> {
-    await fetchJsonOrThrow(`/api/workspace/threads/${encodeURIComponent(threadId)}`, {
+    await fetchCloudJson(`/api/workspace/threads/${encodeURIComponent(threadId)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -52,7 +49,7 @@ export class SupabaseCloudAdapter implements IPersistence {
     if (params.kind) qs.set('kind', params.kind);
     if (params.scope) qs.set('scope', params.scope);
     if (params.cursor) qs.set('cursor', params.cursor);
-    const data = await fetchJsonOrThrow<{
+    const data = await fetchCloudJson<{
       threads?: WorkspaceThread[];
       nextCursor?: string | null;
       counts?: Record<string, number>;
@@ -65,7 +62,7 @@ export class SupabaseCloudAdapter implements IPersistence {
   }
 
   async saveThread(thread: WorkspaceThread): Promise<void> {
-    await fetchJsonOrThrow('/api/workspace/threads', {
+    await fetchCloudJson('/api/workspace/threads', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(thread),
@@ -73,18 +70,18 @@ export class SupabaseCloudAdapter implements IPersistence {
   }
 
   async deleteThread(threadId: string): Promise<void> {
-    await fetchJsonOrThrow(`/api/workspace/threads?id=${encodeURIComponent(threadId)}`, {
+    await fetchCloudJson(`/api/workspace/threads?id=${encodeURIComponent(threadId)}`, {
       method: 'DELETE',
     });
   }
 
   async loadSkuPrecedents(): Promise<SkuPrecedent[]> {
-    const data = await fetchJsonOrThrow<{ precedents?: SkuPrecedent[] }>('/api/workspace/precedents');
+    const data = await fetchCloudJson<{ precedents?: SkuPrecedent[] }>('/api/workspace/precedents');
     return Array.isArray(data?.precedents) ? data.precedents : [];
   }
 
   async saveSkuPrecedent(precedent: SkuPrecedent): Promise<void> {
-    await fetchJsonOrThrow('/api/workspace/precedents', {
+    await fetchCloudJson('/api/workspace/precedents', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(precedent),
@@ -92,20 +89,20 @@ export class SupabaseCloudAdapter implements IPersistence {
   }
 
   async deleteSkuPrecedent(id: string): Promise<void> {
-    await fetchJsonOrThrow(`/api/workspace/precedents?id=${encodeURIComponent(id)}`, {
+    await fetchCloudJson(`/api/workspace/precedents?id=${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
   }
 
   async loadUserProfile(): Promise<UserProfileSettings | null> {
-    const data = await fetchJsonOrThrow<{ profile?: UserProfileSettings | null }>(
+    const data = await fetchCloudJson<{ profile?: UserProfileSettings | null }>(
       '/api/workspace/profile',
     );
     return data?.profile ?? null;
   }
 
   async saveUserProfile(profile: UserProfileSettings): Promise<void> {
-    await fetchJsonOrThrow('/api/workspace/profile', {
+    await fetchCloudJson('/api/workspace/profile', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(profile),

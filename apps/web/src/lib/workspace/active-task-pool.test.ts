@@ -5,8 +5,10 @@ import {
   MAX_BACKGROUND_TASK_SLOTS,
   areLiveRuntimeReportsEqual,
   buildUnifiedLiveTasks,
+  createEveSyntheticThreadId,
   extractLiveRuntimeReportFromEve,
   pruneInactiveTaskSlots,
+  resolveSlotTargetThreadId,
   type TaskSlot,
 } from './active-task-pool';
 
@@ -188,5 +190,35 @@ describe('active-task-pool', () => {
       fileName: 'manifiesto-88.xlsx',
       totalItems: 88,
     });
+  });
+
+  it('mints canonical synthetic Eve thread IDs and resolves coordinator slot targets consistently', () => {
+    expect(createEveSyntheticThreadId('slot-3')).toBe('thread-eve-slot-3');
+    expect(
+      resolveSlotTargetThreadId({
+        slotThreadId: null,
+        activeThreadId: 'thr-active',
+        slotKey: 'slot-1',
+        activeSlotKey: 'slot-1',
+        fallbackToActiveThread: true,
+      }),
+    ).toBe('thr-active');
+    expect(
+      resolveSlotTargetThreadId({
+        slotThreadId: null,
+        activeThreadId: 'thr-active',
+        slotKey: 'slot-2',
+        activeSlotKey: 'slot-1',
+        fallbackToActiveThread: true,
+      }),
+    ).toBe('thread-eve-slot-2');
+    expect(
+      resolveSlotTargetThreadId({
+        slotThreadId: null,
+        activeThreadId: null,
+        slotKey: 'slot-1',
+        activeSlotKey: 'slot-1',
+      }),
+    ).toBeUndefined();
   });
 });

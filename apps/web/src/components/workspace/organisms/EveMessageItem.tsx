@@ -5,12 +5,10 @@ import { MessagePrimitive, type ThreadMessage, useAuiState } from '@assistant-ui
 import { AlertCircle, FileText } from 'lucide-react';
 import type { ApprovalWorkflowMode } from '@tariffos/shared-types';
 import { extractContextSources } from '@/lib/workspace/context-sources';
-import { applyApprovalPolicyToEnvelope } from '@/lib/workspace/dossier-approval-policy';
 import { parseEveUserDisplay } from '@/lib/workspace/eve-attachments';
-import { extractMessagePlainText, toWorkspaceMessageFromEve } from '@/lib/workspace/eve-message-mapper';
-import { extractReasoningText, extractToolActivityItems, formatTurnError } from '@/lib/workspace/eve-turn-helpers';
+import { extractMessagePlainText, projectEveAssistantTurn } from '@/lib/workspace/eve-message-mapper';
+import { formatTurnError } from '@/lib/workspace/eve-turn-helpers';
 import { formatShortTime } from '@/lib/workspace/format-time';
-import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { ContextSourcePills } from '../atoms/ContextSourcePills';
 import { MarkdownProse } from '../atoms/MarkdownProse';
 import { AgentThinkingChain } from '../molecules/AgentThinkingChain';
@@ -83,17 +81,17 @@ function EveAssistantTurn({
   inlineActions,
   timestamp,
 }: Omit<EveMessageItemProps, 'authorName'> & { timestamp: string }) {
-  const text = useMemo(() => extractMessagePlainText(message.content), [message.content]);
-  const toolItems = useMemo(() => extractToolActivityItems(message.content), [message.content]);
-  const reasoningText = useMemo(() => extractReasoningText(message.content), [message.content]);
-  const mappedAssistant: WorkspaceMessage = useMemo(() => {
-    const raw = toWorkspaceMessageFromEve({
-      id: message.id, role: 'assistant', createdAt: message.createdAt, content: message.content, jurisdictionId,
-    });
-    return raw.envelope
-      ? { ...raw, envelope: applyApprovalPolicyToEnvelope(raw.envelope, approvalWorkflowMode) }
-      : raw;
-  }, [approvalWorkflowMode, jurisdictionId, message.content, message.createdAt, message.id]);
+  const { mappedMessage: mappedAssistant, plainText, toolItems, reasoningText } = useMemo(
+    () =>
+      projectEveAssistantTurn({
+        id: message.id,
+        createdAt: message.createdAt,
+        content: message.content,
+        jurisdictionId,
+        approvalWorkflowMode,
+      }),
+    [approvalWorkflowMode, jurisdictionId, message.content, message.createdAt, message.id],
+  );
 
   const isRunning = message.status?.type === 'running';
   const isLastSettledAssistant = useAuiState((s) => {
@@ -105,7 +103,7 @@ function EveAssistantTurn({
     () => (isRunning ? [] : extractContextSources({ toolItems, envelope: mappedAssistant.envelope, jurisdictionId })),
     [isRunning, jurisdictionId, mappedAssistant.envelope, toolItems],
   );
-  const visibleText = text || mappedAssistant.text || '';
+  const visibleText = plainText || mappedAssistant.text || '';
   const turnError =
     message.status?.type === 'incomplete' && message.status.reason === 'error'
       ? formatTurnError(message.status.error)

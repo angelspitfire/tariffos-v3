@@ -1,7 +1,7 @@
 import {
   resolveBatchExecutionMode,
   type BatchExecutionMode,
-} from '../inngest/run-cloud-batch';
+} from '@tariffos/runtime';
 import {
   getDefaultLandingCountry,
   isCloudModeEnabled,

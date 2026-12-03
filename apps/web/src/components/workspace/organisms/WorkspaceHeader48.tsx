@@ -5,6 +5,7 @@ import type { JurisdictionConfig } from '@tariffos/shared-types';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
 import { useCloudUsageSnapshot } from '@/lib/workspace/use-cloud-usage';
 import type { ProcessPresencePeer } from '@/lib/workspace/use-process-presence';
+import { useOptionalWorkspaceSession } from '../context/WorkspaceSessionContext';
 import { ProcessPresenceBadge } from '../atoms/ProcessPresenceBadge';
 import { BackgroundTasksPill } from '../molecules/BackgroundTasksPill';
 import { ClientRefInlineChip } from '../molecules/ClientRefInlineChip';
@@ -12,8 +13,8 @@ import { JurisdictionPopoverSelector } from '../molecules/JurisdictionPopoverSel
 import { WorkspaceAccountStatusBanner } from '../molecules/WorkspaceAccountStatusBanner';
 
 export interface WorkspaceHeader48Props {
-  jurisdiction: JurisdictionConfig;
-  isDark: boolean;
+  jurisdiction?: JurisdictionConfig;
+  isDark?: boolean;
   canvasAvailable: boolean;
   canvasVisible: boolean;
   canvasReadyCount?: number;
@@ -24,9 +25,9 @@ export interface WorkspaceHeader48Props {
   backgroundTasks?: readonly UnifiedLiveTask[];
   onSelectBackgroundTask?: (task: UnifiedLiveTask) => void;
   onChangeClientRef?: (nextValue: string | null) => void;
-  onOpenMobileSidebar: () => void;
-  onChangeJurisdiction: (jurisdictionId: string) => void;
-  onToggleTheme: () => void;
+  onOpenMobileSidebar?: () => void;
+  onChangeJurisdiction?: (jurisdictionId: string) => void;
+  onToggleTheme?: () => void;
   onToggleCanvas: () => void;
   onOpenFilesPanel?: () => void;
   onNewThread?: () => void;
@@ -78,14 +79,34 @@ function HeaderCanvasButton({
   );
 }
 
+function resolveHeaderProps(
+  props: WorkspaceHeader48Props,
+  s: ReturnType<typeof useOptionalWorkspaceSession>,
+) {
+  return {
+    jurisdiction: (props.jurisdiction ?? s?.jurisdiction)!,
+    isDark: props.isDark ?? s?.isDark ?? false,
+    filesCount: props.filesCount ?? s?.filesCount ?? 0,
+    presencePeers: props.presencePeers ?? EMPTY_PRESENCE_PEERS,
+    backgroundTasks: props.backgroundTasks ?? s?.backgroundTasks ?? EMPTY_BACKGROUND_TASKS,
+    onSelectBackgroundTask: props.onSelectBackgroundTask ?? s?.onSelectBackgroundTask,
+    onOpenMobileSidebar: props.onOpenMobileSidebar ?? (() => s?.setMobileDrawerOpen(true)),
+    onChangeJurisdiction: (props.onChangeJurisdiction ?? s?.onChangeJurisdiction)!,
+    onToggleTheme: (props.onToggleTheme ?? s?.onToggleTheme)!,
+    onOpenFilesPanel: props.onOpenFilesPanel ?? (s ? () => s.setFilesPanelOpen(true) : undefined),
+    onNewThread: props.onNewThread ?? s?.onNewThread,
+  };
+}
+
 /** 48px chat-column header matching mockup toolbar: jurisdiction pill popover, theme, files, and canvas toggle. */
-export function WorkspaceHeader48({
-  jurisdiction, isDark, canvasAvailable, canvasVisible, canvasReadyCount = 0, canvasGenerating = false,
-  filesCount = 0, clientRef, presencePeers = EMPTY_PRESENCE_PEERS, backgroundTasks = EMPTY_BACKGROUND_TASKS,
-  onSelectBackgroundTask, onChangeClientRef, onOpenMobileSidebar, onChangeJurisdiction, onToggleTheme,
-  onToggleCanvas, onOpenFilesPanel, onNewThread,
-}: WorkspaceHeader48Props) {
+export function WorkspaceHeader48(props: WorkspaceHeader48Props) {
+  const s = useOptionalWorkspaceSession();
   const cloudUsage = useCloudUsageSnapshot();
+  const {
+    jurisdiction, isDark, filesCount, presencePeers, backgroundTasks, onSelectBackgroundTask,
+    onOpenMobileSidebar, onChangeJurisdiction, onToggleTheme, onOpenFilesPanel, onNewThread,
+  } = resolveHeaderProps(props, s);
+  const { canvasAvailable, canvasVisible, canvasReadyCount = 0, canvasGenerating = false, clientRef, onChangeClientRef, onToggleCanvas } = props;
 
   return (
     <>

@@ -1,6 +1,5 @@
-import { A2UIEnvelopeSchema, type A2UIEnvelope } from '@tariffos/shared-types';
+import { A2UIEnvelopeSchema, SIGNED_UPLOAD_THRESHOLD_BYTES, type A2UIEnvelope } from '@tariffos/shared-types';
 import type { ClientSubscriptionToken } from 'inngest/react';
-import { SIGNED_UPLOAD_THRESHOLD_BYTES } from '@/lib/inngest/batch-storage-constants';
 import { trySignedBatchUpload } from './signed-batch-upload';
 
 export interface SubmitBatchFileResult {

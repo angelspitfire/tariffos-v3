@@ -32,7 +32,7 @@ async function main(): Promise<void> {
   const [
     { classifyInvoiceBatch, resolveEmbeddingModel, rgiModel, summarizeEvalResults },
     { createPrismaPipelinePorts },
-  ] = await Promise.all([import('@tariffos/agent'), import('../apps/web/src/lib/agent/prisma-ports')]);
+  ] = await Promise.all([import('@tariffos/agent'), import('@tariffos/runtime')]);
   const flags = parseEvalFlags(process.argv.slice(2));
   const runStart = performance.now();
   if (flags.suite === 'traps' && flags.retrievalOnly) {

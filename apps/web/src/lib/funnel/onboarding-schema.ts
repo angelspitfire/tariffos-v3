@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ApprovalWorkflowModeSchema, IncotermCodeSchema } from '@tariffos/shared-types';
-export { isBootstrapAdminEmail } from '@/lib/admin/super-admin';
+export { isBootstrapAdminEmail } from '@tariffos/runtime';
 
 export const ExpressOnboardingSchema = z.object({
   fullName: z.string().trim().min(2, 'Nombre completo requerido.'),

@@ -25,14 +25,14 @@ const TEXT_EXTRACTORS: Array<[MerceologicalAttributeKey, RegExp]> = [
   ['naturaleza_materia', /\b(acero(?:\s+inoxidable)?|aluminio|cobre|cu\/cu|cu\/al|aceite(?:\s+mineral)?|silicio|ferrita|bronce|lat[oó]n|hierro|titanio|pl[aá]stico|policarbonato|polipropileno|polietileno|pvc|abs|silicona|caucho|vidrio|cer[aá]mica|madera|cart[oó]n|papel|algod[oó]n|poli[eé]ster|nylon|cuero|litio|aleaci[oó]n)\b/i],
   ['composicion', /\b(\d{1,3}\s*%\s*[a-záéíóúñ]+(?:\s*(?:,|y|\/)\s*\d{1,3}\s*%\s*[a-záéíóúñ]+)*|100\s*%\s*[a-záéíóúñ]+|aisi\s*\d{3,4}[a-z]?|grado\s+alimenticio|libre\s+de\s+pcb)\b/i],
   ['funcion_uso', /\b(transformador(?:es)?(?:\s+monof[aá]sic[oa]|\s+trif[aá]sic[oa])?|pedestal|montaje(?:\s+exterior|\s+en\s+poste)?|para\s+[a-záéíóúñ\s]{4,45}|uso\s+(?:industrial|m[eé]dico|dom[eé]stico|comercial|agr[ií]cola|automotriz|alimenticio|el[eé]ctrico)|ensamblaje|bombeo|medici[oó]n|transmisi[oó]n|filtraci[oó]n|protecci[oó]n|control|monitoreo|corte|soldadura|embalaje)\b/i],
-  ['principio_funcionamiento', /\b(el[eé]ctric[oa]|electr[oó]nic[oa]|trif[aá]sic[oa]|monof[aá]sic[oa]|onan|onaf|hidr[aá]ulic[oa]|neum[aá]tic[oa]|mec[aá]nic[oa]|manual|autom[aá]tic[oa]|centr[ií]fug[oa]|[oó]ptic[oa]|digital|inal[aá]mbric[oa]|solar|combusti[oó]n|inducci[oó]n|est[aá]tic[oa])\b/i],
+  ['principio_funcionamiento', /\b(el[eé]ctric[oa]|electr[oó]nic[oa]|trif[aá]sic[oa]|monof[aá]sic[oa]|onan|onaf|hidr[aá]ulic[oa]|neum[aá]tic[oa]|mec[aá]nic[oa]|manual|autom[aá]tic[oa]|centr[ií]fug[oa]|[oó]ptic[oa]|digital|inal[aá]mbric[oa]|solar|combusti[oó]n|di[eé]sel|gasolina|inducci[oó]n|est[aá]tic[oa])\b/i],
   ['estado_elaboracion', /\b(terminad[oa]|acabado|ensamblado|semielaborado|en\s+bruto|laminado|forjado|fundido|moldeado|nuevo|usado|remanufacturado)\b/i],
   ['presentacion', /\b(caja(?:s)?(?:\s+de\s+\d+\s*\w*)?|bl[ií]ster|bolsa(?:s)?|saco(?:s)?|tambor(?:es)?|bobina(?:s)?|rollo(?:s)?|frasco(?:s)?|botella(?:s)?|pallet|granel|retail|set\s+de\s+\d+|kit\s+de\s+\d+|paquete(?:s)?)\b/i],
 ];
 const INDUSTRIAL_MACHINERY_HINT =
-  /\b(\d+(?:[.,]\d+)?\s*(?:kva|kv|kw|mw|hp|hz|vac|vdc|rpm)|onan|onaf|transformador|motor|inversor|bomba|compresor|v[aá]lvula|monof[aá]sic|trif[aá]sic)\b/i;
+  /\b(\d+(?:[.,]\d+)?\s*(?:kva|kv|kw|mw|hp|cv|hz|vac|vdc|rpm)|onan|onaf|transformador|motor|inversor|bomba|compresor|v[aá]lvula|monof[aá]sic|trif[aá]sic)\b/i;
 const TECH_SPECS_PATTERN =
-  /\b(\d+(?:[.,]\d+)?\s*(?:v|vac|vdc|kva|kvar|kv|w|kw|mw|hp|a|ma|mah|wh|hz|khz|mhz|ghz|kg|g|mg|lb|ton|l|ml|cm|mm|m|in|pulgadas|bar|psi|rpm|gb|tb|mp|ip\d{2}|awg)\b|wi-?fi|bluetooth|gps|4g|5g|nfc|rosca\s+[a-z0-9x.-]+|aisi\s*\d+|iso\s*\d+)\b/gi;
+  /\b(\d+(?:[.,]\d+)?\s*(?:v|vac|vdc|kva|kvar|kv|w|watts?|kw|mw|hp|cv|a|ma|mah|wh|hz|khz|mhz|ghz|kg|g|mg|lb|ton|l|ml|cm|mm|m|in|pulgadas|bar|psi|rpm|gb|tb|mp|ip\d{2}|awg)\b|wi-?fi|bluetooth|gps|4g|5g|nfc|rosca\s+[a-z0-9x.-]+|aisi\s*\d+|iso\s*\d+)\b/gi;
 
 export interface AttributeOverrideEntry {
   value: string;

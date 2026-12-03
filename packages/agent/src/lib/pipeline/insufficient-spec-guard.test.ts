@@ -123,4 +123,16 @@ describe('applyInsufficientSpecGuard — cross-chapter chemical purity ambiguity
     expect(medOut.confidencePct).toBe(65);
     expect(medOut.confidenceLevel).toBe('Medio');
   });
+
+  it('caps confidence and injects unified lexical trap question when Tier 2 runs on prohibited generic terms', () => {
+    const guarded = applyInsufficientSpecGuard(
+      { lineId: 'gen-1', description: 'repuestos varios para máquina', originCountry: 'US', cifValue: 1200 },
+      makeRgi('8479.89.99.00'),
+      [],
+    );
+    expect(guarded.confidencePct).toBeLessThanOrEqual(68);
+    expect(guarded.confidenceLevel).toBe('Medio');
+    expect(guarded.unresolved[0]?.source).toBe(INSUFFICIENT_SPEC_SOURCE);
+    expect(guarded.unresolved[0]?.item).toMatch(/repuestos|genéricos/i);
+  });
 });

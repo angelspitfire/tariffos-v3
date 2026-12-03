@@ -13,38 +13,21 @@ const mocks = vi.hoisted(() => ({
   downloadBatchFileFromStorage: vi.fn(),
 }));
 
-vi.mock('@/lib/inngest/client', () => ({
-  inngest: { send: mocks.inngestSend },
-}));
-
-vi.mock('@/lib/inngest/batch-file-extractor', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/inngest/batch-file-extractor')>();
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
   return {
     ...actual,
+    inngest: { send: mocks.inngestSend },
     extractBatchItemsFromFile: (file: File, options?: unknown) => {
       mocks.extractSpy(file.name);
       return actual.extractBatchItemsFromFile(file, options as never);
     },
-  };
-});
-
-vi.mock('@/lib/inngest/batch-storage', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/inngest/batch-storage')>();
-  return {
-    ...actual,
     downloadBatchFileFromStorage: (key: string, expectedTenantId: string, hint?: string) => {
       if (mocks.downloadBatchFileFromStorage.getMockImplementation()) {
         return mocks.downloadBatchFileFromStorage(key, expectedTenantId, hint);
       }
       return actual.downloadBatchFileFromStorage(key, expectedTenantId, hint);
     },
-  };
-});
-
-vi.mock('@/lib/inngest/run-cloud-batch', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/inngest/run-cloud-batch')>();
-  return {
-    ...actual,
     executeCloudBatchInline: mocks.executeCloudBatchInline,
   };
 });

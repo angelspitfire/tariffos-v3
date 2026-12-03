@@ -1,8 +1,7 @@
 import { prisma } from '@tariffos/database';
 import type { CountryConfigInput, CountryIngestionSummary } from '@tariffos/shared-types';
-import { inngest } from '@/lib/inngest/client';
+import { createSupabaseAdminClient, inngest } from '@tariffos/runtime';
 import { LEGAL_DOCUMENTS_BUCKET, resolveIndexingKind } from '@/lib/inngest/legal-ingestion-helpers';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import type { AdminStore } from '../types';
 import { writeCloudAdminAudit } from './audit-writer';
 

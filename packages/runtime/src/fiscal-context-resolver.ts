@@ -111,7 +111,7 @@ export function createPrismaFiscalContextResolver(
         });
       }
       taxes.push({
-        taxCode: 'IVA',
+        taxCode: 'VAT',
         label: 'IVA',
         sequence: 3,
         baseSelector: 'ACCUMULATED',

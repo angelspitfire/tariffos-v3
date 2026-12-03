@@ -1,4 +1,10 @@
 export * from './merceology-gate.schema.js';
+export {
+  evaluateUnifiedMerceologyGate,
+  toHitlClarifyingQuestion,
+  type UnifiedMerceologyGateInput,
+  type UnifiedMerceologyGateResult,
+} from './unified-merceology-evaluator.js';
 export { evaluateLexicalMerceologyGuard } from './lexical-merceology-guard.js';
 export {
   buildBranchSplitGatePrompt,

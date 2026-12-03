@@ -12,9 +12,13 @@ vi.mock('@/lib/agent/cloud-session', () => ({
   resolveCloudTenantContext: mocks.resolveCloudTenantContext,
 }));
 
-vi.mock('@/lib/agent/product-master-embedding', () => ({
-  saveProductMasterEmbedding: mocks.saveProductMasterEmbedding,
-}));
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
+  return {
+    ...actual,
+    saveProductMasterEmbedding: mocks.saveProductMasterEmbedding,
+  };
+});
 
 vi.mock('@tariffos/database', () => {
   const mockPrisma = {

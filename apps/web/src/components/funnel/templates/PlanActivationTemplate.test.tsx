@@ -128,12 +128,6 @@ describe('PlanActivationTemplate', () => {
           status: 'pending_verification' as const,
         };
       },
-      async approvePayment() {
-        throw new Error('unused');
-      },
-      async rejectPayment() {
-        throw new Error('unused');
-      },
     };
 
     render(

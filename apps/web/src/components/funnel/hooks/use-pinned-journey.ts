@@ -26,27 +26,48 @@ export const JOURNEY_STEPS = [
   },
 ] as const;
 
+export interface PinnedJourneySnapshot {
+  activeStep: number;
+  spineProgress: number;
+  digitProgress: number;
+}
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
+export function computePinnedJourneyState(rawProgress: number): PinnedJourneySnapshot {
+  const p = clamp01(rawProgress);
+  const activeStep = Math.min(JOURNEY_STEPS.length - 1, Math.floor(p * JOURNEY_STEPS.length));
+  const spineProgress = clamp01(p * 1.08);
+  const digitProgress = activeStep > 2 ? 1 : activeStep === 2 ? clamp01(p * 4 - 2) : 0;
+  return { activeStep, spineProgress, digitProgress };
+}
+
+export function resolveStepSelectionState(index: number): PinnedJourneySnapshot {
+  const safeIndex = Math.min(JOURNEY_STEPS.length - 1, Math.max(0, index));
+  return {
+    activeStep: safeIndex,
+    spineProgress: (safeIndex + 1) / JOURNEY_STEPS.length,
+    digitProgress: safeIndex >= 2 ? 1 : 0,
+  };
+}
 
 export function usePinnedJourney() {
   const prefersReducedMotion = useReducedMotion();
   const containerRef = useRef<HTMLElement | null>(null);
-  const [activeStep, setActiveStep] = useState(0);
-  const [spineProgress, setSpineProgress] = useState(0.25);
-  const [digitProgress, setDigitProgress] = useState(1);
+  const [snapshot, setSnapshot] = useState<PinnedJourneySnapshot>({
+    activeStep: 0,
+    spineProgress: 0.25,
+    digitProgress: 1,
+  });
   const [isDesktop, setIsDesktop] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     const desktopQuery = window.matchMedia('(min-width: 1024px)');
     setIsDesktop(desktopQuery.matches);
-    const handleMediaChange = (event: MediaQueryListEvent) => {
-      setIsDesktop(event.matches);
-    };
+    const handleMediaChange = (event: MediaQueryListEvent) => setIsDesktop(event.matches);
     desktopQuery.addEventListener('change', handleMediaChange);
-    return () => {
-      desktopQuery.removeEventListener('change', handleMediaChange);
-    };
+    return () => desktopQuery.removeEventListener('change', handleMediaChange);
   }, []);
 
   useEffect(() => {
@@ -58,32 +79,21 @@ export function usePinnedJourney() {
       const rect = el.getBoundingClientRect();
       const span = el.offsetHeight - window.innerHeight;
       if (span <= 0) return;
-
-      const p = clamp01(-rect.top / span);
-      const nextStep = Math.min(JOURNEY_STEPS.length - 1, Math.floor(p * JOURNEY_STEPS.length));
-      setActiveStep(nextStep);
-      setSpineProgress(clamp01(p * 1.08));
-      setDigitProgress(nextStep > 2 ? 1 : nextStep === 2 ? clamp01(p * 4 - 2) : 0);
+      setSnapshot(computePinnedJourneyState(-rect.top / span));
     };
 
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
+    return () => window.removeEventListener('scroll', handleScroll);
   }, [isDesktop, prefersReducedMotion]);
 
-  const selectStep = (index: number) => {
-    setActiveStep(index);
-    setSpineProgress((index + 1) / JOURNEY_STEPS.length);
-    setDigitProgress(index >= 2 ? 1 : 0);
-  };
+  const selectStep = (index: number) => setSnapshot(resolveStepSelectionState(index));
 
   return {
     containerRef,
-    activeStep,
-    spineProgress,
-    digitProgress,
+    activeStep: snapshot.activeStep,
+    spineProgress: snapshot.spineProgress,
+    digitProgress: snapshot.digitProgress,
     selectStep,
   };
 }

@@ -9,6 +9,7 @@ import {
   type ManualPaymentStatus,
 } from '@tariffos/shared-types';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
+import { getOfflineAdminState } from '@/lib/admin/offline-store';
 import { toManualPaymentRecord } from '@/lib/admin/payment-mapper';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import { notifyPaymentSubmitted } from '@/lib/funnel/payment-notifications';
@@ -24,8 +25,6 @@ const CreatePaymentSchema = z.object({
   receiptStorageKey: z.string().trim().optional(),
   notes: z.string().trim().optional(),
 });
-
-const offlinePaymentsStore = new Map<string, ManualPaymentRecord>();
 
 function mapStatus(status: string): ManualPaymentStatus {
   if (status === 'CONFIRMED') return 'verified';
@@ -49,7 +48,7 @@ export async function GET(request: Request): Promise<Response> {
   const statusFilter = new URL(request.url).searchParams.get('status');
 
   if (!isCloudModeEnabled()) {
-    const all = Array.from(offlinePaymentsStore.values());
+    const all = getOfflineAdminState().payments;
     const payments = statusFilter ? all.filter((p) => p.status === statusFilter) : all;
     return Response.json({ mode: 'offline', payments }, { status: 200 });
   }
@@ -120,7 +119,7 @@ export async function POST(request: Request): Promise<Response> {
       receiptStorageKey: input.receiptStorageKey,
       notes: input.notes,
     });
-    offlinePaymentsStore.set(payment.paymentId, payment);
+    getOfflineAdminState().payments.unshift(payment);
     return Response.json({ mode: 'offline', payment }, { status: 201 });
   }
 

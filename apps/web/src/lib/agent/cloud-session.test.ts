@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   countryFindUnique: vi.fn(),
   isSuperAdminUser: vi.fn(),
   checkBillingLimit: vi.fn(),
+  recordUsageDelta: vi.fn(),
   provisionInternalAdminWorkspace: vi.fn(),
 }));
 
@@ -15,9 +16,13 @@ vi.mock('@/lib/supabase/server', () => ({
   getAuthenticatedUser: mocks.getAuthenticatedUser,
 }));
 
-vi.mock('@/lib/admin/super-admin', () => ({
-  isSuperAdminUser: mocks.isSuperAdminUser,
-}));
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
+  return {
+    ...actual,
+    isSuperAdminUser: mocks.isSuperAdminUser,
+  };
+});
 
 vi.mock('@tariffos/database', () => {
   const mockPrisma = {
@@ -36,6 +41,7 @@ vi.mock('@tariffos/database', () => {
     },
     billingService: {
       checkBillingLimit: mocks.checkBillingLimit,
+      recordUsageDelta: mocks.recordUsageDelta,
     },
     provisionInternalAdminWorkspace: mocks.provisionInternalAdminWorkspace,
   };
@@ -45,8 +51,8 @@ import {
   checkTenantQuota,
   computeSourceSha256,
   persistClassificationOutcome,
-  resolveCloudTenantContext,
-} from './cloud-session';
+} from '@tariffos/runtime';
+import { resolveCloudTenantContext } from './cloud-session';
 
 describe('cloud-session super_admin bypass & auto-provisioning', () => {
   afterEach(() => {

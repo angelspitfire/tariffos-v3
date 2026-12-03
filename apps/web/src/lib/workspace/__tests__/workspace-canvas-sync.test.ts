@@ -1,11 +1,8 @@
 // @vitest-environment jsdom
-import type { Dispatch, SetStateAction } from 'react';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { A2UIDossierComponent, UserProfileSettings } from '@tariffos/shared-types';
 import { useWorkspaceCanvasController } from '../use-workspace-canvas-controller';
-import { useWorkspaceProcessActions } from '../use-workspace-process-actions';
-import type { IPersistence } from '../persistence';
 import type { WorkspaceMessage, WorkspaceThread } from '../types';
 
 function makeDossier(hsCode: string): A2UIDossierComponent {
@@ -40,59 +37,70 @@ function makeAssistantMsg(id: string, hsCode: string): WorkspaceMessage {
   };
 }
 
-describe('useWorkspaceCanvasController + approveActiveDossier single source of truth', () => {
-  it('syncs selectedCanvasMsgId when switching to Tab #1 and seals ONLY Tab #1', () => {
-    const messages = [makeAssistantMsg('msg-tab-1', '8504.40.90.00'), makeAssistantMsg('msg-tab-2', '8471.30.00.00')];
-    let currentThread: WorkspaceThread = {
-      id: 'thr-1',
-      title: 'Multi-tab',
-      jurisdictionId: 've-seniat',
-      status: 'regular',
-      messages,
-      createdAt: '2026-12-02T10:00:00Z',
-      updatedAt: '2026-12-02T10:00:00Z',
-    };
+const initialThread: WorkspaceThread = {
+  id: 'thr-1',
+  title: 'Multi-tab',
+  jurisdictionId: 've-seniat',
+  status: 'regular',
+  messages: [makeAssistantMsg('msg-tab-1', '8504.40.90.00'), makeAssistantMsg('msg-tab-2', '8471.30.00.00')],
+  createdAt: '2026-12-02T10:00:00Z',
+  updatedAt: '2026-12-02T10:00:00Z',
+};
 
-    const setSelectedCanvasMsgId = vi.fn<Dispatch<SetStateAction<string | null>>>();
-    const persistThread = vi.fn<(next: WorkspaceThread) => void>((next) => {
-      currentThread = next;
-    });
-    const profile = {
+const saveThread = vi.fn().mockResolvedValue(undefined);
+
+vi.mock('../persistence', () => ({
+  createWorkspacePersistence: () => ({
+    loadLocalBootstrap: vi.fn().mockResolvedValue({
+      threads: [initialThread],
+      skuPrecedents: [],
+      profile: {
+        fullName: 'Lucía Broker',
+        brokerLicense: 'SENIAT-11',
+        defaultJurisdictionId: 've-seniat',
+        approvalWorkflowMode: 'agent_decides',
+      } as UserProfileSettings,
+    }),
+    loadThreads: vi.fn().mockResolvedValue([initialThread]),
+    loadSkuPrecedents: vi.fn().mockResolvedValue([]),
+    loadUserProfile: vi.fn().mockResolvedValue({
       fullName: 'Lucía Broker',
       brokerLicense: 'SENIAT-11',
+      defaultJurisdictionId: 've-seniat',
       approvalWorkflowMode: 'agent_decides',
-    } as UserProfileSettings;
+    }),
+    saveThread,
+    patchThreadMeta: vi.fn().mockResolvedValue(undefined),
+    deleteThread: vi.fn().mockResolvedValue(undefined),
+    saveSkuPrecedent: vi.fn().mockResolvedValue(undefined),
+    deleteSkuPrecedent: vi.fn().mockResolvedValue(undefined),
+    saveUserProfile: vi.fn().mockResolvedValue(undefined),
+    clearLocal: vi.fn().mockResolvedValue(undefined),
+  }),
+  normalizeSkuKey: (s: string) => s.trim().toUpperCase(),
+}));
 
-    const { result, rerender } = renderHook(
-      ({ selectedMsgId }: { selectedMsgId: string | null }) => {
-        const canvas = useWorkspaceCanvasController({
-          threadId: 'thr-1',
-          messages: currentThread.messages,
-          fallbackComponents: currentThread.messages[1]!.envelope!.canvasComponents,
-          canvasVisible: true,
-          autoOpenCanvas: true,
-          onOpenCanvas: vi.fn(),
-          onCloseCanvas: vi.fn(),
-          setSelectedCanvasMsgId,
-          setActiveTab: vi.fn(),
-          pushToast: vi.fn(),
-        });
-        const actions = useWorkspaceProcessActions({
-          persistence: { patchThreadMeta: vi.fn().mockResolvedValue(undefined) } as unknown as IPersistence,
-          threadsRef: { current: [currentThread] },
-          activeThreadIdRef: { current: 'thr-1' },
-          selectedCanvasMsgId: selectedMsgId,
-          profile,
-          setThreads: vi.fn(),
-          setActiveThreadId: vi.fn(),
-          setSelectedCanvasMsgId,
-          persistThread,
-          pushToast: vi.fn(),
-        });
-        return { canvas, actions };
-      },
-      { initialProps: { selectedMsgId: 'msg-tab-2' as string | null } },
-    );
+import { useWorkspaceState } from '../use-workspace-state';
+
+describe('useWorkspaceCanvasController + approveActiveDossier single source of truth', () => {
+  it('uses CanvasTabs activeMessageId as single truth when switching to Tab #1 and seals ONLY Tab #1', async () => {
+    const { result } = renderHook(() => {
+      const ws = useWorkspaceState();
+      const canvas = useWorkspaceCanvasController({
+        threadId: ws.activeThreadId,
+        messages: ws.activeThread?.messages ?? [],
+        fallbackComponents: ws.activeThread?.messages[1]?.envelope?.canvasComponents ?? [],
+        canvasVisible: true,
+        autoOpenCanvas: true,
+        onOpenCanvas: vi.fn(),
+        onCloseCanvas: vi.fn(),
+        pushToast: ws.pushToast,
+      });
+      return { ws, canvas };
+    });
+
+    await waitFor(() => expect(result.current.ws.threads).toHaveLength(1));
+    act(() => result.current.ws.setActiveThreadId('thr-1'));
 
     const tab1 = result.current.canvas.canvasArtifacts.find((a) => a.messageId === 'msg-tab-1' && a.kind === 'dossier');
     expect(tab1).toBeTruthy();
@@ -100,18 +108,14 @@ describe('useWorkspaceCanvasController + approveActiveDossier single source of t
     act(() => {
       result.current.canvas.selectTab(tab1!.key);
     });
-
-    expect(setSelectedCanvasMsgId).toHaveBeenCalledWith('msg-tab-1');
     expect(result.current.canvas.activeMessageId).toBe('msg-tab-1');
 
-    rerender({ selectedMsgId: result.current.canvas.activeMessageId });
-
     act(() => {
-      result.current.actions.approveActiveDossier('OWNER', { msgId: result.current.canvas.activeMessageId });
+      result.current.ws.approveActiveDossier('OWNER', { msgId: result.current.canvas.activeMessageId });
     });
 
-    const sealed1 = currentThread.messages[0]?.envelope?.canvasComponents[0];
-    const untouched2 = currentThread.messages[1]?.envelope?.canvasComponents[0];
+    const sealed1 = result.current.ws.activeThread?.messages[0]?.envelope?.canvasComponents[0];
+    const untouched2 = result.current.ws.activeThread?.messages[1]?.envelope?.canvasComponents[0];
     expect(sealed1).toMatchObject({ hsCode: '8504.40.90.00', reviewStatus: 'approved' });
     expect(untouched2).toMatchObject({ hsCode: '8471.30.00.00', reviewStatus: 'draft_ai' });
   });

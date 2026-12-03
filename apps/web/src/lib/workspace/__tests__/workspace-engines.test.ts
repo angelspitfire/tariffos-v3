@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { A2UIEnvelopeSchema } from '@tariffos/shared-types';
-import { calculateDeterministicDuties } from '../duty-engine';
+import { calculateFullDuties } from '@tariffos/agent/client';
 import { resolveInitialDossierReview } from '../dossier-approval-policy';
 import { createReadOnlyDemoThread } from '../demo-readonly-thread';
 
 describe('workspace domain engines', () => {
   it('computes deterministic CIF duties, VAT, and landed cost for Venezuela', () => {
-    const res = calculateDeterministicDuties({
+    const res = calculateFullDuties({
       jurisdictionId: 've-seniat',
       hsCode: '8504.40.90.00',
       originCode: 'CN',

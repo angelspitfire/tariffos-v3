@@ -10,8 +10,8 @@ vi.mock('@/lib/agent/cloud-session', () => ({
   resolveCloudTenantContext: mocks.resolveCloudTenantContext,
 }));
 
-vi.mock('@/lib/inngest/batch-storage', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/inngest/batch-storage')>();
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
   return {
     ...actual,
     createBatchSignedUploadUrl: mocks.createBatchSignedUploadUrl,

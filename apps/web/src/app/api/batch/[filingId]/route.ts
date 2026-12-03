@@ -1,11 +1,11 @@
 import { mapBatchToA2UIEnvelope, type BatchPipelineResult } from '@tariffos/agent';
 import { db } from '@tariffos/database';
+import { buildBatchSummary } from '@tariffos/runtime';
 import {
   ClassificationLinePayloadSchema,
   type ClassificationLinePayload,
 } from '@tariffos/shared-types';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
-import { buildBatchSummary } from '@/lib/inngest/batch-helpers';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 
 function toPipelineResult(lines: ClassificationLinePayload[]): BatchPipelineResult {

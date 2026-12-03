@@ -1,5 +1,7 @@
 'use client';
 
+import { BrandSealIcon } from '../atoms/BrandSealIcon';
+
 const NCM_CODE = '8413.70.10.00';
 
 const CANDIDATES = [
@@ -135,25 +137,7 @@ export function JourneyVisualStages({ activeStep, digitProgress }: JourneyVisual
             aria-label="Verificado Arancel 2026"
             className="mt-4 sm:mt-0 sm:absolute sm:right-5 sm:bottom-5 inline-flex items-center gap-1.5 rounded-xl border-2 border-accent-brand px-2.5 py-1 text-[11px] font-bold text-accent-ink -rotate-6 bg-surface-panel/90"
           >
-            <svg width="16" height="16" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-              <circle
-                cx="24"
-                cy="24"
-                r="17"
-                stroke="currentColor"
-                strokeWidth="5"
-                strokeDasharray="86 21"
-                strokeLinecap="round"
-                transform="rotate(-30 24 24)"
-              />
-              <path
-                d="M16 25l6 6 11-13"
-                stroke="var(--accent-brand)"
-                strokeWidth="5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <BrandSealIcon size={16} />
             <span>Verificado · Arancel 2026</span>
           </div>
         </div>

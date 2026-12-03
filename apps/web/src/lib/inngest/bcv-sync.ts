@@ -1,6 +1,6 @@
 import { fetchBcvRates } from '@/lib/bcv/client';
 import { persistBcvRates } from '@/lib/bcv/sync-service';
-import { inngest } from './client';
+import { inngest } from '@tariffos/runtime';
 
 export const BCV_SYNC_RETRIES = 4;
 

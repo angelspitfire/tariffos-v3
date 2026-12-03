@@ -14,9 +14,10 @@ import { mapExtractedInvoiceToBatchItems, mapIngestionResultToBatch } from './ba
 import { parseBatchTextToItems } from './batch-text-parser.js';
 import { formatRowsToDelimitedText, parseXlsxBufferToRows } from './xlsx-parser.js';
 
-const MAX_BATCH_UPLOAD_BYTES = 10 * 1024 * 1024;
-const MAX_IMAGE_UPLOAD_BYTES = 6 * 1024 * 1024;
-const MAX_BATCH_PDF_PAGES = 15;
+export const MAX_BATCH_UPLOAD_BYTES = 10 * 1024 * 1024;
+export const MAX_BATCH_IMAGE_BYTES = 6 * 1024 * 1024;
+const MAX_IMAGE_UPLOAD_BYTES = MAX_BATCH_IMAGE_BYTES;
+export const MAX_BATCH_PDF_PAGES = 15;
 const MIN_PDF_TEXT_LAYER_CHARS = 40;
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const IMAGE_MIME_BY_EXT: Record<string, 'image/png' | 'image/jpeg' | 'image/webp'> = {

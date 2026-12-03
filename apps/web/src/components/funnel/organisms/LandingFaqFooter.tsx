@@ -7,6 +7,7 @@ import {
 } from '@/lib/funnel/country-landings';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 import { BrandMark } from '../atoms/BrandMark';
+import { BrandSealIcon } from '../atoms/BrandSealIcon';
 import { SectionReveal } from '../atoms/SectionReveal';
 import { CountryEditionSwitcher } from '../molecules/CountryEditionSwitcher';
 
@@ -84,30 +85,7 @@ export function LandingFaqFooter({
             aria-hidden="true"
             className="flex items-center gap-[0.14em] font-display text-[clamp(2.75rem,8.2vw,6.75rem)] font-semibold tracking-[-0.05em] leading-[0.92] text-ink-primary pt-2 select-none"
           >
-            <svg
-              data-footer-seal="true"
-              className="w-[0.78em] h-[0.78em] shrink-0"
-              viewBox="0 0 48 48"
-              fill="none"
-            >
-              <circle
-                cx="24"
-                cy="24"
-                r="17"
-                stroke="currentColor"
-                strokeWidth="5"
-                strokeDasharray="86 21"
-                strokeLinecap="round"
-                transform="rotate(-30 24 24)"
-              />
-              <path
-                d="M16 25l6 6 11-13"
-                stroke="var(--accent-brand)"
-                strokeWidth="5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <BrandSealIcon footerSealAttr className="w-[0.78em] h-[0.78em] shrink-0" />
             <span translate="no">
               haforis<span className="text-accent-brand">.</span>
             </span>

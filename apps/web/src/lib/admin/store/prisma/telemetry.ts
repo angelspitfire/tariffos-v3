@@ -6,9 +6,12 @@ import {
   mapArtifactToSummary,
 } from '@/lib/admin/ai-quality-mapper';
 import { extractPlanFeaturesMeta } from '@/lib/admin/http-helpers';
-import { computeAvgTokensPerClassification, estimateTokenCostUsd } from '@/lib/admin/llm-pricing';
-import { getActiveLlmRuntimeConfig } from '@/lib/admin/llm-settings';
-import { normalizePlatformRole } from '@/lib/admin/permissions';
+import {
+  computeAvgTokensPerClassification,
+  estimateTokenCostUsd,
+  getActiveLlmRuntimeConfig,
+  normalizePlatformRole,
+} from '@tariffos/runtime';
 import type { AdminStore } from '../types';
 import { readCloudEmailProviderStatus } from './audit-writer';
 

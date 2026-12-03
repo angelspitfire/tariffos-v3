@@ -1,6 +1,7 @@
 import type { A2UICanvasComponent } from '@tariffos/shared-types';
 import { extractThreadArtifacts } from './artifact-versions';
 import { createReadOnlyDemoThread } from './demo-readonly-thread';
+import { getLatestCanvasComponents } from './thread-mutations';
 import type { BatchBannerState } from './use-batch-job';
 import type { PendingCanvasArtifact } from './canvas-streaming';
 import type { WorkspaceMessage, WorkspaceThread } from './types';
@@ -60,13 +61,12 @@ export function deriveWorkspaceShellView(params: {
   demoThread: WorkspaceThread;
   showDemoFallback: boolean;
   visibleActiveThread: WorkspaceThread | null;
-  canvasComponents: readonly A2UICanvasComponent[];
   pendingAttachmentsCount: number;
   pendingArtifacts: readonly PendingCanvasArtifact[];
 }) {
   const visibleCanvasComponents = params.showDemoFallback
     ? (params.demoThread.messages[1]?.envelope?.canvasComponents ?? [])
-    : params.canvasComponents;
+    : getLatestCanvasComponents(params.visibleActiveThread, null);
   const threadArtifacts = extractThreadArtifacts(
     params.visibleActiveThread?.messages ?? EMPTY_WORKSPACE_MESSAGES,
   );

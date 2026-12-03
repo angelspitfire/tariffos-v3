@@ -9,7 +9,7 @@ import {
   saveSelectedPlan,
   type OnboardingProfileDraft,
 } from './funnel-storage';
-import { isPlanAnnualOnly, isPlanFree, isPlanOneTime } from './plan-recommender';
+import { resolvePlanOffer } from './plan-pricing';
 
 export interface ResolvedPlanPricing {
   matchedPlan?: SubscriptionPlanConfig;
@@ -24,14 +24,9 @@ export function resolvePlanPricing(
   billingCycle: SubscriptionBillingCycle,
 ): ResolvedPlanPricing {
   const matchedPlan = plans.find((p) => p.planId === selectedPlanId) ?? plans[0];
-  const isOneTime = matchedPlan ? isPlanOneTime(matchedPlan) : false;
-  const isPaidPlan = matchedPlan ? !isPlanFree(matchedPlan) && !matchedPlan.customPricing : true;
-  const effectiveCycle: SubscriptionBillingCycle = isOneTime
-    ? 'monthly'
-    : matchedPlan && isPlanAnnualOnly(matchedPlan)
-      ? 'annual'
-      : billingCycle;
-  return { matchedPlan, isOneTime, isPaidPlan, effectiveCycle };
+  if (!matchedPlan) return { matchedPlan: undefined, isOneTime: false, isPaidPlan: true, effectiveCycle: billingCycle };
+  const offer = resolvePlanOffer(matchedPlan, billingCycle);
+  return { matchedPlan, isOneTime: offer.isOneTime, isPaidPlan: offer.isPaidPlan, effectiveCycle: offer.effectiveCycle };
 }
 
 export interface InitialOnboardingPlan {

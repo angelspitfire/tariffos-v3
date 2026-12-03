@@ -3,11 +3,7 @@ import type {
   SubscriptionBillingCycle,
   SubscriptionPlanConfig,
 } from '@tariffos/shared-types';
-import {
-  isPlanAnnualOnly,
-  isPlanCustomPricing,
-  isPlanOneTime,
-} from '@/lib/funnel/plan-recommender';
+import { resolvePlanOffer } from '@/lib/funnel/plan-pricing';
 import { FunnelBadge, type FunnelBadgeVariant } from '../atoms/FunnelBadge';
 import { FunnelButton } from '../atoms/FunnelButton';
 
@@ -38,19 +34,9 @@ function buildPlanCardViewModel(
   billingCycle: 'monthly' | 'annual',
   isRecommended: boolean,
 ) {
-  const customPricing = isPlanCustomPricing(plan);
-  const oneTime = isPlanOneTime(plan);
-  const annualOnly = isPlanAnnualOnly(plan);
-  const showAnnual = !customPricing && !oneTime && (annualOnly || billingCycle === 'annual');
-  const price = showAnnual ? plan.annualPriceUsd : plan.monthlyPriceUsd;
-  const monthlyEquiv =
-    showAnnual && plan.annualPriceUsd > 0 ? Math.round(plan.annualPriceUsd / 12) : null;
+  const offer = resolvePlanOffer(plan, billingCycle);
+  const { isCustomPricing: customPricing, isOneTime: oneTime, isAnnualOnly: annualOnly } = offer;
   const isPopular = plan.planId === 'agencia';
-  const unitCostUsd =
-    !customPricing && !oneTime && plan.monthlyQuota > 0 && price > 0
-      ? (showAnnual ? price / 12 : price) / plan.monthlyQuota
-      : null;
-
   const badge = resolvePlanBadge(isRecommended, isPopular, oneTime, customPricing, annualOnly);
   const ctaLabel = customPricing
     ? 'Contactar'
@@ -61,27 +47,22 @@ function buildPlanCardViewModel(
   const cardBorder = isFlagship
     ? 'border-2 border-accent-brand haforis-navy-lit haforis-card-interactive text-ink-on-inverted'
     : 'border border-border-subtle haforis-surface-lit haforis-card-interactive text-ink-primary';
-  const selectedCycle: SubscriptionBillingCycle = customPricing
-    ? 'custom'
-    : showAnnual
-      ? 'annual'
-      : 'monthly';
 
   return {
     customPricing,
     oneTime,
-    priceText: `$${price.toLocaleString('en-US')}`,
-    priceSuffix: oneTime ? 'USD, pago único' : `USD/${showAnnual ? 'año' : 'mes'}`,
+    priceText: offer.priceText,
+    priceSuffix: offer.priceSuffix,
     quotaText: plan.monthlyQuota.toLocaleString('en-US'),
     creditableDays: plan.creditableDays ?? 30,
-    monthlyEquivText: monthlyEquiv !== null ? `$${monthlyEquiv.toLocaleString('en-US')}/mes` : null,
-    unitCostText: unitCostUsd !== null ? `~$${unitCostUsd.toFixed(2)}/clasif.` : null,
+    monthlyEquivText: offer.monthlyEquivalentUsd !== null ? `$${offer.monthlyEquivalentUsd.toLocaleString('en-US')}/mes` : null,
+    unitCostText: offer.estimatedUnitCostUsd !== null ? `~$${offer.estimatedUnitCostUsd.toFixed(2)}/clasif.` : null,
     badge,
     ctaLabel,
     ctaVariant: isFlagship ? ('primary' as const) : ('outline' as const),
     isFlagship,
     cardBorder,
-    selectedCycle,
+    selectedCycle: offer.effectiveCycle,
   };
 }
 

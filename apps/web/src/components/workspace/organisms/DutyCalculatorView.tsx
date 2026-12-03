@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import type { A2UICalculatorComponent, A2UIDossierComponent, IncotermCode, JurisdictionConfig } from '@tariffos/shared-types';
-import { calculateDeterministicDuties, inferTradeParamsFromContext } from '@/lib/workspace/duty-engine';
+import { calculateFullDuties, inferTradeParamsFromContext } from '@tariffos/agent/client';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
 import { useBcvRate } from '@/lib/workspace/use-bcv-rate';
 import { DecimalField } from '../atoms/DecimalField';
@@ -71,7 +71,7 @@ export function DutyCalculatorView({ calculator, jurisdiction, dossier }: DutyCa
 
   const result = useMemo(
     () =>
-      calculateDeterministicDuties({
+      calculateFullDuties({
         jurisdictionId: jurisdiction.id,
         hsCode: calculator.hsCode,
         originCode: advanced.originCode,

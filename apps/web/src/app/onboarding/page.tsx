@@ -4,11 +4,8 @@ import type { SubscriptionBillingCycle } from '@tariffos/shared-types';
 import { BrandMark } from '@/components/funnel/atoms/BrandMark';
 import { SuperAdminPreviewBanner } from '@/components/funnel/molecules/SuperAdminPreviewBanner';
 import { ExpressOnboardingCard } from '@/components/funnel/organisms/ExpressOnboardingCard';
-import { resolvePlatformAdminContext } from '@/lib/admin/admin-session';
 import { loadPublicPlans } from '@/lib/funnel/public-plans';
-import { resolveCloudFunnelGateRedirect } from '@/lib/funnel/server-account-gate';
-import { isCloudModeEnabled } from '@/lib/runtime-config';
-import { getAuthenticatedUser } from '@/lib/supabase/server';
+import { resolveAccountGateSession } from '@/lib/funnel/server-account-gate';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,23 +20,20 @@ interface OnboardingPageProps {
 async function OnboardingContent({ searchParams }: OnboardingPageProps) {
   const params = await searchParams;
   const allowPreview = params.preview === '1' || params.preview === 'true';
-  const redirectTarget = await resolveCloudFunnelGateRedirect({
-    route: 'onboarding',
-    hasFunnelPlanParam: Boolean(params.plan),
-    allowPreview,
-    plan: params.plan,
-    cycle: params.cycle,
-  });
-  if (redirectTarget) {
-    redirect(redirectTarget);
-  }
-  const cloudMode = isCloudModeEnabled();
-  const [plans, user, adminAuth] = await Promise.all([
+  const [gate, plans] = await Promise.all([
+    resolveAccountGateSession({
+      route: 'onboarding',
+      hasFunnelPlanParam: Boolean(params.plan),
+      allowPreview,
+      plan: params.plan,
+      cycle: params.cycle,
+    }),
     loadPublicPlans(),
-    cloudMode ? getAuthenticatedUser().catch(() => null) : Promise.resolve(null),
-    cloudMode ? resolvePlatformAdminContext('admin:read').catch(() => null) : Promise.resolve(null),
   ]);
-  const isSuperAdmin = Boolean(adminAuth?.ok && adminAuth.context.role === 'super_admin');
+  if (gate.redirectTo) {
+    redirect(gate.redirectTo);
+  }
+  const { user, isSuperAdmin } = gate;
   const metaName = user?.user_metadata?.full_name;
   const initialFullName = typeof metaName === 'string' && metaName.trim() ? metaName.trim() : undefined;
   const cycle: SubscriptionBillingCycle | undefined =

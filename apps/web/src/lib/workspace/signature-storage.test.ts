@@ -7,17 +7,21 @@ const mocks = vi.hoisted(() => ({
   createBucket: vi.fn(),
 }));
 
-vi.mock('@/lib/supabase/admin', () => ({
-  createSupabaseAdminClient: () => ({
-    storage: {
-      createBucket: mocks.createBucket,
-      from: () => ({
-        upload: mocks.upload,
-        download: mocks.download,
-      }),
-    },
-  }),
-}));
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
+  return {
+    ...actual,
+    createSupabaseAdminClient: () => ({
+      storage: {
+        createBucket: mocks.createBucket,
+        from: () => ({
+          upload: mocks.upload,
+          download: mocks.download,
+        }),
+      },
+    }),
+  };
+});
 
 import {
   BROKER_SIGNATURES_BUCKET,

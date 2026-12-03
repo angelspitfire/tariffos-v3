@@ -1,4 +1,5 @@
 import type { ManualPaymentRecord } from '@tariffos/shared-types';
+import { fetchJsonOrThrow } from '@/lib/http/fetch-json';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import {
   buildLocalPaymentRecord,
@@ -19,21 +20,6 @@ export type { SubmitManualPaymentPayload } from './billing-local-store';
 export interface IBillingActivationPort {
   listPayments(): Promise<ManualPaymentRecord[]>;
   submitPayment(payload: SubmitManualPaymentPayload): Promise<ManualPaymentRecord>;
-  approvePayment(paymentId: string): Promise<ManualPaymentRecord>;
-  rejectPayment(paymentId: string, reason: string): Promise<ManualPaymentRecord>;
-}
-
-async function fetchJsonOrThrow<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
-  if (!res.ok) {
-    const errPayload = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(errPayload?.error || `Error HTTP ${res.status}`);
-  }
-  const payload = (await res.json().catch(() => null)) as T | null;
-  if (!payload) {
-    throw new Error('Respuesta vacía del servidor.');
-  }
-  return payload;
 }
 
 export function createBillingActivationAdapter(options?: {
@@ -44,9 +30,11 @@ export function createBillingActivationAdapter(options?: {
   return {
     async listPayments(): Promise<ManualPaymentRecord[]> {
       if (cloudMode) {
-        const data = await fetchJsonOrThrow<{ payments?: ManualPaymentRecord[] }>('/api/billing/payments', {
-          method: 'GET',
-        });
+        const data = await fetchJsonOrThrow<{ payments?: ManualPaymentRecord[] }>(
+          '/api/billing/payments',
+          { method: 'GET' },
+          { requireNonEmptyBody: true },
+        );
         return Array.isArray(data.payments) ? data.payments : [];
       }
       return readStoredPayments();
@@ -61,6 +49,7 @@ export function createBillingActivationAdapter(options?: {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
           },
+          { requireNonEmptyBody: true },
         );
         if (!data.payment) {
           throw new Error('El servidor no devolvió el comprobante creado.');
@@ -86,50 +75,6 @@ export function createBillingActivationAdapter(options?: {
         },
       });
       return finalRecord;
-    },
-
-    async approvePayment(paymentId: string): Promise<ManualPaymentRecord> {
-      const items = readStoredPayments();
-      const target = items.find((i) => i.paymentId === paymentId);
-      if (!target) throw new Error(`Pago ${paymentId} no encontrado.`);
-
-      const updated: ManualPaymentRecord = {
-        ...target,
-        status: 'verified',
-        verifiedAt: new Date().toISOString(),
-        verifiedBy: 'admin@tariffos.app',
-        rejectionReason: undefined,
-      };
-      writeStoredPayments(items.map((i) => (i.paymentId === paymentId ? updated : i)));
-      writeStoredBillingState({
-        planId: updated.planId,
-        status: 'active',
-        billingCycle: updated.billingCycle,
-        pendingActivation: undefined,
-        rejectionReason: undefined,
-      });
-      return updated;
-    },
-
-    async rejectPayment(paymentId: string, reason: string): Promise<ManualPaymentRecord> {
-      const cleanReason = reason.trim() || 'Referencia no localizada en estado de cuenta.';
-      const items = readStoredPayments();
-      const target = items.find((i) => i.paymentId === paymentId);
-      if (!target) throw new Error(`Pago ${paymentId} no encontrado.`);
-
-      const updated: ManualPaymentRecord = {
-        ...target,
-        status: 'rejected',
-        rejectionReason: cleanReason,
-      };
-      writeStoredPayments(items.map((i) => (i.paymentId === paymentId ? updated : i)));
-      writeStoredBillingState({
-        ...readStoredBillingState(),
-        status: 'rejected',
-        pendingActivation: undefined,
-        rejectionReason: cleanReason,
-      });
-      return updated;
     },
   };
 }

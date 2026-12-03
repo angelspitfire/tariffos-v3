@@ -368,4 +368,55 @@ describe('workspace operator overlay (ADR §3.4)', () => {
     });
     expect(hydratedOverlay['msg-batch-fil-1']?.batchItems?.[1]?.hsCode).toBe('8413.70.90.00');
   });
+
+  it('recovers adoptedCandidate in extractOverlayFromThread so Eve re-sync does not revert an adopted alternative after reload', () => {
+    const rawMsg: WorkspaceMessage = {
+      id: 'msg-adopt-1',
+      role: 'assistant',
+      text: 'Dictamen comparativo',
+      createdAt: '2026-12-02T10:00:00Z',
+      jurisdictionId: 've-seniat',
+      envelope: makeEnvelope([
+        makeDossier('8504.40.90.00', 'Convertidor genérico'),
+        makeComparison('8504.40.90.00', '8504.40.10.00'),
+        makeCalculator('8504.40.90.00'),
+      ]),
+    };
+    const alt: A2UIComparisonCandidate = {
+      hsCode: '8504.40.10.00',
+      title: 'Fuentes de alimentación estabilizadas',
+      adValoremPercent: 14,
+      vatPercent: 16,
+      legalRegime: 'RL-20',
+      rgiRationale: 'RGI 3a más específica',
+      pros: 'Exacto',
+      cons: 'Arancel 14%',
+      recommended: false,
+      confidencePct: 91,
+      confidenceLabel: 'Alto',
+    };
+
+    const initialOverlay = recordCandidateAdoptionInOverlay({}, 'thr-1', 'msg-adopt-1', alt);
+    const persistedEnvelope = applyOverlayToEnvelope(rawMsg.envelope!, initialOverlay['thr-1']?.['msg-adopt-1']);
+    const persistedThread: WorkspaceThread = {
+      id: 'thr-1',
+      title: 'Convertidor',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      messages: [{ ...rawMsg, envelope: persistedEnvelope }],
+      createdAt: '2026-12-02T10:00:00Z',
+      updatedAt: '2026-12-02T10:01:00Z',
+    };
+
+    const extracted = extractOverlayFromThread(persistedThread);
+    expect(extracted['msg-adopt-1']?.dossier?.adoptedCandidate?.hsCode).toBe('8504.40.10.00');
+
+    // Simulate Eve re-emitting raw msg WITHOUT in-memory explicitOverlay (e.g. fresh reload)
+    const resynced = mergeSyncedMessagesIntoThread(persistedThread, 'thr-1', [rawMsg], 've-seniat');
+    const dossier = resynced.messages[0]?.envelope?.canvasComponents.find((c) => c.type === 'dossier');
+    expect(dossier).toMatchObject({
+      hsCode: '8504.40.10.00',
+      officialDescription: 'Fuentes de alimentación estabilizadas',
+    });
+  });
 });

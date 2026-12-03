@@ -2,6 +2,15 @@ import type {
   SubscriptionBillingCycle,
   SubscriptionPlanConfig,
 } from '@tariffos/shared-types';
+import {
+  isPlanAnnualOnly,
+  isPlanCustomPricing,
+  isPlanFree,
+  isPlanOneTime,
+  resolvePlanOffer,
+} from './plan-pricing';
+
+export { isPlanAnnualOnly, isPlanCustomPricing, isPlanFree, isPlanOneTime };
 
 export type RecommenderVolumeTier = 'trial' | 'low' | 'medium' | 'high' | 'massive';
 export type RecommenderTeamSize = 'solo' | 'small' | 'agency' | 'corporate';
@@ -51,22 +60,6 @@ const HEADLINE_BY_PLAN: Record<string, string> = {
   agencia: 'Estación arancelaria completa para agencias activas con lotes y catálogo SKU.',
   enterprise: 'Despliegue a medida para grandes agencias, navieras y corporativos.',
 };
-
-export function isPlanAnnualOnly(plan: SubscriptionPlanConfig): boolean {
-  return Boolean(plan.annualOnly) || (plan.monthlyPriceUsd === 0 && plan.annualPriceUsd > 0);
-}
-
-export function isPlanOneTime(plan: SubscriptionPlanConfig): boolean {
-  return Boolean(plan.oneTimeOnly);
-}
-
-export function isPlanCustomPricing(plan: SubscriptionPlanConfig): boolean {
-  return Boolean(plan.customPricing) || plan.planId === 'corporate';
-}
-
-export function isPlanFree(plan: SubscriptionPlanConfig): boolean {
-  return !plan.customPricing && plan.monthlyPriceUsd === 0 && plan.annualPriceUsd === 0;
-}
 
 function buildPlanReasons(
   planId: string,
@@ -132,12 +125,10 @@ export function recommendSubscriptionPlan(
     plans[0];
 
   const resolvedId = matchedPlan?.planId ?? targetPlanId;
-  const annualOnly = matchedPlan ? isPlanAnnualOnly(matchedPlan) : false;
-  const oneTime = matchedPlan ? isPlanOneTime(matchedPlan) : false;
-  const custom = matchedPlan ? isPlanCustomPricing(matchedPlan) : false;
-  const free = matchedPlan ? isPlanFree(matchedPlan) : false;
+  const preferredCycle: SubscriptionBillingCycle = capSet.has('annual_savings') ? 'annual' : 'monthly';
+  const baseOffer = matchedPlan ? resolvePlanOffer(matchedPlan, preferredCycle) : null;
   const recommendedCycle: 'monthly' | 'annual' =
-    annualOnly || (!free && !oneTime && !custom && capSet.has('annual_savings'))
+    baseOffer && (baseOffer.isAnnualOnly || (!baseOffer.isFree && !baseOffer.isOneTime && !baseOffer.isCustomPricing && capSet.has('annual_savings')))
       ? 'annual'
       : 'monthly';
 
@@ -147,10 +138,7 @@ export function recommendSubscriptionPlan(
     capSet.has('multi_jurisdiction'),
   );
 
-  const annualSavingsUsd =
-    matchedPlan && matchedPlan.monthlyPriceUsd > 0 && matchedPlan.annualPriceUsd > 0
-      ? Math.max(0, matchedPlan.monthlyPriceUsd * 12 - matchedPlan.annualPriceUsd)
-      : 0;
+  const annualSavingsUsd = baseOffer?.annualSavingsUsd ?? 0;
 
   if (recommendedCycle === 'annual' && annualSavingsUsd > 0) {
     reasons.push(
@@ -158,18 +146,9 @@ export function recommendSubscriptionPlan(
     );
   }
 
-  let estimatedUnitCostLabel: string | undefined;
-  if (matchedPlan && !free && !custom && matchedPlan.monthlyQuota > 0) {
-    const effectiveAmount = oneTime
-      ? matchedPlan.monthlyPriceUsd
-      : recommendedCycle === 'annual' && matchedPlan.annualPriceUsd > 0
-        ? matchedPlan.annualPriceUsd / 12
-        : matchedPlan.monthlyPriceUsd;
-    if (effectiveAmount > 0) {
-      const unitCost = effectiveAmount / matchedPlan.monthlyQuota;
-      estimatedUnitCostLabel = `~$${unitCost.toFixed(2)} USD / clasificación al tope de cuota`;
-    }
-  }
+  const unitCost = baseOffer?.estimatedUnitCostUsd ?? null;
+  const estimatedUnitCostLabel =
+    unitCost !== null ? `~$${unitCost.toFixed(2)} USD / clasificación al tope de cuota` : undefined;
 
   return {
     planId: resolvedId,

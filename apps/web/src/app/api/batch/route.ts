@@ -1,6 +1,6 @@
 import { SUPPORTED_LIVE_COUNTRIES, isSupportedLiveCountry } from '@tariffos/agent';
-import { checkTenantQuota, formatQuotaErrorResponse, resolveCloudTenantContext } from '@/lib/agent/cloud-session';
-import { dispatchBatchJob } from '@/lib/inngest/batch-dispatch';
+import { checkTenantQuota, formatQuotaErrorResponse } from '@tariffos/runtime';
+import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import {
   extractMultipartBatchPayload,
   parseJsonBatch,
@@ -8,6 +8,7 @@ import {
   type ParsedBatchPayload,
 } from '@/lib/inngest/batch-request-parser';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
+import { dispatchWebBatchJob } from '@/lib/web-runtime';
 
 export async function POST(request: Request): Promise<Response> {
   const cloudMode = isCloudModeEnabled();
@@ -27,7 +28,6 @@ export async function POST(request: Request): Promise<Response> {
   const isMultipart = contentType.includes('multipart/form-data');
 
   let payload: ParsedBatchPayload;
-  let preQuotaCount = 1;
   let quotaPrechecked = false;
 
   if (isMultipart) {
@@ -67,7 +67,6 @@ export async function POST(request: Request): Promise<Response> {
     const jsonPayload = await parseJsonBatch(request, { cloudMode, tenantId: cloudTenantId });
     if (jsonPayload instanceof Response) return jsonPayload;
     payload = jsonPayload;
-    preQuotaCount = Math.max(1, payload.items.length || 1);
   }
 
   const hasDeferredStorage = Boolean(payload.storageKey && payload.deferExtraction);
@@ -78,34 +77,8 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  if (cloudMode && !quotaPrechecked) {
-    if (!isSupportedLiveCountry(payload.countryCode)) {
-      return Response.json(
-        {
-          error: `La jurisdicción ${payload.countryCode} aún no tiene arancel cargado en modo Cloud. Disponible actualmente: ${SUPPORTED_LIVE_COUNTRIES.join(', ')}.`,
-          countryCode: payload.countryCode,
-          supportedCountries: [...SUPPORTED_LIVE_COUNTRIES],
-        },
-        { status: 422 },
-      );
-    }
-    const quota = await checkTenantQuota(cloudTenantId, {
-      requestedCount: preQuotaCount,
-      isBatch: true,
-      ...(cloudIsSuperAdmin ? { isSuperAdmin: true } : {}),
-    });
-    if (!quota.allowed) {
-      const formatted = formatQuotaErrorResponse(quota.reason, { isBatch: true });
-      return Response.json(
-        { error: formatted.error, reason: formatted.reason },
-        { status: formatted.status },
-      );
-    }
-    quotaPrechecked = true;
-  }
-
-  const skipInitialQuotaCheck = quotaPrechecked && payload.items.length <= preQuotaCount;
-  const dispatched = await dispatchBatchJob({
+  const skipInitialQuotaCheck = isMultipart && quotaPrechecked && payload.items.length <= 1;
+  const dispatched = await dispatchWebBatchJob({
     filingId: payload.filingId,
     tenantId: cloudTenantId,
     userId: cloudUserId,

@@ -3,12 +3,12 @@ import {
   A2UIMerceologicalSheetSchema,
   GroundingSourceSchema,
 } from './a2ui-merceology.js';
+import { A2UIBatchManifestComponentSchema } from './a2ui-batch.js';
 import {
-  A2UIBatchManifestComponentSchema,
   A2UIClassificationFlagSchema,
   A2UIRejectedAlternativeSchema,
   A2UIRgiPathStepSchema,
-} from './a2ui-batch.js';
+} from './a2ui-shared.js';
 
 export const IncotermCodeSchema = z.enum(['EXW', 'FOB', 'CFR', 'CIF', 'DDP']);
 

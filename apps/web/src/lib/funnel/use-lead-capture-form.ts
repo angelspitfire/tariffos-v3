@@ -49,7 +49,7 @@ async function submitLeadRequest(params: {
           intents: values.intents,
           enterpriseTeam: showEnterpriseFields ? values.enterpriseTeam : undefined,
           enterpriseModules: showEnterpriseFields ? values.enterpriseModules : undefined,
-          notes: showEnterpriseFields ? values.notes : '',
+          notes: values.notes,
         }),
         source: 'landing_contact_form',
         landingPath,

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BrandSealIcon } from './BrandSealIcon';
 
 export interface BrandMarkProps {
   href?: string;
@@ -33,33 +34,7 @@ export function BrandMark({
       aria-label="Haforis, ir al inicio"
       className="inline-flex items-center gap-2 text-ink-primary whitespace-nowrap shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-brand"
     >
-      <svg
-        data-brand-seal="true"
-        width={iconPx}
-        height={iconPx}
-        viewBox="0 0 48 48"
-        fill="none"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <circle
-          cx="24"
-          cy="24"
-          r="17"
-          stroke="currentColor"
-          strokeWidth="5"
-          strokeDasharray="86 21"
-          strokeLinecap="round"
-          transform="rotate(-30 24 24)"
-        />
-        <path
-          d="M16 25l6 6 11-13"
-          stroke="var(--accent-brand)"
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <BrandSealIcon size={iconPx} brandSealAttr />
       <span
         translate="no"
         className={`font-display ${WORDMARK_SIZE[size]} font-semibold tracking-[-0.035em] text-ink-primary`}

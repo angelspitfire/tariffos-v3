@@ -1,19 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AgencyRole, ApprovalWorkflowMode, CanvasTabType, SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
-import type { WorkspaceToastState } from '@/components/workspace/atoms/WorkspaceToastBanner';
-import { getJurisdictionById } from './jurisdictions';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import type { AgencyRole, ApprovalWorkflowMode, SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
+import { createEveSyntheticThreadId } from './active-task-pool';
 import { createWorkspacePersistence } from './persistence';
-import { buildSkuPrecedentFromMessage, getLatestCanvasComponents } from './thread-mutations';
-import { DEFAULT_USER_PROFILE, type WorkspaceMessage, type WorkspaceThread, type WorkspaceToast } from './types';
+import { buildSkuPrecedentFromMessage } from './thread-mutations';
+import type { WorkspaceMessage, WorkspaceToast } from './types';
 import { useUndoableDelete, type UndoToastAction } from './use-undoable-delete';
 import { useWorkspaceAttachments } from './use-workspace-attachments';
 import { useWorkspaceHydration } from './use-workspace-hydration';
-import { useWorkspaceOverlayMutations } from './use-workspace-overlay-mutations';
-import { useWorkspaceProcessActions } from './use-workspace-process-actions';
-import { resolveWorkspaceActorName, useWorkspaceThreadSync } from './use-workspace-thread-sync';
-import type { WorkspaceOverlayState } from './workspace-overlay';
+import { buildWorkspaceSessionActions } from './workspace-session-actions';
+import { selectActiveThread, selectActorName, selectJurisdiction } from './workspace-session-selectors';
+import {
+  createInitialWorkspaceSessionState,
+  workspaceSessionReducer,
+  type WorkspaceSessionAction,
+  type WorkspaceSessionState,
+} from './workspace-session-store';
 
 const DEFAULT_TOAST_MS = 2800;
 
@@ -21,128 +24,126 @@ export interface UseWorkspaceStateOptions {
   currentUser?: { userId?: string; fullName?: string; role?: AgencyRole } | null;
 }
 
+/** Single React adapter owning the headless workspace session store and persistence side-effects. */
 export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
   const persistence = useMemo(() => createWorkspacePersistence(), []);
-  const [threads, setThreads] = useState<WorkspaceThread[]>([]);
-  const [threadsLoading, setThreadsLoading] = useState(true);
-  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
-  const [selectedCanvasMsgId, setSelectedCanvasMsgId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<CanvasTabType>('dossier');
-  const [skuPrecedents, setSkuPrecedents] = useState<SkuPrecedent[]>([]);
-  const [profile, setProfile] = useState<UserProfileSettings>(DEFAULT_USER_PROFILE);
-  const [toast, setToast] = useState<WorkspaceToastState | null>(null);
+  const [state, setState] = useState<WorkspaceSessionState>(() => createInitialWorkspaceSessionState());
+  const stateRef = useRef(state);
 
-  const threadsRef = useRef<WorkspaceThread[]>([]);
-  const activeThreadIdRef = useRef<string | null>(null);
-  const skuRef = useRef<SkuPrecedent[]>([]);
-  const overlayRef = useRef<WorkspaceOverlayState>({});
-  useEffect(() => {
-    threadsRef.current = threads;
-    activeThreadIdRef.current = activeThreadId;
-    skuRef.current = skuPrecedents;
-  }, [threads, activeThreadId, skuPrecedents]);
-
-  const jurisdiction = useMemo(() => getJurisdictionById(profile.defaultJurisdictionId), [profile.defaultJurisdictionId]);
-  const activeThread = useMemo(() => threads.find((t) => t.id === activeThreadId) ?? null, [threads, activeThreadId]);
-  const canvasComponents = useMemo(() => getLatestCanvasComponents(activeThread, selectedCanvasMsgId), [activeThread, selectedCanvasMsgId]);
-
-  const dismissToast = useCallback(() => setToast(null), []);
-  const pushToast = useCallback((title: string, variant: WorkspaceToast['variant'] = 'info', action?: UndoToastAction) => {
-    const id = `toast-${Date.now()}`;
-    setToast({ id, title, variant, actionLabel: action?.actionLabel, onAction: action?.onAction });
-    window.setTimeout(() => setToast((curr) => (curr?.id === id ? null : curr)), action?.durationMs ?? DEFAULT_TOAST_MS);
+  const dispatch = useCallback((action: WorkspaceSessionAction): WorkspaceSessionState => {
+    const next = workspaceSessionReducer(stateRef.current, action);
+    stateRef.current = next;
+    setState(next);
+    return next;
   }, []);
+
+  const persistChangedThread = useCallback(
+    (nextState: WorkspaceSessionState, threadId: string) => {
+      const saved = nextState.threads.find((t) => t.id === threadId);
+      if (saved) void persistence.saveThread(saved);
+      return saved;
+    },
+    [persistence],
+  );
+
+  const dismissToast = useCallback(() => dispatch({ type: 'DISMISS_TOAST' }), [dispatch]);
+  const pushToast = useCallback(
+    (title: string, variant: WorkspaceToast['variant'] = 'info', action?: UndoToastAction) => {
+      const id = `toast-${Date.now()}`;
+      dispatch({ type: 'SHOW_TOAST', toast: { id, title, variant, actionLabel: action?.actionLabel, onAction: action?.onAction } });
+      window.setTimeout(() => dispatch({ type: 'DISMISS_TOAST', toastId: id }), action?.durationMs ?? DEFAULT_TOAST_MS);
+    },
+    [dispatch],
+  );
+
   const { scheduleDelete } = useUndoableDelete(pushToast, dismissToast);
-
-  useWorkspaceHydration({ persistence, threadsRef, activeThreadIdRef, setThreads, setThreadsLoading, setActiveThreadId, setSkuPrecedents, setProfile });
-
-  const persistThread = useCallback((nextThread: WorkspaceThread) => {
-    const prev = threadsRef.current;
-    const updated = (prev.some((t) => t.id === nextThread.id) ? prev.map((t) => (t.id === nextThread.id ? nextThread : t)) : [nextThread, ...prev])
-      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    threadsRef.current = updated;
-    setThreads(updated);
-    void persistence.saveThread(nextThread);
-  }, [persistence]);
-
-  const ensureActiveThreadId = useCallback((): string => {
-    if (activeThreadIdRef.current) return activeThreadIdRef.current;
-    const id = `thread-eve-${Date.now()}`;
-    activeThreadIdRef.current = id;
-    setActiveThreadId(id);
-    return id;
-  }, []);
-
-  const processActions = useWorkspaceProcessActions({
-    persistence, threadsRef, activeThreadIdRef, overlayRef, selectedCanvasMsgId, profile, currentUser: options?.currentUser,
-    setThreads, setActiveThreadId, setSelectedCanvasMsgId, persistThread, pushToast,
-  });
-  const overlayMutations = useWorkspaceOverlayMutations({ activeThread, selectedCanvasMsgId, overlayRef, persistThread, pushToast });
-  const threadSync = useWorkspaceThreadSync({
-    persistence, threadsRef, activeThreadIdRef, overlayRef, jurisdictionId: jurisdiction.id,
-    actorName: resolveWorkspaceActorName(profile, options?.currentUser), actorUserId: options?.currentUser?.userId,
-    autoOpenCanvas: profile.autoOpenCanvas, ensureActiveThreadId, persistThread, setActiveThreadId, setSelectedCanvasMsgId, setActiveTab,
-  });
+  useWorkspaceHydration(persistence, dispatch);
   const attachments = useWorkspaceAttachments();
 
+  const activeThread = useMemo(() => selectActiveThread(state), [state]);
+  const jurisdiction = useMemo(() => selectJurisdiction(state), [state]);
+  const actorName = useMemo(() => selectActorName(state.profile, options?.currentUser), [options?.currentUser, state.profile]);
+
+  const ensureActiveThreadId = useCallback((): string => {
+    const current = stateRef.current.activeThreadId;
+    if (current) return current;
+    const id = createEveSyntheticThreadId(Date.now());
+    dispatch({ type: 'SET_ACTIVE_THREAD', threadId: id });
+    return id;
+  }, [dispatch]);
+
+  const selectThread = useCallback(async (threadId: string) => {
+    dispatch({ type: 'SET_ACTIVE_THREAD', threadId });
+    const target = stateRef.current.threads.find((t) => t.id === threadId);
+    if (target && target.messagesLoaded === false && persistence.loadThreadDetail) {
+      const full = await persistence.loadThreadDetail(threadId).catch(() => null);
+      if (full) dispatch({ type: 'REPLACE_THREAD_DETAIL', thread: full });
+    }
+  }, [dispatch, persistence]);
+
   const updateProfile = useCallback((patch: Partial<UserProfileSettings>) => {
-    const next: UserProfileSettings = { ...profile, ...patch, updatedAt: new Date().toISOString() };
-    setProfile(next);
-    void persistence.saveUserProfile(next);
-  }, [persistence, profile]);
+    const next = dispatch({ type: 'UPDATE_PROFILE', patch, now: new Date().toISOString() });
+    void persistence.saveUserProfile(next.profile);
+  }, [dispatch, persistence]);
 
   const saveSku = useCallback((precedent: SkuPrecedent) => {
-    setSkuPrecedents((prev) => [precedent, ...prev.filter((p) => p.id !== precedent.id)]);
+    dispatch({ type: 'SAVE_SKU', precedent });
     void persistence.saveSkuPrecedent(precedent);
     pushToast(`SKU ${precedent.sku} guardado en catálogo.`, 'success');
-  }, [persistence, pushToast]);
+  }, [dispatch, persistence, pushToast]);
 
   const saveSkuFromMessage = useCallback((message?: WorkspaceMessage) => {
-    const target = message ?? [...(activeThread?.messages ?? [])].reverse().find((m) => m.role === 'assistant' && m.envelope);
-    const precedent = target ? buildSkuPrecedentFromMessage(target, profile) : null;
+    const target = message ?? [...(selectActiveThread(stateRef.current)?.messages ?? [])].reverse().find((m) => m.role === 'assistant' && m.envelope);
+    const precedent = target ? buildSkuPrecedentFromMessage(target, stateRef.current.profile) : null;
     if (precedent) saveSku(precedent);
-  }, [activeThread, profile, saveSku]);
+  }, [saveSku]);
 
   const deleteSku = useCallback((id: string) => {
-    const removed = skuRef.current.find((p) => p.id === id);
+    const removed = stateRef.current.skuPrecedents.find((p) => p.id === id);
     if (!removed) return;
-    setSkuPrecedents((prev) => prev.filter((p) => p.id !== id));
-    scheduleDelete({ key: `sku:${id}`, toastTitle: `SKU ${removed.sku} eliminado.`, onRestore: () => setSkuPrecedents((prev) => (prev.some((p) => p.id === id) ? prev : [removed, ...prev])), onCommit: () => { void persistence.deleteSkuPrecedent(id); } });
-  }, [persistence, scheduleDelete]);
+    dispatch({ type: 'REMOVE_SKU', id });
+    scheduleDelete({
+      key: `sku:${id}`, toastTitle: `SKU ${removed.sku} eliminado.`,
+      onRestore: () => dispatch({ type: 'RESTORE_SKU', precedent: removed }),
+      onCommit: () => { void persistence.deleteSkuPrecedent(id); },
+    });
+  }, [dispatch, persistence, scheduleDelete]);
 
   const deleteThread = useCallback((threadId: string) => {
-    const removed = threadsRef.current.find((t) => t.id === threadId);
+    const removed = stateRef.current.threads.find((t) => t.id === threadId);
     if (!removed) return;
-    const wasActive = activeThreadIdRef.current === threadId;
-    const remaining = threadsRef.current.filter((t) => t.id !== threadId);
-    threadsRef.current = remaining; setThreads(remaining);
-    if (wasActive) { activeThreadIdRef.current = null; setActiveThreadId(null); setSelectedCanvasMsgId(null); }
+    const wasActive = stateRef.current.activeThreadId === threadId;
+    dispatch({ type: 'REMOVE_THREAD', threadId });
     scheduleDelete({
       key: `thread:${threadId}`, toastTitle: `Conversación «${removed.title}» eliminada.`,
-      onRestore: () => {
-        const restored = [removed, ...threadsRef.current.filter((t) => t.id !== threadId)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-        threadsRef.current = restored; setThreads(restored);
-        if (wasActive) { activeThreadIdRef.current = threadId; setActiveThreadId(threadId); }
-      },
+      onRestore: () => dispatch({ type: 'RESTORE_THREAD', thread: removed, restoreActive: wasActive }),
       onCommit: () => { void persistence.deleteThread(threadId); },
     });
-  }, [persistence, scheduleDelete]);
+  }, [dispatch, persistence, scheduleDelete]);
 
   const clearLocalData = useCallback(async () => {
     await persistence.clearLocal();
     if (typeof window !== 'undefined') { window.localStorage.clear(); window.sessionStorage.clear(); }
-    threadsRef.current = []; activeThreadIdRef.current = null; overlayRef.current = {};
-    setThreads([]); setSkuPrecedents([]); setActiveThreadId(null); setSelectedCanvasMsgId(null);
+    dispatch({ type: 'CLEAR_LOCAL' });
     pushToast('Caché local e IndexedDB limpiados.', 'info');
-  }, [persistence, pushToast]);
+  }, [dispatch, persistence, pushToast]);
+
+  const actions = useMemo(
+    () => buildWorkspaceSessionActions({
+      getState: () => stateRef.current, dispatch, persistChangedThread, ensureActiveThreadId,
+      persistence, actorName, currentUser: options?.currentUser, pushToast,
+    }),
+    [actorName, dispatch, ensureActiveThreadId, options?.currentUser, persistChangedThread, persistence, pushToast],
+  );
 
   return {
-    threads, threadsLoading, activeThread, activeThreadId, selectedCanvasMsgId, canvasComponents, activeTab,
-    jurisdiction, skuPrecedents, profile, toast, ...attachments, ...processActions, ...overlayMutations, ...threadSync,
-    setActiveTab, setActiveThreadId, setSelectedCanvasMsgId,
-    setJurisdictionId: (id: string) => updateProfile({ defaultJurisdictionId: id }),
-    setApprovalWorkflowMode: (mode: ApprovalWorkflowMode) => updateProfile({ approvalWorkflowMode: mode }),
-    updateProfile, startNewThread: () => { activeThreadIdRef.current = null; setActiveThreadId(null); setSelectedCanvasMsgId(null); },
-    deleteThread, clearLocalData, saveSku, saveSkuFromMessage, deleteSku, pushToast,
+    threads: state.threads, threadsLoading: state.threadsLoading, activeThread, activeThreadId: state.activeThreadId,
+    jurisdiction, skuPrecedents: state.skuPrecedents, profile: state.profile, toast: state.toast, ...attachments,
+    ...actions,
+    setActiveThreadId: useCallback((threadId: string | null) => dispatch({ type: 'SET_ACTIVE_THREAD', threadId }), [dispatch]),
+    setJurisdictionId: useCallback((id: string) => updateProfile({ defaultJurisdictionId: id }), [updateProfile]),
+    setApprovalWorkflowMode: useCallback((mode: ApprovalWorkflowMode) => updateProfile({ approvalWorkflowMode: mode }), [updateProfile]),
+    updateProfile, startNewThread: useCallback(() => dispatch({ type: 'SET_ACTIVE_THREAD', threadId: null }), [dispatch]),
+    selectThread, deleteThread, clearLocalData, saveSku, saveSkuFromMessage, deleteSku, pushToast,
   };
 }

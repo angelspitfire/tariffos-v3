@@ -1,11 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { buildUnifiedLiveTasks, type QueuedBatchRef, type UnifiedLiveTask } from './active-task-pool';
+import type { ApprovalWorkflowMode, JurisdictionConfig } from '@tariffos/shared-types';
+import {
+  buildUnifiedLiveTasks,
+  createEveSyntheticThreadId,
+  resolveSlotTargetThreadId,
+  type UnifiedLiveTask,
+} from './active-task-pool';
 import { mergePendingCanvasArtifacts } from './canvas-streaming';
-import type { WorkspaceMessage, WorkspaceThread, WorkspaceToast } from './types';
+import type { ActiveThreadBatchJob, WorkspaceMessage, WorkspaceThread, WorkspaceToast } from './types';
 import { useActiveTaskPool } from './use-active-task-pool';
-import type { BatchBannerState } from './use-batch-job';
+import { useBatchJob } from './use-batch-job';
+import { findPendingBatchJobThread, hasCompletedBatchMessage } from './workspace-shell-helpers';
 
 interface UseWorkspaceTaskBridgeParams {
   threads: readonly WorkspaceThread[];
@@ -13,25 +20,57 @@ interface UseWorkspaceTaskBridgeParams {
   activeThreadId: string | null;
   analyticsOpen: boolean;
   showDemoFallback: boolean;
-  batchBanner: BatchBannerState | null;
-  batchBanners?: readonly BatchBannerState[];
+  jurisdiction: JurisdictionConfig;
+  deepMode: boolean;
+  approvalWorkflowMode?: ApprovalWorkflowMode;
   bindEveSessionId: (sessionId: string, explicitThreadId?: string) => string;
+  attachThreadBatchJob: (threadId: string, job: ActiveThreadBatchJob) => string;
+  ingestExternalMessage: (msg: WorkspaceMessage, targetThreadId?: string | null) => string;
   syncChatMessages: (synced: readonly WorkspaceMessage[], latestCanvasMsgId: string | null, explicitThreadId?: string) => string;
-  onJumpToThread: (id: string) => void;
-  onBatchQueued?: (threadId: string | null, slotKey: string, job: QueuedBatchRef) => void;
+  selectThread: (id: string) => Promise<void> | void;
+  onGoToChat: () => void;
   pushToast: (title: string, variant?: WorkspaceToast['variant'], action?: { actionLabel: string; onAction: () => void; durationMs?: number }) => void;
 }
 
-/** Coordinates active & background Eve task slots, unified live indicators, and completion toasts. */
+/** Coordinates active/background Eve task slots, Inngest batch tracking, F5 recovery, and completion toasts. */
 export function useWorkspaceTaskBridge({
-  threads, visibleThreads, activeThreadId, analyticsOpen, showDemoFallback, batchBanner, batchBanners,
-  bindEveSessionId, syncChatMessages, onJumpToThread, onBatchQueued, pushToast,
+  threads, visibleThreads, activeThreadId, analyticsOpen, showDemoFallback,
+  jurisdiction, deepMode, approvalWorkflowMode,
+  bindEveSessionId, attachThreadBatchJob, ingestExternalMessage, syncChatMessages, selectThread, onGoToChat, pushToast,
 }: UseWorkspaceTaskBridgeParams) {
-  const jumpRef = useRef(onJumpToThread);
-  const queuedRef = useRef(onBatchQueued);
-  useEffect(() => {
-    jumpRef.current = onJumpToThread;
-    queuedRef.current = onBatchQueued;
+  const poolBridgeRef = useRef<{
+    activeSlotKey: string;
+    activateThread: (threadId: string, eveSessionId: string | null, title?: string) => string;
+    bindSlotThread: (slotKey: string, threadId: string, eveSessionId?: string | null) => void;
+  } | null>(null);
+
+  const selectThreadAndGo = useCallback((id: string) => {
+    const t = threads.find((x) => x.id === id);
+    poolBridgeRef.current?.activateThread(id, t?.eveSessionId ?? null, t?.title);
+    void selectThread(id);
+    onGoToChat();
+  }, [onGoToChat, selectThread, threads]);
+
+  const batchJob = useBatchJob({
+    jurisdiction,
+    deepMode,
+    approvalWorkflowMode,
+    activeThreadId,
+    onBatchCompleted: (msg, targetThreadId) => {
+      const id = ingestExternalMessage(msg, targetThreadId);
+      const bridge = poolBridgeRef.current;
+      if (bridge && (!targetThreadId || targetThreadId === activeThreadId)) {
+        bridge.bindSlotThread(bridge.activeSlotKey, id);
+      }
+      if (targetThreadId && targetThreadId !== activeThreadId) {
+        pushToast('Lote listo en otra conversación.', 'success', {
+          actionLabel: 'Abrir',
+          onAction: () => selectThreadAndGo(targetThreadId),
+          durationMs: 6000,
+        });
+      }
+    },
+    pushToast,
   });
 
   const taskPool = useActiveTaskPool({
@@ -39,16 +78,37 @@ export function useWorkspaceTaskBridge({
       const title = (slot.threadId ? threads.find((t) => t.id === slot.threadId)?.title : undefined) ?? slot.title;
       const shortTitle = title.length > 32 ? `${title.slice(0, 31)}…` : title;
       const label = report.hasFinishedCanvas ? `Dictamen listo en «${shortTitle}»` : `Tarea completada: «${shortTitle}»`;
-      pushToast(label, 'success', slot.threadId ? { actionLabel: 'Abrir', onAction: () => jumpRef.current(slot.threadId!), durationMs: 6000 } : undefined);
+      pushToast(label, 'success', slot.threadId ? { actionLabel: 'Abrir', onAction: () => selectThreadAndGo(slot.threadId!), durationMs: 6000 } : undefined);
     },
     onBatchQueued: (slot, job) => {
-      queuedRef.current?.(slot.threadId ?? null, slot.slotKey, job);
+      if (hasCompletedBatchMessage(threads, job.filingId)) return;
+      const resolvedThreadId =
+        resolveSlotTargetThreadId({
+          slotThreadId: slot.threadId ?? null,
+          activeThreadId,
+          slotKey: slot.slotKey,
+          activeSlotKey: taskPool.activeSlotKey,
+          fallbackToActiveThread: true,
+        }) ?? createEveSyntheticThreadId(slot.slotKey);
+      taskPool.bindSlotThread(slot.slotKey, resolvedThreadId);
+      attachThreadBatchJob(resolvedThreadId, { filingId: job.filingId, fileName: job.fileName, totalItems: job.totalItems, status: 'In progress' });
+      batchJob.attachBatchJob({ ...job, threadId: resolvedThreadId });
     },
   });
 
-  const activeSlotThreadId = taskPool.slots.find((s) => s.slotKey === taskPool.activeSlotKey)?.threadId ?? null;
   const { activateNewThread, activateThread, bindSlotThread, resolveSlotThreadId, activeSlotKey } = taskPool;
 
+  useEffect(() => {
+    poolBridgeRef.current = { activeSlotKey, activateThread, bindSlotThread };
+  }, [activeSlotKey, activateThread, bindSlotThread]);
+
+  useEffect(() => {
+    if (batchJob.activeJob?.filingId) return;
+    const pendingThread = findPendingBatchJobThread(threads);
+    if (pendingThread?.activeBatchJob) batchJob.attachBatchJob({ ...pendingThread.activeBatchJob, threadId: pendingThread.id });
+  }, [batchJob, threads]);
+
+  const activeSlotThreadId = taskPool.slots.find((s) => s.slotKey === activeSlotKey)?.threadId ?? null;
   useEffect(() => {
     const targetId = showDemoFallback ? null : activeThreadId;
     if (targetId === activeSlotThreadId) return;
@@ -59,8 +119,8 @@ export function useWorkspaceTaskBridge({
   }, [activateNewThread, activateThread, activeSlotThreadId, activeThreadId, showDemoFallback, threads]);
 
   const liveTasks = useMemo(
-    () => buildUnifiedLiveTasks(taskPool.slots, visibleThreads, batchBanners ?? batchBanner, activeThreadId),
-    [activeThreadId, batchBanner, batchBanners, taskPool.slots, visibleThreads],
+    () => buildUnifiedLiveTasks(taskPool.slots, visibleThreads, batchJob.bannerStates ?? batchJob.bannerState, activeThreadId),
+    [activeThreadId, batchJob.bannerState, batchJob.bannerStates, taskPool.slots, visibleThreads],
   );
   const liveTaskByThreadId = useMemo(() => {
     const map = new Map<string, UnifiedLiveTask>();
@@ -68,32 +128,24 @@ export function useWorkspaceTaskBridge({
     return map;
   }, [liveTasks]);
   const backgroundTasks = useMemo(
-    () =>
-      liveTasks.filter(
-        (t) =>
-          analyticsOpen ||
-          (t.kind === 'eve' ? t.slotKey !== activeSlotKey : Boolean(t.threadId && t.threadId !== activeThreadId)),
-      ),
+    () => liveTasks.filter((t) => analyticsOpen || (t.kind === 'eve' ? t.slotKey !== activeSlotKey : Boolean(t.threadId && t.threadId !== activeThreadId))),
     [activeSlotKey, activeThreadId, analyticsOpen, liveTasks],
   );
-  const activeBatchBanner =
-    batchBanner && (!batchBanner.threadId || batchBanner.threadId === activeThreadId) ? batchBanner : null;
-  const pendingArtifacts = useMemo(
-    () => mergePendingCanvasArtifacts(taskPool.activePendingArtifacts, activeBatchBanner),
-    [activeBatchBanner, taskPool.activePendingArtifacts],
-  );
+  const activeBatchBanner = batchJob.bannerState && (!batchJob.bannerState.threadId || batchJob.bannerState.threadId === activeThreadId) ? batchJob.bannerState : null;
+  const pendingArtifacts = useMemo(() => mergePendingCanvasArtifacts(taskPool.activePendingArtifacts, activeBatchBanner), [activeBatchBanner, taskPool.activePendingArtifacts]);
 
   const handleSessionIdDiscovered = useCallback((slotKey: string, sid: string) => {
-    const explicit = resolveSlotThreadId(slotKey) ?? (slotKey === activeSlotKey ? undefined : `thread-eve-${slotKey}`);
+    const explicit = resolveSlotTargetThreadId({ slotThreadId: resolveSlotThreadId(slotKey) ?? null, activeThreadId, slotKey, activeSlotKey });
     bindSlotThread(slotKey, bindEveSessionId(sid, explicit), sid);
-  }, [activeSlotKey, bindEveSessionId, bindSlotThread, resolveSlotThreadId]);
+  }, [activeSlotKey, activeThreadId, bindEveSessionId, bindSlotThread, resolveSlotThreadId]);
 
   const handleSyncChatMessages = useCallback((slotKey: string, msgs: WorkspaceMessage[], latestId: string | null) => {
-    const explicit = resolveSlotThreadId(slotKey) ?? (slotKey === activeSlotKey ? undefined : `thread-eve-${slotKey}`);
+    const explicit = resolveSlotTargetThreadId({ slotThreadId: resolveSlotThreadId(slotKey) ?? null, activeThreadId, slotKey, activeSlotKey });
     bindSlotThread(slotKey, syncChatMessages(msgs, latestId, explicit));
-  }, [activeSlotKey, bindSlotThread, resolveSlotThreadId, syncChatMessages]);
+  }, [activeSlotKey, activeThreadId, bindSlotThread, resolveSlotThreadId, syncChatMessages]);
 
   return {
+    batchJob,
     slots: taskPool.slots,
     activeSlotKey,
     pendingArtifacts,
@@ -107,5 +159,6 @@ export function useWorkspaceTaskBridge({
     removeSlotForThread: taskPool.removeSlotForThread,
     handleSessionIdDiscovered,
     handleSyncChatMessages,
+    selectThreadAndGo,
   };
 }

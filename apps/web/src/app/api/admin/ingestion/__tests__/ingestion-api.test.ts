@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminPermission } from '@tariffos/shared-types';
 import { getOfflineIngestionState, resetOfflineIngestionState } from '@/lib/admin/ingestion-offline-store';
 import { getOfflineAdminState, resetOfflineAdminState } from '@/lib/admin/offline-store';
-import { hasAdminPermission } from '@/lib/admin/permissions';
+import { hasAdminPermission } from '@tariffos/runtime';
 
 const mocks = vi.hoisted(() => ({
   role: 'super_admin' as 'user' | 'support' | 'ops_billing' | 'super_admin',

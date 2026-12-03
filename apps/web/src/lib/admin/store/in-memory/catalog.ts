@@ -3,7 +3,7 @@ import {
   aggregateModelStats,
   createOfflineDecisionArtifacts,
 } from '@/lib/admin/ai-quality-mapper';
-import { computeAvgTokensPerClassification, estimateTokenCostUsd } from '@/lib/admin/llm-pricing';
+import { computeAvgTokensPerClassification, estimateTokenCostUsd } from '@tariffos/runtime';
 import { appendOfflineAudit, findOfflinePlan, getOfflineAdminState } from '@/lib/admin/offline-store';
 import type { AdminStore } from '../types';
 

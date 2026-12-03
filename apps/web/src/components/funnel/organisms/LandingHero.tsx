@@ -29,8 +29,8 @@ export function LandingHero({
 }: LandingHeroProps) {
   const router = useRouter();
   const heroStageRef = useRef<HTMLElement | null>(null);
+  const heroStickyRef = useRef<HTMLDivElement | null>(null);
   const [heroPrompt, setHeroPrompt] = useState('');
-  const [morphProgress, setMorphProgress] = useState(0);
   const hasClientSession = useHasMockSession();
 
   const isAuthenticated =
@@ -80,11 +80,14 @@ export function LandingHero({
         ref={heroStageRef}
         className="relative haforis-hero-light lg:h-[155vh]"
       >
-        <div className="lg:sticky lg:top-0 lg:h-screen overflow-hidden flex flex-col justify-between pt-24 pb-8 sm:pt-28 sm:pb-10 min-h-[min(100svh,780px)]">
-          <HeroOrbitalParticles heroRef={heroStageRef} onMorphChange={setMorphProgress} />
+        <div
+          ref={heroStickyRef}
+          className="group/hero lg:sticky lg:top-0 lg:h-screen overflow-hidden flex flex-col justify-between pt-24 pb-8 sm:pt-28 sm:pb-10 min-h-[min(100svh,780px)]"
+        >
+          <HeroOrbitalParticles heroRef={heroStageRef} morphTargetRef={heroStickyRef} />
 
           <div
-            style={{ transform: `translateY(${-morphProgress * 18}px)` }}
+            style={{ transform: 'translateY(calc(var(--hero-morph, 0) * -18px))' }}
             className="relative z-10 w-full max-w-4xl mx-auto px-4 text-center space-y-3 tos-rise"
           >
             <p className="text-xs sm:text-sm text-ink-muted">
@@ -99,10 +102,7 @@ export function LandingHero({
           </div>
 
           <div className="relative z-10 my-5 lg:my-0">
-            <HeroQuickTryBar
-              morphProgress={morphProgress}
-              onSelectSample={handleSelectQuickSample}
-            />
+            <HeroQuickTryBar onSelectSample={handleSelectQuickSample} />
           </div>
 
           <div className="relative z-10 w-full max-w-4xl mx-auto px-4 text-center space-y-3">

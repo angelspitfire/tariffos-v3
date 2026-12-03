@@ -1,7 +1,7 @@
 import { prisma } from '@tariffos/database';
 import { toManualPaymentRecord } from '@/lib/admin/payment-mapper';
 import { PAYMENT_RECEIPTS_BUCKET } from '@/lib/funnel/receipt-upload';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { createSupabaseAdminClient } from '@tariffos/runtime';
 import type { AdminStore } from '../types';
 import { writeCloudAdminAudit } from './audit-writer';
 
