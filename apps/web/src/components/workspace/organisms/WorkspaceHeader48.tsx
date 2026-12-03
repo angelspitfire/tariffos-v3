@@ -63,11 +63,14 @@ function HeaderCanvasButton({
       onClick={onToggle}
       aria-pressed={visible}
       aria-label={resolveCanvasToggleLabel(visible, generating, readyCount)}
-      className={`${ICON_BTN} border ${
-        visible ? 'border-accent-border bg-accent-soft text-accent-ink' : 'border-border-subtle bg-surface-panel text-ink-secondary'
+      className={`relative inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+        visible
+          ? 'border-accent-border bg-accent-soft text-accent-ink'
+          : 'border-border-subtle bg-surface-panel text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
       }`}
     >
-      <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+      <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span className="hidden sm:inline">Canvas</span>
       {!visible && generating ? (
         <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface-panel bg-accent-brand tos-live-dot" aria-hidden="true" />
       ) : !visible && readyCount > 0 ? (
