@@ -135,6 +135,7 @@ export async function executeChunkedBatchPlan(
 
   const byLineId = new Map<string, ClassificationLinePayload>();
   let blockedByPreGate = 0;
+  let pendingMerceology = 0;
   let tier0Hits = 0;
   let tier1Hits = 0;
   let tier2Hits = 0;
@@ -144,6 +145,7 @@ export async function executeChunkedBatchPlan(
     if (!template) continue;
     const count = group.members.length;
     if (template.tierUsed === 'pre_gate_blocked') blockedByPreGate += count;
+    else if (template.tierUsed === 'pending_merceology') pendingMerceology += count;
     else if (template.tierUsed === 'tier0_sku') tier0Hits += count;
     else if (template.tierUsed === 'tier1_fast') tier1Hits += count;
     else if (template.tierUsed === 'tier2_rgi') tier2Hits += count;
@@ -172,6 +174,7 @@ export async function executeChunkedBatchPlan(
       totalLines: lines.length,
       uniqueItems: representatives.length,
       blockedByPreGate,
+      pendingMerceology,
       tier0Hits,
       tier1Hits,
       tier2Hits,

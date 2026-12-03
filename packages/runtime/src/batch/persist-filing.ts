@@ -6,7 +6,10 @@ const BULK_LINE_CHUNK_SIZE = 100;
 const BATCH_PERSIST_TIMEOUT_MS = 15_000;
 
 /** Maps a classification line outcome into DB FilingLine status. */
-export function mapLineStatus(line: ClassificationLinePayload): 'AUTO' | 'CONFIRM' | 'BLOCKED' {
+export function mapLineStatus(line: ClassificationLinePayload): 'AUTO' | 'CONFIRM' | 'BLOCKED' | 'NEEDS_INFO' {
+  if (line.tierUsed === 'pending_merceology') {
+    return 'NEEDS_INFO';
+  }
   if (line.tierUsed === 'pre_gate_blocked' || line.flags.some((f) => f.type === 'blocking')) {
     return 'BLOCKED';
   }

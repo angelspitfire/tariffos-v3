@@ -61,7 +61,9 @@ export function buildTriageInputFromRawMessages(
         if (typeof canvas.hsCode === 'string' && !primaryHsCode) primaryHsCode = canvas.hsCode;
         if (typeof canvas.reviewStatus === 'string') {
           dossierReviewStatus = canvas.reviewStatus as DossierReviewStatus;
-          if (dossierReviewStatus === 'in_review') hasCriticalOga = true;
+          if (dossierReviewStatus === 'in_review' && canvas.merceologyStatus !== 'PENDING_MERCEOLOGY') {
+            hasCriticalOga = true;
+          }
         }
       } else if (canvas.type === 'calculator') {
         hasCalculator = true;

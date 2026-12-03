@@ -12,6 +12,7 @@ export interface BatchSummary {
   autoClassifiedCount: number;
   proposedReviewCount: number;
   blockedCount: number;
+  pendingMerceologyCount?: number;
   averageConfidencePct: number;
   totalCifUsd: number;
   totalDutiesUsd: number;
@@ -48,6 +49,7 @@ export function buildBatchSummary(lines: readonly ClassificationLinePayload[]): 
   let autoClassifiedCount = 0;
   let proposedReviewCount = 0;
   let blockedCount = 0;
+  let pendingMerceologyCount = 0;
   let confidenceSum = 0;
   let totalCifUsd = 0;
   let totalDutiesUsd = 0;
@@ -59,7 +61,10 @@ export function buildBatchSummary(lines: readonly ClassificationLinePayload[]): 
     totalDutiesUsd += line.duties.arancelAmount;
     totalIvaUsd += line.duties.ivaAmount;
 
-    if (line.tierUsed === 'pre_gate_blocked' || line.flags.some((f) => f.type === 'blocking')) {
+    if (line.tierUsed === 'pending_merceology') {
+      pendingMerceologyCount += 1;
+      proposedReviewCount += 1;
+    } else if (line.tierUsed === 'pre_gate_blocked' || line.flags.some((f) => f.type === 'blocking')) {
       blockedCount += 1;
     } else if (line.confidencePct >= AUTO_CLASSIFY_CONFIDENCE_THRESHOLD && line.verifiedAgainstDb) {
       autoClassifiedCount += 1;
@@ -73,6 +78,7 @@ export function buildBatchSummary(lines: readonly ClassificationLinePayload[]): 
     autoClassifiedCount,
     proposedReviewCount,
     blockedCount,
+    ...(pendingMerceologyCount > 0 ? { pendingMerceologyCount } : {}),
     averageConfidencePct: Math.round(confidenceSum / lines.length),
     totalCifUsd: roundCurrency(totalCifUsd),
     totalDutiesUsd: roundCurrency(totalDutiesUsd),

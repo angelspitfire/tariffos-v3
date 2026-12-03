@@ -139,5 +139,17 @@ describe('Inngest batch helpers', () => {
       totalDutiesUsd: 210,
       totalIvaUsd: 273.6,
     });
+
+    const pendingLine: ClassificationLinePayload = {
+      ...lines[1]!,
+      lineId: 'line-pm',
+      tierUsed: 'pending_merceology' as never,
+      verifiedAgainstDb: false,
+      confidencePct: 0,
+    };
+    const pendingSummary = buildBatchSummary([lines[0]!, pendingLine]);
+    expect(pendingSummary.blockedCount).toBe(0);
+    expect(pendingSummary.proposedReviewCount).toBe(1);
+    expect((pendingSummary as { pendingMerceologyCount?: number }).pendingMerceologyCount).toBe(1);
   });
 });

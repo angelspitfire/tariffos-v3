@@ -103,7 +103,7 @@ export function AiQualityInspector() {
                     <span className="font-mono font-bold text-accent-ink">{item.hsCode}</span>
                     <span className="font-semibold text-ink-primary truncate max-w-md">{item.query}</span>
                     <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${item.verifiedAgainstDb ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
-                      {item.verifiedAgainstDb ? 'Verificado' : 'Sin verificar'}
+                      {item.tierUsed === 'pending_merceology' ? 'Pendiente Merceología' : item.verifiedAgainstDb ? 'Verificado' : 'Sin verificar'}
                     </span>
                   </div>
                   <div className="text-[11px] text-ink-muted flex flex-wrap gap-2">

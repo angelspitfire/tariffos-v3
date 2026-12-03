@@ -130,6 +130,52 @@ describe('a2ui-batch-mapper', () => {
     expect(second?.merceologicalSheet).toBeDefined();
   });
 
+  it('maps pending_merceology line with PENDING_MERCEOLOGY status and clickable options from merceologyGate.questions', () => {
+    const base = makeBatchResult();
+    const pendingLine = {
+      ...base.lines[1]!,
+      lineId: 'L-PM',
+      product: 'Tornillos M10x50',
+      hsCode: '0000.00.00.00',
+      confidenceLevel: 'Bajo' as const,
+      confidencePct: 0,
+      tierUsed: 'pending_merceology' as never,
+      flags: [{ type: 'warn' as const, title: 'UNRESOLVED_TARIFF_BRANCH_SPLIT', text: 'Falta metal base.' }],
+      merceologyGate: {
+        status: 'NEEDS_MERCEOLOGY_HITL' as const,
+        safeLockedPrefix: null,
+        blockingReason: 'UNRESOLVED_TARIFF_BRANCH_SPLIT' as const,
+        missingAxes: ['MATERIAL_COMPOSITION'],
+        requestDatasheetUpload: false,
+        questions: [
+          {
+            id: 'q-fastener-metal',
+            axis: 'MATERIAL_COMPOSITION' as const,
+            question: '¿De qué metal están fabricados?',
+            options: [
+              { label: 'Hierro o acero (7318)', narrowsToPrefixes: ['7318'] },
+              { label: 'Cobre o latón (7415)', narrowsToPrefixes: ['7415'] },
+            ],
+            allowCustomTextOrDatasheet: true,
+          },
+        ],
+      },
+    };
+    const manifest = mapBatchToA2UIManifest({
+      lines: [pendingLine],
+      stats: { totalLines: 1, uniqueItems: 1, blockedByPreGate: 0, tier0Hits: 0, tier1Hits: 0, tier2Hits: 0, webGroundingUsed: 0 },
+    });
+    expect(() => A2UIBatchManifestComponentSchema.parse(manifest)).not.toThrow();
+    const item = manifest.items[0];
+    expect(item?.status).toBe('needs_review');
+    expect((item as { merceologyStatus?: string })?.merceologyStatus).toBe('PENDING_MERCEOLOGY');
+    expect(item?.clarifyingQuestions?.[0]?.inputType).toBe('select');
+    expect(item?.clarifyingQuestions?.[0]?.options).toEqual([
+      'Hierro o acero (7318)',
+      'Cobre o latón (7415)',
+    ]);
+  });
+
   it('builds a full validated A2UIEnvelope with batch_manifest canvas, document_summary, and preferredCanvasTab=batch_manifest', () => {
     const envelope = mapBatchToA2UIEnvelope(makeBatchResult(), {
       documentReference: 'INV-2026-001',

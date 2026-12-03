@@ -162,6 +162,54 @@ describe('mapPayloadToA2UIEnvelope', () => {
     expect(notice?.type === 'legal_notice' && notice.severity).toBe('restricted');
   });
 
+  it('maps pending_merceology payload to needs_input + merceological_sheet + questionnaire options without restricted compliance alert', () => {
+    const pending = mapPayloadToA2UIEnvelope(
+      makeClassifiedPayload({
+        hsCode: '0000.00.00.00',
+        tierUsed: 'pending_merceology' as never,
+        confidenceLevel: 'Bajo',
+        confidencePct: 0,
+        verifiedAgainstDb: false,
+        flags: [{ type: 'warn', title: 'UNRESOLVED_TARIFF_BRANCH_SPLIT', text: 'Falta metal base.' }],
+        merceologyGate: {
+          status: 'NEEDS_MERCEOLOGY_HITL',
+          safeLockedPrefix: null,
+          blockingReason: 'UNRESOLVED_TARIFF_BRANCH_SPLIT',
+          missingAxes: ['MATERIAL_COMPOSITION'],
+          requestDatasheetUpload: false,
+          questions: [
+            {
+              id: 'q-fastener-metal',
+              axis: 'MATERIAL_COMPOSITION',
+              question: '¿De qué metal están fabricados?',
+              options: [
+                { label: 'Hierro o acero (7318)', narrowsToPrefixes: ['7318'] },
+                { label: 'Cobre o latón (7415)', narrowsToPrefixes: ['7415'] },
+              ],
+              allowCustomTextOrDatasheet: true,
+            },
+          ],
+        } as never,
+      }),
+    );
+
+    expect(() => A2UIEnvelopeSchema.parse(pending)).not.toThrow();
+    expect(pending.classificationStatus).toBe('needs_details');
+    expect(pending.workflowState).toBe('needs_input');
+    expect(pending.inlineComponents.some((c) => c.type === 'verdict')).toBe(false);
+    expect(pending.inlineComponents.some((c) => c.type === 'legal_notice' && c.severity === 'restricted')).toBe(false);
+    expect(pending.inlineComponents.some((c) => c.type === 'merceological_sheet')).toBe(true);
+    const questionnaire = pending.inlineComponents.find((c) => c.type === 'questionnaire');
+    expect(questionnaire?.type === 'questionnaire' && questionnaire.fields[0]?.options).toEqual([
+      'Hierro o acero (7318)',
+      'Cobre o latón (7415)',
+    ]);
+    const dossier = pending.canvasComponents.find((c) => c.type === 'dossier');
+    expect(dossier?.type === 'dossier' && (dossier as { merceologyStatus?: string }).merceologyStatus).toBe(
+      'PENDING_MERCEOLOGY',
+    );
+  });
+
   it('always formats unformatted tariff codes with dots in A2UI outputs', () => {
     const envelope = mapPayloadToA2UIEnvelope(
       makeClassifiedPayload({

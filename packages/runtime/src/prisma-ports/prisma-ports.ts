@@ -1,6 +1,7 @@
 import { prisma } from '@tariffos/database';
 import {
   chapterToSectionPath,
+  createMerceologyGateEvaluator,
   createQueryRewriter,
   createRgiLlmRunner,
   createWebSpecsFetcher,
@@ -166,6 +167,7 @@ export function createPrismaPipelinePortsWithAdapters(
       adapters.verifyHsCodeAgainstPrisma(countryCode, buildHsCodeLookupVariants(hsCode)),
 
     runRgiReasoning: runtimeLlm ? createRgiLlmRunner(runtimeLlm) : runRgiWithLlm,
+    evaluateMerceologyGate: createMerceologyGateEvaluator(runtimeLlm),
   };
 }
 

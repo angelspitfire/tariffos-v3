@@ -148,6 +148,7 @@ export {
   runRgiWithLlm,
   type RgiLlmRuntimeOverride,
 } from './adapters/rgi-llm-adapter.js';
+export { createMerceologyGateEvaluator } from './adapters/merceology-gate-llm-adapter.js';
 export { chapterToSectionPath } from './lib/pipeline/hs-sections.js';
 export {
   searchParallelFast,

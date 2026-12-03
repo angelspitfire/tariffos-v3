@@ -111,7 +111,10 @@ export function DossierApprovalBar({
     <section className={resolveSurfaceClass(embedded, status === 'approved')}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <StatusPill variant={status} />
+          <StatusPill
+            variant={status}
+            label={dossier.merceologyStatus === 'PENDING_MERCEOLOGY' ? 'Pendiente Merceología' : undefined}
+          />
           {onChangeWorkflowMode && canConfigureApprovalPolicy(agencyRole) ? (
             <select
               aria-label="Política de sellado"

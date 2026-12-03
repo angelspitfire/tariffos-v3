@@ -48,7 +48,7 @@ vi.mock('@tariffos/database', async (importOriginal) => {
   };
 });
 
-import { persistFilingLinesAndUsage } from '../batch/persist-filing.js';
+import { mapLineStatus, persistFilingLinesAndUsage } from '../batch/persist-filing.js';
 
 function makeLine(index: number): ClassificationLinePayload {
   return {
@@ -135,5 +135,11 @@ describe('persistFilingLinesAndUsage (bulk single $tenantTransaction)', () => {
       inputTokens: 2000,
       outputTokens: 1000,
     });
+  });
+
+  it('maps pending_merceology lines to NEEDS_INFO instead of BLOCKED', () => {
+    const pending = makeLine(0);
+    pending.tierUsed = 'pending_merceology' as never;
+    expect(mapLineStatus(pending)).toBe('NEEDS_INFO');
   });
 });

@@ -5,7 +5,6 @@ import {
   type A2UIBatchItem,
   type A2UIBatchManifestComponent,
   type A2UIEnvelope,
-  type BatchItemCandidate,
   type ClassificationLinePayload,
   type HitlClarifyingQuestion,
 } from '@tariffos/shared-types';
@@ -14,6 +13,7 @@ import {
   buildMerceologicalSheet,
   evaluateHitlGate,
 } from './merceological-hitl.js';
+import { buildBatchCandidates, buildPendingMerceologyQuestions } from './merceology-a2ui-bridge.js';
 import type { BatchPipelineResult } from './types.js';
 
 export interface MapBatchToA2UIOptions {
@@ -26,35 +26,6 @@ export interface MapBatchToA2UIOptions {
   shipper?: string;
   consignee?: string;
   routeOrIncoterm?: string;
-}
-
-function buildCandidates(line: ClassificationLinePayload): BatchItemCandidate[] {
-  return [
-    {
-      hsCode: formatHsCode(line.hsCode),
-      title: line.officialDescription,
-      adValoremPercent: line.duties.adValoremRate,
-      vatPercent: line.duties.ivaRate,
-      legalRegime: 'Principal',
-      confidenceLevel: line.confidenceLevel,
-      confidencePct: line.confidencePct,
-      whyApply: line.confidenceReason,
-      whyNot: '— (Clasificación sugerida)',
-      recommended: true,
-    },
-    ...line.alternatives.map((alt) => ({
-      hsCode: formatHsCode(alt.code),
-      title: alt.desc,
-      adValoremPercent: line.duties.adValoremRate,
-      vatPercent: line.duties.ivaRate,
-      legalRegime: 'Alternativa',
-      confidenceLevel: (alt.confLevel === 'alto' ? 'Alto' : alt.confLevel === 'medio' ? 'Medio' : 'Bajo') as 'Alto' | 'Medio' | 'Bajo',
-      confidencePct: alt.confPct,
-      whyApply: alt.whyApply,
-      whyNot: alt.whyNot,
-      recommended: false,
-    })),
-  ];
 }
 
 const IMPERATIVE_PREFIX = /^(verificar|confirmar|validar|adjuntar|indicar|aclarar|revisar|comprobar)\b/i;
@@ -86,25 +57,22 @@ function mapLineToBatchItem(
   options: MapBatchToA2UIOptions,
 ): A2UIBatchItem {
   const threshold = options.confidenceThreshold ?? HITL_CONFIDENCE_THRESHOLD;
-  const isMerceologicallyUncertain = line.confidencePct < threshold;
+  const isPendingMerceology = line.tierUsed === 'pending_merceology';
+  const isMerceologicallyUncertain = isPendingMerceology || line.confidencePct < threshold;
   const needsReview =
+    isPendingMerceology ||
     line.tierUsed === 'pre_gate_blocked' ||
     isMerceologicallyUncertain ||
     line.unresolved.some((u) => !u.resolved) ||
     line.flags.some((f) => f.type === 'warn' || f.type === 'blocking');
 
-  const sheet = buildMerceologicalSheet({
-    id: `sheet-${line.lineId}`,
-    description: line.product,
-    competingCandidatesCount: line.alternatives.length + 1,
-  });
+  const sheet =
+    line.merceologicalSheet ??
+    buildMerceologicalSheet({ id: `sheet-${line.lineId}`, description: line.product, competingCandidatesCount: line.alternatives.length + 1 });
   const gate = evaluateHitlGate({ sheet, confidencePct: line.confidencePct, confidenceThreshold: threshold, mode: 'batch' });
-  const clarifyingQuestions = needsReview
-    ? buildItemQuestions(line, gate.clarifyingQuestions, isMerceologicallyUncertain)
-    : [];
-  const permits = line.flags
-    .map((f) => f.title.match(/OGA Permit:\s*(.+)/i)?.[1]?.trim())
-    .filter((v): v is string => Boolean(v));
+  const gateOptions = isPendingMerceology ? buildPendingMerceologyQuestions(line) : gate.clarifyingQuestions;
+  const clarifyingQuestions = needsReview ? buildItemQuestions(line, gateOptions, isMerceologicallyUncertain) : [];
+  const permits = line.flags.map((f) => f.title.match(/OGA Permit:\s*(.+)/i)?.[1]?.trim()).filter((v): v is string => Boolean(v));
 
   return {
     lineNumber: index + 1,
@@ -119,11 +87,12 @@ function mapLineToBatchItem(
     legalRegime: permits.length > 0 ? permits.join(' / ') : 'Libre',
     status: needsReview ? 'needs_review' : 'classified',
     workflowItemState: needsReview ? 'proposed_review' : 'classified',
+    ...(isPendingMerceology ? { merceologyStatus: 'PENDING_MERCEOLOGY' as const } : {}),
     confidenceLevel: line.confidenceLevel,
     confidencePct: line.confidencePct,
     confidenceReason: line.confidenceReason,
     merceologicalSheet: sheet,
-    candidates: buildCandidates(line),
+    candidates: buildBatchCandidates(line),
     ...(clarifyingQuestions.length > 0 ? { clarifyingQuestions } : {}),
     rgiPath: line.rgiSteps.map((s) => ({
       rule: s.rule,

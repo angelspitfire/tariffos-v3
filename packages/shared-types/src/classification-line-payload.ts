@@ -89,7 +89,7 @@ export const ClassificationLinePayloadSchema = z.object({
   flags: z.array(ComplianceFlagSchema),
   unresolved: z.array(UnresolvedItemSchema),
   duties: DeterministicDutiesSchema,
-  tierUsed: z.enum(['pre_gate_blocked', 'tier0_sku', 'tier1_fast', 'tier2_rgi']),
+  tierUsed: z.enum(['pre_gate_blocked', 'pending_merceology', 'tier0_sku', 'tier1_fast', 'tier2_rgi']),
   verifiedAgainstDb: z.boolean(),
   modelUsed: z.string(),
   auditMeta: AuditArtifactMetaSchema.optional(),
@@ -106,6 +106,22 @@ export const ClassificationLinePayloadSchema = z.object({
       ]),
       missingAxes: z.array(z.string()),
       requestDatasheetUpload: z.boolean(),
+      questions: z
+        .array(
+          z.object({
+            id: z.string(),
+            axis: z.string(),
+            question: z.string(),
+            options: z.array(
+              z.object({
+                label: z.string(),
+                narrowsToPrefixes: z.array(z.string()).default([]),
+              }),
+            ),
+            allowCustomTextOrDatasheet: z.boolean().default(true),
+          }),
+        )
+        .optional(),
     })
     .optional(),
   tokenUsage: z
