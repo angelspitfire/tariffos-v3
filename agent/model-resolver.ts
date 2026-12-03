@@ -1,4 +1,9 @@
 import { createOpenAI } from '@ai-sdk/openai';
+import {
+  canRunLiveLlmForProvider,
+  resolveApiKeyForProvider,
+  resolveBaseUrlForProvider,
+} from '@tariffos/agent/llm-config';
 import type { EveRuntimeModelOverride } from '@tariffos/runtime';
 import type { AdminLlmProvider } from '@tariffos/shared-types';
 import type { EveLanguageModel } from 'eve/models';
@@ -46,20 +51,6 @@ const DEFAULT_MODEL_BY_PROVIDER: Record<EveProviderName, string> = {
   'openai-compatible': DEFAULT_COMPAT_MODEL,
 };
 
-type FixedCompatProvider = 'openrouter' | 'nvidia' | 'google';
-
-const OPENAI_COMPAT_ENDPOINTS: Record<
-  FixedCompatProvider,
-  { baseURL: string; apiKeyEnv: string }
-> = {
-  openrouter: { baseURL: 'https://openrouter.ai/api/v1', apiKeyEnv: 'OPENROUTER_API_KEY' },
-  nvidia: { baseURL: 'https://integrate.api.nvidia.com/v1', apiKeyEnv: 'NVIDIA_API_KEY' },
-  google: {
-    baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    apiKeyEnv: 'GOOGLE_GENERATIVE_AI_API_KEY',
-  },
-};
-
 const SUPPORTED_PROVIDERS = Object.keys(DEFAULT_MODEL_BY_PROVIDER) as EveProviderName[];
 
 function isEveProvider(value: string): value is EveProviderName {
@@ -67,10 +58,15 @@ function isEveProvider(value: string): value is EveProviderName {
 }
 
 function hasProviderCredential(provider: AdminLlmProvider, baseUrl?: string | null): boolean {
-  if (provider === 'openai-compatible') {
-    return Boolean(baseUrl?.trim() || process.env.LLM_BASE_URL?.trim());
+  return canRunLiveLlmForProvider(provider, baseUrl ?? undefined);
+}
+
+function safeResolveBaseUrl(providerName: AdminLlmProvider, baseUrlOverride?: string | null): string {
+  try {
+    return resolveBaseUrlForProvider(providerName, baseUrlOverride ?? undefined);
+  } catch {
+    return '';
   }
-  return Boolean(process.env[OPENAI_COMPAT_ENDPOINTS[provider].apiKeyEnv]?.trim());
 }
 
 function buildCompatChatModel(
@@ -78,21 +74,10 @@ function buildCompatChatModel(
   modelId: string,
   baseUrlOverride?: string | null,
 ): EveLanguageModel {
-  if (providerName === 'openai-compatible') {
-    const baseURL = baseUrlOverride?.trim() || process.env.LLM_BASE_URL?.trim() || '';
-    const provider = createOpenAI({
-      name: 'openai-compatible',
-      baseURL,
-      apiKey: process.env.LLM_API_KEY?.trim() ?? '',
-    });
-    return provider.chat(modelId);
-  }
-
-  const endpoint = OPENAI_COMPAT_ENDPOINTS[providerName];
   const provider = createOpenAI({
     name: providerName,
-    baseURL: baseUrlOverride?.trim() || endpoint.baseURL,
-    apiKey: process.env[endpoint.apiKeyEnv]?.trim() ?? '',
+    baseURL: safeResolveBaseUrl(providerName, baseUrlOverride),
+    apiKey: resolveApiKeyForProvider(providerName) ?? '',
   });
   return provider.chat(modelId);
 }

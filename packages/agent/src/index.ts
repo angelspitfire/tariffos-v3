@@ -139,6 +139,8 @@ export {
   canRunLiveLlmForProvider,
   getLlmProvider,
   listConfiguredLlmProviders,
+  resolveApiKeyForProvider,
+  resolveBaseUrlForProvider,
   resolveEmbeddingDims,
   resolveEmbeddingModel,
   resolveMaxRpm,

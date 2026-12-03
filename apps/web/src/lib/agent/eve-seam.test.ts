@@ -207,6 +207,24 @@ describe('Eve SystemSetting ai.runtime_config override', () => {
       provider: expect.stringMatching(/nvidia/i),
     });
   });
+
+  it('honors LLM_API_KEY in resolveEveModelFromOverride matching @tariffos/ai-client credentials', () => {
+    vi.stubEnv('EVE_MODEL', 'nvidia:nvidia/nemotron-3.5-super-vl-120b-a12b');
+    vi.stubEnv('LLM_PROVIDER', 'google');
+    vi.stubEnv('LLM_API_KEY', 'generic-google-key');
+    vi.stubEnv('GOOGLE_GENERATIVE_AI_API_KEY', '');
+    vi.stubEnv('NVIDIA_API_KEY', 'nvapi-fallback');
+
+    const resolved = resolveEveModelFromOverride({
+      provider: 'google',
+      model: 'gemini-2.5-flash',
+      baseUrl: null,
+    });
+    expect(resolved).toMatchObject({
+      modelId: 'gemini-2.5-flash',
+      provider: expect.stringMatching(/google/i),
+    });
+  });
 });
 
 describe('Eve request_dossier_review tool', () => {
