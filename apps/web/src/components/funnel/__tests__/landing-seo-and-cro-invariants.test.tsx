@@ -28,8 +28,8 @@ describe('Landing SEO DOM spacing and CRO invariants', () => {
 
   it('separates Haforis wordmark and badge text with whitespace in BrandMark', () => {
     const { container } = render(<BrandMark showBadge badgeText="RGI 1 a 6, VE-SENIAT" />);
-    expect(container.textContent).not.toContain('HaforisRGI');
-    expect(container.textContent).toContain('Haforis RGI 1 a 6, VE-SENIAT');
+    expect(container.textContent).not.toContain('haforis.RGI');
+    expect(container.textContent).toContain('haforis. RGI 1 a 6, VE-SENIAT');
   });
 
   it('renders a single Iniciar sesión link pointing to /login when logged out', () => {

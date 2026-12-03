@@ -44,14 +44,14 @@ export function PublicMarketingShell({
 
   return (
     <div className="haforis-landing min-h-screen bg-surface-app text-ink-primary flex flex-col">
-      <header
-        className={`sticky top-0 z-[300] border-b transition-colors duration-200 ${
-          isScrolled
-            ? 'bg-surface-panel/92 backdrop-blur-md border-border-subtle'
-            : 'bg-surface-app/88 backdrop-blur-sm border-border-hairline'
-        }`}
-      >
-        <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 min-h-[64px] flex items-center justify-between gap-4">
+      <div className="sticky top-3.5 z-[300] px-3 sm:px-5 pointer-events-none">
+        <header
+          className={`pointer-events-auto mx-auto w-full max-w-[1140px] rounded-full border transition-colors duration-200 pl-4 pr-2 py-1.5 min-h-[58px] flex items-center justify-between gap-3 ${
+            isScrolled
+              ? 'bg-surface-panel/90 backdrop-blur-md border-border-subtle shadow-[0_12px_32px_-18px_oklch(20%_0.05_264/0.35)]'
+              : 'bg-surface-panel/80 backdrop-blur-md border-border-hairline shadow-[0_10px_28px_-18px_oklch(20%_0.05_264/0.25)]'
+          }`}
+        >
           <BrandMark
             showBadge={false}
             badgeText={activeEditionSlug === 've' ? 'RGI 1 a 6, VE' : 'RGI 1 a 6'}
@@ -59,7 +59,7 @@ export function PublicMarketingShell({
 
           <LandingSectionNav />
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             {showSwitcher ? (
               <div className="hidden md:block">
                 <CountryEditionSwitcher activeSlug={activeEditionSlug} compact />
@@ -90,7 +90,7 @@ export function PublicMarketingShell({
                 <Link
                   href="/login"
                   aria-label="Iniciar sesión"
-                  className="px-3 min-h-[44px] inline-flex items-center rounded-full text-sm font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary transition-colors whitespace-nowrap"
+                  className="hidden sm:inline-flex px-3 min-h-[44px] items-center rounded-full text-sm font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary transition-colors whitespace-nowrap"
                 >
                   Iniciar sesión
                 </Link>
@@ -107,10 +107,10 @@ export function PublicMarketingShell({
               </>
             )}
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
-      <main id="workspace-main" className="flex-1">
+      <main id="workspace-main" className="flex-1 -mt-[72px] pt-[72px]">
         {children}
       </main>
 

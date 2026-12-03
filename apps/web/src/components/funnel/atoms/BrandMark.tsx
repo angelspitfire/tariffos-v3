@@ -4,43 +4,67 @@ export interface BrandMarkProps {
   href?: string;
   showBadge?: boolean;
   badgeText?: string;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
 }
 
-const PILL_SIZE = {
-  sm: 'h-6 px-2',
-  md: 'h-7 px-2.5',
+const SEAL_SIZE = {
+  sm: 22,
+  md: 28,
+  lg: 34,
 } as const;
 
 const WORDMARK_SIZE = {
-  sm: 'text-sm',
-  md: 'text-[15px]',
+  sm: 'text-[17px]',
+  md: 'text-[21px]',
+  lg: 'text-2xl',
 } as const;
 
-/** Haforis logo: dark pill with a white and a brand-blue dot, plus the wordmark. */
+/** Haforis logo: open customs seal with a brand-blue check + lowercase `haforis.` wordmark. */
 export function BrandMark({
   href = '/',
   showBadge = true,
   badgeText = 'RGI 1–6',
   size = 'md',
 }: BrandMarkProps) {
+  const iconPx = SEAL_SIZE[size];
   return (
     <Link
       href={href}
       aria-label="Haforis, ir al inicio"
       className="inline-flex items-center gap-2 text-ink-primary whitespace-nowrap shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-brand"
     >
-      <span
-        className={`${PILL_SIZE[size]} rounded-full bg-brand-pill-bg border border-border-strong inline-flex items-center gap-1 shrink-0`}
+      <svg
+        data-brand-seal="true"
+        width={iconPx}
+        height={iconPx}
+        viewBox="0 0 48 48"
+        fill="none"
+        aria-hidden="true"
+        className="shrink-0"
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-brand-pill-dot-white" />
-        <span className="w-1.5 h-1.5 rounded-full bg-brand-dot-blue" />
-      </span>
+        <circle
+          cx="24"
+          cy="24"
+          r="17"
+          stroke="currentColor"
+          strokeWidth="5"
+          strokeDasharray="86 21"
+          strokeLinecap="round"
+          transform="rotate(-30 24 24)"
+        />
+        <path
+          d="M16 25l6 6 11-13"
+          stroke="var(--accent-brand)"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
       <span
         translate="no"
-        className={`${WORDMARK_SIZE[size]} font-semibold tracking-tight text-ink-primary`}
+        className={`font-display ${WORDMARK_SIZE[size]} font-semibold tracking-[-0.035em] text-ink-primary`}
       >
-        Haforis
+        haforis<span className="text-accent-brand">.</span>
       </span>
       {showBadge ? (
         <>
