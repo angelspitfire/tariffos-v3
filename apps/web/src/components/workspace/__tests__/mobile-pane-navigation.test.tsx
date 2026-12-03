@@ -53,7 +53,6 @@ vi.mock('@/lib/workspace/use-workspace-state', () => ({
     saveSkuFromMessage: vi.fn(),
     deleteSku: vi.fn(),
     pushToast: vi.fn(),
-    sendClassification: vi.fn(),
     addFiles: vi.fn(),
     removeAttachment: vi.fn(),
     consumePendingAttachments: vi.fn(),

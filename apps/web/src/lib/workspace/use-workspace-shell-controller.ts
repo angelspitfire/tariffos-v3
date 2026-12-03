@@ -131,7 +131,7 @@ export function useWorkspaceShellController() {
   const sendToAgent = async (prompt: string, opts?: { attachmentsText?: string; isBatchHint?: boolean }) => {
     if (readOnlyReason) { ws.pushToast(readOnlyReason, 'info'); return; }
     if (agentSendRef.current) { agentSendRef.current(opts?.attachmentsText ? `${prompt}\n\n${opts.attachmentsText}` : prompt); return; }
-    await ws.sendClassification(prompt, opts);
+    ws.pushToast('El agente se está inicializando; intenta en un momento.', 'info');
   };
 
   usePendingQueryAutorun({ cloudMode: isCloudModeEnabled(), usageLoaded: cloudUsageLoaded, readOnlyReason, onRunQuery: (q) => void sendToAgent(q) });

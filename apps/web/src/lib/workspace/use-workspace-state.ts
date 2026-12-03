@@ -8,7 +8,7 @@ import { createWorkspacePersistence } from './persistence';
 import { buildSkuPrecedentFromMessage, getLatestCanvasComponents } from './thread-mutations';
 import { DEFAULT_USER_PROFILE, type WorkspaceMessage, type WorkspaceThread, type WorkspaceToast } from './types';
 import { useUndoableDelete, type UndoToastAction } from './use-undoable-delete';
-import { useWorkspaceClassification } from './use-workspace-classification';
+import { useWorkspaceAttachments } from './use-workspace-attachments';
 import { useWorkspaceHydration } from './use-workspace-hydration';
 import { useWorkspaceOverlayMutations } from './use-workspace-overlay-mutations';
 import { useWorkspaceProcessActions } from './use-workspace-process-actions';
@@ -83,11 +83,7 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
     actorName: resolveWorkspaceActorName(profile, options?.currentUser), actorUserId: options?.currentUser?.userId,
     autoOpenCanvas: profile.autoOpenCanvas, ensureActiveThreadId, persistThread, setActiveThreadId, setSelectedCanvasMsgId, setActiveTab,
   });
-  const runner = useWorkspaceClassification({
-    threads, activeThreadId, jurisdiction, approvalWorkflowMode: profile.approvalWorkflowMode,
-    defaultIncoterm: profile.defaultIncoterm, deepMode: profile.detailLevel === 'exhaustive',
-    setActiveThreadId, setSelectedCanvasMsgId, setActiveTab, persistThread, pushToast,
-  });
+  const attachments = useWorkspaceAttachments();
 
   const updateProfile = useCallback((patch: Partial<UserProfileSettings>) => {
     const next: UserProfileSettings = { ...profile, ...patch, updatedAt: new Date().toISOString() };
@@ -142,7 +138,7 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
 
   return {
     threads, threadsLoading, activeThread, activeThreadId, selectedCanvasMsgId, canvasComponents, activeTab,
-    jurisdiction, skuPrecedents, profile, toast, ...runner, ...processActions, ...overlayMutations, ...threadSync,
+    jurisdiction, skuPrecedents, profile, toast, ...attachments, ...processActions, ...overlayMutations, ...threadSync,
     setActiveTab, setActiveThreadId, setSelectedCanvasMsgId,
     setJurisdictionId: (id: string) => updateProfile({ defaultJurisdictionId: id }),
     setApprovalWorkflowMode: (mode: ApprovalWorkflowMode) => updateProfile({ approvalWorkflowMode: mode }),
