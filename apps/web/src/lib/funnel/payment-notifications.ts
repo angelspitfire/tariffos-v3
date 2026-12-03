@@ -11,7 +11,7 @@ function parseAdminEmails(): string[] {
 
 export async function notifyPaymentSubmitted(payment: ManualPaymentRecord): Promise<void> {
   const webhookUrl = process.env.BILLING_WEBHOOK_URL || process.env.LEADS_WEBHOOK_URL;
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tariffos.app').replace(/\/$/, '');
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://haforis.com').replace(/\/$/, '');
   const reviewUrl = `${siteUrl}/admin/billing`;
 
   const tasks: Promise<unknown>[] = [];
@@ -33,10 +33,10 @@ export async function notifyPaymentSubmitted(payment: ManualPaymentRecord): Prom
   const resendKey = process.env.RESEND_API_KEY;
   const recipients = parseAdminEmails();
   if (resendKey && recipients.length > 0) {
-    const from = process.env.EMAIL_FROM || `TariffOS Billing <${SUPPORT_EMAIL}>`;
+    const from = process.env.EMAIL_FROM || `Haforis Billing <${SUPPORT_EMAIL}>`;
     const subject = `[Pago manual] ${payment.planName} · $${payment.amount} ${payment.currency} · Ref ${payment.referenceCode}`;
     const text = [
-      'Nuevo comprobante de pago reportado en TariffOS:',
+      'Nuevo comprobante de pago reportado en Haforis:',
       `Plan: ${payment.planName} (${payment.billingCycle})`,
       `Monto: $${payment.amount} ${payment.currency}`,
       `Método: ${payment.method}`,

@@ -28,7 +28,7 @@ export async function resolvePlatformAdminContext(
       ok: true,
       context: {
         userId: 'offline-admin',
-        userEmail: 'admin@tariffos.app',
+        userEmail: 'admin@haforis.com',
         role: 'super_admin',
       },
     };

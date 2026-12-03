@@ -112,9 +112,9 @@ export type AnalyticsTabId = 'summary' | 'hs_distribution' | 'hitl_timings' | 'r
 
 export const DEFAULT_USER_PROFILE: UserProfileSettings = {
   fullName: 'Agente Aduanal',
-  email: 'operaciones@tariffos.app',
+  email: 'operaciones@haforis.com',
   role: 'Agente de Aduanas',
-  companyName: 'TariffOS Workspace',
+  companyName: 'Haforis Workspace',
   brokerLicense: 'SENIAT-DEMO',
   themePreference: 'light',
   defaultJurisdictionId: 've-seniat',

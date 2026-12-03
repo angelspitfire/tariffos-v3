@@ -91,7 +91,7 @@ export async function POST(request: Request): Promise<Response> {
     });
     if (!targetAdmin?.isActive) {
       return Response.json(
-        { error: 'El plan TariffOS Interno es exclusivo para cuentas internas de TariffOS.' },
+        { error: 'El plan Haforis Interno es exclusivo para cuentas internas de Haforis.' },
         { status: 403 },
       );
     }

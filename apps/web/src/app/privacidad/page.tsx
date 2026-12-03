@@ -5,9 +5,9 @@ import { PublicMarketingShell } from '@/components/funnel/organisms/PublicMarket
 import { isCountrySwitcherFlagEnabled } from '@/lib/flags';
 
 export const metadata: Metadata = {
-  title: 'Seguridad y Privacidad de Datos — TariffOS',
+  title: 'Seguridad y Privacidad de Datos — Haforis',
   description:
-    'Política de confidencialidad, aislamiento multi-tenant con PostgreSQL RLS, buckets privados firmados y cero entrenamiento de modelos públicos en TariffOS.',
+    'Política de confidencialidad, aislamiento multi-tenant con PostgreSQL RLS, buckets privados firmados y cero entrenamiento de modelos públicos en Haforis.',
 };
 
 const PILLARS = [
@@ -19,7 +19,7 @@ const PILLARS = [
   {
     icon: ShieldCheck,
     title: '2. Política Estricta de No Entrenamiento (Zero Training)',
-    body: 'Las facturas comerciales, listas de empaque, valores FOB/CIF, nombres de proveedores extranjeros y hojas de composición técnica (MSDS) procesadas en TariffOS se utilizan exclusivamente para ejecutar tu clasificación y nunca se emplean para entrenar modelos públicos de terceros.',
+    body: 'Las facturas comerciales, listas de empaque, valores FOB/CIF, nombres de proveedores extranjeros y hojas de composición técnica (MSDS) procesadas en Haforis se utilizan exclusivamente para ejecutar tu clasificación y nunca se emplean para entrenar modelos públicos de terceros.',
   },
   {
     icon: Server,
@@ -51,7 +51,7 @@ export default async function PrivacySecurityPage() {
               Seguridad y Privacidad de Datos
             </h1>
             <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-2xl">
-              Última actualización: noviembre de 2026. Este documento describe los controles técnicos y compromisos legales bajo los cuales TariffOS procesa expedientes aduaneros y documentación comercial confidencial.
+              Última actualización: noviembre de 2026. Este documento describe los controles técnicos y compromisos legales bajo los cuales Haforis procesa expedientes aduaneros y documentación comercial confidencial.
             </p>
           </div>
 
@@ -82,10 +82,10 @@ export default async function PrivacySecurityPage() {
             <p>
               Tu organización conserva en todo momento la titularidad exclusiva de sus facturas, catálogos SKU y dictámenes emitidos. Puedes exportar tus dictámenes en PDF y tus manifiestos clasificados en cualquier momento, o solicitar la eliminación definitiva de tu espacio de trabajo escribiendo a{' '}
               <a
-                href="mailto:soporte@tariffos.app"
+                href="mailto:soporte@haforis.com"
                 className="font-semibold text-ink-primary underline underline-offset-4 hover:text-accent-ink"
               >
-                soporte@tariffos.app
+                soporte@haforis.com
               </a>
               .
             </p>

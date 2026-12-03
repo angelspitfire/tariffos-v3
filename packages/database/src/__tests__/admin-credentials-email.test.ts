@@ -13,14 +13,14 @@ describe('admin-credentials-email', () => {
       recipientName: 'Ericka',
       temporaryPassword: 'TfOS!Temp#2026',
       role: 'super_admin',
-      appBaseUrl: 'https://tariffos.app',
+      appBaseUrl: 'https://haforis.com',
     });
 
     expect(msg.subject).toMatch(/Super Admin/i);
     expect(msg.text).toContain('erickampg25@gmail.com');
     expect(msg.text).toContain('TfOS!Temp#2026');
-    expect(msg.text).toContain('TariffOS Interno (Ilimitado)');
-    expect(msg.html).toContain('https://tariffos.app/login?next=%2Fadmin');
+    expect(msg.text).toContain('Haforis Interno (Ilimitado)');
+    expect(msg.html).toContain('https://haforis.com/login?next=%2Fadmin');
   });
 
   it('delivers email with temporary credentials via Resend when RESEND_API_KEY is configured', async () => {

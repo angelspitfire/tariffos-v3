@@ -25,7 +25,7 @@ export function recordOfflineManualPayment(
     paymentId: `pay-${Date.now()}`,
     userId: actor.userId,
     tenantId: tenant.id,
-    userEmail: tenant.ownerEmail ?? 'cliente@tariffos.app',
+    userEmail: tenant.ownerEmail ?? 'cliente@haforis.com',
     companyName: tenant.name,
     planId: plan?.id ?? input.planId,
     planName: plan?.displayName ?? resolveAdminPlanName(input.planId),

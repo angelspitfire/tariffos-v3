@@ -20,7 +20,7 @@ const REVIEW_STATUS_LABELS: Record<NonNullable<A2UIDossierComponent['reviewStatu
 
 export function buildDossierPdfFilename(dossier: A2UIDossierComponent): string {
   const safeCode = dossier.hsCode.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'dictamen';
-  return `Dictamen-TariffOS-${safeCode}.pdf`;
+  return `Dictamen-Haforis-${safeCode}.pdf`;
 }
 
 export function buildDossierPdfBytes(

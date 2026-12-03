@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 
-export const alt = 'TariffOS Venezuela — Clasificación Arancelaria NCM 10 Dígitos (Decreto 4.944 / 5.198)';
+export const alt = 'Haforis Venezuela — Clasificación Arancelaria NCM 10 Dígitos (Decreto 4.944 / 5.198)';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -34,7 +34,7 @@ export default function OpenGraphImage() {
             <div style={{ width: 10, height: 10, borderRadius: 999, background: '#0b1224' }} />
             <div style={{ width: 10, height: 10, borderRadius: 999, background: '#0ea5e9' }} />
           </div>
-          <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.02em' }}>TariffOS</span>
+          <span style={{ fontSize: 30, fontWeight: 700, letterSpacing: '-0.02em' }}>Haforis</span>
           <span
             style={{
               fontSize: 18,
@@ -70,7 +70,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span>Piloto Operativo $150 (250 clasif. acreditables)</span>
-          <span style={{ color: '#38bdf8', fontWeight: 600 }}>tariffos.app/ve</span>
+          <span style={{ color: '#38bdf8', fontWeight: 600 }}>haforis.com/ve</span>
         </div>
       </div>
     ),

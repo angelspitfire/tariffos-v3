@@ -76,7 +76,7 @@ describe('/api/admin/admins (read-only web, CLI-only mutations)', () => {
       emailProvider: { configured: boolean };
     };
     expect(offlineBody.mode).toBe('offline');
-    expect(offlineBody.admins[0]?.email).toBe('admin@tariffos.app');
+    expect(offlineBody.admins[0]?.email).toBe('admin@haforis.com');
     expect(offlineBody.emailProvider.configured).toBe(false);
 
     mocks.isCloudModeEnabled.mockReturnValue(true);

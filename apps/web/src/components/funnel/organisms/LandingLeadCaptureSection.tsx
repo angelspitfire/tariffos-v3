@@ -69,10 +69,10 @@ export function LandingLeadCaptureSection({
             <span>
               Correo directo:{' '}
               <a
-                href="mailto:soporte@tariffos.app"
+                href="mailto:soporte@haforis.com"
                 className="font-semibold text-ink-primary hover:text-accent-ink underline-offset-4 hover:underline"
               >
-                soporte@tariffos.app
+                soporte@haforis.com
               </a>
             </span>
           </div>

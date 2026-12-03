@@ -46,7 +46,7 @@ export function toManualPaymentRecord(row: {
     paymentId: row.id,
     userId: row.verifiedBy ?? row.tenantId,
     tenantId: row.tenantId,
-    userEmail: row.tenant?.ownerEmail ?? 'cliente@tariffos.app',
+    userEmail: row.tenant?.ownerEmail ?? 'cliente@haforis.com',
     companyName: row.tenant?.name,
     planId: row.planId ?? 'pro',
     planName: resolveAdminPlanName(row.planId),

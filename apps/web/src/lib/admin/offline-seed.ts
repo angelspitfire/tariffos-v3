@@ -207,10 +207,10 @@ export function createInitialOfflinePlatformAdmins(): PlatformAdminRecord[] {
   return [
     {
       id: 'pa-demo-1',
-      email: 'admin@tariffos.app',
+      email: 'admin@haforis.com',
       role: 'super_admin',
       isActive: true,
-      notes: 'Super Admin Demo (TariffOS)',
+      notes: 'Super Admin Demo (Haforis)',
       createdBy: 'offline-seed',
       createdAt: now,
       updatedAt: now,
@@ -223,7 +223,7 @@ export function createInitialOfflineAuditLogs(): AdminAuditLogItem[] {
     {
       id: 'aud-demo-1',
       actorUserId: 'offline-admin',
-      actorEmail: 'admin@tariffos.app',
+      actorEmail: 'admin@haforis.com',
       actorRole: 'super_admin',
       action: 'tenant.onboarded',
       targetType: 'tenant',

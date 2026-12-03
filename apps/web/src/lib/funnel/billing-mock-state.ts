@@ -97,7 +97,7 @@ export const SEED_MANUAL_PAYMENTS: readonly ManualPaymentRecord[] = [
     referenceCode: 'BNP-66420811',
     paidAt: '2026-11-21',
     status: 'verified',
-    verifiedBy: 'admin@tariffos.app',
+    verifiedBy: 'admin@haforis.com',
     verifiedAt: '2026-11-21T16:40:00Z',
   },
 ];

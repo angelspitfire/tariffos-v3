@@ -15,7 +15,7 @@ describe('PlanActivationTemplate', () => {
     vi.unstubAllGlobals();
   });
 
-  it('submits a manual payment report, pre-fills payer details, collapses recommender, and displays soporte@tariffos.app', async () => {
+  it('submits a manual payment report, pre-fills payer details, collapses recommender, and displays soporte@haforis.com', async () => {
     const user = userEvent.setup();
     const port = createBillingActivationAdapter({ cloudMode: false });
 
@@ -47,7 +47,7 @@ describe('PlanActivationTemplate', () => {
       expect(screen.getByText(/Solicitud de activación recibida/i)).toBeInTheDocument();
     });
     expect(screen.getAllByText('BIN-554433').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText(/soporte@tariffos\.app/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/soporte@haforis\.com/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/modo lectura/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Ir al workspace/i })).toHaveAttribute('href', '/app');
   });

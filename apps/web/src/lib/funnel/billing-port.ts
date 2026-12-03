@@ -116,7 +116,7 @@ export function createBillingActivationAdapter(options?: {
         ...target,
         status: 'verified',
         verifiedAt: new Date().toISOString(),
-        verifiedBy: 'admin@tariffos.app',
+        verifiedBy: 'admin@haforis.com',
         rejectionReason: undefined,
       };
       writeStoredPayments(items.map((i) => (i.paymentId === paymentId ? updated : i)));

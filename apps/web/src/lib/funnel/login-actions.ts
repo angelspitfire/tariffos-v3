@@ -65,7 +65,7 @@ export async function executeGoogleAuth(params: {
 
   saveFunnelSession({
     userId: 'local-google-user',
-    email: 'demo.google@tariffos.app',
+    email: 'demo.google@haforis.com',
     fullName: 'Agente Demo',
     provider: 'google',
   });
@@ -160,7 +160,7 @@ export async function executePasswordReset(params: {
     if (error) {
       return {
         error:
-          'No pudimos enviar el enlace de recuperación en este momento. Escríbenos a soporte@tariffos.app para restablecer tu acceso.',
+          'No pudimos enviar el enlace de recuperación en este momento. Escríbenos a soporte@haforis.com para restablecer tu acceso.',
         info: null,
       };
     }
