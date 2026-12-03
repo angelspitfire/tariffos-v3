@@ -90,8 +90,10 @@ export function createPrismaIngestionHandlers(): Pick<
         });
         return { ok: true, data: { queued: true } };
       }
-      const { DraftDateCollisionError } = await import('@tariffos/database');
-      const { stageCloudInlineDocument } = await import('@/lib/admin/ingestion-cloud-stage');
+      const [{ DraftDateCollisionError }, { stageCloudInlineDocument }] = await Promise.all([
+        import('@tariffos/database'),
+        import('@/lib/admin/ingestion-cloud-stage'),
+      ]);
       try {
         const res = await stageCloudInlineDocument(input, actor);
         return { ok: true, data: { queued: false, ...res } };
