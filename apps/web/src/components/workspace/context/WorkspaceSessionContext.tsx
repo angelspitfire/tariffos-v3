@@ -46,10 +46,6 @@ export interface WorkspaceSessionContextValue {
   sidebarOpen: boolean;
   mobileDrawerOpen: boolean;
   analyticsOpen: boolean;
-  skuModalOpen: boolean;
-  filesPanelOpen: boolean;
-  settingsModalOpen: boolean;
-  signaturePendingHsCode: string | null;
   filesCount: number;
   setSidebarOpen: (updater: (prev: boolean) => boolean) => void;
   setMobileDrawerOpen: (open: boolean) => void;

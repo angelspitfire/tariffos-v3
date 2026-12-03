@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { m, useReducedMotion } from 'framer-motion';
 import type {
   A2UICanvasComponent,
@@ -18,12 +19,35 @@ import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { CanvasStreamingSkeleton } from '../molecules/CanvasStreamingSkeleton';
 import type { TechnicalSpecItem } from '../molecules/MerceologicalSpecsCard';
 import type { BatchItemConfirmation } from './BatchItemInspector';
-import { BatchManifestTriageView } from './BatchManifestTriageView';
-import { DossierView } from './DossierView';
-import { DutyCalculatorView } from './DutyCalculatorView';
-import { HierarchyTreeView } from './HierarchyTreeView';
-import { RegulatoryDiffView } from './RegulatoryDiffView';
-import { RgiPathAndComparatorView } from './RgiPathAndComparatorView';
+
+const CanvasViewFallback = () => (
+  <div className="p-4 text-xs text-ink-tertiary animate-pulse">Cargando vista...</div>
+);
+
+const BatchManifestTriageView = dynamic(
+  () => import('./BatchManifestTriageView').then((m) => m.BatchManifestTriageView),
+  { loading: CanvasViewFallback },
+);
+const DossierView = dynamic(
+  () => import('./DossierView').then((m) => m.DossierView),
+  { loading: CanvasViewFallback },
+);
+const DutyCalculatorView = dynamic(
+  () => import('./DutyCalculatorView').then((m) => m.DutyCalculatorView),
+  { loading: CanvasViewFallback },
+);
+const HierarchyTreeView = dynamic(
+  () => import('./HierarchyTreeView').then((m) => m.HierarchyTreeView),
+  { loading: CanvasViewFallback },
+);
+const RegulatoryDiffView = dynamic(
+  () => import('./RegulatoryDiffView').then((m) => m.RegulatoryDiffView),
+  { loading: CanvasViewFallback },
+);
+const RgiPathAndComparatorView = dynamic(
+  () => import('./RgiPathAndComparatorView').then((m) => m.RgiPathAndComparatorView),
+  { loading: CanvasViewFallback },
+);
 
 export interface CanvasArtifactRendererProps {
   renderKey: string;

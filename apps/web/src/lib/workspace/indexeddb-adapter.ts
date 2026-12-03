@@ -86,6 +86,63 @@ export class IndexedDBAdapter implements IPersistence {
     return (items ?? []).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
+  private async readStore<T>(
+    storeName: string,
+    executor: (store: IDBObjectStore) => IDBRequest<T>
+  ): Promise<{ ok: true; value: T | undefined } | { ok: false }> {
+    const db = await this.getDb();
+    if (!db) return { ok: false };
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = executor(tx.objectStore(storeName));
+        req.onsuccess = () => resolve({ ok: true, value: req.result });
+        req.onerror = () => resolve({ ok: false });
+      } catch {
+        resolve({ ok: false });
+      }
+    });
+  }
+
+  async getThread(threadId: string): Promise<WorkspaceThread | null> {
+    const res = await this.readStore<WorkspaceThread | undefined>(STORE_THREADS, (s) =>
+      s.get(threadId)
+    );
+    if (res.ok) return res.value ?? null;
+    return this.memoryThreads.get(threadId) ?? null;
+  }
+
+  async syncThreadsBatch(
+    upserts: readonly WorkspaceThread[],
+    deleteIds: readonly string[]
+  ): Promise<void> {
+    for (const id of deleteIds) this.memoryThreads.delete(id);
+    for (const thread of upserts) this.memoryThreads.set(thread.id, thread);
+    if (upserts.length === 0 && deleteIds.length === 0) return;
+
+    const db = await this.getDb();
+    if (!db) return;
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(STORE_THREADS, 'readwrite');
+        const store = tx.objectStore(STORE_THREADS);
+        for (const id of deleteIds) store.delete(id);
+        for (const thread of upserts) {
+          try {
+            store.put(thread);
+          } catch {
+            // Skip non-cloneable thread so remaining upserts in this batch still commit.
+          }
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+        tx.onabort = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+  }
+
   async saveThread(thread: WorkspaceThread): Promise<void> {
     this.memoryThreads.set(thread.id, thread);
     await this.runStore(STORE_THREADS, 'readwrite', (s) => s.put(thread));

@@ -66,20 +66,28 @@ export class DualWritePersistence implements IPersistence {
       });
       const sorted = [...mergedRemote].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
       const remoteIds = new Set(sorted.map((t) => t.id));
-      await Promise.all([
-        ...localThreads
-          .filter((localItem) => !remoteIds.has(localItem.id))
-          .map((localItem) => bestEffort(() => this.local.deleteThread(localItem.id))),
-        ...sorted.map((t) => bestEffort(() => this.local.saveThread(t))),
-      ]);
+      const staleIds = localThreads.filter((item) => !remoteIds.has(item.id)).map((item) => item.id);
+      if (this.local.syncThreadsBatch) {
+        await bestEffort(() => this.local.syncThreadsBatch!(sorted, staleIds));
+      } else {
+        await Promise.all([
+          ...staleIds.map((id) => bestEffort(() => this.local.deleteThread(id))),
+          ...sorted.map((t) => bestEffort(() => this.local.saveThread(t))),
+        ]);
+      }
       return sorted;
     } catch {
       return localThreads;
     }
   }
 
+  private async getLocalThread(threadId: string): Promise<WorkspaceThread | null> {
+    if (this.local.getThread) return this.local.getThread(threadId);
+    return (await this.local.loadThreads()).find((t) => t.id === threadId) ?? null;
+  }
+
   async loadThreadDetail(threadId: string): Promise<WorkspaceThread | null> {
-    const localMatch = (await this.local.loadThreads()).find((t) => t.id === threadId) ?? null;
+    const localMatch = await this.getLocalThread(threadId);
     if (!this.cloud?.loadThreadDetail) return localMatch;
     try {
       const full = await this.cloud.loadThreadDetail(threadId);
@@ -91,7 +99,7 @@ export class DualWritePersistence implements IPersistence {
   }
 
   async patchThreadMeta(threadId: string, patch: ThreadMetadataPatch): Promise<void> {
-    const existing = (await this.local.loadThreads()).find((t) => t.id === threadId);
+    const existing = await this.getLocalThread(threadId);
     if (existing) {
       await this.local.saveThread({ ...existing, ...patch, updatedAt: new Date().toISOString() });
     }

@@ -114,7 +114,7 @@ describe('BatchItemInspector & CanvasArtifactRenderer callback wiring', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: /Adoptar 8504\.40\.10\.00/i }));
+    await user.click(await screen.findByRole('button', { name: /Adoptar 8504\.40\.10\.00/i }));
     expect(onAdoptCandidate).toHaveBeenCalledTimes(1);
     expect(onAdoptCandidate).toHaveBeenCalledWith(expect.objectContaining({ hsCode: '8504.40.10.00' }));
   });

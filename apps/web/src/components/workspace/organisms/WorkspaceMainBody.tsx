@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import { memo, type CSSProperties } from 'react';
 import type { WorkspaceAttachment, WorkspaceMessage } from '@/lib/workspace/types';
 import { useCanvasActions } from '../context/CanvasActionsContext';
 import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
@@ -155,7 +155,7 @@ function WorkspaceSplitCanvasColumn() {
 }
 
 /** Renders either the analytics process hub or the split chat + contextual Canvas columns. */
-export function WorkspaceMainBody() {
+export const WorkspaceMainBody = memo(function WorkspaceMainBody() {
   const s = useWorkspaceSession();
   const c = useCanvasActions();
 
@@ -176,4 +176,4 @@ export function WorkspaceMainBody() {
       ) : null}
     </main>
   );
-}
+});

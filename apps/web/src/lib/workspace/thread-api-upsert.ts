@@ -113,17 +113,75 @@ export async function upsertWorkspaceThread(params: {
       },
     });
 
-    await tx.chatMessage.deleteMany({ where: { sessionId: thread.id, tenantId } });
-    if (thread.messages.length > 0) {
-      await tx.chatMessage.createMany({
-        data: thread.messages.map((m, idx) => ({
-          id: `${thread.id}_msg_${typeof m.id === 'string' ? m.id : idx}`,
-          sessionId: thread.id,
-          tenantId,
-          role: typeof m.role === 'string' ? m.role : 'user',
-          content: JSON.stringify(m),
-        })),
+    const desired = thread.messages.map((m, idx) => ({
+      id: `${thread.id}_msg_${typeof m.id === 'string' ? m.id : idx}`,
+      sessionId: thread.id,
+      tenantId,
+      role: typeof m.role === 'string' ? m.role : 'user',
+      content: JSON.stringify(m),
+    }));
+
+    if (typeof tx.chatMessage.findMany === 'function' && typeof tx.chatMessage.update === 'function') {
+      const existingRows = await tx.chatMessage.findMany({
+        where: { sessionId: thread.id, tenantId },
+        select: { id: true, content: true },
       });
+      const existingById = new Map(existingRows.map((row) => [row.id, row.content]));
+      const desiredIds = new Set(desired.map((row) => row.id));
+      let seenNew = false;
+      let hasOutOfOrderInsert = false;
+      for (const row of desired) {
+        if (!existingById.has(row.id)) {
+          seenNew = true;
+        } else if (seenNew) {
+          hasOutOfOrderInsert = true;
+          break;
+        }
+      }
+
+      if (hasOutOfOrderInsert) {
+        const baseMs = Date.now();
+        await tx.chatMessage.deleteMany({ where: { sessionId: thread.id, tenantId } });
+        if (desired.length > 0) {
+          await tx.chatMessage.createMany({
+            data: desired.map((row, idx) => ({ ...row, createdAt: new Date(baseMs + idx) })),
+          });
+        }
+      } else {
+        const removedIds = existingRows.filter((row) => !desiredIds.has(row.id)).map((row) => row.id);
+        const toCreate = desired.filter((row) => !existingById.has(row.id));
+        const toUpdate = desired.filter((row) => {
+          const prev = existingById.get(row.id);
+          return prev !== undefined && prev !== row.content;
+        });
+
+        if (removedIds.length > 0) {
+          await tx.chatMessage.deleteMany({
+            where: { sessionId: thread.id, tenantId, id: { in: removedIds } },
+          });
+        }
+        if (toCreate.length > 0) {
+          const baseMs = Date.now();
+          await tx.chatMessage.createMany({
+            data: toCreate.map((row, idx) => ({ ...row, createdAt: new Date(baseMs + idx) })),
+          });
+        }
+        if (toUpdate.length > 0) {
+          await Promise.all(
+            toUpdate.map((row) =>
+              tx.chatMessage.update({
+                where: { id: row.id },
+                data: { role: row.role, content: row.content },
+              }),
+            ),
+          );
+        }
+      }
+    } else {
+      await tx.chatMessage.deleteMany({ where: { sessionId: thread.id, tenantId } });
+      if (desired.length > 0) {
+        await tx.chatMessage.createMany({ data: desired });
+      }
     }
   });
 
