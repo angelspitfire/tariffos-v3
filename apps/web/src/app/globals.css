@@ -379,6 +379,65 @@
       var(--shadow-btn-lit-hover);
   }
 
+  .haforis-footer-horizon::before {
+    content: "";
+    position: absolute;
+    left: -10%;
+    right: -10%;
+    bottom: -35%;
+    height: 75%;
+    background:
+      radial-gradient(50% 60% at 30% 100%, color-mix(in oklab, var(--wave-cyan) 26%, transparent), transparent 72%),
+      radial-gradient(45% 55% at 72% 100%, color-mix(in oklab, var(--accent-brand) 22%, transparent), transparent 72%);
+    filter: blur(22px);
+    pointer-events: none;
+  }
+
+  .haforis-marquee-track {
+    display: flex;
+    position: absolute;
+    top: 50%;
+    width: max-content;
+  }
+
+  .haforis-marquee-left {
+    right: 50%;
+    transform: translate(0, -50%);
+    padding-right: 138px;
+    -webkit-mask-image: linear-gradient(90deg, transparent, var(--ink-primary) 28%);
+    mask-image: linear-gradient(90deg, transparent, var(--ink-primary) 28%);
+  }
+
+  .haforis-marquee-right {
+    left: 50%;
+    transform: translate(0, -50%);
+    padding-left: 138px;
+    -webkit-mask-image: linear-gradient(270deg, transparent, var(--ink-primary) 28%);
+    mask-image: linear-gradient(270deg, transparent, var(--ink-primary) 28%);
+  }
+
+  @keyframes haforis-to-right {
+    from { transform: translateX(-50%); }
+    to { transform: translateX(0); }
+  }
+
+  @keyframes haforis-to-left {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .haforis-marquee-left > div {
+      animation: haforis-to-right 22s linear infinite;
+    }
+    .haforis-marquee-right > div {
+      animation: haforis-to-left 22s linear infinite;
+    }
+    .haforis-marquee-shell:hover .haforis-marquee-track > div {
+      animation-play-state: paused;
+    }
+  }
+
   .haforis-cta-sheen::after {
     content: "";
     position: absolute;

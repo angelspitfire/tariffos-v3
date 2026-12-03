@@ -51,8 +51,8 @@ export function LandingFaqFooter({
 
       {beforeFooter}
 
-      <footer className="border-t border-border-hairline bg-surface-app pt-14 pb-12 overflow-x-clip">
-        <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 space-y-12">
+      <footer className="relative overflow-hidden border-t border-border-hairline bg-surface-app haforis-footer-horizon pt-14 pb-12">
+        <div className="relative z-10 w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 space-y-12">
           <div className="haforis-navy-lit rounded-[28px] px-6 py-10 sm:px-10 sm:py-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8 text-ink-on-inverted">
             <div className="space-y-2.5 max-w-2xl">
               <h2 className="font-display text-2xl sm:text-4xl font-medium tracking-[-0.025em] leading-[1.1] text-ink-on-inverted [text-wrap:balance]">
@@ -66,7 +66,7 @@ export function LandingFaqFooter({
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <Link
                 href={config.onboardingHref}
-                className="inline-flex items-center gap-2 min-h-[48px] rounded-full px-6 bg-surface-panel hover:bg-surface-muted text-ink-primary text-sm font-semibold whitespace-nowrap transition-colors"
+                className="haforis-btn-iri inline-flex items-center gap-2 min-h-[48px] rounded-full px-6 text-ink-on-accent text-sm font-semibold whitespace-nowrap"
               >
                 <span>Activar Piloto Operativo</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -78,6 +78,39 @@ export function LandingFaqFooter({
                 Ya tengo cuenta
               </Link>
             </div>
+          </div>
+
+          <div
+            aria-hidden="true"
+            className="flex items-center gap-[0.14em] font-display text-[clamp(2.75rem,8.2vw,6.75rem)] font-semibold tracking-[-0.05em] leading-[0.92] text-ink-primary pt-2 select-none"
+          >
+            <svg
+              data-footer-seal="true"
+              className="w-[0.78em] h-[0.78em] shrink-0"
+              viewBox="0 0 48 48"
+              fill="none"
+            >
+              <circle
+                cx="24"
+                cy="24"
+                r="17"
+                stroke="currentColor"
+                strokeWidth="5"
+                strokeDasharray="86 21"
+                strokeLinecap="round"
+                transform="rotate(-30 24 24)"
+              />
+              <path
+                d="M16 25l6 6 11-13"
+                stroke="var(--accent-brand)"
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span translate="no">
+              haforis<span className="text-accent-brand">.</span>
+            </span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pt-2">

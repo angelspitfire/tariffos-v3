@@ -11,7 +11,7 @@ import { SectionReveal } from '../atoms/SectionReveal';
 import { GeoCountrySuggestionBanner } from '../molecules/GeoCountrySuggestionBanner';
 import { PublicMarketingShell } from '../organisms/PublicMarketingShell';
 import { LandingHero } from '../organisms/LandingHero';
-import { LandingShowcaseCarousel } from '../organisms/LandingShowcaseCarousel';
+import { LandingCapabilitiesRows } from '../organisms/LandingCapabilitiesRows';
 import { LandingPinnedJourney } from '../organisms/LandingPinnedJourney';
 import { PricingSection } from '../organisms/PricingSection';
 import { LandingLeadCaptureSection } from '../organisms/LandingLeadCaptureSection';
@@ -52,7 +52,7 @@ export function LandingPageTemplate({
       <LandingPinnedJourney />
       <div aria-hidden="true" className="haforis-section-seam" />
       <SectionReveal variant="scale">
-        <LandingShowcaseCarousel />
+        <LandingCapabilitiesRows />
       </SectionReveal>
       <div aria-hidden="true" className="haforis-section-seam" />
       <SectionReveal variant="scale">
