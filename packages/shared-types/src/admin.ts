@@ -42,24 +42,35 @@ export const PlanFeaturesMetaSchema = z.object({
 });
 export type PlanFeaturesMeta = z.infer<typeof PlanFeaturesMetaSchema>;
 
-export const CreatePlanInputSchema = z.object({
+const PlanBaseFields = {
   name: z.string().trim().min(2).max(60),
   displayName: z.string().trim().min(2).max(80),
   description: z.string().trim().max(400).optional(),
   basePrice: z.number().nonnegative(),
   annualPriceUsd: z.number().nonnegative().optional(),
-  annualOnly: z.boolean().default(false),
+  annualOnly: z.boolean(),
   classificationLimit: z.number().int().nonnegative(),
-  maxTokens: z.number().int().nonnegative().default(1_000_000),
-  maxUsers: z.number().int().positive().default(1),
-  overagePrice: z.number().nonnegative().default(0),
-  allowOverage: z.boolean().default(false),
-  isPublic: z.boolean().default(true),
-  features: z.array(z.string().trim().min(1)).default([]),
+  maxTokens: z.number().int().nonnegative(),
+  maxUsers: z.number().int().positive(),
+  overagePrice: z.number().nonnegative(),
+  allowOverage: z.boolean(),
+  isPublic: z.boolean(),
+  features: z.array(z.string().trim().min(1)),
+};
+
+export const CreatePlanInputSchema = z.object({
+  ...PlanBaseFields,
+  annualOnly: PlanBaseFields.annualOnly.default(false),
+  maxTokens: PlanBaseFields.maxTokens.default(1_000_000),
+  maxUsers: PlanBaseFields.maxUsers.default(1),
+  overagePrice: PlanBaseFields.overagePrice.default(0),
+  allowOverage: PlanBaseFields.allowOverage.default(false),
+  isPublic: PlanBaseFields.isPublic.default(true),
+  features: PlanBaseFields.features.default([]),
 });
 export type CreatePlanInput = z.infer<typeof CreatePlanInputSchema>;
 
-export const UpdatePlanInputSchema = CreatePlanInputSchema.partial().extend({
+export const UpdatePlanInputSchema = z.object(PlanBaseFields).partial().extend({
   isArchived: z.boolean().optional(),
 });
 export type UpdatePlanInput = z.infer<typeof UpdatePlanInputSchema>;
