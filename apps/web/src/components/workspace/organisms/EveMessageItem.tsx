@@ -91,6 +91,7 @@ function EveAssistantTurn({
   );
 
   const isRunning = message.status?.type === 'running';
+  const isThreadRunning = useAuiState((s) => s.thread.isRunning);
   const isLastSettled = useAuiState(
     (s) => !s.thread.isRunning && !isRunning && s.thread.messages[s.thread.messages.length - 1]?.id === message.id,
   );
@@ -105,7 +106,7 @@ function EveAssistantTurn({
       ? formatTurnError(message.status.error)
       : null;
   const handleRetry =
-    previousUserPrompt && inlineActions.onSendFollowUp
+    !isThreadRunning && previousUserPrompt && inlineActions.onSendFollowUp
       ? () => inlineActions.onSendFollowUp?.(previousUserPrompt)
       : undefined;
 

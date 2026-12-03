@@ -156,9 +156,12 @@ export function VerdictCard({
               <button
                 type="button"
                 onClick={() => {
-                  const textarea = document.querySelector<HTMLTextAreaElement>(
-                    'textarea[aria-label="Consulta arancelaria o descripción de mercancía"]',
-                  );
+                  const composerSelector =
+                    'textarea[aria-label="Consulta arancelaria o descripción de mercancía"]';
+                  const textarea =
+                    document.querySelector<HTMLTextAreaElement>(
+                      `[data-active-thread-slot="true"] ${composerSelector}`,
+                    ) ?? document.querySelector<HTMLTextAreaElement>(composerSelector);
                   textarea?.focus();
                 }}
                 className={`inline-flex cursor-pointer items-center rounded-full bg-accent-brand px-3 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] ${FOCUS_RING}`}
