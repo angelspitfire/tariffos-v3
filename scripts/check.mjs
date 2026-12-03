@@ -9,6 +9,7 @@ import { verifyWorkspacePackageOutputs } from './lib/workspace-build-guardrail.m
 
 const QUICK = process.argv.includes('--quick');
 const SKIP_REACT = process.argv.includes('--skip-react');
+const STATIC_ONLY = process.argv.includes('--static-only');
 const WARN_LINES = 200;
 const MAX_LINES = 300;
 
@@ -123,9 +124,9 @@ const changedWebFiles = changedFiles
   .filter((f) => f.startsWith('apps/web/src/'))
   .map((f) => f.slice('apps/web/'.length));
 
-// 2c. React Doctor audit on apps/web (full mode or --quick when web files changed; skipped with --skip-react)
-if (SKIP_REACT) {
-  console.log('\n==> 2c/5 React Doctor (apps/web) [skipped via --skip-react]');
+// 2c. React Doctor audit on apps/web (full mode or --quick when web files changed; skipped with --skip-react / --static-only)
+if (SKIP_REACT || STATIC_ONLY) {
+  console.log(`\n==> 2c/5 React Doctor (apps/web) [skipped via ${STATIC_ONLY ? '--static-only' : '--skip-react'}]`);
 } else if (!QUICK || changedWebFiles.length > 0) {
   if (
     !runStep('2c/5 React Doctor (apps/web)', 'pnpm', [
@@ -235,8 +236,10 @@ if (adminBoundaryIssues.length > 0) {
   console.log('   OK: admin API routes use AdminStore and stay decoupled from funnel billing');
 }
 
-// 4. Unit tests (related tests in --quick mode, full suite otherwise)
-if (QUICK) {
+// 4. Unit tests (related tests in --quick mode, skipped in --static-only mode, full suite otherwise)
+if (STATIC_ONLY) {
+  console.log('\n==> 4/5 Vitest [skipped via --static-only]');
+} else if (QUICK) {
   if (changedWebFiles.length > 0) {
     if (
       !runStep('4/5 Vitest (related to changed apps/web files)', 'pnpm', [
@@ -259,9 +262,9 @@ if (QUICK) {
   failed = true;
 }
 
-// 5. Workspace packages build + output verification (skipped in --quick mode)
-if (QUICK) {
-  console.log('\n==> 5/5 Workspace packages build (pnpm build:packages) [skipped in --quick mode]');
+// 5. Workspace packages build + output verification (skipped in --quick / --static-only mode)
+if (QUICK || STATIC_ONLY) {
+  console.log(`\n==> 5/5 Workspace packages build (pnpm build:packages) [skipped in ${STATIC_ONLY ? '--static-only' : '--quick'} mode]`);
 } else if (!runStep('5/5 Workspace packages build (pnpm build:packages)', 'pnpm', ['build:packages'])) {
   failed = true;
 } else {
