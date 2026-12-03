@@ -4,7 +4,17 @@ const DEFAULT_LOCAL_EVE_ORIGIN = 'http://127.0.0.1:2000';
 
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR?.trim() || '.next',
-  serverExternalPackages: ['pdfjs-dist', '@flags-sdk/vercel', '@vercel/flags-core'],
+  serverExternalPackages: [
+    'pdfjs-dist',
+    'unpdf',
+    '@tariffos/database',
+    '@prisma/client',
+    '@prisma/adapter-pg',
+    'pg',
+    '@flags-sdk/vercel',
+    '@vercel/flags-core',
+  ],
+  turbopack: {},
   webpack(config) {
     config.ignoreWarnings = [
       ...(config.ignoreWarnings ?? []),

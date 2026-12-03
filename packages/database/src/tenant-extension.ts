@@ -22,6 +22,7 @@ const READ_WHERE_SCOPED_OPS = new Set<string>([
 const WRITE_WHERE_SCOPED_OPS = new Set<string>(['updateMany', 'deleteMany']);
 const MAX_TENANT_ID_LENGTH = 128;
 const VALID_TENANT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+export const MAX_CACHED_TENANT_CLIENTS = 64;
 
 const asRecord = (val: unknown): JsonArgs =>
   val && typeof val === 'object' ? (val as JsonArgs) : {};
@@ -113,25 +114,7 @@ async function runInTenantTx<T>(
   return options ? base.$transaction(runCallback, options) : base.$transaction(runCallback);
 }
 
-/**
- * Builds a tenant-isolated Prisma client on top of `base`:
- * - Capa 1 (ORM): injects `tenantId` (plus `'GLOBAL'` for shared read models) on scoped ops.
- * - Capa 2 (DB/RLS): runs inside a transaction with `SET LOCAL ROLE tariffos_app`
- *   and `set_config('app.current_tenant', tenantId, true)`.
- * - Raw SQL: exposes `$tenantQueryRaw` / `$tenantExecuteRaw` / `$tenantTransaction` and blocks unscoped raw SQL.
- */
-export function createTenantClientWithBase(base: PrismaClient, tenantId: string) {
-  if (!tenantId || !tenantId.trim()) {
-    throw new Error('[@tariffos/database] tenantId must be a non-empty string.');
-  }
-  const normalizedTenantId = tenantId.trim();
-  if (
-    normalizedTenantId.length > MAX_TENANT_ID_LENGTH ||
-    !VALID_TENANT_ID_RE.test(normalizedTenantId)
-  ) {
-    throw new Error('[@tariffos/database] tenantId contains invalid characters.');
-  }
-
+function buildTenantClient(base: PrismaClient, normalizedTenantId: string) {
   const extended = base.$extends({
     name: 'tariffos-tenant-isolation',
     query: {
@@ -145,17 +128,12 @@ export function createTenantClientWithBase(base: PrismaClient, tenantId: string)
       },
     },
     client: {
-      /** Executes a raw SQL / pgvector query inside the tenant's RLS transaction. */
       async $tenantQueryRaw<T = unknown>(sql: Prisma.Sql): Promise<T> {
         return runInTenantTx(base, normalizedTenantId, (tx) => tx.$queryRaw<T>(sql));
       },
-
-      /** Executes a raw SQL write statement inside the tenant's RLS transaction. */
       async $tenantExecuteRaw(sql: Prisma.Sql): Promise<number> {
         return runInTenantTx(base, normalizedTenantId, (tx) => tx.$executeRaw(sql));
       },
-
-      /** Runs an interactive multi-step transaction under the tenant's RLS context. */
       async $tenantTransaction<T>(
         fn: (tx: Prisma.TransactionClient) => Promise<T>,
         options?: TenantTransactionOptions,
@@ -174,7 +152,43 @@ export function createTenantClientWithBase(base: PrismaClient, tenantId: string)
   });
 }
 
-type RawExtendedTenantClient = ReturnType<typeof createTenantClientWithBase>;
+type RawExtendedTenantClient = ReturnType<typeof buildTenantClient>;
+const tenantClientCache = new WeakMap<PrismaClient, Map<string, RawExtendedTenantClient>>();
+
+/**
+ * Builds (or returns a cached) tenant-isolated Prisma client on top of `base`:
+ * - Capa 1 (ORM): injects `tenantId` (plus `'GLOBAL'` for shared read models) on scoped ops.
+ * - Capa 2 (DB/RLS): runs inside a transaction with `SET LOCAL ROLE tariffos_app`
+ *   and `set_config('app.current_tenant', tenantId, true)`.
+ * - Raw SQL: exposes `$tenantQueryRaw` / `$tenantExecuteRaw` / `$tenantTransaction` and blocks unscoped raw SQL.
+ */
+export function createTenantClientWithBase(base: PrismaClient, tenantId: string): RawExtendedTenantClient {
+  if (!tenantId || !tenantId.trim()) {
+    throw new Error('[@tariffos/database] tenantId must be a non-empty string.');
+  }
+  const normalizedTenantId = tenantId.trim();
+  if (normalizedTenantId.length > MAX_TENANT_ID_LENGTH || !VALID_TENANT_ID_RE.test(normalizedTenantId)) {
+    throw new Error('[@tariffos/database] tenantId contains invalid characters.');
+  }
+  let baseCache = tenantClientCache.get(base);
+  if (!baseCache) {
+    baseCache = new Map();
+    tenantClientCache.set(base, baseCache);
+  }
+  const cached = baseCache.get(normalizedTenantId);
+  if (cached) {
+    baseCache.delete(normalizedTenantId);
+    baseCache.set(normalizedTenantId, cached);
+    return cached;
+  }
+  const created = buildTenantClient(base, normalizedTenantId);
+  baseCache.set(normalizedTenantId, created);
+  if (baseCache.size > MAX_CACHED_TENANT_CLIENTS) {
+    const oldestKey = baseCache.keys().next().value;
+    if (oldestKey !== undefined) baseCache.delete(oldestKey);
+  }
+  return created;
+}
 
 export type TenantDbClient = Omit<
   RawExtendedTenantClient,

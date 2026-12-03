@@ -22,8 +22,22 @@ interface PrismaGlobals {
 }
 const globalForPrisma = global as unknown as PrismaGlobals;
 
-const LOG_EVENTS: Array<'query' | 'error' | 'warn'> =
-  process.env.NODE_ENV === 'development' ? ['query', 'error', 'warn'] : ['error'];
+export type PrismaLogEvent = 'query' | 'error' | 'warn';
+
+/**
+ * Resolves Prisma log levels. Verbose SQL `query` logging is opt-in in development
+ * via `PRISMA_LOG_QUERIES=1` to avoid high dev terminal/memory overhead.
+ */
+export function resolvePrismaLogEvents(
+  env: Record<string, string | undefined> = process.env,
+): PrismaLogEvent[] {
+  if (env.NODE_ENV !== 'development') return ['error'];
+  const raw = env.PRISMA_LOG_QUERIES?.trim().toLowerCase();
+  const logQueries = raw === '1' || raw === 'true';
+  return logQueries ? ['query', 'error', 'warn'] : ['error', 'warn'];
+}
+
+const LOG_EVENTS: PrismaLogEvent[] = resolvePrismaLogEvents();
 
 function createDisabledPrismaProxy(): PrismaClient {
   const writeBlocked = (model: unknown, method: unknown): never => {
