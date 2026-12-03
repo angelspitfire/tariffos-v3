@@ -36,3 +36,8 @@ export async function readCloudEmailProviderStatus() {
   const { getSuperAdminEmailProviderStatus } = await import('@tariffos/database');
   return getSuperAdminEmailProviderStatus();
 }
+
+export async function isInternalTariffosPlan(slug: string): Promise<boolean> {
+  const { isInternalTariffosPlanSlug } = await import('@tariffos/database');
+  return isInternalTariffosPlanSlug(slug);
+}

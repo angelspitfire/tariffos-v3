@@ -4,13 +4,18 @@ import type {
   AdminAiQualityModelStat,
   AdminAuditLogItem,
   AdminLeadRecord,
+  AdminOnboardTenantInput,
   AdminPlanRecord,
   AdminRecordManualPaymentInput,
+  AdminTenantPatch,
+  AdminTenantSummary,
   AdminUsageRow,
   AdminVerifyPaymentInput,
   CreatePlanInput,
+  DeactivateTenantInput,
   LeadStatus,
   ManualPaymentRecord,
+  OffboardUserInput,
   PlatformAdminRecord,
   UpdateLeadInput,
   UpdatePlanInput,
@@ -87,6 +92,17 @@ export interface AdminStore {
   listPlatformAdmins(): Promise<{ admins: PlatformAdminRecord[]; emailProvider: AdminEmailProviderStatus }>;
   listAiQuality(query: AdminAiQualityQuery): Promise<AdminAiQualityListResult>;
   getAiQualityDetail(id: string): Promise<AdminAiQualityArtifactDetail | null>;
+  listTenants(filters: { query?: string; status?: string; planId?: string; countryCode?: string }): Promise<AdminTenantSummary[]>;
+  getTenantDetail(id: string): Promise<Record<string, unknown> | null>;
+  patchTenant(id: string, input: AdminTenantPatch, actor: PlatformAdminContext): Promise<AdminStoreResult<Record<string, unknown>>>;
+  onboardTenant(
+    input: AdminOnboardTenantInput,
+    actor: PlatformAdminContext,
+    authOrigin: string,
+  ): Promise<AdminStoreResult<{ tenant: { id: string } & Record<string, unknown>; invited: boolean }>>;
+  deactivateTenant(id: string, input: DeactivateTenantInput, actor: PlatformAdminContext): Promise<AdminStoreResult<Record<string, unknown>>>;
+  reactivateTenant(id: string, input: { reason: string; unbanMembers: boolean }, actor: PlatformAdminContext): Promise<AdminStoreResult<Record<string, unknown>>>;
+  offboardMember(tenantId: string, userId: string, input: OffboardUserInput, actor: PlatformAdminContext): Promise<AdminStoreResult<{ removedUserId: string }>>;
 }
 
 export type { LeadStatus };

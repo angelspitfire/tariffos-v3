@@ -7,9 +7,20 @@ import { computeAvgTokensPerClassification, estimateTokenCostUsd } from '@/lib/a
 import { appendOfflineAudit, findOfflinePlan, getOfflineAdminState } from '@/lib/admin/offline-store';
 import type { AdminStore } from '../types';
 
-export function createInMemoryCatalogHandlers(): Omit<
+export function createInMemoryCatalogHandlers(): Pick<
   AdminStore,
-  'mode' | 'listPayments' | 'recordManualPayment' | 'verifyPayment' | 'getReceiptSignedUrl'
+  | 'listPlans'
+  | 'createPlan'
+  | 'updatePlan'
+  | 'listLeads'
+  | 'updateLead'
+  | 'listAuditLogs'
+  | 'recordAuditEvent'
+  | 'getOverview'
+  | 'getUsage'
+  | 'listPlatformAdmins'
+  | 'listAiQuality'
+  | 'getAiQualityDetail'
 > {
   return {
     async listPlans() {
