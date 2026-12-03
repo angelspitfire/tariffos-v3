@@ -10,6 +10,7 @@ export interface TechnicalSpecItem {
 
 export interface MerceologicalSpecsCardProps {
   specs: readonly TechnicalSpecItem[];
+  hsCode?: string;
   onReevaluate?: (updatedSpecs: TechnicalSpecItem[]) => void;
   embedded?: boolean;
 }
@@ -28,6 +29,7 @@ function toDraftRows(items: readonly TechnicalSpecItem[]): DraftSpecRow[] {
 
 export function MerceologicalSpecsCard({
   specs,
+  hsCode,
   onReevaluate,
   embedded = false,
 }: MerceologicalSpecsCardProps) {
@@ -66,9 +68,16 @@ export function MerceologicalSpecsCard({
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-ink-secondary">
-          Ficha merceológica
-        </h3>
+        <div className="flex items-center gap-2">
+          <h3 className="text-xs font-semibold text-ink-primary">
+            Especificaciones merceológicas
+          </h3>
+          {hsCode ? (
+            <span className="font-mono text-[10px] font-medium text-ink-subtle tabular-nums">
+              NCM {hsCode}
+            </span>
+          ) : null}
+        </div>
         {onReevaluate ? (
           <button
             type="button"
@@ -136,11 +145,14 @@ export function MerceologicalSpecsCard({
           </div>
         </form>
       ) : (
-        <dl className="mt-2.5 grid gap-2 sm:grid-cols-2">
+        <dl className="mt-2.5 divide-y divide-border-hairline overflow-hidden rounded-xl border border-border-subtle bg-surface-panel">
           {specs.map((spec) => (
-            <div key={spec.key} className="rounded-field bg-surface-muted px-3 py-2">
-              <dt className="text-[11px] text-ink-muted">{spec.key}</dt>
-              <dd className="mt-0.5 text-xs font-medium text-ink-primary">{spec.value}</dd>
+            <div
+              key={spec.key}
+              className="grid grid-cols-1 gap-1 px-3.5 py-2.5 sm:grid-cols-[minmax(0,38%)_1fr] sm:items-baseline sm:gap-3"
+            >
+              <dt className="text-[11px] font-medium text-ink-muted">{spec.key}</dt>
+              <dd className="text-xs font-medium text-ink-primary">{spec.value}</dd>
             </div>
           ))}
         </dl>

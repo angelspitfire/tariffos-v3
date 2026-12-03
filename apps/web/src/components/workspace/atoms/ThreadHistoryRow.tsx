@@ -37,24 +37,32 @@ export function ThreadHistoryRow({ thread, active, liveTask, onSelect, onDelete 
         type="button"
         onClick={() => onSelect(thread.id)}
         aria-current={active ? 'true' : undefined}
-        className={`w-full cursor-pointer rounded-card px-2.5 py-2 pr-8 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
-          active ? 'bg-surface-subtle text-ink-primary' : 'text-ink-secondary hover:bg-surface-hover'
+        className={`w-full cursor-pointer rounded-xl border px-2.5 py-2 pr-8 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+          active
+            ? 'border-accent-border/45 bg-accent-soft/75 text-ink-primary'
+            : 'border-transparent text-ink-secondary hover:bg-surface-hover'
         }`}
       >
-        <span className="flex items-center justify-between gap-1.5 font-mono text-[11px] tabular-nums">
-          <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-accent-ink">
+        <span className="flex items-center justify-between gap-1.5">
+          <span className="truncate text-xs font-semibold text-ink-primary">{thread.title}</span>
+          <span className="shrink-0 font-mono text-[10px] text-ink-subtle tabular-nums">
+            {typeof liveTask?.progressPct === 'number' ? `${Math.round(liveTask.progressPct)}%` : timeLabel}
+          </span>
+        </span>
+        <span className="mt-1 flex items-center justify-between gap-1.5 font-mono text-[11px] tabular-nums">
+          <span className="inline-flex min-w-0 items-center gap-1.5 font-medium text-accent-ink">
             <span
               className={`h-1.5 w-1.5 shrink-0 rounded-full ${liveTask ? 'bg-accent-brand tos-live-dot' : DOT_CLASS[operationalStatus]}`}
               aria-hidden="true"
             />
             <span className="truncate">{liveTask ? 'En curso' : (headline ?? intent.label)}</span>
           </span>
-          <span className="flex shrink-0 items-center gap-1 font-sans text-[10px] text-ink-subtle">
-            {showIntent ? <span className="rounded bg-surface-muted px-1 py-0.5 font-medium text-ink-muted">{intent.label}</span> : null}
-            <span className="font-mono">{typeof liveTask?.progressPct === 'number' ? `${Math.round(liveTask.progressPct)}%` : timeLabel}</span>
-          </span>
+          {showIntent ? (
+            <span className="shrink-0 rounded-md bg-surface-muted px-1.5 py-0.5 font-sans text-[10px] font-medium text-ink-muted">
+              {intent.label}
+            </span>
+          ) : null}
         </span>
-        <span className="mt-0.5 block truncate text-xs font-medium text-ink-primary">{thread.title}</span>
         {liveTask ? (
           <span className="mt-0.5 block truncate text-[10px] font-medium text-accent-ink">{liveTask.phaseLabel}</span>
         ) : thread.clientRef ? (

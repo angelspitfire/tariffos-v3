@@ -13,7 +13,7 @@ interface DisambiguationCardProps {
 
 export function DisambiguationCard({ component, onSelect }: DisambiguationCardProps) {
   return (
-    <section className="rounded-card border border-border-subtle bg-surface-panel p-4 shadow-card">
+    <section className="rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-ink-primary">{component.question}</h3>
