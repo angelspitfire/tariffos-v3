@@ -55,34 +55,14 @@ export async function* executeAnalyzeInvoiceManifest(
     envelope: null,
   };
 
-  const [
-    {
-      SUPPORTED_LIVE_COUNTRIES,
-      classifyInvoiceBatch,
-      isSupportedLiveCountry,
-      mapBatchToA2UIEnvelope,
-    },
-    { isCloudModeEnabled },
-  ] = await Promise.all([
+  const [agentPkg, runtimePkg] = await Promise.all([
     import('@tariffos/agent'),
-    import('../../apps/web/src/lib/runtime-config'),
+    import('@tariffos/runtime'),
   ]);
+  const { AuthorizedClassificationError, classifyInvoiceBatch, mapBatchToA2UIEnvelope } = agentPkg;
 
   const tenantId = await resolveToolTenantId(options?.auth);
-  const useCloudLive = isCloudModeEnabled() && tenantId !== 'eve-local-dev';
-
-  if (useCloudLive && !isSupportedLiveCountry(input.countryCode)) {
-    yield {
-      phase: 'Jurisdicción no soportada en Cloud',
-      documentReference: input.documentReference,
-      totalItems,
-      completedItems: 0,
-      stats: null,
-      envelope: null,
-      error: `Jurisdicción ${input.countryCode} no disponible en Cloud. Soportadas: ${SUPPORTED_LIVE_COUNTRIES.join(', ')}.`,
-    };
-    return;
-  }
+  const useCloudLive = runtimePkg.isCloudModeEnabled() && tenantId !== 'eve-local-dev';
 
   const lineInputs = input.items.map((item, idx) => ({
     lineId: `line-${idx + 1}`,
@@ -94,32 +74,35 @@ export async function* executeAnalyzeInvoiceManifest(
 
   const hasDatabase = Boolean(process.env.DATABASE_URL?.trim());
   let batchResult;
-  if (useCloudLive || hasDatabase) {
-    const [{ createPrismaPipelinePorts }, { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride }] =
-      await Promise.all([
-        import('../../apps/web/src/lib/agent/prisma-ports'),
-        import('../../apps/web/src/lib/admin/llm-settings'),
-      ]);
-    const runtimeLlm = await getActiveLlmRuntimeConfig();
-    const ports = createPrismaPipelinePorts(toRgiLlmRuntimeOverride(runtimeLlm));
-    batchResult = await classifyInvoiceBatch(lineInputs, ports, {
-      tenantId,
-      countryCode: input.countryCode,
-      deepMode: input.deepMode,
-    });
+  if (useCloudLive) {
+    try {
+      batchResult = await runtimePkg.runAuthorizedClassificationBatch({
+        tenantId,
+        userId: options?.auth?.current?.principalId,
+        countryCode: input.countryCode,
+        items: lineInputs,
+        isBatch: true,
+        deepMode: input.deepMode,
+      });
+    } catch (err: unknown) {
+      if (err instanceof AuthorizedClassificationError) {
+        const phase =
+          err.code === 'UNSUPPORTED_COUNTRY'
+            ? 'Jurisdicción no soportada en Cloud'
+            : 'No autorizado o sin cuota para procesar manifiesto';
+        yield { phase, documentReference: input.documentReference, totalItems, completedItems: 0, stats: null, envelope: null, error: err.message };
+        return;
+      }
+      throw err;
+    }
+  } else if (hasDatabase) {
+    const runtimeLlm = await runtimePkg.getActiveLlmRuntimeConfig();
+    const ports = runtimePkg.createPrismaPipelinePorts(runtimePkg.toRgiLlmRuntimeOverride(runtimeLlm));
+    batchResult = await classifyInvoiceBatch(lineInputs, ports, { tenantId, countryCode: input.countryCode, deepMode: input.deepMode });
   } else {
-    const { classifyItemOffline } = await import('../../apps/web/src/lib/agent/offline-classifier');
     batchResult = {
-      lines: lineInputs.map((item) => classifyItemOffline(item)),
-      stats: {
-        totalLines: lineInputs.length,
-        uniqueItems: lineInputs.length,
-        blockedByPreGate: 0,
-        tier0Hits: 0,
-        tier1Hits: 0,
-        tier2Hits: lineInputs.length,
-        webGroundingUsed: 0,
-      },
+      lines: lineInputs.map((item) => runtimePkg.classifyItemOffline(item)),
+      stats: { totalLines: lineInputs.length, uniqueItems: lineInputs.length, blockedByPreGate: 0, tier0Hits: 0, tier1Hits: 0, tier2Hits: lineInputs.length, webGroundingUsed: 0 },
     };
   }
 

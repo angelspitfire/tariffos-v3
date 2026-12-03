@@ -56,7 +56,7 @@ export async function* executeClassifyItem(
     { isCloudModeEnabled },
   ] = await Promise.all([
     import('@tariffos/agent'),
-    import('../../apps/web/src/lib/runtime-config'),
+    import('@tariffos/runtime'),
   ]);
   const tenantId = await resolveToolTenantId(options?.auth);
   const item = {
@@ -77,9 +77,7 @@ export async function* executeClassifyItem(
   void (async () => {
     try {
       if (isCloudModeEnabled() && tenantId !== 'eve-local-dev') {
-        const { runAuthorizedClassificationLine } = await import(
-          '../../apps/web/src/lib/agent/authorized-classify'
-        );
+        const { runAuthorizedClassificationLine } = await import('@tariffos/runtime');
         const authorized = await runAuthorizedClassificationLine({
           tenantId,
           userId: options?.auth?.current?.principalId,
@@ -91,13 +89,11 @@ export async function* executeClassifyItem(
         });
         resolvedLine = authorized.line;
       } else if (hasDatabase) {
-        const [
-          { createPrismaPipelinePorts },
-          { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride },
-        ] = await Promise.all([
-          import('../../apps/web/src/lib/agent/prisma-ports'),
-          import('../../apps/web/src/lib/admin/llm-settings'),
-        ]);
+        const {
+          createPrismaPipelinePorts,
+          getActiveLlmRuntimeConfig,
+          toRgiLlmRuntimeOverride,
+        } = await import('@tariffos/runtime');
         const runtimeLlm = await getActiveLlmRuntimeConfig();
         const ports = createPrismaPipelinePorts(toRgiLlmRuntimeOverride(runtimeLlm));
         const result = await classifyInvoiceBatch([item], ports, {
@@ -108,7 +104,7 @@ export async function* executeClassifyItem(
         });
         resolvedLine = result.lines[0] ?? null;
       } else {
-        const { classifyItemOffline } = await import('../../apps/web/src/lib/agent/offline-classifier');
+        const { classifyItemOffline } = await import('@tariffos/runtime');
         pushProgress({ stage: 'rgi_reasoning', label: 'Analizando reglas RGI 1→6…', progressPct: 70 });
         resolvedLine = classifyItemOffline(item);
       }

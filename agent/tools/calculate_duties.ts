@@ -33,7 +33,7 @@ export default defineTool({
     let exchangeRate = input.exchangeRate;
     if (exchangeRate === undefined) {
       try {
-        const { getCachedBcvRates } = await import('../../apps/web/src/lib/bcv/cached-rates');
+        const { getCachedBcvRates } = await import('@tariffos/runtime');
         const bcv = await getCachedBcvRates();
         exchangeRate = bcv.rates['USD/VES'].rate;
       } catch {

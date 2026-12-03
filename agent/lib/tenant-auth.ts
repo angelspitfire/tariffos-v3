@@ -7,7 +7,8 @@ export interface MinimalSessionAuth {
 
 /**
  * Resolves `tenantId` exclusively from the authenticated Eve session (`ctx.session.auth`),
- * never from LLM tool arguments.
+ * never from LLM tool arguments. Auto-provisions active `super_admin` workspaces uniformly
+ * with Next.js cloud routes via `@tariffos/runtime`.
  */
 export async function resolveToolTenantId(
   auth: MinimalSessionAuth | undefined,
@@ -24,13 +25,10 @@ export async function resolveToolTenantId(
     return 'eve-local-dev';
   }
 
-  const { prisma } = await import('@tariffos/database');
-  const membership = await prisma.membership.findFirst({
-    where: { userId: principal.principalId },
-    select: { tenantId: true },
-  });
-  if (!membership?.tenantId) {
+  const { resolveTenantMembershipForUser } = await import('@tariffos/runtime');
+  const resolved = await resolveTenantMembershipForUser({ userId: principal.principalId });
+  if (!resolved?.tenantId) {
     throw new Error('Unauthorized: no tenant membership for authenticated user');
   }
-  return membership.tenantId;
+  return resolved.tenantId;
 }

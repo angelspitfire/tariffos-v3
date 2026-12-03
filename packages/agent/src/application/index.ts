@@ -1,0 +1,15 @@
+export {
+  AuthorizedClassificationError,
+  executeAuthorizedClassification,
+  type AuthorizedClassificationDeps,
+  type BillingQuotaPort,
+  type DecisionAuditPort,
+  type ExecuteAuthorizedClassificationParams,
+  type ExecuteAuthorizedClassificationResult,
+  type LlmRuntimeConfigPort,
+  type PipelineFlagsPort,
+  type QuotaCheckOutcome,
+  type ResolvedLlmRuntimeDescriptor,
+  type ResolvedPipelineFlagsInput,
+  type TenantWorkflowPolicyPort,
+} from './authorized-classification.js';

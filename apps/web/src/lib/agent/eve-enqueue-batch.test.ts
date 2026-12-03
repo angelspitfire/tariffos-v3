@@ -11,11 +11,8 @@ vi.mock('../../../../../agent/lib/tenant-auth', () => ({
   resolveToolTenantId: mocks.resolveToolTenantId,
 }));
 
-vi.mock('@/lib/runtime-config', () => ({
+vi.mock('@tariffos/runtime', () => ({
   isCloudModeEnabled: mocks.isCloudModeEnabled,
-}));
-
-vi.mock('@/lib/inngest/batch-dispatch', () => ({
   dispatchBatchJob: mocks.dispatchBatchJob,
 }));
 

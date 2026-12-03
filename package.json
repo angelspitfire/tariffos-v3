@@ -40,6 +40,7 @@
     "@supabase/supabase-js": "^2.90.0",
     "@tariffos/agent": "workspace:*",
     "@tariffos/database": "workspace:*",
+    "@tariffos/runtime": "workspace:*",
     "@tariffos/shared-types": "workspace:*",
     "eve": "^1.4.0",
     "zod": "^4.6.7"

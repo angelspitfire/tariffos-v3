@@ -22,7 +22,6 @@
   },
   "dependencies": {
     "@tariffos/ai-client": "workspace:*",
-    "@tariffos/database": "workspace:*",
     "@tariffos/env": "workspace:*",
     "@tariffos/logger": "workspace:*",
     "@tariffos/shared-types": "workspace:*",

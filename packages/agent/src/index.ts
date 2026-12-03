@@ -2,6 +2,7 @@ export {
   classifyInvoiceBatch,
   type GroundingBudget,
 } from './lib/pipeline/orchestrator.js';
+export * from './application/index.js';
 export { createQueryRewriter } from './adapters/query-rewriter-adapter.js';
 export {
   calculateDeterministicDuties,

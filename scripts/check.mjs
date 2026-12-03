@@ -90,10 +90,12 @@ if (
 const OXLINT_CLEAN_DIRS = [
   'apps/web/src',
   'packages/agent/src',
+  'packages/runtime/src',
   'packages/ai-client/src',
   'packages/shared-types/src',
   'packages/env/src',
   'packages/logger/src',
+  'agent',
 ];
 if (
   !runStep('2/5 Oxlint (--type-aware --type-check on clean workspaces)', 'pnpm', [

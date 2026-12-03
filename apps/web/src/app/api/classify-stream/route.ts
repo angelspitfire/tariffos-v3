@@ -1,13 +1,7 @@
-import {
-  SUPPORTED_LIVE_COUNTRIES,
-  classifyInvoiceBatch,
-  isSupportedLiveCountry,
-} from '@tariffos/agent';
-import type { StreamProgressEvent } from '@tariffos/shared-types';
+import { SUPPORTED_LIVE_COUNTRIES, isSupportedLiveCountry } from '@tariffos/agent';
 import { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride } from '@/lib/admin/llm-settings';
-import { resolvePipelineFlags, toPipelinePortFlagOverrides } from '@/lib/flags/pipeline-flags';
-import { isCloudModeEnabled } from '@/lib/runtime-config';
-import { ClassifyStreamRequestSchema, type ClassifyStreamRequest } from '@/lib/agent/classify-stream-schema';
+import { runAuthorizedClassificationLine } from '@/lib/agent/authorized-classify';
+import { ClassifyStreamRequestSchema } from '@/lib/agent/classify-stream-schema';
 import {
   checkTenantQuota,
   formatQuotaErrorResponse,
@@ -19,36 +13,8 @@ import { buildA2UIEnvelopeFromLine, buildHitlEnvelope } from '@/lib/agent/envelo
 import { classifyRequestOffline, detectMissingCriticalInfo } from '@/lib/agent/offline-classifier';
 import { createPrismaPipelinePorts } from '@/lib/agent/prisma-ports';
 import { encodeErrorEvent, encodeProgressEvent, encodeResultEvent } from '@/lib/agent/sse-encoder';
-
-async function runLiveClassificationLine(
-  input: ClassifyStreamRequest,
-  tenantId: string,
-  ports: ReturnType<typeof createPrismaPipelinePorts>,
-  onProgress: (event: StreamProgressEvent) => void,
-) {
-  const batch = await classifyInvoiceBatch(
-    [
-      {
-        lineId: 'interactive-1',
-        sku: input.sku,
-        description: buildFullClassificationDescription(input),
-        originCountry: input.originCountry,
-        cifValue: input.cifValue,
-        ...(input.imageDataUrls?.length ? { imageDataUrls: input.imageDataUrls } : {}),
-      },
-    ],
-    ports,
-    {
-      tenantId,
-      countryCode: input.countryCode,
-      deepMode: input.deepMode,
-      onProgress,
-    },
-  );
-  const line = batch.lines[0];
-  if (!line) throw new Error('Live classification pipeline returned no result line.');
-  return line;
-}
+import { resolvePipelineFlags, toPipelinePortFlagOverrides } from '@/lib/flags/pipeline-flags';
+import { isCloudModeEnabled } from '@/lib/runtime-config';
 
 export async function POST(request: Request): Promise<Response> {
   let rawBody: unknown;
@@ -69,15 +35,19 @@ export async function POST(request: Request): Promise<Response> {
   const input = parsed.data;
   const cloudMode = isCloudModeEnabled();
   let tenantId = 'offline-tenant';
+  let userId: string | undefined;
+  let isSuperAdmin = false;
 
   if (cloudMode) {
     const auth = await resolveCloudTenantContext();
     if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
     tenantId = auth.context.tenantId;
+    userId = auth.context.userId;
+    isSuperAdmin = Boolean(auth.context.isSuperAdmin);
 
     const quota = await checkTenantQuota(
       tenantId,
-      auth.context.isSuperAdmin ? { isSuperAdmin: true } : undefined,
+      isSuperAdmin ? { isSuperAdmin: true } : undefined,
     );
     if (!quota.allowed) {
       const formatted = formatQuotaErrorResponse(quota.reason);
@@ -112,6 +82,7 @@ export async function POST(request: Request): Promise<Response> {
         if (canRunLivePipeline) {
           const pipelineFlags = await resolvePipelineFlags({
             tenant: { id: tenantId },
+            ...(userId ? { user: { id: userId } } : {}),
             country: { code: input.countryCode },
           });
           const portOverrides = toPipelinePortFlagOverrides(pipelineFlags);
@@ -122,6 +93,7 @@ export async function POST(request: Request): Promise<Response> {
             input.deepMode && !pipelineFlags.rgiDeepModeEnabled
               ? { ...input, deepMode: false }
               : input;
+
           push(encodeProgressEvent({ stage: 'hybrid_retrieval', label: 'Recuperando candidatas NCM oficiales', progressPct: 40 }));
           const candidates = await ports.searchTariffCandidates(
             effectiveInput.countryCode,
@@ -140,11 +112,26 @@ export async function POST(request: Request): Promise<Response> {
             return;
           }
 
-          const line = await runLiveClassificationLine(effectiveInput, tenantId, ports, (event) =>
-            push(encodeProgressEvent(event)),
-          );
-          const envelope = buildA2UIEnvelopeFromLine(line, input);
-          await persistClassificationOutcome(tenantId, line, input.query, runtimeLlm?.provider);
+          const authorized = await runAuthorizedClassificationLine({
+            tenantId,
+            userId,
+            isSuperAdmin,
+            countryCode: effectiveInput.countryCode,
+            item: {
+              lineId: 'interactive-1',
+              sku: effectiveInput.sku,
+              description: buildFullClassificationDescription(effectiveInput),
+              originCountry: effectiveInput.originCountry,
+              cifValue: effectiveInput.cifValue,
+              ...(effectiveInput.imageDataUrls?.length
+                ? { imageDataUrls: effectiveInput.imageDataUrls }
+                : {}),
+            },
+            queryForAudit: input.query,
+            deepMode: effectiveInput.deepMode,
+            onProgress: (event) => push(encodeProgressEvent(event)),
+          });
+          const envelope = buildA2UIEnvelopeFromLine(authorized.line, input);
           push(encodeProgressEvent({ stage: 'complete', label: 'Dictamen arancelario listo', progressPct: 100 }));
           push(encodeResultEvent(envelope));
           return;
@@ -165,10 +152,16 @@ export async function POST(request: Request): Promise<Response> {
         push(encodeProgressEvent({ stage: 'rgi_reasoning', label: 'Aplicando recorrido RGI 1 → 6', progressPct: 70 }));
         push(encodeProgressEvent({ stage: 'verifying_tariff', label: 'Verificando código en Decreto 4.944 y tributos', progressPct: 88 }));
         const line = classifyRequestOffline(input);
-        const envelope = buildA2UIEnvelopeFromLine(line, input);
-        if (cloudMode) {
-          await persistClassificationOutcome(tenantId, line, input.query, runtimeLlm?.provider);
-        }
+        const auditMeta = cloudMode
+          ? await persistClassificationOutcome(tenantId, line, input.query, runtimeLlm?.provider, {
+              userId,
+              countryCode: input.countryCode,
+            })
+          : undefined;
+        const envelope = buildA2UIEnvelopeFromLine(
+          auditMeta ? { ...line, auditMeta } : line,
+          input,
+        );
         push(encodeProgressEvent({ stage: 'complete', label: 'Dictamen arancelario listo', progressPct: 100 }));
         push(encodeResultEvent(envelope));
       } catch (err) {

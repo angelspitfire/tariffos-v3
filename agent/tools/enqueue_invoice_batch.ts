@@ -45,10 +45,7 @@ export async function* executeEnqueueInvoiceBatch(
     totalItems: input.estimatedItems ?? 0,
   };
 
-  const [{ dispatchBatchJob }, { isCloudModeEnabled }] = await Promise.all([
-    import('../../apps/web/src/lib/inngest/batch-dispatch'),
-    import('../../apps/web/src/lib/runtime-config'),
-  ]);
+  const { dispatchBatchJob, isCloudModeEnabled } = await import('@tariffos/runtime');
 
   const tenantId = await resolveToolTenantId(options?.auth);
   const cloudMode = isCloudModeEnabled() && tenantId !== 'eve-local-dev';
