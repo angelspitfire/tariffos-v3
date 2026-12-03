@@ -167,7 +167,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     expect(diagram.textContent).toContain(longConclusion);
   });
 
-  it('activates the rgi_comparator tab in WorkspaceCanvasPane instead of falling back to dossier', () => {
+  it('activates the rgi_comparator tab in WorkspaceCanvasPane instead of falling back to dossier', async () => {
     const components: A2UICanvasComponent[] = [compressorDossier];
 
     render(
@@ -186,11 +186,11 @@ describe('DossierView visual report & Canvas RGI routing', () => {
       />,
     );
 
-    expect(screen.getByText(/Recorrido RGI \(1 → 6\)/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Recorrido RGI \(1 → 6\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Alternativas Descartadas/i)).toBeInTheDocument();
   });
 
-  it('mounts DutyCalculatorView on demand when activeTab is calculator even if only dossier was emitted, and displays submitted compliance notes', () => {
+  it('mounts DutyCalculatorView on demand when activeTab is calculator even if only dossier was emitted, and displays submitted compliance notes', async () => {
     const dossierWithNote: A2UIDossierComponent = {
       ...compressorDossier,
       reviewStatus: 'in_review',
@@ -218,7 +218,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     );
 
     expect(
-      screen.getByText(/Adjuntar factura comercial sellada y catálogo técnico\./i),
+      await screen.findByText(/Adjuntar factura comercial sellada y catálogo técnico\./i),
     ).toBeInTheDocument();
 
     rerender(
@@ -241,7 +241,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
       'aria-selected',
       'true',
     );
-    expect(screen.getByLabelText(/Valor Factura/i)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Valor Factura/i)).toBeInTheDocument();
     expect(screen.getByTestId('kpi-cif-value')).toBeInTheDocument();
   });
 

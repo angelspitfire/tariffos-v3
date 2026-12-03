@@ -15,6 +15,7 @@ vi.mock('@tariffos/database', async (importOriginal) => {
 });
 
 import { getOfflineAdminState, resetOfflineAdminState } from '@/lib/admin/offline-store';
+import { invalidatePublicPlansCache } from '@/lib/funnel/public-plans';
 import { GET } from './route';
 
 describe('GET /api/plans/public', () => {
@@ -25,6 +26,7 @@ describe('GET /api/plans/public', () => {
   afterEach(() => {
     vi.clearAllMocks();
     resetOfflineAdminState();
+    invalidatePublicPlansCache();
     if (originalCloud === undefined) delete process.env.NEXT_PUBLIC_CLOUD_MODE;
     else process.env.NEXT_PUBLIC_CLOUD_MODE = originalCloud;
     if (originalUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -109,6 +111,7 @@ describe('GET /api/plans/public', () => {
     expect(body.plans[0]?.planId).toBe('custom-export');
     expect(body.plans[0]?.name).toBe('Exportador Plus');
 
+    invalidatePublicPlansCache();
     mocks.planFindMany.mockResolvedValueOnce([]);
     const fallbackRes = await GET();
     const fallbackBody = (await fallbackRes.json()) as { plans: Array<{ planId: string }> };
