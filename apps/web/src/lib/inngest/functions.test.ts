@@ -7,26 +7,12 @@ const mocks = vi.hoisted(() => ({
   checkTenantQuota: vi.fn(),
 }));
 
-vi.mock('@/lib/agent/cloud-session', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/agent/cloud-session')>();
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
   return {
     ...actual,
     checkTenantQuota: mocks.checkTenantQuota,
-  };
-});
-
-vi.mock('@/lib/inngest/batch-storage', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/inngest/batch-storage')>();
-  return {
-    ...actual,
     downloadBatchFileFromStorage: mocks.downloadBatchFileFromStorage,
-  };
-});
-
-vi.mock('@/lib/inngest/batch-file-extractor', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/inngest/batch-file-extractor')>();
-  return {
-    ...actual,
     extractBatchItemsFromFile: mocks.extractBatchItemsFromFile,
   };
 });

@@ -15,12 +15,16 @@ vi.mock('@/lib/admin/http-helpers', async (importOriginal) => {
   return { ...actual, requireAdmin: mocks.requireAdmin };
 });
 
-vi.mock('@/lib/admin/llm-settings', () => ({
-  getAdminLlmSettingsPayload: mocks.getAdminLlmSettingsPayload,
-  saveLlmRuntimeConfig: mocks.saveLlmRuntimeConfig,
-  resetLlmRuntimeConfig: mocks.resetLlmRuntimeConfig,
-  testLlmRuntimeConfig: mocks.testLlmRuntimeConfig,
-}));
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
+  return {
+    ...actual,
+    getAdminLlmSettingsPayload: mocks.getAdminLlmSettingsPayload,
+    saveLlmRuntimeConfig: mocks.saveLlmRuntimeConfig,
+    resetLlmRuntimeConfig: mocks.resetLlmRuntimeConfig,
+    testLlmRuntimeConfig: mocks.testLlmRuntimeConfig,
+  };
+});
 
 vi.mock('@tariffos/database', () => ({
   prisma: {},

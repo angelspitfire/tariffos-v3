@@ -9,15 +9,19 @@ vi.mock('@/lib/admin/http-helpers', () => ({
   requireAdmin: mocks.requireAdmin,
 }));
 
-vi.mock('@/lib/supabase/admin', () => ({
-  createSupabaseAdminClient: () => ({
-    storage: {
-      from: () => ({
-        createSignedUrl: mocks.createSignedUrl,
-      }),
-    },
-  }),
-}));
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
+  return {
+    ...actual,
+    createSupabaseAdminClient: () => ({
+      storage: {
+        from: () => ({
+          createSignedUrl: mocks.createSignedUrl,
+        }),
+      },
+    }),
+  };
+});
 
 import { GET } from './route';
 

@@ -15,9 +15,13 @@ vi.mock('@/lib/supabase/server', () => ({
   getAuthenticatedUser: mocks.getAuthenticatedUser,
 }));
 
-vi.mock('@/lib/admin/super-admin', () => ({
-  isSuperAdminUser: mocks.isSuperAdminUser,
-}));
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
+  return {
+    ...actual,
+    isSuperAdminUser: mocks.isSuperAdminUser,
+  };
+});
 
 vi.mock('@tariffos/database', () => {
   const mockPrisma = {
@@ -45,8 +49,8 @@ import {
   checkTenantQuota,
   computeSourceSha256,
   persistClassificationOutcome,
-  resolveCloudTenantContext,
-} from './cloud-session';
+} from '@tariffos/runtime';
+import { resolveCloudTenantContext } from './cloud-session';
 
 describe('cloud-session super_admin bypass & auto-provisioning', () => {
   afterEach(() => {

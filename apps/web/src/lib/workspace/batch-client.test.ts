@@ -155,10 +155,11 @@ describe('batch-client', () => {
     });
   });
 
-  it('keeps browser imports free of server-only batch-storage, supabase/admin, and database modules', () => {
+  it('keeps browser imports free of server-only runtime, batch-storage, supabase/admin, and database modules', () => {
     const source = readFileSync(resolve(__dirname, './batch-client.ts'), 'utf8');
+    expect(source).toMatch(/from ['"]@tariffos\/shared-types['"]/);
+    expect(source).not.toMatch(/['"]@tariffos\/runtime['"]/);
     expect(source).not.toMatch(/['"]@\/lib\/inngest\/batch-storage['"]/);
-    expect(source).toMatch(/['"]@\/lib\/inngest\/batch-storage-constants['"]/);
     expect(source).not.toMatch(/['"]@\/lib\/supabase\/admin['"]/);
     expect(source).not.toMatch(/['"]@tariffos\/database['"]/);
   });

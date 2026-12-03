@@ -10,16 +10,20 @@ vi.mock('@/lib/agent/cloud-session', () => ({
   resolveCloudTenantContext: mocks.resolveCloudTenantContext,
 }));
 
-vi.mock('@/lib/supabase/admin', () => ({
-  createSupabaseAdminClient: () => ({
-    storage: {
-      createBucket: mocks.createBucket,
-      from: () => ({
-        createSignedUploadUrl: mocks.createSignedUploadUrl,
-      }),
-    },
-  }),
-}));
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
+  return {
+    ...actual,
+    createSupabaseAdminClient: () => ({
+      storage: {
+        createBucket: mocks.createBucket,
+        from: () => ({
+          createSignedUploadUrl: mocks.createSignedUploadUrl,
+        }),
+      },
+    }),
+  };
+});
 
 import { POST } from './route';
 

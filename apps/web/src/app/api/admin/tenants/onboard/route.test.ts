@@ -17,17 +17,21 @@ vi.mock('@/lib/admin/http-helpers', async (importOriginal) => {
   return { ...orig, requireAdmin: mocks.requireAdmin };
 });
 
-vi.mock('@/lib/supabase/admin', () => ({
-  createSupabaseAdminClient: () => ({
-    auth: {
-      admin: {
-        inviteUserByEmail: mocks.inviteUserByEmail,
-        createUser: mocks.createUser,
-        listUsers: mocks.listUsers,
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
+  return {
+    ...actual,
+    createSupabaseAdminClient: () => ({
+      auth: {
+        admin: {
+          inviteUserByEmail: mocks.inviteUserByEmail,
+          createUser: mocks.createUser,
+          listUsers: mocks.listUsers,
+        },
       },
-    },
-  }),
-}));
+    }),
+  };
+});
 
 vi.mock('@tariffos/database', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tariffos/database')>();

@@ -30,32 +30,61 @@ vi.mock('@tariffos/database', () => ({
   },
 }));
 
-vi.mock('@/lib/admin/llm-settings', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/admin/llm-settings')>();
-  return {
-    ...actual,
-    getActiveLlmRuntimeConfig: mocks.getActiveLlmRuntimeConfig,
-  };
-});
+import type { AuthorizedClassificationDeps } from '@tariffos/agent';
 
-vi.mock('@/lib/agent/cloud-session', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/agent/cloud-session')>();
+vi.mock('@tariffos/runtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tariffos/runtime')>();
   return {
     ...actual,
     checkTenantQuota: mocks.checkTenantQuota,
     persistClassificationOutcome: mocks.persistClassificationOutcome,
+    getActiveLlmRuntimeConfig: mocks.getActiveLlmRuntimeConfig,
+    createPrismaPipelinePorts: mocks.createPrismaPipelinePorts,
   };
 });
 
-vi.mock('@/lib/agent/prisma-ports', () => ({
-  createPrismaPipelinePorts: mocks.createPrismaPipelinePorts,
-}));
+import { AuthorizedClassificationError } from '@tariffos/agent';
+import { runWebAuthorizedClassificationLine } from './web-runtime';
+import classifyItemTool from '../../../../agent/tools/classify_item';
 
-import {
-  AuthorizedClassificationError,
-  runAuthorizedClassificationLine,
-} from './authorized-classify';
-import classifyItemTool from '../../../../../agent/tools/classify_item';
+const testOverrides: Partial<AuthorizedClassificationDeps> = {
+  quota: {
+    isSuperAdmin: () => Promise.resolve(false),
+    checkQuota: async (tenantId, options) => {
+      const q = await mocks.checkTenantQuota(tenantId, options);
+      if (q.allowed) return { allowed: true };
+      return {
+        allowed: false,
+        status: 402,
+        code: q.reason,
+        error: 'Quota exceeded',
+      };
+    },
+  },
+  llmConfig: {
+    getActiveConfig: async () => {
+      const cfg = await mocks.getActiveLlmRuntimeConfig();
+      return {
+        provider: cfg.provider,
+        override: {
+          provider: cfg.provider,
+          model: cfg.model,
+          deepModel: cfg.deepModel,
+          baseUrl: cfg.baseUrl,
+        },
+      };
+    },
+  },
+  createPipelinePorts: mocks.createPrismaPipelinePorts,
+  classifyBatch: mocks.classifyInvoiceBatch,
+  audit: {
+    persistLineOutcome: ({ tenantId, line, query, provider, userId, countryCode }) =>
+      mocks.persistClassificationOutcome(tenantId, line, query, provider, {
+        userId,
+        countryCode,
+      }),
+  },
+};
 
 const SAMPLE_LINE: ClassificationLinePayload = {
   lineId: 'interactive-1',
@@ -85,17 +114,20 @@ describe('runAuthorizedClassificationLine & Eve classify_item cloud enforcement'
 
   it('rejects unsupported countries before quota or LLM execution', async () => {
     await expect(
-      runAuthorizedClassificationLine({
-        tenantId: 'tenant-1',
-        countryCode: 'XX',
-        item: {
-          lineId: 'interactive-1',
-          description: 'Laptop 14 pulgadas',
-          originCountry: 'CN',
-          cifValue: 1000,
+      runWebAuthorizedClassificationLine(
+        {
+          tenantId: 'tenant-1',
+          countryCode: 'XX',
+          item: {
+            lineId: 'interactive-1',
+            description: 'Laptop 14 pulgadas',
+            originCountry: 'CN',
+            cifValue: 1000,
+          },
+          queryForAudit: 'Laptop 14 pulgadas',
         },
-        queryForAudit: 'Laptop 14 pulgadas',
-      }),
+        testOverrides,
+      ),
     ).rejects.toMatchObject({ status: 422 });
     expect(mocks.checkTenantQuota).not.toHaveBeenCalled();
   });
@@ -104,17 +136,20 @@ describe('runAuthorizedClassificationLine & Eve classify_item cloud enforcement'
     mocks.checkTenantQuota.mockResolvedValueOnce({ allowed: false, reason: 'LIMIT_REACHED' });
 
     await expect(
-      runAuthorizedClassificationLine({
-        tenantId: 'tenant-1',
-        countryCode: 'VE',
-        item: {
-          lineId: 'interactive-1',
-          description: 'Laptop 14 pulgadas',
-          originCountry: 'CN',
-          cifValue: 1000,
+      runWebAuthorizedClassificationLine(
+        {
+          tenantId: 'tenant-1',
+          countryCode: 'VE',
+          item: {
+            lineId: 'interactive-1',
+            description: 'Laptop 14 pulgadas',
+            originCountry: 'CN',
+            cifValue: 1000,
+          },
+          queryForAudit: 'Laptop 14 pulgadas',
         },
-        queryForAudit: 'Laptop 14 pulgadas',
-      }),
+        testOverrides,
+      ),
     ).rejects.toBeInstanceOf(AuthorizedClassificationError);
 
     expect(mocks.classifyInvoiceBatch).not.toHaveBeenCalled();
@@ -139,18 +174,21 @@ describe('runAuthorizedClassificationLine & Eve classify_item cloud enforcement'
     });
     mocks.persistClassificationOutcome.mockResolvedValueOnce(undefined);
 
-    const out = await runAuthorizedClassificationLine({
-      tenantId: 'tenant-1',
-      countryCode: 'VE',
-      deepMode: true,
-      item: {
-        lineId: 'interactive-1',
-        description: 'Inversor solar híbrido 5kW',
-        originCountry: 'CN',
-        cifValue: 1000,
+    const out = await runWebAuthorizedClassificationLine(
+      {
+        tenantId: 'tenant-1',
+        countryCode: 'VE',
+        deepMode: true,
+        item: {
+          lineId: 'interactive-1',
+          description: 'Inversor solar híbrido 5kW',
+          originCountry: 'CN',
+          cifValue: 1000,
+        },
+        queryForAudit: 'Inversor solar híbrido 5kW',
       },
-      queryForAudit: 'Inversor solar híbrido 5kW',
-    });
+      testOverrides,
+    );
 
     expect(mocks.createPrismaPipelinePorts).toHaveBeenCalledWith({
       provider: 'google',
@@ -223,18 +261,21 @@ describe('runAuthorizedClassificationLine & Eve classify_item cloud enforcement'
     });
     mocks.persistClassificationOutcome.mockResolvedValueOnce(undefined);
 
-    const out = await runAuthorizedClassificationLine({
-      tenantId: 'ten-sa',
-      isSuperAdmin: true,
-      countryCode: 'VE',
-      item: {
-        lineId: 'interactive-1',
-        description: 'Inversor solar híbrido 5kW',
-        originCountry: 'CN',
-        cifValue: 1000,
+    const out = await runWebAuthorizedClassificationLine(
+      {
+        tenantId: 'ten-sa',
+        isSuperAdmin: true,
+        countryCode: 'VE',
+        item: {
+          lineId: 'interactive-1',
+          description: 'Inversor solar híbrido 5kW',
+          originCountry: 'CN',
+          cifValue: 1000,
+        },
+        queryForAudit: 'Inversor solar híbrido 5kW',
       },
-      queryForAudit: 'Inversor solar híbrido 5kW',
-    });
+      testOverrides,
+    );
 
     expect(mocks.checkTenantQuota).not.toHaveBeenCalled();
     expect(out.line.hsCode).toBe('8504.40.90.00');
@@ -264,18 +305,21 @@ describe('runAuthorizedClassificationLine & Eve classify_item cloud enforcement'
     });
     mocks.persistClassificationOutcome.mockResolvedValueOnce(undefined);
 
-    await runAuthorizedClassificationLine({
-      tenantId: 'tenant-1',
-      countryCode: 'VE',
-      deepMode: true,
-      item: {
-        lineId: 'interactive-1',
-        description: 'Inversor solar híbrido 5kW',
-        originCountry: 'CN',
-        cifValue: 1000,
+    await runWebAuthorizedClassificationLine(
+      {
+        tenantId: 'tenant-1',
+        countryCode: 'VE',
+        deepMode: true,
+        item: {
+          lineId: 'interactive-1',
+          description: 'Inversor solar híbrido 5kW',
+          originCountry: 'CN',
+          cifValue: 1000,
+        },
+        queryForAudit: 'Inversor solar híbrido 5kW',
       },
-      queryForAudit: 'Inversor solar híbrido 5kW',
-    });
+      testOverrides,
+    );
 
     expect(mocks.createPrismaPipelinePorts).toHaveBeenCalledWith(
       {
