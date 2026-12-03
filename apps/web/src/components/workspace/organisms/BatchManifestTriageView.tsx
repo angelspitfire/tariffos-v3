@@ -74,6 +74,7 @@ export function BatchManifestTriageView({
       adValoremPercent: update.adValoremPercent,
       legalRegime: update.legalRegime,
       operatorAnswers: update.answers,
+      ...(update.merceologicalSheet ? { merceologicalSheet: update.merceologicalSheet } : {}),
       status: 'classified',
       workflowItemState: 'classified',
     };

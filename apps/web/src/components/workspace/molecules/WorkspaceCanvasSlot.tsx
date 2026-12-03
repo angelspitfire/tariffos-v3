@@ -3,6 +3,7 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type {
   A2UICanvasComponent,
+  A2UIComparisonCandidate,
   AgencyMemberSummary,
   AgencyRole,
   ApprovalWorkflowMode,
@@ -47,6 +48,7 @@ export interface WorkspaceCanvasSlotProps {
     lineNumber: number,
     update: { hsCode: string; adValoremPercent: number; legalRegime: string; answers: Record<string, string> },
   ) => void;
+  onAdoptCandidate?: (candidate: A2UIComparisonCandidate) => void;
   onSelectArtifact: (id: string | null) => void;
   canvasArtifacts?: readonly CanvasArtifactItem[];
   openTabs?: readonly CanvasArtifactItem[];

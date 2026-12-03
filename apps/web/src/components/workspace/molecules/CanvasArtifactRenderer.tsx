@@ -3,6 +3,7 @@
 import { m, useReducedMotion } from 'framer-motion';
 import type {
   A2UICanvasComponent,
+  A2UIComparisonCandidate,
   AgencyMemberSummary,
   AgencyRole,
   ApprovalWorkflowMode,
@@ -46,6 +47,7 @@ export interface CanvasArtifactRendererProps {
   onSaveSignature: (payload: { fullName: string; brokerLicense: string; signatureDataUrl: string }) => void;
   onExportPdf: () => void;
   onConfirmBatchItem: (lineNumber: number, update: BatchItemConfirmation) => void;
+  onAdoptCandidate?: (candidate: A2UIComparisonCandidate) => void;
   onOpenRgi: () => void;
 }
 
@@ -54,7 +56,7 @@ export function CanvasArtifactRenderer({
   renderKey, activeTab, pendingArtifact = null, components, messages, activeArtifactId, jurisdiction, profile, workflowMode,
   agencyRole, teamMembers, assignedToUserId, processEvents,
   onApproveDossier, onRequestDossierReview, onChangeWorkflowMode, onReevaluateSpecs,
-  onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onOpenRgi,
+  onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onAdoptCandidate, onOpenRgi,
 }: CanvasArtifactRendererProps) {
   const reduceMotion = useReducedMotion();
   const dossier = components.find((c) => c.type === 'dossier');
@@ -95,7 +97,7 @@ export function CanvasArtifactRenderer({
       ) : null}
 
       {(activeTab === 'rgi_comparator' || activeTab === 'comparison') ? (
-        <RgiPathAndComparatorView dossier={dossier} comparison={comparison} hierarchy={hierarchy} />
+        <RgiPathAndComparatorView dossier={dossier} comparison={comparison} hierarchy={hierarchy} onAdoptCandidate={onAdoptCandidate} />
       ) : null}
 
       {activeTab === 'hierarchy' && hierarchy ? (

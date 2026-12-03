@@ -120,7 +120,10 @@ function WorkspaceSplitCanvasColumn({ ctrl }: { ctrl: WorkspaceShellCtrl }) {
       canvasFullscreen={layout.canvasFullscreen} mobileVisible={layout.mobilePane === 'canvas'}
       chatWidthPct={layout.chatWidthPct} onStartResize={layout.handleStartResize}
       onResizeKeyDown={layout.handleResizeKeyDown} onSelectTab={ws.setActiveTab}
-      onApproveDossier={() => ws.approveActiveDossier(team.role)} onRequestDossierReview={ws.requestDossierReview}
+      onApproveDossier={() => ws.approveActiveDossier(team.role, { msgId: canvasCtrl.activeMessageId })}
+      onRequestDossierReview={(note, assignee, name) =>
+        ws.requestDossierReview(note, assignee, name, canvasCtrl.activeMessageId)
+      }
       onChangeWorkflowMode={canConfigureApprovalPolicy(team.role) ? ws.setApprovalWorkflowMode : undefined}
       agencyRole={team.role} teamMembers={team.members}
       assignedToUserId={visibleActiveThread?.assignedToUserId ?? null} processEvents={visibleActiveThread?.processEvents}
@@ -128,7 +131,9 @@ function WorkspaceSplitCanvasColumn({ ctrl }: { ctrl: WorkspaceShellCtrl }) {
       onSaveSku={() => ws.saveSkuFromMessage()}
       onSaveSignature={(p) => ws.updateProfile({ fullName: p.fullName, brokerLicense: p.brokerLicense, brokerSignatureDataUrl: p.signatureDataUrl })}
       onExportPdf={() => handleExportPdf([...canvasCtrl.activeComponents])}
-      onConfirmBatchItem={ws.confirmBatchItem} onSelectArtifact={ws.setSelectedCanvasMsgId}
+      onConfirmBatchItem={(line, upd) => ws.confirmBatchItem(line, upd, canvasCtrl.activeMessageId)}
+      onAdoptCandidate={(cand) => ws.adoptCandidate(cand, canvasCtrl.activeMessageId)}
+      onSelectArtifact={ws.setSelectedCanvasMsgId}
       onToggleFullscreen={() => layout.setCanvasFullscreen((p) => !p)} onCloseCanvas={closeCanvas}
     />
   );

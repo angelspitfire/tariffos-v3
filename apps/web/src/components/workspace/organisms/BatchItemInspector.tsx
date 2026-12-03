@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import type { A2UIBatchItem } from '@tariffos/shared-types';
+import type { BatchItemConfirmation } from '@/lib/workspace/types';
 import { buildDefaultMerceologicalSheet } from '@/lib/workspace/merceological-helpers';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
 import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
@@ -11,12 +12,7 @@ import { BatchItemAlternativesPanel } from '../molecules/BatchItemAlternativesPa
 import { InspectorClarifyingQuestions } from '../molecules/InspectorClarifyingQuestions';
 import { MerceologicalSheetCard } from '../molecules/MerceologicalSheetCard';
 
-export interface BatchItemConfirmation {
-  hsCode: string;
-  adValoremPercent: number;
-  legalRegime: string;
-  answers: Record<string, string>;
-}
+export type { BatchItemConfirmation };
 
 interface BatchItemInspectorProps {
   item: A2UIBatchItem;
@@ -131,7 +127,9 @@ export function BatchItemInspector({ item, onConfirm }: BatchItemInspectorProps)
             title: `Ficha Merceológica · Línea #${item.lineNumber}`,
             sheet,
           }}
-          onSubmit={confirmPayload}
+          onSubmit={(updatedSheet) =>
+            onConfirm({ hsCode, adValoremPercent, legalRegime: item.legalRegime, answers, merceologicalSheet: updatedSheet })
+          }
         />
       )}
     </div>

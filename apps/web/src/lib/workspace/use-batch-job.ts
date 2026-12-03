@@ -8,35 +8,29 @@ import { batchChannel, type BatchProgressEvent } from '@/lib/inngest/channels';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { formatBatchCompletionFeedbackMessage } from './batch-completion-message';
 import { fetchBatchRealtimeToken, fetchBatchResult, submitBatchFile } from './batch-client';
+import {
+  buildBatchBannerStates,
+  omitBatchJob,
+  selectPrimaryBatchJob,
+  type ActiveBatchJob,
+  type BatchBannerState,
+} from './batch-job-state';
 import type { WorkspaceMessage, WorkspaceToast } from './types';
 
-export interface ActiveBatchJob {
-  filingId: string;
-  fileName: string;
-  totalItems: number;
-  threadId?: string | null;
-}
-
-export interface BatchBannerState {
-  filingId?: string;
-  threadId?: string | null;
-  fileName: string;
-  totalItems: number;
-  connectionStatus: ReturnType<typeof useRealtime>['connectionStatus'] | 'polling';
-  progress: BatchProgressEvent | null;
-}
+export type { ActiveBatchJob, BatchBannerState };
 
 const TERMINAL_HTTP_ERR_RE = /(403|404|no encontrado|forbidden)/i;
 
-/** Coordinates invoice batch jobs, Eve-initiated Inngest v4 Realtime tracking, and F5 recovery. */
+/** Coordinates concurrent invoice batch jobs, Eve-initiated Inngest v4 Realtime tracking, and F5 recovery. */
 export function useBatchJob(params: {
   jurisdiction: JurisdictionConfig;
   deepMode: boolean;
   approvalWorkflowMode?: ApprovalWorkflowMode;
+  activeThreadId?: string | null;
   onBatchCompleted: (message: WorkspaceMessage, targetThreadId?: string | null) => void;
   pushToast: (title: string, variant?: WorkspaceToast['variant']) => void;
 }) {
-  const [activeJob, setActiveJob] = useState<ActiveBatchJob | null>(null);
+  const [activeJobsByFilingId, setActiveJobsByFilingId] = useState<Record<string, ActiveBatchJob>>({});
   const [submittingJob, setSubmittingJob] = useState<{ fileName: string; startedAt: number } | null>(null);
   const completedFilingRef = useRef<Set<string>>(new Set());
   const dismissedFilingRef = useRef<Set<string>>(new Set());
@@ -45,6 +39,8 @@ export function useBatchJob(params: {
   useEffect(() => { paramsRef.current = params; });
 
   const cloudEnabled = isCloudModeEnabled();
+  const jobList = useMemo(() => Object.values(activeJobsByFilingId), [activeJobsByFilingId]);
+  const activeJob = useMemo(() => selectPrimaryBatchJob(jobList, params.activeThreadId), [jobList, params.activeThreadId]);
   const activeFilingId = activeJob?.filingId ?? null;
   const resolveToken = useCallback(() => fetchBatchRealtimeToken(activeFilingId!), [activeFilingId]);
 
@@ -65,11 +61,10 @@ export function useBatchJob(params: {
       if (res.status === 'Failed') {
         completedFilingRef.current.add(job.filingId);
         paramsRef.current.pushToast(`Falló el procesamiento de ${job.fileName}.`, 'warning');
-        setActiveJob((prev) => (prev?.filingId === job.filingId ? null : prev));
+        setActiveJobsByFilingId((prev) => omitBatchJob(prev, job.filingId));
         return;
       }
       if (res.status !== 'Completed' || !res.envelope) return;
-
       completedFilingRef.current.add(job.filingId);
       const envelope = applyApprovalPolicyToEnvelope(res.envelope, paramsRef.current.approvalWorkflowMode);
       paramsRef.current.onBatchCompleted(
@@ -84,7 +79,7 @@ export function useBatchJob(params: {
         job.threadId,
       );
       paramsRef.current.pushToast(`Lote ${job.fileName} completado (${res.totalLines} ítems).`, 'success');
-      setActiveJob((prev) => (prev?.filingId === job.filingId ? null : prev));
+      setActiveJobsByFilingId((prev) => omitBatchJob(prev, job.filingId));
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'No se pudo cargar el expediente del lote.';
       if (!notifiedErrorRef.current.has(job.filingId)) {
@@ -93,7 +88,7 @@ export function useBatchJob(params: {
       }
       if (TERMINAL_HTTP_ERR_RE.test(msg)) {
         completedFilingRef.current.add(job.filingId);
-        setActiveJob((prev) => (prev?.filingId === job.filingId ? null : prev));
+        setActiveJobsByFilingId((prev) => omitBatchJob(prev, job.filingId));
       }
     }
   }, []);
@@ -107,20 +102,24 @@ export function useBatchJob(params: {
     if (latestProgress?.stage === 'failed' || realtime.runStatus === 'failed') {
       completedFilingRef.current.add(activeJob.filingId);
       paramsRef.current.pushToast(latestProgress?.error ?? `Falló el procesamiento de ${activeJob.fileName}.`, 'warning');
-      setActiveJob(null);
+      setActiveJobsByFilingId((prev) => omitBatchJob(prev, activeJob.filingId));
     }
   }, [activeJob, finalizeCompletedBatch, latestProgress, realtime.runStatus]);
 
   useEffect(() => {
-    if (!activeJob || !cloudEnabled) return;
-    if (realtime.connectionStatus !== 'error' && realtime.connectionStatus !== 'closed') return;
-    const timer = window.setInterval(() => { void finalizeCompletedBatch(activeJob); }, 4_000);
+    if (jobList.length === 0 || !cloudEnabled) return;
+    const pollActivePrimary = realtime.connectionStatus === 'error' || realtime.connectionStatus === 'closed';
+    const pollTargets = jobList.filter((j) => j.filingId !== activeFilingId || pollActivePrimary);
+    if (pollTargets.length === 0) return;
+    const timer = window.setInterval(() => {
+      for (const target of pollTargets) void finalizeCompletedBatch(target);
+    }, 4_000);
     return () => window.clearInterval(timer);
-  }, [activeJob, cloudEnabled, finalizeCompletedBatch, realtime.connectionStatus]);
+  }, [activeFilingId, cloudEnabled, finalizeCompletedBatch, jobList, realtime.connectionStatus]);
 
   const attachBatchJob = useCallback((job: ActiveBatchJob) => {
     if (completedFilingRef.current.has(job.filingId) || dismissedFilingRef.current.has(job.filingId)) return;
-    setActiveJob((prev) => (prev?.filingId === job.filingId ? prev : job));
+    setActiveJobsByFilingId((prev) => (prev[job.filingId] ? prev : { ...prev, [job.filingId]: job }));
     if (cloudEnabled) void finalizeCompletedBatch(job);
   }, [cloudEnabled, finalizeCompletedBatch]);
 
@@ -132,20 +131,14 @@ export function useBatchJob(params: {
         completedFilingRef.current.add(res.filingId);
         const envelope = applyApprovalPolicyToEnvelope(res.envelope, paramsRef.current.approvalWorkflowMode);
         paramsRef.current.onBatchCompleted(
-          {
-            id: `msg-batch-${res.filingId}`,
-            role: 'assistant',
-            text: formatBatchCompletionFeedbackMessage(envelope, res.fileName),
-            createdAt: new Date().toISOString(),
-            jurisdictionId: paramsRef.current.jurisdiction.id,
-            envelope,
-          },
+          { id: `msg-batch-${res.filingId}`, role: 'assistant', text: formatBatchCompletionFeedbackMessage(envelope, res.fileName), createdAt: new Date().toISOString(), jurisdictionId: paramsRef.current.jurisdiction.id, envelope },
           threadId,
         );
         paramsRef.current.pushToast(`Lote ${res.fileName} procesado (${res.totalItems} ítems).`, 'success');
         return;
       }
-      setActiveJob({ filingId: res.filingId, fileName: res.fileName, totalItems: res.totalItems, ...(threadId ? { threadId } : {}) });
+      const nextJob: ActiveBatchJob = { filingId: res.filingId, fileName: res.fileName, totalItems: res.totalItems, ...(threadId ? { threadId } : {}) };
+      setActiveJobsByFilingId((prev) => ({ ...prev, [res.filingId]: nextJob }));
       paramsRef.current.pushToast(`Lote ${res.fileName} encolado (${res.totalItems} ítems).`, 'info');
     } catch (err) {
       paramsRef.current.pushToast(err instanceof Error ? err.message : 'Error al subir el lote.', 'warning');
@@ -154,43 +147,26 @@ export function useBatchJob(params: {
     }
   }, []);
 
-  const bannerState = useMemo<BatchBannerState | null>(() => {
-    if (activeJob) {
-      return {
-        filingId: activeJob.filingId,
-        threadId: activeJob.threadId,
-        fileName: activeJob.fileName,
-        totalItems: activeJob.totalItems,
-        connectionStatus: realtime.connectionStatus,
-        progress: latestProgress,
-      };
-    }
-    if (!submittingJob) return null;
-    return {
-      fileName: submittingJob.fileName,
-      totalItems: 0,
-      connectionStatus: 'polling',
-      progress: {
-        filingId: 'inline', stage: 'classifying', label: 'Clasificando lote en modo local…',
-        completedItems: 0, totalItems: 0, progressPct: 40, ts: submittingJob.startedAt,
-      },
-    };
-  }, [activeJob, latestProgress, realtime.connectionStatus, submittingJob]);
+  const bannerStates = useMemo(
+    () => buildBatchBannerStates({ jobList, activeFilingId, connectionStatus: realtime.connectionStatus, latestProgress, submittingJob }),
+    [activeFilingId, jobList, latestProgress, realtime.connectionStatus, submittingJob],
+  );
+  const bannerState = useMemo<BatchBannerState | null>(
+    () => (activeJob ? (bannerStates.find((b) => b.filingId === activeJob.filingId) ?? null) : (bannerStates[0] ?? null)),
+    [activeJob, bannerStates],
+  );
 
-  const dismissJob = useCallback(() => {
-    if (activeFilingId) dismissedFilingRef.current.add(activeFilingId);
-    setActiveJob(null);
+  const dismissJob = useCallback((filingId?: string) => {
+    const targetId = filingId ?? activeFilingId;
+    if (targetId) {
+      dismissedFilingRef.current.add(targetId);
+      setActiveJobsByFilingId((prev) => omitBatchJob(prev, targetId));
+    }
     setSubmittingJob(null);
   }, [activeFilingId]);
 
   return {
-    activeJob,
-    isSubmitting: Boolean(submittingJob),
-    latestProgress,
-    connectionStatus: realtime.connectionStatus,
-    bannerState,
-    attachBatchJob,
-    startBatchUpload,
-    dismissJob,
+    activeJob, activeJobsByFilingId, isSubmitting: Boolean(submittingJob), latestProgress,
+    connectionStatus: realtime.connectionStatus, bannerState, bannerStates, attachBatchJob, startBatchUpload, dismissJob,
   };
 }

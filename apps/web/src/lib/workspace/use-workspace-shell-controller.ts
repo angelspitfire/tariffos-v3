@@ -44,6 +44,7 @@ export function useWorkspaceShellController() {
     jurisdiction: ws.jurisdiction,
     deepMode: ws.profile.detailLevel === 'exhaustive',
     approvalWorkflowMode: ws.profile.approvalWorkflowMode,
+    activeThreadId: ws.activeThreadId,
     onBatchCompleted: (msg, targetThreadId) => {
       const id = ws.ingestExternalMessage(msg, targetThreadId);
       bridgeRef.current?.bindSlotThread(bridgeRef.current.activeSlotKey, id);
@@ -67,7 +68,7 @@ export function useWorkspaceShellController() {
   const presencePeers = useProcessPresence({ threadId: activeThreadIdForHooks, currentUser: team.currentUser });
   const taskBridge = useWorkspaceTaskBridge({
     threads: ws.threads, visibleThreads: preliminaryView.visibleThreads, activeThreadId: activeThreadIdForHooks,
-    analyticsOpen, showDemoFallback: preliminaryView.showDemoFallback, batchBanner: batchJob.bannerState,
+    analyticsOpen, showDemoFallback: preliminaryView.showDemoFallback, batchBanner: batchJob.bannerState, batchBanners: batchJob.bannerStates,
     bindEveSessionId: ws.bindEveSessionId, syncChatMessages: ws.syncChatMessages,
     onBatchQueued: (threadId, slotKey, job) => {
       if (hasCompletedBatchMessage(ws.threads, job.filingId)) return;

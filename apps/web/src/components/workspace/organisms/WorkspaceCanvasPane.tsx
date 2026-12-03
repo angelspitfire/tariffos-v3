@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Scale } from 'lucide-react';
 import type {
   A2UICanvasComponent,
+  A2UIComparisonCandidate,
   AgencyMemberSummary,
   AgencyRole,
   ApprovalWorkflowMode,
@@ -41,6 +42,7 @@ export interface WorkspaceCanvasPaneProps {
   onSaveSignature: (payload: { fullName: string; brokerLicense: string; signatureDataUrl: string }) => void;
   onExportPdf: () => void;
   onConfirmBatchItem: (lineNumber: number, update: BatchItemConfirmation) => void;
+  onAdoptCandidate?: (candidate: A2UIComparisonCandidate) => void;
   onChangeWorkflowMode?: (mode: ApprovalWorkflowMode) => void;
   onReevaluateSpecs?: (updatedSpecs: TechnicalSpecItem[]) => void;
   artifacts?: readonly ThreadArtifactSummary[];
@@ -79,7 +81,7 @@ function CanvasEmptyState() {
 export function WorkspaceCanvasPane({
   components, messages, activeTab, jurisdiction, profile, agencyRole, teamMembers,
   assignedToUserId, processEvents, onSelectTab, onApproveDossier, onRequestDossierReview,
-  onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onChangeWorkflowMode,
+  onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onAdoptCandidate, onChangeWorkflowMode,
   onReevaluateSpecs, artifacts = EMPTY_ARTIFACTS, activeArtifactId = null, onSelectArtifact,
   canvasArtifacts, openTabs, activeArtifactKey, activePending = null, unseenArtifactKeys = EMPTY_UNSEEN_KEYS,
   onSelectArtifactTab, onCloseArtifactTab, onOpenArtifactFromDrawer,
@@ -155,6 +157,7 @@ export function WorkspaceCanvasPane({
           onSaveSignature={onSaveSignature}
           onExportPdf={onExportPdf}
           onConfirmBatchItem={onConfirmBatchItem}
+          onAdoptCandidate={onAdoptCandidate}
           onOpenRgi={() =>
             onOpenArtifactFromDrawer
               ? onOpenArtifactFromDrawer(pane.resolvedActiveItem?.messageId ?? null, 'rgi_comparator')
