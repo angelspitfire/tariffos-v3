@@ -27,7 +27,7 @@ test.describe('@prod-readonly Production Read-Only Sanity', () => {
     await expect(page.getByRole('heading', { name: /Seguridad y Privacidad/i })).toBeVisible();
 
     await page.goto('/login');
-    await expect(page.getByRole('heading', { name: /Inicia sesión en TariffOS/i })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Inicia sesión en Haforis/i })).toBeVisible();
 
     await page.goto('/app');
     await expect(page).toHaveURL(/\/login/);
