@@ -18,6 +18,11 @@ export {
   type DutyEngineResult,
 } from './lib/pipeline/duties.js';
 export * from './domain/ports/index.js';
+export {
+  createAiStructuredExtractionAdapter,
+  InMemoryStructuredExtractionAdapter,
+  type AiStructuredExtractionOptions,
+} from './adapters/ai-structured-extraction.js';
 export * from './lib/document-ingestion/index.js';
 export * from './lib/merceology-gate/index.js';
 export * from './lib/pipeline/duty-v2-types.js';

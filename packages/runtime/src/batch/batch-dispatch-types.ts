@@ -26,6 +26,7 @@ export interface DispatchBatchJobInput {
   eveSessionId?: string;
   estimatedItems?: number;
   deferExtraction?: boolean;
+  skipInitialQuotaCheck?: boolean;
 }
 
 export type DispatchBatchJobResult =

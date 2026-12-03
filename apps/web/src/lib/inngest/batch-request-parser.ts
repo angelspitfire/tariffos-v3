@@ -6,10 +6,7 @@ import {
   type BatchDocumentMetadata,
 } from './batch-file-extractor';
 import { parseBatchTextToItems } from './batch-helpers';
-import {
-  MAX_BATCH_STORAGE_BYTES,
-  downloadBatchFileFromStorage,
-} from './batch-storage';
+import { resolveBatchExecutionMode } from '@tariffos/runtime';
 
 const BatchItemInputSchema = z.object({
   lineId: z.string().trim().min(1),
@@ -45,12 +42,23 @@ export interface ParsedBatchPayload {
   countryCode: string;
   deepMode: boolean;
   items: InvoiceItemInput[];
+  storageKey?: string;
+  deferExtraction?: boolean;
   fileName?: string;
   extractionMethod?: 'deterministic' | 'llm_vl';
   documentMeta?: BatchDocumentMetadata;
 }
 
-export async function parseMultipartBatch(request: Request): Promise<ParsedBatchPayload | Response> {
+export interface ParsedMultipartBatchMeta {
+  filingId?: string;
+  countryCode: string;
+  deepMode: boolean;
+  file: File;
+}
+
+export async function parseMultipartBatchMeta(
+  request: Request,
+): Promise<ParsedMultipartBatchMeta | Response> {
   const formData = await request.formData();
   const file = formData.get('file');
   if (!(file instanceof File)) {
@@ -66,12 +74,18 @@ export async function parseMultipartBatch(request: Request): Promise<ParsedBatch
   const filingRaw = formData.get('filingId');
   const filingId = typeof filingRaw === 'string' && filingRaw.trim() ? filingRaw.trim() : undefined;
 
+  return { filingId, countryCode, deepMode, file };
+}
+
+export async function extractMultipartBatchPayload(
+  meta: ParsedMultipartBatchMeta,
+): Promise<ParsedBatchPayload | Response> {
   try {
-    const extracted = await extractBatchItemsFromFile(file);
+    const extracted = await extractBatchItemsFromFile(meta.file);
     return {
-      filingId,
-      countryCode,
-      deepMode,
+      filingId: meta.filingId,
+      countryCode: meta.countryCode,
+      deepMode: meta.deepMode,
       items: extracted.items,
       fileName: extracted.fileName,
       extractionMethod: extracted.extractionMethod,
@@ -111,30 +125,15 @@ export async function parseJsonBatch(
         { status: 400 },
       );
     }
-    try {
-      const file = await downloadBatchFileFromStorage(
-        input.storageKey,
-        options.tenantId,
-        input.fileName,
-      );
-      const extracted = await extractBatchItemsFromFile(file, {
-        maxUploadBytes: MAX_BATCH_STORAGE_BYTES,
-      });
-      return {
-        filingId: input.filingId,
-        countryCode: input.countryCode,
-        deepMode: input.deepMode,
-        items: extracted.items,
-        fileName: extracted.fileName,
-        extractionMethod: extracted.extractionMethod,
-        documentMeta: extracted.documentMeta,
-      };
-    } catch (err) {
-      if (err instanceof BatchFileExtractionError) {
-        return Response.json({ error: err.message }, { status: err.status });
-      }
-      return Response.json({ error: 'No se pudo leer el archivo desde Storage.' }, { status: 400 });
-    }
+    return {
+      filingId: input.filingId,
+      countryCode: input.countryCode,
+      deepMode: input.deepMode,
+      items: [],
+      storageKey: input.storageKey,
+      fileName: input.fileName,
+      deferExtraction: resolveBatchExecutionMode() === 'inngest',
+    };
   }
 
   return {

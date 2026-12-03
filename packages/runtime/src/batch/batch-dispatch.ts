@@ -60,6 +60,24 @@ export async function dispatchBatchJob(
   const canDeferStorage =
     executionMode === 'inngest' && Boolean(input.deferExtraction) && Boolean(input.storageKey) && (input.items?.length ?? 0) === 0;
 
+  const checkSuperAdmin = deps?.isSuperAdmin ?? isSuperAdminUser;
+  const bypassQuota =
+    Boolean(input.isSuperAdmin) ||
+    (input.userId ? await checkSuperAdmin({ userId: input.userId }) : false);
+
+  const initialRequested = Math.max(1, (input.items?.length ?? 0) || (input.estimatedItems ?? 0) || 1);
+  if (!input.skipInitialQuotaCheck) {
+    const preQuota = await (deps?.checkQuota ?? checkTenantQuota)(input.tenantId, {
+      requestedCount: initialRequested,
+      isBatch: true,
+      ...(bypassQuota ? { isSuperAdmin: true } : {}),
+    });
+    if (!preQuota.allowed) {
+      const formatted = formatQuotaErrorResponse(preQuota.reason, { isBatch: true });
+      return { ok: false, status: formatted.status, error: formatted.error, reason: formatted.reason };
+    }
+  }
+
   let resolvedItems = input.items ?? [];
   let fileName = input.fileName;
   let extractionMethod = input.extractionMethod;
@@ -85,21 +103,17 @@ export async function dispatchBatchJob(
     if (resolvedItems.length === 0) {
       return { ok: false, status: 400, error: 'No se encontraron ítems clasificables en el lote.' };
     }
-  }
-
-  const checkSuperAdmin = deps?.isSuperAdmin ?? isSuperAdminUser;
-  const bypassQuota =
-    Boolean(input.isSuperAdmin) ||
-    (input.userId ? await checkSuperAdmin({ userId: input.userId }) : false);
-  const quotaCount = canDeferStorage ? Math.max(1, input.estimatedItems ?? 1) : resolvedItems.length;
-  const quota = await (deps?.checkQuota ?? checkTenantQuota)(input.tenantId, {
-    requestedCount: quotaCount,
-    isBatch: true,
-    ...(bypassQuota ? { isSuperAdmin: true } : {}),
-  });
-  if (!quota.allowed) {
-    const formatted = formatQuotaErrorResponse(quota.reason, { isBatch: true });
-    return { ok: false, status: formatted.status, error: formatted.error, reason: formatted.reason };
+    if (resolvedItems.length > initialRequested) {
+      const realQuota = await (deps?.checkQuota ?? checkTenantQuota)(input.tenantId, {
+        requestedCount: resolvedItems.length,
+        isBatch: true,
+        ...(bypassQuota ? { isSuperAdmin: true } : {}),
+      });
+      if (!realQuota.allowed) {
+        const formatted = formatQuotaErrorResponse(realQuota.reason, { isBatch: true });
+        return { ok: false, status: formatted.status, error: formatted.error, reason: formatted.reason };
+      }
+    }
   }
 
   const systemDb = db.forSystem();

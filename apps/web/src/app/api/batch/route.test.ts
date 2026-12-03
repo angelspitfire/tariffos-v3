@@ -448,18 +448,34 @@ describe('POST /api/batch', () => {
     });
     const validRes = await POST(validReq);
     expect(validRes.status).toBe(202);
-    expect(mocks.downloadBatchFileFromStorage).toHaveBeenCalledWith(
-      'tenant-ve/123-factura-pesada.csv',
-      'tenant-ve',
-      'factura-pesada.csv',
-    );
+    expect(mocks.downloadBatchFileFromStorage).not.toHaveBeenCalled();
+    expect(mocks.extractSpy).not.toHaveBeenCalled();
     expect(mocks.inngestSend).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
+          filingId: 'fil-storage-1',
+          storageKey: 'tenant-ve/123-factura-pesada.csv',
           fileName: 'factura-pesada.csv',
-          items: [expect.objectContaining({ description: 'Batería litio 48V' })],
         }),
       }),
     );
+  });
+
+  it('rejects out-of-quota multipart upload BEFORE calling file/VLM extraction', async () => {
+    process.env.NEXT_PUBLIC_CLOUD_MODE = 'true';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
+    mocks.getAuthenticatedUser.mockResolvedValue({ id: 'user-1', email: 'ops@agency.ve' });
+    mocks.membershipFindFirst.mockResolvedValue({ tenantId: 'tenant-ve', role: 'ADMIN' });
+    mocks.checkBillingLimit.mockResolvedValueOnce({ allowed: false, reason: 'LIMIT_REACHED' });
+
+    const form = new FormData();
+    form.append('file', new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], 'scan.pdf', { type: 'application/pdf' }));
+    form.append('countryCode', 'VE');
+
+    const res = await POST(new Request('http://localhost/api/batch', { method: 'POST', body: form }));
+    expect(res.status).toBe(402);
+    expect(mocks.extractSpy).not.toHaveBeenCalled();
+    expect(mocks.downloadBatchFileFromStorage).not.toHaveBeenCalled();
   });
 });

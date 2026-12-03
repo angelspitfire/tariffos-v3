@@ -1,14 +1,16 @@
 import {
+  allocateHeaderChargesByValue,
   canRunLiveLlmForProvider,
-  extractInvoiceItemsWithLlm,
+  createAiStructuredExtractionAdapter,
   extractPdfPagesFromBuffer,
+  runDocumentIngestionPipeline,
   shouldUseLlmInvoiceExtraction,
-  type ExtractedInvoiceBatch,
-  type ExtractInvoiceLlmInput,
   type InvoiceItemInput,
   type RgiLlmRuntimeOverride,
+  type StructuredExtractionPort,
 } from '@tariffos/agent';
 import { getActiveLlmRuntimeConfig, toRgiLlmRuntimeOverride } from '../llm-runtime-config.js';
+import { mapExtractedInvoiceToBatchItems, mapIngestionResultToBatch } from './batch-ingestion-mapper.js';
 import { parseBatchTextToItems } from './batch-text-parser.js';
 import { formatRowsToDelimitedText, parseXlsxBufferToRows } from './xlsx-parser.js';
 
@@ -17,7 +19,7 @@ const MAX_IMAGE_UPLOAD_BYTES = 6 * 1024 * 1024;
 const MAX_BATCH_PDF_PAGES = 15;
 const MIN_PDF_TEXT_LAYER_CHARS = 40;
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const IMAGE_MIME_BY_EXT: Record<string, string> = {
+const IMAGE_MIME_BY_EXT: Record<string, 'image/png' | 'image/jpeg' | 'image/webp'> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
@@ -49,21 +51,12 @@ export interface ExtractedBatchFileResult {
 }
 
 export interface ExtractBatchFileOptions {
-  extractWithLlm?: (input: ExtractInvoiceLlmInput) => Promise<ExtractedInvoiceBatch>;
+  structuredExtraction?: StructuredExtractionPort;
+  runWindowStep?: <T>(stepId: string, fn: () => Promise<T>) => Promise<T>;
   canUseLlm?: boolean;
   maxUploadBytes?: number;
   getActiveLlmConfig?: typeof getActiveLlmRuntimeConfig;
   extractPdfPages?: typeof extractPdfPagesFromBuffer;
-}
-
-function toDocumentMeta(batch: ExtractedInvoiceBatch): BatchDocumentMetadata | undefined {
-  const meta: BatchDocumentMetadata = {
-    ...(batch.documentReference ? { documentReference: batch.documentReference } : {}),
-    ...(batch.shipper ? { shipper: batch.shipper } : {}),
-    ...(batch.consignee ? { consignee: batch.consignee } : {}),
-    ...(batch.incoterm ? { incoterm: batch.incoterm } : {}),
-  };
-  return Object.keys(meta).length > 0 ? meta : undefined;
 }
 
 async function resolveExtractorContext(options: ExtractBatchFileOptions): Promise<{
@@ -76,7 +69,7 @@ async function resolveExtractorContext(options: ExtractBatchFileOptions): Promis
   return { canUseLlm: canRunLiveLlmForProvider(active.provider), runtimeLlm: toRgiLlmRuntimeOverride(active) };
 }
 
-function resolveImageMime(file: File): string | null {
+function resolveImageMime(file: File): 'image/png' | 'image/jpeg' | 'image/webp' | null {
   const mime = file.type.toLowerCase();
   if (mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/webp') return mime;
   if (mime === 'image/jpg') return 'image/jpeg';
@@ -86,8 +79,8 @@ function resolveImageMime(file: File): string | null {
 
 async function extractPdfBatch(
   file: File,
-  extractLlm: (input: ExtractInvoiceLlmInput) => Promise<ExtractedInvoiceBatch>,
-  ctx: { canUseLlm: boolean; runtimeLlm?: RgiLlmRuntimeOverride },
+  extraction: StructuredExtractionPort | null,
+  options: ExtractBatchFileOptions,
   extractPdfPages: typeof extractPdfPagesFromBuffer,
 ): Promise<ExtractedBatchFileResult> {
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -95,24 +88,20 @@ async function extractPdfBatch(
   const joinedText = pages.join('\n');
   const needsLlm = shouldUseLlmInvoiceExtraction(joinedText);
 
-  if (needsLlm && ctx.canUseLlm) {
+  if (needsLlm && extraction) {
     try {
-      const llmInput: ExtractInvoiceLlmInput =
-        joinedText.trim().length >= MIN_PDF_TEXT_LAYER_CHARS
-          ? { text: joinedText, fileName: file.name, runtimeLlm: ctx.runtimeLlm }
-          : {
-              attachments: [{ type: 'inline', dataUrl: `data:application/pdf;base64,${buffer.toString('base64')}`, mimeType: 'application/pdf' }],
-              fileName: file.name,
-              runtimeLlm: ctx.runtimeLlm,
-            };
-      const extracted = await extractLlm(llmInput);
-      if (extracted.items.length > 0) {
+      const ingestion = await runDocumentIngestionPipeline(
+        { pageTexts: pages, pdfBytes: new Uint8Array(buffer), fileName: file.name },
+        { extraction, runWindowStep: options.runWindowStep },
+      );
+      const mapped = mapIngestionResultToBatch(ingestion);
+      if (mapped.items.length > 0) {
         return {
-          items: extracted.items,
+          items: mapped.items,
           fileName: file.name,
           kind: 'pdf',
           extractionMethod: 'llm_vl',
-          documentMeta: toDocumentMeta(extracted),
+          documentMeta: mapped.documentMeta,
         };
       }
     } catch {
@@ -122,7 +111,7 @@ async function extractPdfBatch(
     }
   }
 
-  if (joinedText.trim().length < MIN_PDF_TEXT_LAYER_CHARS && !ctx.canUseLlm) {
+  if (joinedText.trim().length < MIN_PDF_TEXT_LAYER_CHARS && !extraction) {
     throw new BatchFileExtractionError(
       'Este PDF parece escaneado sin texto seleccionable; configura un modelo VL para procesarlo.',
       422,
@@ -133,8 +122,8 @@ async function extractPdfBatch(
 }
 
 /**
- * Extracts normalized batch items from `.xlsx`, `.csv`, `.txt`, `.pdf` (hybrid deterministic +
- * LLM/VL for irregular/scanned invoices), and invoice images (`.png`/`.jpg`/`.webp`).
+ * Extracts normalized batch items from `.xlsx`, `.csv`, `.txt`, `.pdf` (via
+ * `runDocumentIngestionPipeline` + `StructuredExtractionPort`), and invoice images.
  */
 export async function extractBatchItemsFromFile(
   file: File,
@@ -156,11 +145,13 @@ export async function extractBatchItemsFromFile(
     return { items: parseBatchTextToItems(await file.text()), fileName: file.name, kind: 'text', extractionMethod: 'deterministic' };
   }
 
-  const extractLlm = options.extractWithLlm ?? extractInvoiceItemsWithLlm;
   const ctx = await resolveExtractorContext(options);
+  const extraction = ctx.canUseLlm
+    ? (options.structuredExtraction ?? createAiStructuredExtractionAdapter({ runtimeLlm: ctx.runtimeLlm }))
+    : null;
 
   if (mime === 'application/pdf' || nameLower.endsWith('.pdf')) {
-    return extractPdfBatch(file, extractLlm, ctx, options.extractPdfPages ?? extractPdfPagesFromBuffer);
+    return extractPdfBatch(file, extraction, options, options.extractPdfPages ?? extractPdfPagesFromBuffer);
   }
 
   const imageMime = resolveImageMime(file);
@@ -168,16 +159,28 @@ export async function extractBatchItemsFromFile(
     if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
       throw new BatchFileExtractionError('La imagen de factura supera el límite de 6 MB.', 413);
     }
-    if (!ctx.canUseLlm) {
+    if (!extraction) {
       throw new BatchFileExtractionError('Se requiere un modelo VL configurado para extraer facturas desde imagen.', 422);
     }
     const buffer = Buffer.from(await file.arrayBuffer());
-    const extracted = await extractLlm({
-      attachments: [{ type: 'inline', dataUrl: `data:${imageMime};base64,${buffer.toString('base64')}`, mimeType: imageMime }],
+    const invoice = await extraction.extractFromVisualDocument({
       fileName: file.name,
-      runtimeLlm: ctx.runtimeLlm,
+      pageNumbers: [1],
+      renderedPages: [{ pageNumber: 1, mimeType: imageMime, base64Data: buffer.toString('base64') }],
     });
-    return { items: extracted.items, fileName: file.name, kind: 'image', extractionMethod: 'llm_vl', documentMeta: toDocumentMeta(extracted) };
+    const allocated = allocateHeaderChargesByValue(
+      invoice.lines,
+      invoice.totals.internationalFreight,
+      invoice.totals.insuranceAmount,
+    );
+    const mapped = mapExtractedInvoiceToBatchItems(invoice, allocated);
+    return {
+      items: mapped.items,
+      fileName: file.name,
+      kind: 'image',
+      extractionMethod: 'llm_vl',
+      documentMeta: mapped.documentMeta,
+    };
   }
 
   throw new BatchFileExtractionError(
