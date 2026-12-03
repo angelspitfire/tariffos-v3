@@ -2,7 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   GLOBAL_MODELS,
   isGlobalModel,
+  isTenantOrGlobalReadModel,
   isTenantScopedModel,
+  TENANT_OR_GLOBAL_READ_MODELS,
   TENANT_SCOPED_MODELS,
 } from '../tenant-models';
 import { createTenantClientWithBase, db } from '../client';
@@ -204,5 +206,129 @@ describe('db.forTenant / db.forSystem', () => {
     expect(txFindMany).toHaveBeenCalledWith({ take: 10, where: { tenantId: 'tenant-abc' } });
     expect(rootQuerySpy).not.toHaveBeenCalled();
     expect(rows).toHaveLength(1);
+  });
+
+  it('allows GLOBAL fallback reads on CustomClassificationRule while keeping writes strictly tenant-scoped', async () => {
+    expect(TENANT_OR_GLOBAL_READ_MODELS.has('CustomClassificationRule')).toBe(true);
+    expect(isTenantOrGlobalReadModel('CustomClassificationRule')).toBe(true);
+    expect(isTenantOrGlobalReadModel('ProductMaster')).toBe(false);
+
+    const captured: Array<{ operation: string; args: Record<string, unknown> }> = [];
+    const fakeTx = {
+      $executeRaw: vi.fn(async () => 0),
+      customClassificationRule: {
+        findMany: vi.fn(async (args: Record<string, unknown>) => {
+          captured.push({ operation: 'findMany', args });
+          return [];
+        }),
+        updateMany: vi.fn(async (args: Record<string, unknown>) => {
+          captured.push({ operation: 'updateMany', args });
+          return { count: 0 };
+        }),
+        deleteMany: vi.fn(async (args: Record<string, unknown>) => {
+          captured.push({ operation: 'deleteMany', args });
+          return { count: 0 };
+        }),
+        create: vi.fn(async (args: Record<string, unknown>) => {
+          captured.push({ operation: 'create', args });
+          return { id: 'rule-1' };
+        }),
+      },
+    };
+    const fakeBase = {
+      $transaction: vi.fn(async (fn: (tx: typeof fakeTx) => Promise<unknown>) => fn(fakeTx)),
+      $extends: vi.fn((ext: {
+        query: { $allModels: { $allOperations: (ctx: Record<string, unknown>) => Promise<unknown> } };
+      }) => {
+        const run = ext.query.$allModels.$allOperations;
+        const wrapOp = (operation: string) => (args: Record<string, unknown> = {}) =>
+          run({ model: 'CustomClassificationRule', operation, args, query: async () => null });
+        return {
+          customClassificationRule: {
+            findMany: wrapOp('findMany'),
+            updateMany: wrapOp('updateMany'),
+            deleteMany: wrapOp('deleteMany'),
+            create: wrapOp('create'),
+          },
+        };
+      }),
+    };
+
+    const tenantDb = createTenantClientWithBase(fakeBase as never, 'tenant-a') as unknown as {
+      customClassificationRule: {
+        findMany: (a?: Record<string, unknown>) => Promise<unknown[]>;
+        updateMany: (a: Record<string, unknown>) => Promise<unknown>;
+        deleteMany: (a: Record<string, unknown>) => Promise<unknown>;
+        create: (a: Record<string, unknown>) => Promise<unknown>;
+      };
+    };
+
+    await tenantDb.customClassificationRule.findMany({ where: { isActive: true } });
+    await tenantDb.customClassificationRule.updateMany({ where: { tenantId: 'GLOBAL' }, data: { isActive: false } });
+    await tenantDb.customClassificationRule.deleteMany({ where: { tenantId: 'GLOBAL' } });
+    await tenantDb.customClassificationRule.create({
+      data: { inputDescription: 'Motor', targetHsCode: '8501.52.10.00', tenantId: 'GLOBAL' },
+    });
+
+    expect(captured[0]).toEqual({
+      operation: 'findMany',
+      args: { where: { AND: [{ isActive: true }, { tenantId: { in: ['tenant-a', 'GLOBAL'] } }] } },
+    });
+    expect(captured[1]).toEqual({
+      operation: 'updateMany',
+      args: { where: { AND: [{ tenantId: 'GLOBAL' }, { tenantId: 'tenant-a' }] }, data: { isActive: false } },
+    });
+    expect(captured[2]).toEqual({
+      operation: 'deleteMany',
+      args: { where: { AND: [{ tenantId: 'GLOBAL' }, { tenantId: 'tenant-a' }] } },
+    });
+    expect(captured[3]).toEqual({
+      operation: 'create',
+      args: { data: { inputDescription: 'Motor', targetHsCode: '8501.52.10.00', tenantId: 'tenant-a' } },
+    });
+  });
+
+  it('forwards $tenantTransaction options, reuses active tx, and blocks unscoped $queryRaw/$executeRaw', async () => {
+    const capturedTxOptions: Array<unknown> = [];
+    const fakeTx = {
+      $executeRaw: vi.fn(async () => 1),
+      $queryRaw: vi.fn(async () => [{ ok: true }]),
+    };
+    const fakeBase = {
+      $transaction: vi.fn(async (fn: (tx: typeof fakeTx) => Promise<unknown>, opts?: unknown) => {
+        capturedTxOptions.push(opts);
+        return fn(fakeTx);
+      }),
+      $extends: vi.fn((ext: { client: Record<string, (...a: unknown[]) => unknown> }) => ({
+        ...ext.client,
+      })),
+    };
+
+    const tenantDb = createTenantClientWithBase(fakeBase as never, 'tenant-tx') as unknown as {
+      $tenantTransaction: <T>(
+        fn: (tx: typeof fakeTx) => Promise<T>,
+        options?: { timeout?: number; maxWait?: number },
+      ) => Promise<T>;
+      $tenantExecuteRaw: (sql: unknown) => Promise<number>;
+      $queryRaw: (...args: unknown[]) => Promise<unknown>;
+      $queryRawUnsafe: (...args: unknown[]) => Promise<unknown>;
+      $executeRaw: (...args: unknown[]) => Promise<unknown>;
+      $executeRawUnsafe: (...args: unknown[]) => Promise<unknown>;
+    };
+
+    await tenantDb.$tenantTransaction(
+      async () => {
+        const updated = await tenantDb.$tenantExecuteRaw({ sql: 'UPDATE "ProductMaster" SET "id" = $1' });
+        expect(updated).toBe(1);
+      },
+      { timeout: 15_000, maxWait: 5_000 },
+    );
+
+    expect(fakeBase.$transaction).toHaveBeenCalledTimes(1);
+    expect(capturedTxOptions[0]).toEqual({ timeout: 15_000, maxWait: 5_000 });
+    expect(() => tenantDb.$queryRaw({ sql: 'SELECT 1' })).toThrow(/blocked on TenantDbClient/i);
+    expect(() => tenantDb.$queryRawUnsafe('SELECT 1')).toThrow(/blocked on TenantDbClient/i);
+    expect(() => tenantDb.$executeRaw({ sql: 'DELETE FROM "Tenant"' })).toThrow(/blocked on TenantDbClient/i);
+    expect(() => tenantDb.$executeRawUnsafe('DELETE FROM "Tenant"')).toThrow(/blocked on TenantDbClient/i);
   });
 });

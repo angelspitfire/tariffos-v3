@@ -3,11 +3,17 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import pg from 'pg';
 import { createTenantClientWithBase, type TenantDbClient } from './tenant-extension';
 
-export { createTenantClientWithBase, type TenantDbClient } from './tenant-extension';
+export {
+  createTenantClientWithBase,
+  type TenantDbClient,
+  type TenantTransactionOptions,
+} from './tenant-extension';
 export {
   GLOBAL_MODELS,
   isGlobalModel,
+  isTenantOrGlobalReadModel,
   isTenantScopedModel,
+  TENANT_OR_GLOBAL_READ_MODELS,
   TENANT_SCOPED_MODELS,
 } from './tenant-models';
 
