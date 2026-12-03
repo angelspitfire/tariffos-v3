@@ -6,6 +6,7 @@ import {
   type ClassificationLinePayload,
   type HitlClarifyingQuestion,
 } from '@tariffos/shared-types';
+import { toHitlClarifyingQuestion } from '../merceology-gate/unified-merceology-evaluator.js';
 import {
   buildDossierComponent,
   extractPermitsFromFlags,
@@ -45,15 +46,7 @@ export function buildBatchCandidates(line: ClassificationLinePayload): BatchItem
 export function buildPendingMerceologyQuestions(
   line: ClassificationLinePayload,
 ): HitlClarifyingQuestion[] {
-  const gateQuestions = line.merceologyGate?.questions ?? [];
-  return gateQuestions.map((q) => ({
-    id: q.id,
-    fieldKey: q.id,
-    question: q.question,
-    inputType: q.options.length > 0 ? 'select' : 'text',
-    ...(q.options.length > 0 ? { options: q.options.map((o) => o.label) } : {}),
-    critical: true,
-  }));
+  return (line.merceologyGate?.questions ?? []).map(toHitlClarifyingQuestion);
 }
 
 export function buildPendingMerceologyEnvelope(

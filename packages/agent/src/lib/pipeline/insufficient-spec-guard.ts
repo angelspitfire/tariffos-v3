@@ -1,4 +1,5 @@
 import { formatHsCode } from '@tariffos/shared-types';
+import { evaluateLexicalMerceologyGuard } from '../merceology-gate/lexical-merceology-guard.js';
 import { buildMerceologicalSheet } from './merceological-hitl.js';
 import { hasRichAttachedSpecs } from './orchestrator-helpers.js';
 import {
@@ -108,6 +109,18 @@ export function applyInsufficientSpecGuard(
   }
 
   const chosenDigits = rgi.hsCode.replace(/\D/g, '');
+  const lexicalTrap = evaluateLexicalMerceologyGuard(item.description);
+  if (lexicalTrap) {
+    const cappedPct = Math.min(rgi.confidencePct, INSUFFICIENT_SPEC_CONFIDENCE_CAP);
+    const lexicalQuestion = lexicalTrap.questions[0]?.question ?? 'Faltan atributos merceológicos discriminantes.';
+    return {
+      ...rgi,
+      confidenceLevel: cappedPct < MEDIUM_CONFIDENCE_THRESHOLD ? 'Bajo' : 'Medio',
+      confidencePct: cappedPct,
+      unresolved: appendUnresolvedIfMissing(rgi, lexicalQuestion),
+    };
+  }
+
   const purityGuarded = applyCrossChapterChemicalPurityGuard(item, rgi, candidates, chosenDigits);
   if (purityGuarded) {
     return purityGuarded;

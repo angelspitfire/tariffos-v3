@@ -1,4 +1,8 @@
-import { calculateDeterministicDuties, type InvoiceItemInput } from '@tariffos/agent';
+import {
+  calculateDeterministicDuties,
+  evaluateUnifiedMerceologyGate,
+  type InvoiceItemInput,
+} from '@tariffos/agent';
 import type {
   ClassificationLinePayload,
   HitlClarifyingQuestion,
@@ -27,57 +31,23 @@ export interface OfflineClassificationRequestInput {
   hitlAnswers?: Record<string, string>;
 }
 
-const MOTOR_POWER_REGEX = /(\d+(?:[.,]\d+)?\s*(?:hp|kw|w|cv|watts?))|(\b\d+\s*v\b)/i;
-
+/** Evaluates offline query sufficiency using `@tariffos/agent`'s unified Merceology Gate. */
 export function detectMissingCriticalInfo(
   query: string,
   hitlAnswers?: Record<string, string>,
 ): MissingHitlAnalysis {
-  const hasAnswers = Boolean(
-    hitlAnswers && Object.values(hitlAnswers).some((value) => value.trim().length > 0),
-  );
-  if (hasAnswers) {
-    return { needsHitl: false, missingKeys: [], missingLabels: [], questions: [] };
-  }
-
-  const trimmed = query.trim();
-  const isMotorWithoutPower =
-    /\b(motor|motores)\b/i.test(trimmed) && !MOTOR_POWER_REGEX.test(trimmed);
-
-  if (isMotorWithoutPower) {
-    return {
-      needsHitl: true,
-      missingKeys: ['especificaciones_tecnicas', 'principio_funcionamiento'],
-      missingLabels: ['Potencia nominal (W / kW / HP)', 'Tipo de corriente y fases (CA/CC)'],
-      questions: [
-        {
-          id: 'q-potencia',
-          question: '¿Cuál es la potencia nominal del motor (en kW, W o HP)?',
-          fieldKey: 'especificaciones_tecnicas',
-          inputType: 'text',
-          placeholder: 'Ej. 5 HP (3.7 kW)',
-          unit: 'kW / HP',
-          critical: true,
-        },
-        {
-          id: 'q-corriente',
-          question: '¿Opera con corriente alterna (monofásico/trifásico) o corriente continua?',
-          fieldKey: 'principio_funcionamiento',
-          inputType: 'select',
-          options: ['CA Trifásico (polifásico)', 'CA Monofásico', 'Corriente Continua (CC)'],
-          critical: true,
-        },
-      ],
-      tentativeProposal: {
-        hsCode: '8501.52.10.00',
-        title: 'Motores de corriente alterna polifásicos (>750 W a 75 kW)',
-        confidencePct: 62,
-        reason: 'La subpartida 8501.xx depende directamente de potencia (W/kW) y tipo de corriente.',
-      },
-    };
-  }
-
-  return { needsHitl: false, missingKeys: [], missingLabels: [], questions: [] };
+  const result = evaluateUnifiedMerceologyGate({
+    description: query,
+    hitlAnswers,
+    mode: 'individual',
+  });
+  return {
+    needsHitl: result.needsHitl,
+    missingKeys: result.missingKeys,
+    missingLabels: result.missingLabels,
+    questions: result.questions,
+    ...(result.tentativeProposal ? { tentativeProposal: result.tentativeProposal } : {}),
+  };
 }
 
 function matchCatalogRule(description: string): OfflineCatalogRule {

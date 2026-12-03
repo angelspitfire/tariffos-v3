@@ -1,0 +1,130 @@
+import type {
+  A2UIMerceologicalSheet,
+  HitlClarifyingQuestion,
+  HitlTentativeProposal,
+  MerceologicalAttributeKey,
+} from '@tariffos/shared-types';
+import {
+  buildMerceologicalSheet,
+  evaluateHitlGate,
+  type HitlGateResult,
+} from '../pipeline/merceological-hitl.js';
+import { evaluateLexicalMerceologyGuard } from './lexical-merceology-guard.js';
+import type {
+  DiscriminatingQuestion,
+  MerceologyBlockingReason,
+  NeedsMerceologyHitlVerdict,
+} from './merceology-gate.schema.js';
+
+export interface UnifiedMerceologyGateInput {
+  description: string;
+  sheet?: A2UIMerceologicalSheet;
+  confidencePct?: number;
+  confidenceThreshold?: number;
+  hitlAnswers?: Record<string, string>;
+  competingCandidatesCount?: number;
+  topCandidate?: HitlTentativeProposal;
+  mode?: 'individual' | 'batch';
+}
+
+export interface UnifiedMerceologyGateResult {
+  needsHitl: boolean;
+  blockingReason: MerceologyBlockingReason | 'MISSING_CRITICAL_SPECS' | null;
+  sheet: A2UIMerceologicalSheet;
+  missingKeys: MerceologicalAttributeKey[];
+  missingLabels: string[];
+  questions: HitlClarifyingQuestion[];
+  lexicalVerdict?: NeedsMerceologyHitlVerdict;
+  hitlGate?: HitlGateResult;
+  tentativeProposal?: HitlTentativeProposal;
+}
+
+const ELECTRIC_MOTOR_REGEX = /\b(motor|motores)\b/i;
+
+const DEFAULT_MOTOR_TENTATIVE_PROPOSAL: HitlTentativeProposal = {
+  hsCode: '8501.52.10.00',
+  title: 'Motores de corriente alterna polifásicos (>750 W a 75 kW)',
+  confidencePct: 62,
+  reason: 'La subpartida 8501.xx depende directamente de potencia (W/kW) y tipo de corriente.',
+};
+
+/** Converts a Merceology Gate discriminating question into canonical UI HitlClarifyingQuestion. */
+export function toHitlClarifyingQuestion(
+  q: Pick<DiscriminatingQuestion, 'id' | 'question' | 'options'> & { axis: string; allowCustomTextOrDatasheet?: boolean },
+): HitlClarifyingQuestion {
+  return {
+    id: q.id,
+    fieldKey: q.axis,
+    question: q.question,
+    inputType: q.options.length > 0 ? 'select' : 'text',
+    ...(q.options.length > 0 ? { options: q.options.map((o) => o.label) } : {}),
+    critical: true,
+  };
+}
+
+/**
+ * Single authoritative Merceological Gate evaluator shared by live pipeline,
+ * Tier 2 fallback verification, batch triage, A2UI mappers, and offline mode.
+ */
+export function evaluateUnifiedMerceologyGate(
+  input: UnifiedMerceologyGateInput,
+): UnifiedMerceologyGateResult {
+  const sheet =
+    input.sheet ??
+    buildMerceologicalSheet({
+      description: input.description,
+      competingCandidatesCount: input.competingCandidatesCount,
+    });
+
+  const hasAnswers = Boolean(
+    input.hitlAnswers && Object.values(input.hitlAnswers).some((val) => val.trim().length > 0),
+  );
+  if (hasAnswers) {
+    return {
+      needsHitl: false,
+      blockingReason: null,
+      sheet,
+      missingKeys: [],
+      missingLabels: [],
+      questions: [],
+    };
+  }
+
+  const lexical = evaluateLexicalMerceologyGuard(input.description);
+  if (lexical) {
+    return {
+      needsHitl: true,
+      blockingReason: lexical.blockingReason,
+      sheet,
+      missingKeys: sheet.missingCriticalKeys,
+      missingLabels: sheet.missingCriticalLabels,
+      questions: lexical.questions.map(toHitlClarifyingQuestion),
+      lexicalVerdict: lexical,
+    };
+  }
+
+  const motorTentative =
+    !input.topCandidate && ELECTRIC_MOTOR_REGEX.test(input.description)
+      ? DEFAULT_MOTOR_TENTATIVE_PROPOSAL
+      : input.topCandidate;
+
+  const hitlGate = evaluateHitlGate({
+    sheet,
+    confidencePct: input.confidencePct,
+    confidenceThreshold: input.confidenceThreshold,
+    topCandidate: motorTentative,
+    mode: input.mode,
+  });
+
+  const needsHitl = hitlGate.needsInput && hitlGate.clarifyingQuestions.length > 0;
+  return {
+    needsHitl,
+    blockingReason: needsHitl ? 'MISSING_CRITICAL_SPECS' : null,
+    sheet,
+    missingKeys: hitlGate.clarifyingQuestions.map((q) => q.fieldKey as MerceologicalAttributeKey),
+    missingLabels: hitlGate.missingCriticalFields,
+    questions: hitlGate.clarifyingQuestions,
+    hitlGate,
+    ...(needsHitl && hitlGate.tentativeProposal ? { tentativeProposal: hitlGate.tentativeProposal } : {}),
+  };
+}
