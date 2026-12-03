@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { billingService, db } from '@tariffos/database';
+import { billingService, db, type Prisma } from '@tariffos/database';
 import type { AuditArtifactMeta, ClassificationLinePayload } from '@tariffos/shared-types';
 import { estimateTokenCostUsd } from './llm-pricing.js';
 
@@ -92,7 +92,10 @@ export async function persistClassificationOutcome(
           hsCode: line.hsCode,
           officialDescription: line.officialDescription,
           duties: line.duties,
-        },
+          ...(line.duties.calculationSnapshot
+            ? { calculationSnapshot: line.duties.calculationSnapshot }
+            : {}),
+        } as unknown as Prisma.InputJsonValue,
       },
     });
 

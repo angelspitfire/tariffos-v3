@@ -66,6 +66,7 @@ export default defineTool({
       kind: 'calculator_patch' as const,
       ...breakdown,
       breakdown,
+      calculationSnapshot: breakdown.calculationSnapshot,
       exchangeRate,
       calculatorComponent,
     };

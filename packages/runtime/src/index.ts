@@ -77,5 +77,10 @@ export {
   type ResolvedPipelineFlags,
 } from './pipeline-flags-env.js';
 export * from './prisma-ports/index.js';
+export {
+  createPrismaFiscalContextResolver,
+  type PrismaFiscalContextResolverDeps,
+  type TariffScheduleRowLike,
+} from './fiscal-context-resolver.js';
 export * from './bcv/index.js';
 export * from './batch/index.js';

@@ -155,5 +155,40 @@ describe('duties', () => {
     // IEEE 754 Math.round(1.005 * 100) / 100 erroneously yields 1 instead of 1.01
     expect(res.cif).toBe(1.01);
     expect(res.arancelAmount).toBe(1.01);
+    expect(res.calculationSnapshot).toMatchObject({ engineVersion: '2.0' });
+  });
+
+  it('delegates calculateFullDuties to duty-engine v2 with rounded monetary fields and calculationSnapshot', () => {
+    const res = calculateFullDuties(
+      baseDutyInput({
+        incoterm: 'FOB',
+        invoiceAmount: 1234.567,
+        freightAmount: 111.115,
+        insuranceAmount: 22.225,
+        baseAdValoremPercent: 14.5,
+        vatPercent: 16,
+        customsFeePercent: 0.3464,
+        exchangeRate: 46.53,
+      }),
+    );
+
+    expect(res.calculationSnapshot).toMatchObject({
+      engineVersion: '2.0',
+      tariffCode: '8471.30.90.90',
+      valuationBasis: 'CIF',
+      settlementCurrency: 'VES',
+    });
+    // Every monetary output must be rounded to 2 decimal places (never raw float tails)
+    const twoDecimals = (n: number) => Math.round(n * 100) / 100;
+    expect(res.customsValue).toBe(twoDecimals(res.customsValue));
+    expect(res.adValoremAmount).toBe(twoDecimals(res.adValoremAmount));
+    expect(res.customsFeeAmount).toBe(twoDecimals(res.customsFeeAmount));
+    expect(res.vatBase).toBe(twoDecimals(res.vatBase));
+    expect(res.vatAmount).toBe(twoDecimals(res.vatAmount));
+    expect(res.totalTaxes).toBe(twoDecimals(res.totalTaxes));
+    expect(res.landedCost).toBe(twoDecimals(res.landedCost));
+    expect(res.localCustomsValue).toBe(twoDecimals(res.localCustomsValue));
+    expect(res.localTotalTaxes).toBe(twoDecimals(res.localTotalTaxes));
+    expect(res.localLandedCost).toBe(twoDecimals(res.localLandedCost));
   });
 });

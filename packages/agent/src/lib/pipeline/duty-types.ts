@@ -1,4 +1,5 @@
 import type { IncotermCode } from '@tariffos/shared-types';
+import type { DutyCalculationResult } from './duty-v2-types.js';
 import type { PreferentialAgreementResult } from './trade-preferences.js';
 import type { TradeRemedyFlag } from './trade-remedies.js';
 
@@ -51,4 +52,5 @@ export interface DutyEngineResult {
   localTotalTaxes: number;
   localLandedCost: number;
   remedies: TradeRemedyFlag[];
+  calculationSnapshot?: DutyCalculationResult;
 }

@@ -72,6 +72,7 @@ function makeLine(index: number): ClassificationLinePayload {
       ivaRate: 16,
       ivaAmount: 18,
       unit: 'u',
+      calculationSnapshot: { engineVersion: '2.0', tariffCode: '8504.40.90.00' },
     },
     tierUsed: 'tier2_rgi',
     verifiedAgainstDb: true,
@@ -117,6 +118,9 @@ describe('persistFilingLinesAndUsage (bulk single $tenantTransaction)', () => {
       filingId: 'fil-200',
       lineNumber: 1,
       status: 'AUTO',
+      taxBreakdown: expect.objectContaining({
+        calculationSnapshot: { engineVersion: '2.0', tariffCode: '8504.40.90.00' },
+      }),
     });
     expect(mocks.filingLineCreateMany.mock.calls[1]?.[0]?.data).toHaveLength(100);
     expect(mocks.filingLineCreateMany.mock.calls[1]?.[0]?.data[99]).toMatchObject({

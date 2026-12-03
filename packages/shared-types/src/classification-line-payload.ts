@@ -71,6 +71,7 @@ export const DeterministicDutiesSchema = z.object({
   isBK: z.boolean().optional(),
   isBIT: z.boolean().optional(),
   activeExemption: ActiveExemptionSchema.optional(),
+  calculationSnapshot: z.record(z.string(), z.unknown()).optional(),
 });
 
 export const ClassificationLinePayloadSchema = z.object({
