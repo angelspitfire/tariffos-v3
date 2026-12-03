@@ -44,4 +44,16 @@ describe('unified-merceology-evaluator', () => {
     });
     expect(resolvedMotor.needsHitl).toBe(false);
   });
+
+  it('preserves LOW_CONFIDENCE HITL in individual mode even when all critical attributes are present', () => {
+    const res = evaluateUnifiedMerceologyGate({
+      description:
+        'Transformador eléctrico trifásico de acero inoxidable 100% cobre 50 kVA 220V para uso industrial terminado en caja',
+      mode: 'individual',
+      confidencePct: 55,
+      confidenceThreshold: 80,
+    });
+    expect(res.needsHitl).toBe(true);
+    expect(res.blockingReason).toBe('LOW_CONFIDENCE');
+  });
 });

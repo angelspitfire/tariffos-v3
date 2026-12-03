@@ -11,6 +11,7 @@ import type { WorkspaceThread } from './types';
 function fetchCloudJson<T>(url: string, init?: RequestInit): Promise<T> {
   return fetchJsonOrThrow<T>(url, init, {
     fallbackErrorPrefix: 'Workspace cloud request failed with HTTP',
+    requireNonEmptyBody: true,
   });
 }
 

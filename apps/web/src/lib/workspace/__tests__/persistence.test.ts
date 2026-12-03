@@ -326,4 +326,29 @@ describe('IndexedDBAdapter and DualWritePersistence', () => {
       vi.useRealTimers();
     }
   });
+
+  it('does not trigger unhandledRejection when a queued cloud operation rejects and recovers for subsequent ops', async () => {
+    const { ThreadMutationQueue } = await import('../thread-mutation-queue');
+    const queue = new ThreadMutationQueue();
+    const unhandled: unknown[] = [];
+    const onUnhandled = (err: unknown) => unhandled.push(err);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      await expect(
+        queue.enqueue('t-err', async () => {
+          throw new Error('transient cloud error');
+        }),
+      ).rejects.toThrow('transient cloud error');
+      await new Promise((r) => setTimeout(r, 10));
+      expect(unhandled).toHaveLength(0);
+
+      let ranAfter = false;
+      await queue.enqueue('t-err', async () => {
+        ranAfter = true;
+      });
+      expect(ranAfter).toBe(true);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
 });

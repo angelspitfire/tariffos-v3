@@ -30,7 +30,7 @@ export class ThreadMutationQueue {
   enqueue(threadId: string, op: () => Promise<void>): Promise<void> {
     const prev = this.queues.get(threadId) ?? Promise.resolve();
     const next = prev.catch(() => undefined).then(op);
-    const tracked = next.finally(() => {
+    const tracked = next.catch(() => undefined).finally(() => {
       if (this.queues.get(threadId) === tracked) this.queues.delete(threadId);
     });
     this.queues.set(threadId, tracked);

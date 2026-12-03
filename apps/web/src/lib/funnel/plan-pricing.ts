@@ -38,7 +38,7 @@ export function isPlanCustomPricing(plan: SubscriptionPlanConfig): boolean {
 }
 
 export function isPlanFree(plan: SubscriptionPlanConfig): boolean {
-  return !plan.customPricing && plan.monthlyPriceUsd === 0 && plan.annualPriceUsd === 0;
+  return !isPlanCustomPricing(plan) && plan.monthlyPriceUsd === 0 && plan.annualPriceUsd === 0;
 }
 
 /** Resolves effective cycle, display labels, unit economics, and Pilot credit for a subscription plan. */

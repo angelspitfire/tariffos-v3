@@ -93,7 +93,7 @@ function resolveHeaderProps(
     onOpenMobileSidebar: props.onOpenMobileSidebar ?? (() => s?.setMobileDrawerOpen(true)),
     onChangeJurisdiction: (props.onChangeJurisdiction ?? s?.onChangeJurisdiction)!,
     onToggleTheme: (props.onToggleTheme ?? s?.onToggleTheme)!,
-    onOpenFilesPanel: props.onOpenFilesPanel ?? (() => s?.setFilesPanelOpen(true)),
+    onOpenFilesPanel: props.onOpenFilesPanel ?? (s ? () => s.setFilesPanelOpen(true) : undefined),
     onNewThread: props.onNewThread ?? s?.onNewThread,
   };
 }

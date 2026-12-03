@@ -80,4 +80,43 @@ describe('collectEveObserverSyncBatch streaming fast-path', () => {
 
     expect(settled.mappedAll[0]?.text).toContain('completo.');
   });
+
+  it('preserves needs_input assistantMessage fallback across streaming ticks without text parts', () => {
+    const msgCache = new Map<string, EveObserverCachedMsg>();
+    const seenEnvelopes = new Map<string, string>();
+    const hitlToolPart = {
+      type: 'tool-call',
+      toolCallId: 'tc-hitl',
+      toolName: 'classify_item',
+      result: {
+        envelope: {
+          classificationStatus: 'needs_details',
+          workflowState: 'needs_input',
+          assistantMessage: 'Necesito confirmar potencia y voltaje del motor.',
+          inlineComponents: [],
+          canvasComponents: [],
+        },
+      },
+    };
+
+    const first = collectEveObserverSyncBatch({
+      messages: [{ id: 'msg-hitl', role: 'assistant', content: [hitlToolPart] }],
+      isRunning: true,
+      jurisdictionId: 've-seniat',
+      approvalWorkflowMode: 'direct_seal',
+      msgCache,
+      seenEnvelopes,
+    });
+    expect(first.mappedAll[0]?.text).toBe('Necesito confirmar potencia y voltaje del motor.');
+
+    const second = collectEveObserverSyncBatch({
+      messages: [{ id: 'msg-hitl', role: 'assistant', content: [hitlToolPart, { type: 'text', text: '' }] }],
+      isRunning: true,
+      jurisdictionId: 've-seniat',
+      approvalWorkflowMode: 'direct_seal',
+      msgCache,
+      seenEnvelopes,
+    });
+    expect(second.mappedAll[0]?.text).toBe('Necesito confirmar potencia y voltaje del motor.');
+  });
 });

@@ -209,6 +209,7 @@ describe('active-task-pool', () => {
         activeThreadId: 'thr-active',
         slotKey: 'slot-2',
         activeSlotKey: 'slot-1',
+        fallbackToActiveThread: true,
       }),
     ).toBe('thread-eve-slot-2');
     expect(

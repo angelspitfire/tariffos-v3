@@ -59,7 +59,9 @@ export function useWorkspaceTaskBridge({
     onBatchCompleted: (msg, targetThreadId) => {
       const id = ingestExternalMessage(msg, targetThreadId);
       const bridge = poolBridgeRef.current;
-      if (bridge) bridge.bindSlotThread(bridge.activeSlotKey, id);
+      if (bridge && (!targetThreadId || targetThreadId === activeThreadId)) {
+        bridge.bindSlotThread(bridge.activeSlotKey, id);
+      }
       if (targetThreadId && targetThreadId !== activeThreadId) {
         pushToast('Lote listo en otra conversación.', 'success', {
           actionLabel: 'Abrir',

@@ -88,7 +88,7 @@ export function OnboardingPlanPicker({
           const priceText = offer.isFree
             ? '$0'
             : offer.isOneTime
-              ? `$${plan.monthlyPriceUsd} · pago único (${plan.monthlyQuota} clasif.)`
+              ? `${offer.priceText} · pago único (${plan.monthlyQuota.toLocaleString('en-US')} clasif.)`
               : offer.showAnnual
                 ? `${offer.priceText}/año (${plan.monthlyQuota.toLocaleString('en-US')}/mes)`
                 : `${offer.priceText}/mes (${plan.monthlyQuota.toLocaleString('en-US')}/mes)`;

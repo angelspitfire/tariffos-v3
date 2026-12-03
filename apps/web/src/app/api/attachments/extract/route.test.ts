@@ -156,4 +156,17 @@ describe('POST /api/attachments/extract', () => {
     const res = await POST(req);
     expect(res.status).toBe(200);
   });
+
+  it('rejects images exceeding the 6 MB limit with 413', async () => {
+    const overSixMb = new Uint8Array(6 * 1024 * 1024 + 1);
+    const form = new FormData();
+    form.append('file', new File([overSixMb], 'gigante.png', { type: 'image/png' }));
+    const req = new NextRequest('http://localhost/api/attachments/extract', {
+      method: 'POST',
+      body: form,
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(413);
+  });
 });

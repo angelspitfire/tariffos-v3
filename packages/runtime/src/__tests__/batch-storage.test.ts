@@ -82,6 +82,20 @@ describe('batch-storage', () => {
     });
   });
 
+  it('collapses consecutive dots in file names so legitimate uploads never trigger traversal guards', async () => {
+    mocks.createSignedUploadUrl.mockResolvedValueOnce({
+      data: { signedUrl: 'https://storage.example/upload-token-2' },
+      error: null,
+    });
+    const res = await createBatchSignedUploadUrl(
+      'tenant-ve',
+      'Factura..2026...final.pdf',
+      createMockSupabaseClient,
+    );
+    expect(res.storageKey).not.toContain('..');
+    expect(res.storageKey).toMatch(/^tenant-ve\/\d+-Factura\.2026\.final\.pdf$/);
+  });
+
   it('downloads tenant-owned file as File and blocks cross-tenant or traversal keys with 403', async () => {
     await expect(
       downloadBatchFileFromStorage('other-tenant/factura.pdf', 'tenant-ve', undefined, createMockSupabaseClient),

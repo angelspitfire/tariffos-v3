@@ -22,6 +22,9 @@ const SPECTRUM_DARK = [
   'rgba(226, 232, 240, 0.42)',
 ] as const;
 
+const HERO_PANEL_HIDE_THRESHOLD = 0.354;
+const HERO_CHIP_SHOW_THRESHOLD = 0.86;
+
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
@@ -68,15 +71,31 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
       return span > 0 ? clamp01(-rect.top / span) : 0;
     };
 
+    let lastMorphStr = '';
+    let lastHiddenStr = '';
+    let lastChipStr = '';
+
     const drawFrame = (now: number) => {
       if (width === 0 || height === 0) return;
       const p = prefersReducedMotion ? 0 : getScrollProgress();
       const m = easeOutCubic(clamp01((p - 0.06) / 0.66));
       const host = morphTargetRef?.current;
       if (host) {
-        host.style.setProperty('--hero-morph', m.toFixed(4));
-        host.dataset.heroHidden = m > 0.354 ? 'true' : 'false';
-        host.dataset.heroChip = m > 0.86 ? 'true' : 'false';
+        const morphStr = m.toFixed(4);
+        const hiddenStr = m > HERO_PANEL_HIDE_THRESHOLD ? 'true' : 'false';
+        const chipStr = m > HERO_CHIP_SHOW_THRESHOLD ? 'true' : 'false';
+        if (morphStr !== lastMorphStr) {
+          host.style.setProperty('--hero-morph', morphStr);
+          lastMorphStr = morphStr;
+        }
+        if (hiddenStr !== lastHiddenStr) {
+          host.dataset.heroHidden = hiddenStr;
+          lastHiddenStr = hiddenStr;
+        }
+        if (chipStr !== lastChipStr) {
+          host.dataset.heroChip = chipStr;
+          lastChipStr = chipStr;
+        }
       }
 
       ctx.clearRect(0, 0, width, height);

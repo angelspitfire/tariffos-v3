@@ -70,8 +70,13 @@ function mapMessageWithCache(
 
   if (exactHit || streamingTextOnlyHit) {
     let normalized = cached!.normalized;
-    if (streamingTextOnlyHit) {
-      const nextText = extractPlainTextFromContent(msg.content);
+    if (!exactHit && streamingTextOnlyHit) {
+      const plainText = extractPlainTextFromContent(msg.content);
+      const nextText =
+        plainText ||
+        (normalized.envelope?.workflowState === 'needs_input'
+          ? normalized.envelope.assistantMessage
+          : '');
       if (nextText !== normalized.text) {
         normalized = { ...normalized, text: nextText };
         cached!.normalized = normalized;

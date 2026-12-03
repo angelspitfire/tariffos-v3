@@ -38,7 +38,7 @@ export const BatchUploadUrlRequestSchema = z.object({
 });
 
 function sanitizeFileName(name: string, fallback = 'invoice.bin'): string {
-  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 140) || fallback;
+  return name.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.{2,}/g, '.').slice(0, 140) || fallback;
 }
 
 function inferMimeFromFileName(fileName: string): string {

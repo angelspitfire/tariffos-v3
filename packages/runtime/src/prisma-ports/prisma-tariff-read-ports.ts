@@ -21,6 +21,14 @@ import { findTenantSkuPrecedent } from './tier0-lookup.js';
 const MAX_SEARCH_CANDIDATES = 12;
 const MAX_LEGAL_NOTES = 16;
 
+export interface LegalKnowledgeChunkRow {
+  heading: string;
+  ruleNumber: string | null;
+  content: string;
+  scope: string[];
+  parent: { hierarchyPath: string } | null;
+}
+
 export interface PrismaTariffReadAdapters {
   createQueryEmbeddingCache: typeof createQueryEmbeddingCache;
   findTenantSkuPrecedent: (
@@ -32,12 +40,46 @@ export interface PrismaTariffReadAdapters {
   searchTariffCandidatesFts: typeof searchTariffCandidatesFts;
   fetchSiblingSubheadings: typeof fetchSiblingSubheadings;
   verifyHsCodeAgainstPrisma: typeof verifyHsCodeAgainstPrisma;
+  findLegalKnowledgeChunks?: (params: {
+    countryCode: string;
+    hierarchyPaths: string[];
+    scopeVariants: string[];
+    now: Date;
+    take: number;
+  }) => Promise<LegalKnowledgeChunkRow[]>;
 }
 
 export type TariffReadPorts = Pick<
   PipelinePorts,
   'findSkuPrecedent' | 'searchTariffCandidates' | 'expandSiblingSubheadings' | 'getLegalNotes' | 'verifyHsCode'
 >;
+
+async function defaultFindLegalKnowledgeChunks(params: {
+  countryCode: string;
+  hierarchyPaths: string[];
+  scopeVariants: string[];
+  now: Date;
+  take: number;
+}): Promise<LegalKnowledgeChunkRow[]> {
+  return prisma.legalKnowledgeChunk.findMany({
+    where: {
+      parent: {
+        countryCode: params.countryCode,
+        status: 'PUBLISHED',
+        isDerogated: false,
+        validFromDate: { lte: params.now },
+        OR: [{ validToDate: null }, { validToDate: { gte: params.now } }],
+      },
+      OR: [
+        { parent: { hierarchyPath: { in: params.hierarchyPaths } } },
+        ...(params.scopeVariants.length > 0 ? [{ scope: { hasSome: params.scopeVariants } }] : []),
+      ],
+    },
+    include: { parent: { select: { hierarchyPath: true } } },
+    orderBy: [{ chunkIndex: 'asc' }, { id: 'asc' }],
+    take: params.take,
+  });
+}
 
 export const DEFAULT_TARIFF_READ_ADAPTERS: PrismaTariffReadAdapters = {
   createQueryEmbeddingCache,
@@ -46,6 +88,7 @@ export const DEFAULT_TARIFF_READ_ADAPTERS: PrismaTariffReadAdapters = {
   searchTariffCandidatesFts,
   fetchSiblingSubheadings,
   verifyHsCodeAgainstPrisma,
+  findLegalKnowledgeChunks: defaultFindLegalKnowledgeChunks,
 };
 
 /**
@@ -93,22 +136,12 @@ export function createPrismaTariffReadPortsWithAdapters(
       const hierarchyPaths = sectionPath ? [chapter, sectionPath] : [chapter];
       const scopeVariants = buildHsScopeVariants(hsPrefix);
 
-      const chunks = await prisma.legalKnowledgeChunk.findMany({
-        where: {
-          parent: {
-            countryCode,
-            status: 'PUBLISHED',
-            isDerogated: false,
-            validFromDate: { lte: now },
-            OR: [{ validToDate: null }, { validToDate: { gte: now } }],
-          },
-          OR: [
-            { parent: { hierarchyPath: { in: hierarchyPaths } } },
-            ...(scopeVariants.length > 0 ? [{ scope: { hasSome: scopeVariants } }] : []),
-          ],
-        },
-        include: { parent: { select: { hierarchyPath: true } } },
-        orderBy: [{ chunkIndex: 'asc' }, { id: 'asc' }],
+      const findChunks = adapters.findLegalKnowledgeChunks ?? defaultFindLegalKnowledgeChunks;
+      const chunks = await findChunks({
+        countryCode,
+        hierarchyPaths,
+        scopeVariants,
+        now,
         take: MAX_LEGAL_NOTES * 2,
       });
 

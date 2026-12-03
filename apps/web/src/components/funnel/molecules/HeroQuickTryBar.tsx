@@ -17,7 +17,7 @@ export function HeroQuickTryBar({ onSelectSample }: HeroQuickTryBarProps) {
           opacity: 'clamp(0, 1 - var(--hero-morph, 0) * 2.4, 1)',
           transform: 'translateY(calc(var(--hero-morph, 0) * -14px)) scale(calc(1 - var(--hero-morph, 0) * 0.03))',
         }}
-        className="w-full rounded-[22px] border border-border-subtle bg-surface-panel/92 backdrop-blur-md p-3.5 shadow-[0_22px_48px_-32px_oklch(20%_0.05_264/0.42)] transition-opacity duration-200 group-data-[hero-hidden=true]/hero:pointer-events-none"
+        className="w-full rounded-[22px] border border-border-subtle bg-surface-panel/92 backdrop-blur-md p-3.5 shadow-[0_22px_48px_-32px_oklch(20%_0.05_264/0.42)] transition-opacity duration-200 group-data-[hero-hidden=true]/hero:pointer-events-none group-data-[hero-hidden=true]/hero:invisible"
       >
         <div className="flex items-center gap-2.5 pb-2.5 px-1.5 border-b border-border-hairline text-sm text-ink-secondary min-w-0">
           <Search className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />

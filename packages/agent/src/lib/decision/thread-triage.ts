@@ -96,7 +96,9 @@ export function deriveDeterministicThreadTriage(
   }
 
   if (input.hasCriticalOgaOrPreGate || input.dossierReviewStatus === 'in_review') {
-    return buildDecision('oga_escalation', 'in_review', 1, 'deterministic', input.previousProcessKind);
+    const status: OperationalStatus =
+      input.dossierReviewStatus === 'approved' ? 'approved' : 'in_review';
+    return buildDecision('oga_escalation', status, 1, 'deterministic', input.previousProcessKind);
   }
 
   const hasCifOnly =

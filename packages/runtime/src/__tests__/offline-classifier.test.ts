@@ -24,8 +24,20 @@ describe('offline-classifier unified merceology gate', () => {
     expect(answered.needsHitl).toBe(false);
   });
 
-  it('does NOT trigger HITL on well-specified offline queries like 5kW inverters or 5HP motors', () => {
+  it('does NOT trigger HITL on well-specified offline queries like 5kW inverters or 5HP/5CV/750W motors', () => {
     expect(detectMissingCriticalInfo('Inversor solar híbrido 5 kW 48V MPPT').needsHitl).toBe(false);
     expect(detectMissingCriticalInfo('Motor eléctrico trifásico industrial 5 HP 220V 60Hz').needsHitl).toBe(false);
+    expect(detectMissingCriticalInfo('Motor eléctrico 5 CV').needsHitl).toBe(false);
+    expect(detectMissingCriticalInfo('Motor eléctrico 750 watts').needsHitl).toBe(false);
+  });
+
+  it('excludes combustion motors from electric HS 8501 fallback and requires power/voltage on weight-only electric motors', () => {
+    const diesel = detectMissingCriticalInfo('Motor diésel 100 HP');
+    expect(diesel.needsHitl).toBe(false);
+    expect(diesel.tentativeProposal).toBeUndefined();
+
+    const weightOnlyElectric = detectMissingCriticalInfo('Motor eléctrico 50 kg');
+    expect(weightOnlyElectric.needsHitl).toBe(true);
+    expect(weightOnlyElectric.tentativeProposal?.hsCode).toBe('8501.52.10.00');
   });
 });

@@ -123,7 +123,9 @@ export function projectEveMessageContent(
     if (!isError && (!hasResult || isPreliminary)) {
       const activity = getEveToolActivity(part.toolName, false, part.args, preliminaryPhase);
       latestRunningPhaseLabel = activity.label;
-      const target = CANVAS_TOOL_KIND[part.toolName];
+      const target = Object.hasOwn(CANVAS_TOOL_KIND, part.toolName)
+        ? CANVAS_TOOL_KIND[part.toolName]
+        : undefined;
       if (target) {
         pendingArtifactsByKind.set(target.kind, {
           key: `pending:${toolCallId}`,

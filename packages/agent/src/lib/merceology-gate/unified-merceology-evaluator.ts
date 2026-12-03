@@ -29,7 +29,7 @@ export interface UnifiedMerceologyGateInput {
 
 export interface UnifiedMerceologyGateResult {
   needsHitl: boolean;
-  blockingReason: MerceologyBlockingReason | 'MISSING_CRITICAL_SPECS' | null;
+  blockingReason: MerceologyBlockingReason | 'MISSING_CRITICAL_SPECS' | 'LOW_CONFIDENCE' | null;
   sheet: A2UIMerceologicalSheet;
   missingKeys: MerceologicalAttributeKey[];
   missingLabels: string[];
@@ -40,6 +40,10 @@ export interface UnifiedMerceologyGateResult {
 }
 
 const ELECTRIC_MOTOR_REGEX = /\b(motor|motores)\b/i;
+const COMBUSTION_MOTOR_REGEX = /\b(di[eé]sel|gasolina|combusti[oó]n(?:\s+interna)?)\b/i;
+const MOTOR_POWER_VOLTAGE_REGEX =
+  /\b\d+(?:[.,]\d+)?\s*(?:w|watts?|kw|mw|hp|cv|kva|v|vac|vdc|voltios?)\b/i;
+const OFFLINE_SUFFICIENT_CONFIDENCE_PCT = 100;
 const OFFLINE_MOTOR_REQUIRED_KEYS = new Set<MerceologicalAttributeKey>([
   'especificaciones_tecnicas',
   'principio_funcionamiento',
@@ -67,8 +71,8 @@ export function toHitlClarifyingQuestion(
 }
 
 /**
- * Single authoritative Merceological Gate evaluator shared by live pipeline,
- * Tier 2 fallback verification, batch triage, A2UI mappers, and offline mode.
+ * Unified Merceological Gate evaluator combining lexical traps, merceological
+ * sheet attribute evaluation, and offline motor heuristics into one contract.
  */
 export function evaluateUnifiedMerceologyGate(
   input: UnifiedMerceologyGateInput,
@@ -107,19 +111,29 @@ export function evaluateUnifiedMerceologyGate(
     };
   }
 
-  const isElectricMotor = ELECTRIC_MOTOR_REGEX.test(input.description);
+  const isElectricMotor =
+    ELECTRIC_MOTOR_REGEX.test(input.description) && !COMBUSTION_MOTOR_REGEX.test(input.description);
   if (input.mode === 'offline' && !isElectricMotor) {
     return { needsHitl: false, blockingReason: null, sheet, missingKeys: [], missingLabels: [], questions: [] };
+  }
+
+  const offlineNeedsPowerSpec =
+    input.mode === 'offline' && isElectricMotor && !MOTOR_POWER_VOLTAGE_REGEX.test(input.description);
+  const offlineMissingKeys: MerceologicalAttributeKey[] = sheet.missingCriticalKeys.filter((k) =>
+    OFFLINE_MOTOR_REQUIRED_KEYS.has(k),
+  );
+  if (offlineNeedsPowerSpec && !offlineMissingKeys.includes('especificaciones_tecnicas')) {
+    offlineMissingKeys.unshift('especificaciones_tecnicas');
   }
 
   const effectiveSheet =
     input.mode === 'offline'
       ? {
           ...sheet,
-          missingCriticalKeys: sheet.missingCriticalKeys.filter((k) => OFFLINE_MOTOR_REQUIRED_KEYS.has(k)),
-          missingCriticalLabels: sheet.attributes
-            .filter((a) => a.provenance === 'missing' && OFFLINE_MOTOR_REQUIRED_KEYS.has(a.key))
-            .map((a) => a.label),
+          missingCriticalKeys: offlineMissingKeys,
+          missingCriticalLabels: offlineMissingKeys.map(
+            (key) => sheet.attributes.find((a) => a.key === key)?.label ?? key,
+          ),
         }
       : sheet;
 
@@ -130,16 +144,27 @@ export function evaluateUnifiedMerceologyGate(
 
   const hitlGate = evaluateHitlGate({
     sheet: effectiveSheet,
-    confidencePct: input.mode === 'offline' && effectiveSheet.missingCriticalKeys.length === 0 ? 100 : input.confidencePct,
+    confidencePct:
+      input.mode === 'offline' && effectiveSheet.missingCriticalKeys.length === 0
+        ? OFFLINE_SUFFICIENT_CONFIDENCE_PCT
+        : input.confidencePct,
     confidenceThreshold: input.confidenceThreshold,
     topCandidate: motorTentative,
     mode: input.mode === 'batch' ? 'batch' : 'individual',
   });
 
-  const needsHitl = hitlGate.needsInput && hitlGate.clarifyingQuestions.length > 0;
+  const needsHitl =
+    input.mode === 'offline'
+      ? hitlGate.needsInput && hitlGate.clarifyingQuestions.length > 0
+      : hitlGate.needsInput;
+  const blockingReason = !needsHitl
+    ? null
+    : hitlGate.clarifyingQuestions.length > 0
+      ? 'MISSING_CRITICAL_SPECS'
+      : 'LOW_CONFIDENCE';
   return {
     needsHitl,
-    blockingReason: needsHitl ? 'MISSING_CRITICAL_SPECS' : null,
+    blockingReason,
     sheet,
     missingKeys: hitlGate.clarifyingQuestions.map((q) => q.fieldKey as MerceologicalAttributeKey),
     missingLabels: hitlGate.missingCriticalFields,

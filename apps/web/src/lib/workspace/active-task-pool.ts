@@ -21,8 +21,8 @@ export function resolveSlotTargetThreadId(params: {
   fallbackToActiveThread?: boolean;
 }): string | undefined {
   if (params.slotThreadId) return params.slotThreadId;
-  if (params.fallbackToActiveThread && params.activeThreadId) return params.activeThreadId;
   if (params.slotKey !== params.activeSlotKey) return createEveSyntheticThreadId(params.slotKey);
+  if (params.fallbackToActiveThread && params.activeThreadId) return params.activeThreadId;
   return undefined;
 }
 
