@@ -1,99 +1,43 @@
 'use client';
 
-import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
-import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
+import { useEffect } from 'react';
 import type { createWorkspacePersistence } from './persistence';
-import type { WorkspaceThread } from './types';
+import type { WorkspaceSessionAction } from './workspace-session-store';
 
-export interface UseWorkspaceHydrationParams {
-  persistence: ReturnType<typeof createWorkspacePersistence>;
-  threadsRef: MutableRefObject<WorkspaceThread[]>;
-  activeThreadIdRef: MutableRefObject<string | null>;
-  setThreads: Dispatch<SetStateAction<WorkspaceThread[]>>;
-  setThreadsLoading: Dispatch<SetStateAction<boolean>>;
-  setActiveThreadId: Dispatch<SetStateAction<string | null>>;
-  setSkuPrecedents: Dispatch<SetStateAction<SkuPrecedent[]>>;
-  setProfile: Dispatch<SetStateAction<UserProfileSettings>>;
-}
-
-/** Hydrates local cache immediately and reconciles with cloud persistence in parallel. */
-export function useWorkspaceHydration({
-  persistence,
-  threadsRef,
-  activeThreadIdRef,
-  setThreads,
-  setThreadsLoading,
-  setActiveThreadId,
-  setSkuPrecedents,
-  setProfile,
-}: UseWorkspaceHydrationParams): void {
+/** Hydrates local IndexedDB bootstrap immediately and reconciles with cloud persistence in parallel. */
+export function useWorkspaceHydration(
+  persistence: ReturnType<typeof createWorkspacePersistence>,
+  dispatch: (action: WorkspaceSessionAction) => void,
+): void {
   useEffect(() => {
     let active = true;
-    let threadsSyncedFromCloud = false;
-    let skusSyncedFromCloud = false;
-    let profileSyncedFromCloud = false;
 
     const hydrateLocal = persistence.loadLocalBootstrap?.();
     if (hydrateLocal) {
-      void hydrateLocal.then(({ threads: localThreads, skuPrecedents: localSkus, profile: localProfile }) => {
-        if (!active) return;
-        if (!threadsSyncedFromCloud && localThreads.length > 0) {
-          if (threadsRef.current.length === 0) {
-            threadsRef.current = localThreads;
-            setThreads(localThreads);
-          }
-          setThreadsLoading(false);
-        }
-        if (!skusSyncedFromCloud && localSkus.length > 0) setSkuPrecedents(localSkus);
-        if (!profileSyncedFromCloud && localProfile) setProfile(localProfile);
+      void hydrateLocal.then(({ threads, skuPrecedents, profile }) => {
+        if (active) dispatch({ type: 'HYDRATE_LOCAL', threads, skuPrecedents, profile });
       });
     }
 
     void persistence
       .loadThreads()
-      .then((loadedThreads) => {
-        if (!active) return;
-        threadsSyncedFromCloud = true;
-        const activeId = activeThreadIdRef.current;
-        const localActive = activeId
-          ? threadsRef.current.find((t) => t.id === activeId && !loadedThreads.some((r) => r.id === t.id))
-          : undefined;
-        const mergedThreads = localActive ? [localActive, ...loadedThreads] : loadedThreads;
-        threadsRef.current = mergedThreads;
-        setThreads(mergedThreads);
-        if (activeId && !mergedThreads.some((t) => t.id === activeId)) {
-          activeThreadIdRef.current = null;
-          setActiveThreadId(null);
-        }
-        setThreadsLoading(false);
+      .then((threads) => {
+        if (active) dispatch({ type: 'HYDRATE_CLOUD_THREADS', threads });
       })
       .catch(() => {
-        if (active) setThreadsLoading(false);
+        if (active) dispatch({ type: 'HYDRATE_CLOUD_FAILED' });
       });
 
-    void persistence.loadSkuPrecedents().then((loadedSkus) => {
-      if (!active) return;
-      skusSyncedFromCloud = true;
-      setSkuPrecedents(loadedSkus);
+    void persistence.loadSkuPrecedents().then((skuPrecedents) => {
+      if (active) dispatch({ type: 'HYDRATE_CLOUD_SKUS', skuPrecedents });
     });
 
-    void persistence.loadUserProfile().then((loadedProfile) => {
-      if (!active) return;
-      profileSyncedFromCloud = true;
-      if (loadedProfile) setProfile(loadedProfile);
+    void persistence.loadUserProfile().then((profile) => {
+      if (active) dispatch({ type: 'HYDRATE_CLOUD_PROFILE', profile });
     });
 
     return () => {
       active = false;
     };
-  }, [
-    activeThreadIdRef,
-    persistence,
-    setActiveThreadId,
-    setProfile,
-    setSkuPrecedents,
-    setThreads,
-    setThreadsLoading,
-    threadsRef,
-  ]);
+  }, [dispatch, persistence]);
 }

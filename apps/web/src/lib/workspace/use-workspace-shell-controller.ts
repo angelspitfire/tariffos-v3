@@ -7,7 +7,6 @@ import type { UnifiedLiveTask } from './active-task-pool';
 import { exportWorkspaceDossierPdf } from './dossier-pdf';
 import { computePlanStatus, mergeCloudUsageIntoPlanStatus, resolveWorkspaceReadOnlyReason } from './plan-status';
 import { useAgencyTeam } from './use-agency-team';
-import { useBatchJob } from './use-batch-job';
 import { useCloudUsageState } from './use-cloud-usage';
 import { usePendingQueryAutorun } from './use-pending-query-autorun';
 import { useProcessPresence } from './use-process-presence';
@@ -22,13 +21,11 @@ import {
   deriveWorkspaceShellView,
   EMPTY_WORKSPACE_MESSAGES,
   findDossierComponentsForThread,
-  findPendingBatchJobThread,
-  hasCompletedBatchMessage,
   resolveVisibleThreads,
   shouldShowInlineBatchBanner,
 } from './workspace-shell-helpers';
 
-/** Coordinates workspace state, live Eve/Inngest bridges, split layout, shortcuts, and URL sync. */
+/** Coordinates workspace session state, live Eve/Inngest bridges, Canvas tabs, layout, shortcuts, and URL sync. */
 export function useWorkspaceShellController() {
   const team = useAgencyTeam();
   const ws = useWorkspaceState({ currentUser: team.currentUser });
@@ -38,67 +35,46 @@ export function useWorkspaceShellController() {
   const { usage: cloudUsage, loaded: cloudUsageLoaded } = useCloudUsageState();
   const readOnlyReason = resolveWorkspaceReadOnlyReason(cloudUsage);
 
-  const bridgeRef = useRef<ReturnType<typeof useWorkspaceTaskBridge> | null>(null);
-  const onSelectThreadRef = useRef<(id: string) => void>(() => {});
-
-  const batchJob = useBatchJob({
-    jurisdiction: ws.jurisdiction,
-    deepMode: ws.profile.detailLevel === 'exhaustive',
-    approvalWorkflowMode: ws.profile.approvalWorkflowMode,
-    activeThreadId: ws.activeThreadId,
-    onBatchCompleted: (msg, targetThreadId) => {
-      const id = ws.ingestExternalMessage(msg, targetThreadId);
-      bridgeRef.current?.bindSlotThread(bridgeRef.current.activeSlotKey, id);
-      if (targetThreadId && targetThreadId !== ws.activeThreadId) {
-        ws.pushToast('Lote listo en otra conversación.', 'success', {
-          actionLabel: 'Abrir',
-          onAction: () => onSelectThreadRef.current(targetThreadId),
-          durationMs: 6000,
-        });
-      }
-    },
-    pushToast: ws.pushToast,
-  });
-
   const resolvedThreads = useMemo(
     () => resolveVisibleThreads(ws.threads, ws.activeThread, readOnlyReason),
     [readOnlyReason, ws.activeThread, ws.threads],
   );
-
   const activeThreadIdForHooks = resolvedThreads.visibleActiveThread?.id ?? null;
   const presencePeers = useProcessPresence({ threadId: activeThreadIdForHooks, currentUser: team.currentUser });
+
+  const goToChat = useCallback(() => {
+    setAnalyticsOpen(false);
+    window.dispatchEvent(new CustomEvent('tariffos:go-to-chat'));
+  }, []);
+
   const taskBridge = useWorkspaceTaskBridge({
-    threads: ws.threads, visibleThreads: resolvedThreads.visibleThreads, activeThreadId: activeThreadIdForHooks,
-    analyticsOpen, showDemoFallback: resolvedThreads.showDemoFallback, batchBanner: batchJob.bannerState, batchBanners: batchJob.bannerStates,
-    bindEveSessionId: ws.bindEveSessionId, syncChatMessages: ws.syncChatMessages,
-    onBatchQueued: (threadId, slotKey, job) => {
-      if (hasCompletedBatchMessage(ws.threads, job.filingId)) return;
-      const resolvedThreadId = threadId ?? ws.activeThreadId ?? `thread-eve-${slotKey}`;
-      bridgeRef.current?.bindSlotThread(slotKey, resolvedThreadId);
-      ws.attachThreadBatchJob(resolvedThreadId, { filingId: job.filingId, fileName: job.fileName, totalItems: job.totalItems, status: 'In progress' });
-      batchJob.attachBatchJob({ ...job, threadId: resolvedThreadId });
-    },
-    onJumpToThread: (id) => onSelectThreadRef.current(id),
+    threads: ws.threads,
+    visibleThreads: resolvedThreads.visibleThreads,
+    activeThreadId: activeThreadIdForHooks,
+    analyticsOpen,
+    showDemoFallback: resolvedThreads.showDemoFallback,
+    jurisdiction: ws.jurisdiction,
+    deepMode: ws.profile.detailLevel === 'exhaustive',
+    approvalWorkflowMode: ws.profile.approvalWorkflowMode,
+    bindEveSessionId: ws.bindEveSessionId,
+    attachThreadBatchJob: ws.attachThreadBatchJob,
+    ingestExternalMessage: ws.ingestExternalMessage,
+    syncChatMessages: ws.syncChatMessages,
+    selectThread: ws.selectThread,
+    onGoToChat: goToChat,
     pushToast: ws.pushToast,
   });
 
-  const derivedView = deriveWorkspaceShellView({
-    demoThread: resolvedThreads.demoThread,
-    showDemoFallback: resolvedThreads.showDemoFallback,
-    visibleActiveThread: resolvedThreads.visibleActiveThread,
-    canvasComponents: ws.canvasComponents,
-    pendingAttachmentsCount: ws.pendingAttachments.length,
-    pendingArtifacts: taskBridge.pendingArtifacts,
-  });
-  const view = { ...resolvedThreads, ...derivedView };
-
-  const attachBatchJob = batchJob.attachBatchJob;
-  const activeBatchFilingId = batchJob.activeJob?.filingId ?? null;
-  useEffect(() => {
-    if (activeBatchFilingId) return;
-    const pendingThread = findPendingBatchJobThread(ws.threads);
-    if (pendingThread?.activeBatchJob) attachBatchJob({ ...pendingThread.activeBatchJob, threadId: pendingThread.id });
-  }, [activeBatchFilingId, attachBatchJob, ws.threads]);
+  const view = {
+    ...resolvedThreads,
+    ...deriveWorkspaceShellView({
+      demoThread: resolvedThreads.demoThread,
+      showDemoFallback: resolvedThreads.showDemoFallback,
+      visibleActiveThread: resolvedThreads.visibleActiveThread,
+      pendingAttachmentsCount: ws.pendingAttachments.length,
+      pendingArtifacts: taskBridge.pendingArtifacts,
+    }),
+  };
 
   const threadsById = useMemo(() => new Map(view.visibleThreads.map((t) => [t.id, t])), [view.visibleThreads]);
   const layout = useWorkspaceShellLayout({
@@ -108,7 +84,13 @@ export function useWorkspaceShellController() {
     themePreference: ws.profile.themePreference,
     onSaveTheme: (themePreference) => ws.updateProfile({ themePreference }),
   });
+
   useEffect(() => { setAnalyticsOpen(layout.analyticsOpen); }, [layout.analyticsOpen]);
+  useEffect(() => {
+    const syncGoToChat = () => { layout.setAnalyticsOpen(false); layout.setMobilePane('chat'); };
+    window.addEventListener('tariffos:go-to-chat', syncGoToChat);
+    return () => window.removeEventListener('tariffos:go-to-chat', syncGoToChat);
+  }, [layout]);
 
   const plan = useMemo(
     () => mergeCloudUsageIntoPlanStatus(computePlanStatus(ws.threads, planId), cloudUsage), [ws.threads, planId, cloudUsage],
@@ -131,8 +113,6 @@ export function useWorkspaceShellController() {
     autoOpenCanvas: ws.profile.autoOpenCanvas,
     onOpenCanvas: () => { layout.setCanvasDismissed(false); layout.setMobilePane('canvas'); },
     onCloseCanvas: closeCanvas,
-    setSelectedCanvasMsgId: ws.setSelectedCanvasMsgId,
-    setActiveTab: ws.setActiveTab,
     pushToast: ws.pushToast,
   });
 
@@ -154,29 +134,23 @@ export function useWorkspaceShellController() {
     handleExportPdf: (comps) => handleExportPdf([...(comps ?? canvasCtrl.activeComponents)]),
   });
 
-  const goToChat = () => { layout.setAnalyticsOpen(false); layout.setMobilePane('chat'); };
   const focusComposer = () => {
-    goToChat();
+    layout.setAnalyticsOpen(false);
+    layout.setMobilePane('chat');
     requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('[data-active-thread-slot="true"] textarea[aria-label="Consulta arancelaria o descripción de mercancía"]')?.focus());
   };
   const onNewThread = () => { taskBridge.activateNewThread(); ws.startNewThread(); focusComposer(); };
-  const onSelectThread = (id: string) => {
-    const t = ws.threads.find((x) => x.id === id);
-    taskBridge.activateThread(id, t?.eveSessionId ?? null, t?.title);
-    void ws.selectThread(id);
-    goToChat();
-  };
-  useEffect(() => { bridgeRef.current = taskBridge; onSelectThreadRef.current = onSelectThread; });
+  const onSelectThread = taskBridge.selectThreadAndGo;
 
   const handleSelectBackgroundTask = (task: UnifiedLiveTask) => {
     if (task.threadId) onSelectThread(task.threadId);
-    else if (task.slotKey) { taskBridge.activateSlot(task.slotKey); goToChat(); }
+    else if (task.slotKey) { taskBridge.activateSlot(task.slotKey); layout.setAnalyticsOpen(false); layout.setMobilePane('chat'); }
   };
 
   useWorkspaceUrlSync({
-    activeThreadId: view.visibleActiveThread?.id ?? ws.activeThreadId, activeTab: ws.activeTab,
+    activeThreadId: view.visibleActiveThread?.id ?? ws.activeThreadId, activeTab: canvasCtrl.activeTab,
     analyticsOpen: layout.analyticsOpen, hasCanvas: layout.showCanvas,
-    onHydrateThread: ws.setActiveThreadId, onHydrateTab: ws.setActiveTab, onHydrateAnalytics: layout.setAnalyticsOpen,
+    onHydrateThread: ws.setActiveThreadId, onHydrateTab: canvasCtrl.selectKind, onHydrateAnalytics: layout.setAnalyticsOpen,
   });
   useWorkspaceShortcuts({
     canvasOpen: layout.showCanvas,
@@ -191,9 +165,9 @@ export function useWorkspaceShellController() {
   };
 
   return {
-    team, ws, layout, batchJob, taskBridge, canvasCtrl, inlineActions, signature, plan, readOnlyReason,
+    team, ws, layout, batchJob: taskBridge.batchJob, taskBridge, canvasCtrl, inlineActions, signature, plan, readOnlyReason,
     presencePeers, threadsById, ...view,
-    showInlineBatchBanner: shouldShowInlineBatchBanner(batchJob.bannerState, view.visibleActiveThread?.id),
+    showInlineBatchBanner: shouldShowInlineBatchBanner(taskBridge.batchJob.bannerState, view.visibleActiveThread?.id),
     sendToAgent, handleExportPdf, handleExportProcessPdf, closeCanvas, onNewThread, onSelectThread,
     handleSelectBackgroundTask, handleRegisterAgentSend,
   };
