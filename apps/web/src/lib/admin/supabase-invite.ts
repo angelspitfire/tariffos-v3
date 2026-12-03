@@ -1,5 +1,5 @@
 import { buildAuthCallbackUrl } from '@/lib/funnel/auth-origin';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { createSupabaseAdminClient } from '@tariffos/runtime';
 
 const MAX_LIST_PAGES = 20;
 const LIST_PER_PAGE = 200;

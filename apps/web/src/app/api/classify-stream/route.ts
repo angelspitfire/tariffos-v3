@@ -1,20 +1,21 @@
 import { SUPPORTED_LIVE_COUNTRIES, isSupportedLiveCountry } from '@tariffos/agent';
-import { getActiveLlmRuntimeConfig } from '@/lib/admin/llm-settings';
-import { runAuthorizedClassificationLine } from '@/lib/agent/authorized-classify';
+import {
+  checkTenantQuota,
+  classifyRequestOffline,
+  detectMissingCriticalInfo,
+  formatQuotaErrorResponse,
+  getActiveLlmRuntimeConfig,
+  persistClassificationOutcome,
+} from '@tariffos/runtime';
 import {
   ClassifyStreamRequestSchema,
   buildFullClassificationDescription,
 } from '@/lib/agent/classify-stream-schema';
-import {
-  checkTenantQuota,
-  formatQuotaErrorResponse,
-  persistClassificationOutcome,
-  resolveCloudTenantContext,
-} from '@/lib/agent/cloud-session';
+import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import { buildA2UIEnvelopeFromLine, buildHitlEnvelope } from '@/lib/agent/envelope-builder';
-import { classifyRequestOffline, detectMissingCriticalInfo } from '@/lib/agent/offline-classifier';
 import { encodeErrorEvent, encodeProgressEvent, encodeResultEvent } from '@/lib/agent/sse-encoder';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
+import { runWebAuthorizedClassificationLine } from '@/lib/web-runtime';
 
 export async function POST(request: Request): Promise<Response> {
   let rawBody: unknown;
@@ -79,7 +80,7 @@ export async function POST(request: Request): Promise<Response> {
       const push = (frame: string) => controller.enqueue(encoder.encode(frame));
       try {
         if (canRunLivePipeline) {
-          const authorized = await runAuthorizedClassificationLine({
+          const authorized = await runWebAuthorizedClassificationLine({
             tenantId,
             userId,
             isSuperAdmin,

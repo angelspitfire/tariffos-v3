@@ -4,7 +4,7 @@ import {
   type A2UIMerceologicalSheet,
 } from '@tariffos/shared-types';
 import type { ClassifyStreamRequest } from './classify-stream-schema';
-import type { MissingHitlAnalysis } from './offline-classifier';
+import type { MissingHitlAnalysis } from '@tariffos/runtime';
 
 export function buildHitlEnvelope(
   input: ClassifyStreamRequest,

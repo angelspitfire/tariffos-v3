@@ -9,7 +9,7 @@ import {
   Prisma,
   prisma,
 } from '@tariffos/database';
-import { inngest } from './client';
+import { inngest } from '@tariffos/runtime';
 import {
   chunkIdsIntoBatches,
   LEGAL_INDEX_BATCH_SIZE,

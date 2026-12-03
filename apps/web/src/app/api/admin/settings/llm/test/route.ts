@@ -1,6 +1,6 @@
+import { testLlmRuntimeConfig } from '@tariffos/runtime';
 import { TestLlmSettingsBodySchema } from '@tariffos/shared-types';
 import { parseJsonBody, requireAdmin } from '@/lib/admin/http-helpers';
-import { testLlmRuntimeConfig } from '@/lib/admin/llm-settings';
 
 export async function POST(request: Request): Promise<Response> {
   const guard = await requireAdmin('settings:manage');

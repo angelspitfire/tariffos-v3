@@ -1,6 +1,6 @@
 import { extractPdfPagesFromBuffer } from '@tariffos/agent';
+import { formatRowsToDelimitedText, parseXlsxBufferToRows } from '@tariffos/runtime';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
-import { formatRowsToDelimitedText, parseXlsxBufferToRows } from '@/lib/inngest/xlsx-parser';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;

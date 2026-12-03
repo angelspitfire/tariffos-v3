@@ -1,8 +1,5 @@
+import { BatchUploadUrlRequestSchema, createBatchSignedUploadUrl } from '@tariffos/runtime';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
-import {
-  BatchUploadUrlRequestSchema,
-  createBatchSignedUploadUrl,
-} from '@/lib/inngest/batch-storage';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 
 export async function POST(request: Request): Promise<Response> {

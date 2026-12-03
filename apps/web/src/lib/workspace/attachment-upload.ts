@@ -1,4 +1,4 @@
-import { SIGNED_UPLOAD_THRESHOLD_BYTES } from '@/lib/inngest/batch-storage-constants';
+import { SIGNED_UPLOAD_THRESHOLD_BYTES } from '@tariffos/shared-types';
 import { trySignedBatchUpload } from './signed-batch-upload';
 import type { WorkspaceAttachment } from './types';
 

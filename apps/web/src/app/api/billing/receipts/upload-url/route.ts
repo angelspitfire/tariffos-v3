@@ -1,3 +1,4 @@
+import { createSupabaseAdminClient } from '@tariffos/runtime';
 import { z } from 'zod';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import {
@@ -6,7 +7,6 @@ import {
   PAYMENT_RECEIPTS_BUCKET,
 } from '@/lib/funnel/receipt-upload';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 
 const ReceiptUploadRequestSchema = z.object({
   fileName: z.string().trim().min(1).max(180),

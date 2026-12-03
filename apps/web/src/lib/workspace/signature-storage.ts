@@ -1,4 +1,4 @@
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { createSupabaseAdminClient } from '@tariffos/runtime';
 
 export const BROKER_SIGNATURES_BUCKET = 'broker-signatures';
 export const MAX_SIGNATURE_BYTES = 512 * 1024;

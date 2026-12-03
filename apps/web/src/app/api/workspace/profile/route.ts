@@ -5,7 +5,7 @@ import {
   normalizeAgencyRole,
   type UserProfileSettings,
 } from '@tariffos/shared-types';
-import { isPlatformAdminRole, normalizePlatformRole } from '@/lib/admin/permissions';
+import { isPlatformAdminRole, normalizePlatformRole } from '@tariffos/runtime';
 import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import {
   downloadBrokerSignatureAsDataUrl,

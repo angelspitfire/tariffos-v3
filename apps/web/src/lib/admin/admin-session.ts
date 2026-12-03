@@ -2,8 +2,12 @@ import { prisma } from '@tariffos/database';
 import type { AdminPermission, PlatformRole } from '@tariffos/shared-types';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { getAuthenticatedUser } from '@/lib/supabase/server';
-import { hasAdminPermission, isPlatformAdminRole, normalizePlatformRole } from './permissions';
-import { isBootstrapAdminEmail } from './super-admin';
+import {
+  hasAdminPermission,
+  isBootstrapAdminEmail,
+  isPlatformAdminRole,
+  normalizePlatformRole,
+} from '@tariffos/runtime';
 
 export interface PlatformAdminContext {
   userId: string;

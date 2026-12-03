@@ -1,11 +1,13 @@
 import type { BatchProgressEvent } from '@tariffos/agent';
+import {
+  buildBatchSummary,
+  inngest,
+  persistFilingLinesAndUsage,
+} from '@tariffos/runtime';
 import { createInngestProgressChannel } from '@/lib/realtime/inngest-progress-channel';
-import { executeChunkedBatchPlan } from './batch-executor';
-import { buildBatchSummary } from './batch-helpers';
-import { inngest } from './client';
+import { executeWebChunkedBatchPlan } from '@/lib/web-runtime';
 import { indexPublishedLegalFn } from './legal-indexing-fn';
 import { ingestLegalDocumentFn } from './legal-ingestion-fn';
-import { persistFilingLinesAndUsage } from './persist-filing';
 import {
   markWorkerFilingFailed,
   resolveBatchItemsForWorker,
@@ -89,7 +91,7 @@ export const classifyInvoiceBatchFn = inngest.createFunction(
       progressPct: 15,
     });
 
-    const batchResult = await executeChunkedBatchPlan({
+    const batchResult = await executeWebChunkedBatchPlan({
       items: parsedItems,
       tenantId: data.tenantId,
       countryCode: data.countryCode,

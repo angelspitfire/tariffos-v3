@@ -4,7 +4,7 @@ import {
   isInternalTariffosPlanSlug,
   UNLIMITED_QUOTA_SENTINEL,
 } from '@tariffos/database';
-import { isPlatformAdminRole, normalizePlatformRole } from '@/lib/admin/permissions';
+import { isPlatformAdminRole, normalizePlatformRole } from '@tariffos/runtime';
 import {
   ExpressOnboardingSchema,
   isBootstrapAdminEmail,

@@ -1,6 +1,6 @@
 import { prisma } from '@tariffos/database';
 import { resolveOrInviteCloudUser } from '@/lib/admin/supabase-invite';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { createSupabaseAdminClient } from '@tariffos/runtime';
 import type { AdminStore } from '../types';
 import { isInternalTariffosPlan, writeCloudAdminAudit } from './audit-writer';
 

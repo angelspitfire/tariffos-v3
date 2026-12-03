@@ -1,6 +1,6 @@
 import { SUPPORTED_LIVE_COUNTRIES, isSupportedLiveCountry } from '@tariffos/agent';
-import { checkTenantQuota, formatQuotaErrorResponse, resolveCloudTenantContext } from '@/lib/agent/cloud-session';
-import { dispatchBatchJob } from '@/lib/inngest/batch-dispatch';
+import { checkTenantQuota, formatQuotaErrorResponse } from '@tariffos/runtime';
+import { resolveCloudTenantContext } from '@/lib/agent/cloud-session';
 import {
   extractMultipartBatchPayload,
   parseJsonBatch,
@@ -8,6 +8,7 @@ import {
   type ParsedBatchPayload,
 } from '@/lib/inngest/batch-request-parser';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
+import { dispatchWebBatchJob } from '@/lib/web-runtime';
 
 export async function POST(request: Request): Promise<Response> {
   const cloudMode = isCloudModeEnabled();
@@ -105,7 +106,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const skipInitialQuotaCheck = quotaPrechecked && payload.items.length <= preQuotaCount;
-  const dispatched = await dispatchBatchJob({
+  const dispatched = await dispatchWebBatchJob({
     filingId: payload.filingId,
     tenantId: cloudTenantId,
     userId: cloudUserId,

@@ -6,8 +6,7 @@ import {
   prisma,
   stageLegalDocumentDraft,
 } from '@tariffos/database';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-import { inngest } from './client';
+import { createSupabaseAdminClient, inngest } from '@tariffos/runtime';
 import {
   LEGAL_DOCUMENTS_BUCKET,
   type LegalDocumentUploadedEventData,
