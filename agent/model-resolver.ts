@@ -1,5 +1,6 @@
 import { createOpenAI } from '@ai-sdk/openai';
-import { LlmRuntimeConfigSchema, type AdminLlmProvider } from '@tariffos/shared-types';
+import type { EveRuntimeModelOverride } from '@tariffos/runtime';
+import type { AdminLlmProvider } from '@tariffos/shared-types';
 import type { EveLanguageModel } from 'eve/models';
 import { anthropic } from 'eve/models/anthropic';
 import { openai } from 'eve/models/openai';
@@ -12,14 +13,13 @@ export const DEFAULT_OPENROUTER_NEMOTRON_MODEL = 'nvidia/nemotron-3.5-super-vl';
 export const DEFAULT_GOOGLE_MODEL = 'gemini-2.5-flash';
 export const DEFAULT_COMPAT_MODEL = 'gpt-4o-mini';
 
-const LLM_RUNTIME_SETTING_KEY = 'ai.runtime_config';
-const RUNTIME_OVERRIDE_TTL_MS = 60_000;
+export type { EveRuntimeModelOverride };
 
-let cachedRuntimeOverride: { value: EveRuntimeModelOverride | null; expiresAt: number } | null = null;
+let invalidateRuntimeCache: (() => void) | null = null;
 
-/** Clears the in-memory runtime LLM override cache (intended for deterministic tests). */
+/** Clears the shared runtime LLM override cache (intended for deterministic tests). */
 export function resetSystemLlmOverrideCacheForTests(): void {
-  cachedRuntimeOverride = null;
+  invalidateRuntimeCache?.();
 }
 
 export type EveProviderName =
@@ -35,12 +35,6 @@ export interface ParsedEveModelSpec {
   provider: EveProviderName;
   modelId: string;
 }
-
-export type EveRuntimeModelOverride = {
-  provider: AdminLlmProvider;
-  model: string;
-  baseUrl: string | null;
-};
 
 const DEFAULT_MODEL_BY_PROVIDER: Record<EveProviderName, string> = {
   anthropic: DEFAULT_ANTHROPIC_MODEL,
@@ -72,6 +66,13 @@ function isEveProvider(value: string): value is EveProviderName {
   return value in DEFAULT_MODEL_BY_PROVIDER;
 }
 
+function hasProviderCredential(provider: AdminLlmProvider, baseUrl?: string | null): boolean {
+  if (provider === 'openai-compatible') {
+    return Boolean(baseUrl?.trim() || process.env.LLM_BASE_URL?.trim());
+  }
+  return Boolean(process.env[OPENAI_COMPAT_ENDPOINTS[provider].apiKeyEnv]?.trim());
+}
+
 function buildCompatChatModel(
   providerName: AdminLlmProvider,
   modelId: string,
@@ -94,13 +95,6 @@ function buildCompatChatModel(
     apiKey: process.env[endpoint.apiKeyEnv]?.trim() ?? '',
   });
   return provider.chat(modelId);
-}
-
-function hasProviderCredential(provider: AdminLlmProvider, baseUrl?: string | null): boolean {
-  if (provider === 'openai-compatible') {
-    return Boolean(baseUrl?.trim() || process.env.LLM_BASE_URL?.trim());
-  }
-  return Boolean(process.env[OPENAI_COMPAT_ENDPOINTS[provider].apiKeyEnv]?.trim());
 }
 
 /**
@@ -164,43 +158,13 @@ export function resolveEveModel(
 }
 
 /**
- * Read the admin-configured runtime LLM override from SystemSetting (`ai.runtime_config`).
- * Returns plain JSON suitable for Eve's `ctx.memo`, or null when unset/unavailable.
+ * Lazily reads the admin-configured runtime LLM override from `@tariffos/runtime`
+ * so `eve build` module evaluation avoids pulling heavy runtime packages at top level.
  */
 export async function readSystemLlmRuntimeOverride(): Promise<EveRuntimeModelOverride | null> {
-  if (!process.env.DATABASE_URL?.trim()) return null;
-
-  const now = Date.now();
-  if (cachedRuntimeOverride && cachedRuntimeOverride.expiresAt > now) {
-    return cachedRuntimeOverride.value;
-  }
-
-  try {
-    const { prisma } = await import('@tariffos/database');
-    const row = prisma.systemSetting?.findUnique
-      ? await prisma.systemSetting.findUnique({ where: { key: LLM_RUNTIME_SETTING_KEY } })
-      : null;
-    if (!row?.value) {
-      cachedRuntimeOverride = { value: null, expiresAt: now + RUNTIME_OVERRIDE_TTL_MS };
-      return null;
-    }
-
-    const parsed = LlmRuntimeConfigSchema.safeParse(JSON.parse(row.value));
-    if (!parsed.success) {
-      cachedRuntimeOverride = { value: null, expiresAt: now + RUNTIME_OVERRIDE_TTL_MS };
-      return null;
-    }
-
-    const resolved: EveRuntimeModelOverride = {
-      provider: parsed.data.provider,
-      model: parsed.data.model,
-      baseUrl: parsed.data.baseUrl ?? null,
-    };
-    cachedRuntimeOverride = { value: resolved, expiresAt: now + RUNTIME_OVERRIDE_TTL_MS };
-    return resolved;
-  } catch {
-    return null;
-  }
+  const runtime = await import('@tariffos/runtime');
+  invalidateRuntimeCache = runtime.invalidateLlmRuntimeConfigCache;
+  return runtime.readSystemLlmRuntimeOverride();
 }
 
 /**

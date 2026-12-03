@@ -15,3 +15,4 @@ export {
   type DocumentIngestionInput,
   type DocumentIngestionPorts,
 } from './document-ingestion-pipeline.js';
+export { shouldUseLlmInvoiceExtraction } from './tabular-heuristic.js';

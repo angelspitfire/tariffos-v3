@@ -31,6 +31,7 @@ export interface ResolvedWorkerBatch {
 /** Resolves worker batch items from pre-parsed items, Supabase Storage key, or raw text. */
 export async function resolveBatchItemsForWorker(
   data: ClassifyBatchEventData,
+  options?: { runWindowStep?: <T>(stepId: string, fn: () => Promise<T>) => Promise<T> },
 ): Promise<ResolvedWorkerBatch> {
   if (data.items && data.items.length > 0) {
     return { items: data.items, fileName: data.fileName, documentMeta: data.documentMeta };
@@ -39,6 +40,7 @@ export async function resolveBatchItemsForWorker(
     const file = await downloadBatchFileFromStorage(data.storageKey, data.tenantId, data.fileName);
     const extracted = await extractBatchItemsFromFile(file, {
       maxUploadBytes: MAX_BATCH_STORAGE_BYTES,
+      ...(options?.runWindowStep ? { runWindowStep: options.runWindowStep } : {}),
     });
     return {
       items: extracted.items,

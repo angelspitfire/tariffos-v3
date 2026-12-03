@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { billingService } from '../billing';
-import { getUnscopedSystemPrisma } from '../client';
+import { getTenantClient, getUnscopedSystemPrisma } from '../client';
 
 // Mock del cliente de base de datos
 vi.mock('../client', () => {
@@ -117,10 +117,13 @@ describe('BillingService', () => {
         allowOverage: false,
       });
       (mockPrisma.usageRecord.findUnique as any).mockResolvedValue({ count: 10 });
+      vi.clearAllMocks();
 
       const result = await billingService.checkBillingLimit('valid-tenant');
 
       expect(result).toEqual({ allowed: true });
+      expect(getTenantClient).toHaveBeenCalledWith('valid-tenant');
+      expect(getUnscopedSystemPrisma).not.toHaveBeenCalled();
     });
 
     it('allows classification when tenant is TRIALING and under limit', async () => {
@@ -132,9 +135,12 @@ describe('BillingService', () => {
         allowOverage: false,
       });
       (mockPrisma.usageRecord.aggregate as any).mockResolvedValue({ _sum: { count: 2 } });
+      vi.clearAllMocks();
 
       const result = await billingService.checkBillingLimit('trial-tenant');
       expect(result).toEqual({ allowed: true });
+      expect(getTenantClient).toHaveBeenCalledWith('trial-tenant');
+      expect(getUnscopedSystemPrisma).not.toHaveBeenCalled();
     });
 
     it('uses lifetime usage via aggregate for TRIALING and oneTimeOnly plans', async () => {
@@ -247,9 +253,12 @@ describe('BillingService', () => {
         allowOverage: false,
       });
       (mockPrisma.usageRecord.findUnique as any).mockResolvedValue({ count: 150 });
+      vi.clearAllMocks();
 
       const result = await billingService.checkBillingLimit('custom-limit-tenant');
       expect(result).toEqual({ allowed: true });
+      expect(getTenantClient).toHaveBeenCalledWith('custom-limit-tenant');
+      expect(getUnscopedSystemPrisma).not.toHaveBeenCalled();
     });
   });
 

@@ -38,18 +38,13 @@ async function fetchJsonOrThrow<T>(url: string, init?: RequestInit): Promise<T> 
 
 export function createBillingActivationAdapter(options?: {
   cloudMode?: boolean;
-  adminMode?: boolean;
 }): IBillingActivationPort {
   const cloudMode = options?.cloudMode ?? isCloudModeEnabled();
-  const useServerApi = cloudMode || Boolean(options?.adminMode);
-  const paymentsEndpoint = options?.adminMode
-    ? '/api/admin/billing/payments'
-    : '/api/billing/payments';
 
   return {
     async listPayments(): Promise<ManualPaymentRecord[]> {
-      if (useServerApi) {
-        const data = await fetchJsonOrThrow<{ payments?: ManualPaymentRecord[] }>(paymentsEndpoint, {
+      if (cloudMode) {
+        const data = await fetchJsonOrThrow<{ payments?: ManualPaymentRecord[] }>('/api/billing/payments', {
           method: 'GET',
         });
         return Array.isArray(data.payments) ? data.payments : [];
@@ -94,21 +89,6 @@ export function createBillingActivationAdapter(options?: {
     },
 
     async approvePayment(paymentId: string): Promise<ManualPaymentRecord> {
-      if (useServerApi) {
-        const data = await fetchJsonOrThrow<{ payment?: ManualPaymentRecord }>(
-          '/api/admin/billing/payments',
-          {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paymentId, action: 'verify' }),
-          },
-        );
-        if (!data.payment) {
-          throw new Error('El servidor no devolvió el pago aprobado.');
-        }
-        return data.payment;
-      }
-
       const items = readStoredPayments();
       const target = items.find((i) => i.paymentId === paymentId);
       if (!target) throw new Error(`Pago ${paymentId} no encontrado.`);
@@ -133,21 +113,6 @@ export function createBillingActivationAdapter(options?: {
 
     async rejectPayment(paymentId: string, reason: string): Promise<ManualPaymentRecord> {
       const cleanReason = reason.trim() || 'Referencia no localizada en estado de cuenta.';
-      if (useServerApi) {
-        const data = await fetchJsonOrThrow<{ payment?: ManualPaymentRecord }>(
-          '/api/admin/billing/payments',
-          {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paymentId, action: 'reject', rejectionReason: cleanReason }),
-          },
-        );
-        if (!data.payment) {
-          throw new Error('El servidor no devolvió el pago rechazado.');
-        }
-        return data.payment;
-      }
-
       const items = readStoredPayments();
       const target = items.find((i) => i.paymentId === paymentId);
       if (!target) throw new Error(`Pago ${paymentId} no encontrado.`);

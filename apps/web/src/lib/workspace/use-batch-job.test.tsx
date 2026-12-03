@@ -360,4 +360,55 @@ describe('useBatchJob', () => {
     });
     expect(result.current.activeJob).toBeNull();
   });
+
+  it('tracks multiple concurrent batch jobs keyed by filingId without clobbering earlier jobs', async () => {
+    mocks.isCloudModeEnabled.mockReturnValue(true);
+    mocks.fetchBatchResult.mockImplementation(async (filingId: string) => ({
+      filingId,
+      status: 'In progress',
+      totalLines: 0,
+      envelope: null,
+    }));
+
+    const { result, rerender } = renderHook(
+      ({ activeThreadId }: { activeThreadId: string | null }) =>
+        useBatchJob({
+          jurisdiction: VE_JURISDICTION,
+          deepMode: false,
+          activeThreadId,
+          onBatchCompleted: vi.fn(),
+          pushToast: vi.fn(),
+        }),
+      { initialProps: { activeThreadId: 'thr-1' } },
+    );
+
+    await act(async () => {
+      result.current.attachBatchJob({
+        filingId: 'fil-a',
+        fileName: 'lote-a.xlsx',
+        totalItems: 5,
+        threadId: 'thr-1',
+      });
+      result.current.attachBatchJob({
+        filingId: 'fil-b',
+        fileName: 'lote-b.xlsx',
+        totalItems: 8,
+        threadId: 'thr-2',
+      });
+      await Promise.resolve();
+    });
+
+    expect(Object.keys(result.current.activeJobsByFilingId)).toEqual(['fil-a', 'fil-b']);
+    expect(result.current.activeJob?.filingId).toBe('fil-a');
+    expect(result.current.bannerStates).toHaveLength(2);
+
+    rerender({ activeThreadId: 'thr-2' });
+    expect(result.current.activeJob?.filingId).toBe('fil-b');
+
+    act(() => {
+      result.current.dismissJob('fil-a');
+    });
+    expect(Object.keys(result.current.activeJobsByFilingId)).toEqual(['fil-b']);
+    expect(result.current.activeJob?.filingId).toBe('fil-b');
+  });
 });

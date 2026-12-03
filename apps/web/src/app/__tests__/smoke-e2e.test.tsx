@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { A2UIBatchManifestComponent } from '@tariffos/shared-types';
 import { A2UIEnvelopeSchema } from '@tariffos/shared-types';
 import { resolveInitialDossierReview } from '@tariffos/agent';
 import { POST as classifyStreamPost } from '@/app/api/classify-stream/route';
@@ -17,8 +18,6 @@ import {
 import { resetOfflineIngestionState } from '@/lib/admin/ingestion-offline-store';
 import { getOfflineAdminState, resetOfflineAdminState } from '@/lib/admin/offline-store';
 import { createWorkspacePersistence } from '@/lib/workspace/persistence';
-import { getJurisdictionById } from '@/lib/workspace/jurisdictions';
-import { buildOfflineBatchEnvelope } from '@/lib/workspace/offline-batch-samples';
 import { LoginCard } from '@/components/funnel/organisms/LoginCard';
 import { DossierApprovalBar } from '@/components/workspace/molecules/DossierApprovalBar';
 import { BatchManifestTriageView } from '@/components/workspace/organisms/BatchManifestTriageView';
@@ -175,11 +174,47 @@ describe('Phase D.3 End-to-End Smoke Gate', () => {
     expect(batchJson.totalItems).toBe(2);
 
     const user = userEvent.setup();
-    const jur = getJurisdictionById('ve-seniat');
-    const batchEnvelope = buildOfflineBatchEnvelope('Lote solar', jur);
-    const manifest = batchEnvelope.canvasComponents.find((c) => c.type === 'batch_manifest');
-    expect(manifest?.type).toBe('batch_manifest');
-    if (manifest?.type !== 'batch_manifest') return;
+    const manifest: A2UIBatchManifestComponent = {
+      type: 'batch_manifest',
+      id: 'batch-smoke-1',
+      title: 'Lote solar',
+      currencyCode: 'USD',
+      items: [
+        {
+          lineNumber: 1,
+          skuOrRef: 'SOL-INV-5K',
+          description: 'Inversor solar híbrido 5kW',
+          sourceDoc: 'lote-solar.xlsx',
+          quantityText: '2 u',
+          fobValue: 5000,
+          currencyCode: 'USD',
+          hsCode: '8504.40.90.00',
+          adValoremPercent: 10,
+          vatPercent: 16,
+          legalRegime: 'Libre',
+          status: 'needs_review',
+          confidenceLevel: 'Medio',
+          confidencePct: 74,
+          confidenceReason: 'Confirmar voltaje nominal',
+        },
+        {
+          lineNumber: 2,
+          skuOrRef: 'SOL-PAN-550',
+          description: 'Panel solar monocristalino 550W',
+          sourceDoc: 'lote-solar.xlsx',
+          quantityText: '16 u',
+          fobValue: 9600,
+          currencyCode: 'USD',
+          hsCode: '8541.43.00.00',
+          adValoremPercent: 0,
+          vatPercent: 16,
+          legalRegime: 'Libre',
+          status: 'classified',
+          confidenceLevel: 'Alto',
+          confidencePct: 96,
+        },
+      ],
+    };
 
     render(<BatchManifestTriageView manifest={manifest} />);
     const pendingBefore = manifest.items.filter((i) => i.status === 'needs_review').length;

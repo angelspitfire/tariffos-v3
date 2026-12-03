@@ -129,7 +129,15 @@ describe('cloud-session super_admin bypass & auto-provisioning', () => {
         rejected: [],
         flags: [],
         unresolved: [],
-        duties: { cif: 1000, adValoremRate: 98, arancelAmount: 980, ivaRate: 16, ivaAmount: 316.8, unit: 'kg' },
+        duties: {
+          cif: 1000,
+          adValoremRate: 98,
+          arancelAmount: 980,
+          ivaRate: 16,
+          ivaAmount: 316.8,
+          unit: 'kg',
+          calculationSnapshot: { engineVersion: '2.0', tariffCode: '1701.99.00.91' },
+        },
         tierUsed: 'tier2_rgi',
         verifiedAgainstDb: true,
         modelUsed: 'test-model',
@@ -158,6 +166,9 @@ describe('cloud-session super_admin bypass & auto-provisioning', () => {
           sourceSha256: sha,
           datasetVersion: 'arancel-2026',
           version: 2,
+          finalDecision: expect.objectContaining({
+            calculationSnapshot: { engineVersion: '2.0', tariffCode: '1701.99.00.91' },
+          }),
         }),
       }),
     );

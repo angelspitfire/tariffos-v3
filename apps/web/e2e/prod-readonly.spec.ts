@@ -1,9 +1,14 @@
+import { isRemotePreviewTarget } from './fixtures/auth-states';
 import { expect, test } from './fixtures/strict-page';
 
 test.describe('@prod-readonly Production Read-Only Sanity', () => {
   test('@prod-readonly renders public routes and redirects /app -> /login cleanly', async ({
     page,
   }) => {
+    test.skip(
+      !isRemotePreviewTarget(),
+      'Production read-only sanity requires PLAYWRIGHT_BASE_URL (local offline webserver disables cloud auth redirects)',
+    );
     await page.goto('/');
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

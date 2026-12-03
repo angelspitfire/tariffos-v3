@@ -1,40 +1,13 @@
 import type { Prisma } from './generated/client';
-import { getTenantClient, getUnscopedSystemPrisma } from './client';
-import { isInternalTariffosPlanSlug } from './internal-plan';
+import {
+  evaluateTenantQuotaPrecheck,
+  getCurrentMonthYear,
+  type CheckBillingLimitOptions,
+  type CurrentMonthUsageSnapshot,
+} from './billing-policy';
+import { getTenantClient } from './client';
 
-export interface CurrentMonthUsageSnapshot {
-  month: number;
-  year: number;
-  count: number;
-  inputTokens: number;
-  outputTokens: number;
-}
-
-export interface CheckBillingLimitOptions {
-  requestedCount?: number;
-  isBatch?: boolean;
-}
-
-function getCurrentMonthYear(): { month: number; year: number } {
-  const now = new Date();
-  return { month: now.getMonth() + 1, year: now.getFullYear() };
-}
-
-function extractBillingPlanFlags(features: unknown): {
-  oneTimeOnly: boolean;
-  allowBatch: boolean;
-  unlimited: boolean;
-} {
-  if (!features || typeof features !== 'object' || Array.isArray(features)) {
-    return { oneTimeOnly: false, allowBatch: true, unlimited: false };
-  }
-  const record = features as Record<string, unknown>;
-  return {
-    oneTimeOnly: Boolean(record.oneTimeOnly),
-    allowBatch: record.allowBatch === undefined ? true : Boolean(record.allowBatch),
-    unlimited: Boolean(record.unlimited),
-  };
-}
+export type { CheckBillingLimitOptions, CurrentMonthUsageSnapshot };
 
 class BillingService {
   /**
@@ -46,8 +19,8 @@ class BillingService {
     options?: CheckBillingLimitOptions,
   ): Promise<{ allowed: boolean; reason?: string }> {
     try {
-      const prisma = getUnscopedSystemPrisma();
-      const tenant = await prisma.tenant.findUnique({
+      const tenantDb = getTenantClient(tenantId);
+      const tenant = await tenantDb.tenant.findUnique({
         where: { id: tenantId },
         select: { billingLimit: true, billingStatus: true, plan: true, allowOverage: true },
       });
@@ -57,43 +30,19 @@ class BillingService {
         return { allowed: false, reason: 'UNKNOWN_TENANT' };
       }
 
-      if (tenant.billingStatus === 'CANCELED') {
-        return { allowed: false, reason: 'ACCOUNT_CANCELED' };
-      }
-      if (tenant.billingStatus === 'PAST_DUE') {
-        return { allowed: false, reason: 'PAST_DUE' };
-      }
-      if (tenant.billingStatus !== 'ACTIVE' && tenant.billingStatus !== 'TRIALING') {
-        return { allowed: false, reason: 'LIMIT_REACHED' };
-      }
+      const precheck = evaluateTenantQuotaPrecheck(tenant, options);
+      if (precheck.immediate) return precheck.immediate;
 
-      const planFlags = extractBillingPlanFlags(tenant.plan?.features);
-      if (options?.isBatch && (!planFlags.allowBatch || tenant.billingStatus === 'TRIALING')) {
-        return { allowed: false, reason: 'BATCH_NOT_IN_PLAN' };
-      }
-
-      if (planFlags.unlimited || isInternalTariffosPlanSlug(tenant.plan?.name)) {
-        return { allowed: true };
-      }
-
-      const planLimit = tenant.plan?.classificationLimit ?? tenant.plan?.maxClassifications ?? 0;
-      const limit = tenant.billingLimit > 0 ? tenant.billingLimit : planLimit;
-
-      if (limit <= 0 && !tenant.allowOverage) {
-        return { allowed: false, reason: 'LIMIT_REACHED' };
-      }
-
-      const isLifetimeQuota = planFlags.oneTimeOnly || tenant.billingStatus === 'TRIALING';
       let currentCount = 0;
-      if (isLifetimeQuota) {
-        const agg = await prisma.usageRecord.aggregate({
+      if (precheck.isLifetimeQuota) {
+        const agg = await tenantDb.usageRecord.aggregate({
           where: { tenantId },
           _sum: { count: true },
         });
         currentCount = agg._sum.count ?? 0;
       } else {
         const { month, year } = getCurrentMonthYear();
-        const usage = await prisma.usageRecord.findUnique({
+        const usage = await tenantDb.usageRecord.findUnique({
           where: { tenantId_month_year: { tenantId, month, year } },
           select: { count: true },
         });
@@ -101,11 +50,10 @@ class BillingService {
       }
 
       const requested = Math.max(1, options?.requestedCount ?? 1);
-      if (limit > 0 && currentCount + requested > limit) {
-        if (tenant.allowOverage) {
-          return { allowed: true };
-        }
-        return { allowed: false, reason: 'LIMIT_REACHED' };
+      if (precheck.limit > 0 && currentCount + requested > precheck.limit) {
+        return tenant.allowOverage
+          ? { allowed: true }
+          : { allowed: false, reason: 'LIMIT_REACHED' };
       }
 
       return { allowed: true };
@@ -117,8 +65,8 @@ class BillingService {
 
   async getCurrentMonthUsage(tenantId: string): Promise<CurrentMonthUsageSnapshot> {
     const { month, year } = getCurrentMonthYear();
-    const prisma = getUnscopedSystemPrisma();
-    const usage = await prisma.usageRecord.findUnique({
+    const tenantDb = getTenantClient(tenantId);
+    const usage = await tenantDb.usageRecord.findUnique({
       where: { tenantId_month_year: { tenantId, month, year } },
       select: { count: true, inputTokens: true, outputTokens: true },
     });
@@ -140,8 +88,8 @@ class BillingService {
       return this.getCurrentMonthUsage(tenantId);
     }
     const { month, year } = getCurrentMonthYear();
-    const prisma = getUnscopedSystemPrisma();
-    const agg = await prisma.usageRecord.aggregate({
+    const tenantDb = getTenantClient(tenantId);
+    const agg = await tenantDb.usageRecord.aggregate({
       where: { tenantId },
       _sum: { count: true, inputTokens: true, outputTokens: true },
     });
@@ -156,7 +104,7 @@ class BillingService {
 
   /**
    * Atomically records classification count and token deltas in a single
-   * tenant existence check + `usageRecord.upsert` roundtrip.
+   * tenant-scoped existence check + `usageRecord.upsert` roundtrip.
    */
   async recordUsageDelta(
     tenantId: string,
@@ -168,10 +116,10 @@ class BillingService {
     if (countDelta === 0 && inputDelta === 0 && outputDelta === 0) return;
 
     const { month, year } = getCurrentMonthYear();
-    const systemPrisma = getUnscopedSystemPrisma();
+    const client = getTenantClient(tenantId);
 
     try {
-      const tenantExists = await systemPrisma.tenant.findUnique({
+      const tenantExists = await client.tenant.findUnique({
         where: { id: tenantId },
         select: { id: true },
       });
@@ -180,7 +128,6 @@ class BillingService {
         return;
       }
 
-      const client = getTenantClient(tenantId);
       if (!client?.usageRecord) {
         console.error(
           `[BillingService] Critical: Prisma client or usageRecord model is missing for tenant ${tenantId}.`,
@@ -210,9 +157,7 @@ class BillingService {
     }
   }
 
-  /**
-   * Increments usage for the tenant for the current month.
-   */
+  /** Increments usage for the tenant for the current month. */
   async incrementUsage(
     tenantId: string,
     type: 'input' | 'output' | 'classification',
@@ -244,10 +189,7 @@ export async function incrementUsage(
   return billingService.incrementUsage(tenantId, type, amount);
 }
 
-export async function checkUsageLimit(
-  tenantId: string,
-  options?: CheckBillingLimitOptions,
-) {
+export async function checkUsageLimit(tenantId: string, options?: CheckBillingLimitOptions) {
   const { allowed, reason } = await billingService.checkBillingLimit(tenantId, options);
   return { allowed, reason };
 }

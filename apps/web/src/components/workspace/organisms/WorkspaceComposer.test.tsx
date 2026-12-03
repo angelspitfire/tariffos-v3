@@ -1,10 +1,16 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { AssistantRuntimeProvider, useExternalStoreRuntime, type ThreadMessageLike } from '@assistant-ui/react';
-import { DEFAULT_USER_PROFILE } from '@/lib/workspace/types';
-import { AssistantThreadSurface } from './AssistantThreadSurface';
+import {
+  AssistantRuntimeProvider,
+  useExternalStoreRuntime,
+  type AppendMessage,
+  type ThreadMessageLike,
+} from '@assistant-ui/react';
+import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
+import { DEFAULT_USER_PROFILE, type WorkspaceAttachment } from '@/lib/workspace/types';
 import { WorkspaceComposer } from './WorkspaceComposer';
+import { WorkspaceThreadShell } from './WorkspaceThreadShell';
 
 beforeAll(() => {
   if (typeof globalThis.ResizeObserver === 'undefined') {
@@ -16,36 +22,62 @@ beforeAll(() => {
   }
 });
 
-const baseInlineActions = {
-  onOpenCanvasTab: vi.fn<() => void>(),
-  onExportPdf: vi.fn<() => void>(),
-  onSaveSku: vi.fn<() => void>(),
-  onSubmitSheet: vi.fn<() => void>(),
-  onAcceptTentative: vi.fn<() => void>(),
-  onSubmitQuestionnaire: vi.fn<() => void>(),
-  onSelectDisambiguation: vi.fn<() => void>(),
-};
+interface ThreadSurfaceHarnessProps {
+  skuPrecedents?: readonly SkuPrecedent[];
+  pendingAttachments?: readonly WorkspaceAttachment[];
+  profile?: UserProfileSettings;
+  onSendMessage?: (text: string) => Promise<void>;
+  onAddFiles?: (files: FileList | readonly File[]) => void;
+  onRemoveAttachment?: (id: string) => void;
+  onRunSample?: (sample: { description: string }) => void;
+  onRunBatchSample?: () => void;
+  onUpdateProfile?: (patch: Partial<UserProfileSettings>) => void;
+}
 
-describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
+function ThreadSurfaceHarness({
+  skuPrecedents = [],
+  pendingAttachments = [],
+  profile = DEFAULT_USER_PROFILE,
+  onSendMessage = async () => undefined,
+  onAddFiles = vi.fn(),
+  onRemoveAttachment = vi.fn(),
+  onRunSample = vi.fn(),
+  onRunBatchSample = vi.fn(),
+  onUpdateProfile = vi.fn(),
+}: ThreadSurfaceHarnessProps) {
+  const runtime = useExternalStoreRuntime({
+    isRunning: false,
+    messages: [] as ThreadMessageLike[],
+    convertMessage: (m: ThreadMessageLike) => m,
+    onNew: async (append: AppendMessage) => {
+      const textPart = append.content.find((part) => part.type === 'text');
+      const text = textPart && textPart.type === 'text' ? textPart.text.trim() : '';
+      if (!text && pendingAttachments.length === 0) return;
+      await onSendMessage(text || `Clasificar documentos adjuntos (${pendingAttachments.length})`);
+    },
+  });
+
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <WorkspaceThreadShell
+        skuPrecedents={skuPrecedents}
+        pendingAttachments={pendingAttachments}
+        profile={profile}
+        onAddFiles={onAddFiles}
+        onRemoveAttachment={onRemoveAttachment}
+        onRunSample={onRunSample}
+        onRunBatchSample={onRunBatchSample}
+        onUpdateProfile={onUpdateProfile}
+      >
+        {null}
+      </WorkspaceThreadShell>
+    </AssistantRuntimeProvider>
+  );
+}
+
+describe('WorkspaceThreadShell & WorkspaceComposer tools', () => {
   it('renders mockup-parity welcome cards and quick samples when empty', () => {
-    render(
-      <AssistantThreadSurface
-        messages={[]}
-        isRunning={false}
-        liveProgress={null}
-        skuPrecedents={[]}
-        pendingAttachments={[]}
-        profile={DEFAULT_USER_PROFILE}
-        inlineActions={baseInlineActions}
-        onSendMessage={vi.fn<() => Promise<void>>()}
-        onCancelRun={vi.fn<() => void>()}
-        onAddFiles={vi.fn<() => void>()}
-        onRemoveAttachment={vi.fn<() => void>()}
-        onRunSample={vi.fn<() => void>()}
-        onRunBatchSample={vi.fn<() => void>()}
-        onUpdateProfile={vi.fn<() => void>()}
-      />,
-    );
+    render(<ThreadSurfaceHarness />);
 
     expect(screen.getByText(/¿Qué mercancía clasificamos hoy\?/i)).toBeInTheDocument();
     expect(screen.getByText(/Clasificar producto/i)).toBeInTheDocument();
@@ -57,24 +89,7 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
     const user = userEvent.setup();
     const onUpdateProfile = vi.fn<(patch: Record<string, unknown>) => void>();
 
-    render(
-      <AssistantThreadSurface
-        messages={[]}
-        isRunning={false}
-        liveProgress={null}
-        skuPrecedents={[]}
-        pendingAttachments={[]}
-        profile={DEFAULT_USER_PROFILE}
-        inlineActions={baseInlineActions}
-        onSendMessage={vi.fn<() => Promise<void>>()}
-        onCancelRun={vi.fn<() => void>()}
-        onAddFiles={vi.fn<() => void>()}
-        onRemoveAttachment={vi.fn<() => void>()}
-        onRunSample={vi.fn<() => void>()}
-        onRunBatchSample={vi.fn<() => void>()}
-        onUpdateProfile={onUpdateProfile}
-      />,
-    );
+    render(<ThreadSurfaceHarness onUpdateProfile={onUpdateProfile} />);
 
     await user.click(screen.getByRole('button', { name: /Adjuntar archivo o abrir cámara/i }));
     expect(screen.getByText(/Subir factura, Excel, PDF o foto/i)).toBeInTheDocument();
@@ -95,10 +110,7 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
   it('re-enables predictive SKU suggestions after dismissal when composer text changes and opens camera modal', async () => {
     const user = userEvent.setup();
     render(
-      <AssistantThreadSurface
-        messages={[]}
-        isRunning={false}
-        liveProgress={null}
+      <ThreadSurfaceHarness
         skuPrecedents={[
           {
             id: 'sku-1',
@@ -117,16 +129,6 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
             updatedAt: '2026-11-26T00:00:00.000Z',
           },
         ]}
-        pendingAttachments={[]}
-        profile={DEFAULT_USER_PROFILE}
-        inlineActions={baseInlineActions}
-        onSendMessage={vi.fn<() => Promise<void>>()}
-        onCancelRun={vi.fn<() => void>()}
-        onAddFiles={vi.fn<() => void>()}
-        onRemoveAttachment={vi.fn<() => void>()}
-        onRunSample={vi.fn<() => void>()}
-        onRunBatchSample={vi.fn<() => void>()}
-        onUpdateProfile={vi.fn<() => void>()}
       />,
     );
 
@@ -147,14 +149,10 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
 
   it('shows extracting state on pending attachments and allows 1-click send with ready attachments and empty text', async () => {
     const user = userEvent.setup();
-    const onSendMessage = vi.fn<() => Promise<void>>();
+    const onSendMessage = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
 
     const { rerender } = render(
-      <AssistantThreadSurface
-        messages={[]}
-        isRunning={false}
-        liveProgress={null}
-        skuPrecedents={[]}
+      <ThreadSurfaceHarness
         pendingAttachments={[
           {
             id: 'att-ext',
@@ -164,15 +162,7 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
             status: 'extracting',
           },
         ]}
-        profile={DEFAULT_USER_PROFILE}
-        inlineActions={baseInlineActions}
         onSendMessage={onSendMessage}
-        onCancelRun={vi.fn<() => void>()}
-        onAddFiles={vi.fn<() => void>()}
-        onRemoveAttachment={vi.fn<() => void>()}
-        onRunSample={vi.fn<() => void>()}
-        onRunBatchSample={vi.fn<() => void>()}
-        onUpdateProfile={vi.fn<() => void>()}
       />,
     );
 
@@ -181,11 +171,7 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
     expect(waitBtn).toBeDisabled();
 
     rerender(
-      <AssistantThreadSurface
-        messages={[]}
-        isRunning={false}
-        liveProgress={null}
-        skuPrecedents={[]}
+      <ThreadSurfaceHarness
         pendingAttachments={[
           {
             id: 'att-ext',
@@ -196,33 +182,20 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
             extractedText: 'Compresor BAOSI 75kW',
           },
         ]}
-        profile={DEFAULT_USER_PROFILE}
-        inlineActions={baseInlineActions}
         onSendMessage={onSendMessage}
-        onCancelRun={vi.fn<() => void>()}
-        onAddFiles={vi.fn<() => void>()}
-        onRemoveAttachment={vi.fn<() => void>()}
-        onRunSample={vi.fn<() => void>()}
-        onRunBatchSample={vi.fn<() => void>()}
-        onUpdateProfile={vi.fn<() => void>()}
       />,
     );
 
     const sendBtn = screen.getByRole('button', { name: /Enviar/i });
     expect(sendBtn).not.toBeDisabled();
     await user.click(sendBtn);
-    expect(onSendMessage).toHaveBeenCalledWith(
-      expect.stringMatching(/Analiza factura-proforma\.pdf/i),
-    );
+    expect(onSendMessage).toHaveBeenCalledWith(expect.stringMatching(/Analiza factura-proforma\.pdf/i));
   });
 
   it('supports ArrowDown/ArrowUp/Enter/Escape keyboard selection in PredictiveSkuList from textarea', async () => {
     const user = userEvent.setup();
     render(
-      <AssistantThreadSurface
-        messages={[]}
-        isRunning={false}
-        liveProgress={null}
+      <ThreadSurfaceHarness
         skuPrecedents={[
           {
             id: 'sku-1',
@@ -257,16 +230,6 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
             updatedAt: '2026-11-26T00:00:00.000Z',
           },
         ]}
-        pendingAttachments={[]}
-        profile={DEFAULT_USER_PROFILE}
-        inlineActions={baseInlineActions}
-        onSendMessage={vi.fn<() => Promise<void>>()}
-        onCancelRun={vi.fn<() => void>()}
-        onAddFiles={vi.fn<() => void>()}
-        onRemoveAttachment={vi.fn<() => void>()}
-        onRunSample={vi.fn<() => void>()}
-        onRunBatchSample={vi.fn<() => void>()}
-        onUpdateProfile={vi.fn<() => void>()}
       />,
     );
 
@@ -341,24 +304,7 @@ describe('AssistantThreadSurface & WorkspaceComposer tools', () => {
       configurable: true,
     });
     try {
-      render(
-        <AssistantThreadSurface
-          messages={[]}
-          isRunning={false}
-          liveProgress={null}
-          skuPrecedents={[]}
-          pendingAttachments={[]}
-          profile={DEFAULT_USER_PROFILE}
-          inlineActions={baseInlineActions}
-          onSendMessage={vi.fn<() => Promise<void>>()}
-          onCancelRun={vi.fn<() => void>()}
-          onAddFiles={vi.fn<() => void>()}
-          onRemoveAttachment={vi.fn<() => void>()}
-          onRunSample={vi.fn<() => void>()}
-          onRunBatchSample={vi.fn<() => void>()}
-          onUpdateProfile={vi.fn<() => void>()}
-        />,
-      );
+      render(<ThreadSurfaceHarness />);
 
       const emptyHint = screen.getByText('⌘ V');
       expect(emptyHint.textContent).toBe('⌘\u00A0V');

@@ -74,6 +74,7 @@ export function BatchManifestTriageView({
       adValoremPercent: update.adValoremPercent,
       legalRegime: update.legalRegime,
       operatorAnswers: update.answers,
+      ...(update.merceologicalSheet ? { merceologicalSheet: update.merceologicalSheet } : {}),
       status: 'classified',
       workflowItemState: 'classified',
     };
@@ -183,7 +184,9 @@ export function BatchManifestTriageView({
                     <td className="px-3 py-2 font-mono tabular-nums">
                       {formatCurrencyAmount(item.currencyCode, item.fobValue, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                     </td>
-                    <td className="px-3 py-2"><StatusPill variant={item.status} /></td>
+                    <td className="px-3 py-2">
+                      <StatusPill variant={item.status} label={item.merceologyStatus === 'PENDING_MERCEOLOGY' ? 'Pendiente Merceología' : undefined} />
+                    </td>
                   </tr>
                 );
               })}

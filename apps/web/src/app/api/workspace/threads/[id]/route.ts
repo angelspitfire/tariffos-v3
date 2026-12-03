@@ -38,18 +38,19 @@ export async function GET(
   if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
 
   const { id } = await context.params;
-  const session = await db.forSystem().classificationSession.findUnique({
-    where: { id },
+  const tenantDb = db.forTenant(auth.context.tenantId);
+  const session = await tenantDb.classificationSession.findFirst({
+    where: { id, tenantId: auth.context.tenantId },
     include: { messages: { orderBy: { createdAt: 'asc' } } },
   });
 
   if (!session) return Response.json({ error: 'Session not found' }, { status: 404 });
-  if (session.tenantId !== auth.context.tenantId) {
+  if (session.tenantId && session.tenantId !== auth.context.tenantId) {
     return Response.json({ error: 'Forbidden' }, { status: 403 });
   }
 
   const mapped = mapSessionRowToWorkspaceThread(session, true);
-  const liveFilings = await findLiveBatchFilings(db.forTenant(auth.context.tenantId), auth.context.tenantId);
+  const liveFilings = await findLiveBatchFilings(tenantDb, auth.context.tenantId);
   const [hydrated] = attachLiveFilingsToThreads([mapped], [session], liveFilings);
   return Response.json({ thread: hydrated ?? mapped });
 }
@@ -94,12 +95,12 @@ export async function PATCH(
     }
   }
 
-  const existing = await db.forSystem().classificationSession.findUnique({
-    where: { id },
+  const existing = await tenantDb.classificationSession.findFirst({
+    where: { id, tenantId: auth.context.tenantId },
     select: { id: true, tenantId: true, description: true },
   });
   if (!existing) return Response.json({ error: 'Session not found' }, { status: 404 });
-  if (existing.tenantId !== auth.context.tenantId) {
+  if (existing.tenantId && existing.tenantId !== auth.context.tenantId) {
     return Response.json({ error: 'Forbidden' }, { status: 403 });
   }
 

@@ -39,27 +39,39 @@ export function hasCompletedBatchMessage(
   return threads.some((t) => t.messages.some((m) => m.id === `msg-batch-${filingId}`));
 }
 
-/** Derives read-only fallback thread, active messages, canvas flags, and counts for WorkspaceSplitShell. */
+/** Resolves read-only demo fallback thread without computing full Canvas artifacts. */
+export function resolveVisibleThreads(
+  threads: readonly WorkspaceThread[],
+  activeThread: WorkspaceThread | null,
+  readOnlyReason: string | null,
+) {
+  const demoThread = createReadOnlyDemoThread();
+  const showDemoFallback = Boolean(readOnlyReason) && threads.length === 0;
+  return {
+    demoThread,
+    showDemoFallback,
+    visibleThreads: showDemoFallback ? [demoThread] : threads,
+    visibleActiveThread: showDemoFallback ? demoThread : activeThread,
+  };
+}
+
+/** Derives visible Canvas components, artifact history, and mobile labels for WorkspaceSplitShell. */
 export function deriveWorkspaceShellView(params: {
-  threads: readonly WorkspaceThread[];
-  activeThread: WorkspaceThread | null;
+  demoThread: WorkspaceThread;
+  showDemoFallback: boolean;
+  visibleActiveThread: WorkspaceThread | null;
   canvasComponents: readonly A2UICanvasComponent[];
   pendingAttachmentsCount: number;
   pendingArtifacts: readonly PendingCanvasArtifact[];
-  readOnlyReason: string | null;
 }) {
-  const demoThread = createReadOnlyDemoThread();
-  const showDemoFallback = Boolean(params.readOnlyReason) && params.threads.length === 0;
-  const visibleThreads = showDemoFallback ? [demoThread] : params.threads;
-  const visibleActiveThread = showDemoFallback ? demoThread : params.activeThread;
-  const visibleCanvasComponents = showDemoFallback
-    ? (demoThread.messages[1]?.envelope?.canvasComponents ?? [])
+  const visibleCanvasComponents = params.showDemoFallback
+    ? (params.demoThread.messages[1]?.envelope?.canvasComponents ?? [])
     : params.canvasComponents;
   const threadArtifacts = extractThreadArtifacts(
-    visibleActiveThread?.messages ?? EMPTY_WORKSPACE_MESSAGES,
+    params.visibleActiveThread?.messages ?? EMPTY_WORKSPACE_MESSAGES,
   );
   const messageAttachmentCount =
-    visibleActiveThread?.messages.reduce((acc, m) => acc + (m.attachments?.length ?? 0), 0) ?? 0;
+    params.visibleActiveThread?.messages.reduce((acc, m) => acc + (m.attachments?.length ?? 0), 0) ?? 0;
   const filesCount = params.pendingAttachmentsCount + messageAttachmentCount;
   const hasCanvas = visibleCanvasComponents.length > 0 || params.pendingArtifacts.length > 0;
   const isBatchCanvas =
@@ -67,10 +79,6 @@ export function deriveWorkspaceShellView(params: {
     params.pendingArtifacts.some((p) => p.kind === 'batch_manifest');
 
   return {
-    demoThread,
-    showDemoFallback,
-    visibleThreads,
-    visibleActiveThread,
     visibleCanvasComponents,
     threadArtifacts,
     filesCount,

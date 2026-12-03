@@ -17,6 +17,7 @@ import {
 } from './a2ui-mapper-helpers.js';
 import { applyApprovalPolicyToEnvelope } from './dossier-approval-policy.js';
 import { INSUFFICIENT_SPEC_SOURCE } from './insufficient-spec-guard.js';
+import { buildPendingMerceologyEnvelope } from './merceology-a2ui-bridge.js';
 
 export type { MapPayloadToA2UIOptions } from './a2ui-mapper-helpers.js';
 
@@ -55,6 +56,10 @@ export function mapPayloadToA2UIEnvelope(
   payload: ClassificationLinePayload,
   options: MapPayloadToA2UIOptions = {},
 ): A2UIEnvelope {
+  if (payload.tierUsed === 'pending_merceology') {
+    return A2UIEnvelopeSchema.parse(buildPendingMerceologyEnvelope(payload, options));
+  }
+
   const isBlocked = payload.tierUsed === 'pre_gate_blocked';
   const formattedHsCode = formatHsCode(payload.hsCode);
   const permits = extractPermitsFromFlags(payload);

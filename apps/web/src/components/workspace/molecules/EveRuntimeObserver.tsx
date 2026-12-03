@@ -105,6 +105,9 @@ export function EveRuntimeObserver({
   );
 
   useEffect(() => {
+    // Intentional @assistant-ui/react store bridge: useAuiState must live inside AssistantRuntimeProvider
+    // while workspace shell persistence/Canvas state lives above it (aui.subscribe misses child thread scope).
+    // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent
     syncFromStore(messages, isRunning);
   }, [messages, isRunning, approvalWorkflowMode, jurisdictionId]);
 

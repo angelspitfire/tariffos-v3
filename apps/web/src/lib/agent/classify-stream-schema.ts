@@ -39,3 +39,20 @@ export const ClassifyStreamRequestSchema = RawClassifyStreamRequestSchema.transf
 });
 
 export type ClassifyStreamRequest = z.output<typeof ClassifyStreamRequestSchema>;
+
+export function buildFullClassificationDescription(input: ClassifyStreamRequest): string {
+  const parts = [input.query];
+  if (input.attachmentsText) {
+    parts.push(`Contexto adjunto: ${input.attachmentsText}`);
+  }
+  if (input.hitlAnswers) {
+    const answerSummary = Object.entries(input.hitlAnswers)
+      .filter(([, val]) => val.trim().length > 0)
+      .map(([key, val]) => `${key}: ${val.trim()}`)
+      .join('; ');
+    if (answerSummary) {
+      parts.push(`Especificaciones confirmadas: ${answerSummary}`);
+    }
+  }
+  return parts.join('\n');
+}

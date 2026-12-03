@@ -1,6 +1,6 @@
 import { defineTool } from 'eve/tools';
 import { z } from 'zod';
-import type { CachedBcvRatesResponse } from '../../apps/web/src/lib/bcv/cached-rates';
+import type { CachedBcvRatesResponse } from '@tariffos/runtime';
 
 export const GetBcvRateInputSchema = z.object({
   pair: z.enum(['USD/VES', 'EUR/VES', 'ALL']).default('ALL'),
@@ -19,7 +19,7 @@ export async function executeGetBcvRate(
   const load =
     loader ??
     (async (opts?: { forceRefresh?: boolean }) => {
-      const { getCachedBcvRates } = await import('../../apps/web/src/lib/bcv/cached-rates');
+      const { getCachedBcvRates } = await import('@tariffos/runtime');
       return getCachedBcvRates(opts);
     });
 

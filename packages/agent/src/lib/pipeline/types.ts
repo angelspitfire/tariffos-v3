@@ -129,6 +129,7 @@ export interface BatchPipelineResult {
     totalLines: number;
     uniqueItems: number;
     blockedByPreGate: number;
+    pendingMerceology?: number;
     tier0Hits: number;
     tier1Hits: number;
     tier2Hits: number;

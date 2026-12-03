@@ -1,159 +1,177 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { canConfigureApprovalPolicy } from '@tariffos/shared-types';
-import type { useWorkspaceShellController } from '@/lib/workspace/use-workspace-shell-controller';
+import type { WorkspaceAttachment, WorkspaceMessage } from '@/lib/workspace/types';
+import { useCanvasActions } from '../context/CanvasActionsContext';
+import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
 import { BatchProgressBanner } from '../molecules/BatchProgressBanner';
-import { WorkspaceCanvasSlot } from '../molecules/WorkspaceCanvasSlot';
 import { WorkspaceMobilePaneTabs } from '../molecules/WorkspaceMobilePaneTabs';
-import { WorkspaceThreadSlot } from '../molecules/WorkspaceThreadSlot';
+import { EveThreadSurface } from './EveThreadSurface';
 import { ProcessHubView } from './ProcessHubView';
+import { WorkspaceCanvasPane } from './WorkspaceCanvasPane';
 import { WorkspaceHeader48 } from './WorkspaceHeader48';
 
-export type WorkspaceShellCtrl = ReturnType<typeof useWorkspaceShellController>;
+const EMPTY_ATTACHMENTS: WorkspaceAttachment[] = [];
+const EMPTY_MESSAGES: WorkspaceMessage[] = [];
+const NOOP_REGISTER_SEND = () => {};
+const NOOP_CONSUME = () => EMPTY_ATTACHMENTS;
 
-function resolveChatColumnClass(
-  showCanvas: boolean,
-  canvasFullscreen: boolean,
-  mobilePane: 'chat' | 'canvas',
-): string {
+function resolveChatColumnClass(showCanvas: boolean, canvasFullscreen: boolean, mobilePane: 'chat' | 'canvas'): string {
   const splitWidth = showCanvas && !canvasFullscreen ? 'lg:w-[var(--chat-w)] lg:flex-none' : '';
-  const visibility = canvasFullscreen
-    ? 'hidden'
-    : mobilePane === 'chat' || !showCanvas
-      ? 'flex'
-      : 'hidden lg:flex';
+  const visibility = canvasFullscreen ? 'hidden' : mobilePane === 'chat' || !showCanvas ? 'flex' : 'hidden lg:flex';
   return `min-h-0 min-w-0 flex-1 flex-col ${splitWidth} ${visibility}`;
 }
 
-function WorkspaceAnalyticsMain({ ctrl }: { ctrl: WorkspaceShellCtrl }) {
-  const { team, ws, layout, taskBridge, filesCount, handleSelectBackgroundTask, onNewThread, onSelectThread, handleExportProcessPdf } = ctrl;
+function WorkspaceAnalyticsMain() {
+  const s = useWorkspaceSession();
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       <WorkspaceHeader48
-        jurisdiction={ws.jurisdiction} isDark={layout.isDark} canvasAvailable={false} canvasVisible={false}
-        filesCount={filesCount} backgroundTasks={taskBridge.backgroundTasks} onSelectBackgroundTask={handleSelectBackgroundTask}
-        onOpenMobileSidebar={() => layout.setMobileDrawerOpen(true)} onChangeJurisdiction={ws.setJurisdictionId}
-        onToggleTheme={layout.handleToggleTheme} onToggleCanvas={() => undefined}
-        onOpenFilesPanel={() => layout.setFilesPanelOpen(true)} onNewThread={onNewThread}
+        jurisdiction={s.jurisdiction} isDark={s.isDark} canvasAvailable={false} canvasVisible={false}
+        filesCount={s.filesCount} backgroundTasks={s.backgroundTasks} onSelectBackgroundTask={s.onSelectBackgroundTask}
+        onOpenMobileSidebar={() => s.setMobileDrawerOpen(true)} onChangeJurisdiction={s.onChangeJurisdiction}
+        onToggleTheme={s.onToggleTheme} onToggleCanvas={() => undefined}
+        onOpenFilesPanel={() => s.setFilesPanelOpen(true)} onNewThread={s.onNewThread}
       />
       <main id="workspace-main" className="min-h-0 min-w-0 flex-1">
         <ProcessHubView
-          threads={ws.threads} agencyRole={team.role} approvalWorkflowMode={ws.profile.approvalWorkflowMode}
-          currentUserId={team.currentUser?.userId} teamMembers={team.members}
-          onQuickSealProcess={(id) => ws.approveThreadById(id, team.role)}
-          onExportProcessPdf={handleExportProcessPdf} onOpenProcess={onSelectThread}
-          onArchiveProcess={ws.archiveThread} onNewThread={onNewThread} onClose={() => layout.setAnalyticsOpen(false)}
+          threads={s.threads} agencyRole={s.agencyRole} approvalWorkflowMode={s.profile.approvalWorkflowMode}
+          currentUserId={s.team.currentUser?.userId} teamMembers={s.team.members}
+          onQuickSealProcess={s.onQuickSealProcess} onExportProcessPdf={s.onExportProcessPdf}
+          onOpenProcess={s.onSelectThread} onArchiveProcess={s.onArchiveProcess}
+          onNewThread={s.onNewThread} onClose={() => s.setAnalyticsOpen(false)}
         />
       </main>
     </div>
   );
 }
 
-function WorkspaceSplitChatColumn({ ctrl }: { ctrl: WorkspaceShellCtrl }) {
-  const {
-    team, ws, layout, batchJob, taskBridge, canvasCtrl, inlineActions, readOnlyReason, presencePeers,
-    threadsById, demoThread, showDemoFallback, visibleThreads, visibleActiveThread, filesCount, hasCanvas,
-    showInlineBatchBanner, sendToAgent, onNewThread, onSelectThread, handleSelectBackgroundTask, handleRegisterAgentSend,
-  } = ctrl;
-  const chatStyle =
-    layout.showCanvas && !layout.canvasFullscreen
-      ? ({ '--chat-w': `${layout.chatWidthPct}%` } as CSSProperties)
-      : undefined;
-  const banner =
-    showInlineBatchBanner && batchJob.bannerState ? (
-      <BatchProgressBanner
-        fileName={batchJob.bannerState.fileName} totalItems={batchJob.bannerState.totalItems}
-        connectionStatus={batchJob.bannerState.connectionStatus} progress={batchJob.bannerState.progress}
-        onDismiss={batchJob.dismissJob}
-      />
-    ) : null;
-  const emptyQueue = showDemoFallback
+function WorkspaceSplitChatColumn() {
+  const s = useWorkspaceSession();
+  const c = useCanvasActions();
+  const chatStyle = c.showCanvas && !c.canvasFullscreen ? ({ '--chat-w': `${c.chatWidthPct}%` } as CSSProperties) : undefined;
+  const banner = s.showInlineBatchBanner && s.batchBanner ? (
+    <BatchProgressBanner
+      fileName={s.batchBanner.fileName} totalItems={s.batchBanner.totalItems}
+      connectionStatus={s.batchBanner.connectionStatus} progress={s.batchBanner.progress}
+      onDismiss={s.onDismissBatchBanner}
+    />
+  ) : null;
+  const emptyQueue = s.showDemoFallback
     ? undefined
-    : { threads: visibleThreads, agencyRole: team.role, currentUserId: team.currentUser?.userId, onSelectThread, onOpenProcessHub: () => layout.setAnalyticsOpen(true) };
+    : { threads: s.visibleThreads, agencyRole: s.agencyRole, currentUserId: s.team.currentUser?.userId, onSelectThread: s.onSelectThread, onOpenProcessHub: () => s.setAnalyticsOpen(true) };
 
   return (
-    <div style={chatStyle} className={resolveChatColumnClass(layout.showCanvas, layout.canvasFullscreen, layout.mobilePane)}>
+    <div style={chatStyle} className={resolveChatColumnClass(c.showCanvas, c.canvasFullscreen, c.mobilePane)}>
       <WorkspaceHeader48
-        jurisdiction={ws.jurisdiction} isDark={layout.isDark} canvasAvailable={hasCanvas}
-        canvasVisible={layout.showCanvas} canvasReadyCount={canvasCtrl.readyAlertCount}
-        canvasGenerating={canvasCtrl.isGeneratingInCanvas} filesCount={filesCount}
-        clientRef={visibleActiveThread?.clientRef ?? null}
-        onChangeClientRef={visibleActiveThread && !showDemoFallback ? (val) => ws.updateThreadClientRef(visibleActiveThread.id, val) : undefined}
-        presencePeers={presencePeers} backgroundTasks={taskBridge.backgroundTasks}
-        onSelectBackgroundTask={handleSelectBackgroundTask} onOpenMobileSidebar={() => layout.setMobileDrawerOpen(true)}
-        onChangeJurisdiction={ws.setJurisdictionId} onToggleTheme={layout.handleToggleTheme}
-        onToggleCanvas={canvasCtrl.toggleFromHeader} onOpenFilesPanel={() => layout.setFilesPanelOpen(true)}
-        onNewThread={onNewThread}
+        jurisdiction={s.jurisdiction} isDark={s.isDark} canvasAvailable={c.hasCanvas}
+        canvasVisible={c.showCanvas} canvasReadyCount={c.readyAlertCount}
+        canvasGenerating={c.isGeneratingInCanvas} filesCount={s.filesCount}
+        clientRef={s.visibleActiveThread?.clientRef ?? null}
+        onChangeClientRef={s.visibleActiveThread && !s.showDemoFallback ? (val) => s.onUpdateThreadClientRef(s.visibleActiveThread!.id, val) : undefined}
+        presencePeers={s.presencePeers} backgroundTasks={s.backgroundTasks}
+        onSelectBackgroundTask={s.onSelectBackgroundTask} onOpenMobileSidebar={() => s.setMobileDrawerOpen(true)}
+        onChangeJurisdiction={s.onChangeJurisdiction} onToggleTheme={s.onToggleTheme}
+        onToggleCanvas={c.onToggleFromHeader} onOpenFilesPanel={() => s.setFilesPanelOpen(true)}
+        onNewThread={s.onNewThread}
       />
-      <WorkspaceThreadSlot
-        slots={taskBridge.slots} activeSlotKey={taskBridge.activeSlotKey} threadsById={threadsById}
-        overrideMessages={showDemoFallback ? demoThread.messages : undefined}
-        overrideEveSessionId={showDemoFallback ? null : undefined}
-        jurisdictionId={ws.jurisdiction.id} countryCode={ws.jurisdiction.countryCode}
-        skuPrecedents={ws.skuPrecedents} pendingAttachments={ws.pendingAttachments} profile={ws.profile}
-        inlineActions={inlineActions} readOnlyReason={readOnlyReason} batchBanner={banner} emptyQueue={emptyQueue}
-        onAddFiles={(files) => void ws.addFiles(files)} onRemoveAttachment={ws.removeAttachment}
-        onConsumeAttachments={ws.consumePendingAttachments}
-        onRunSample={(s) => void sendToAgent(s.description)}
-        onRunBatchSample={(b) => void sendToAgent(b.promptText, { attachmentsText: b.documentText, isBatchHint: true })}
-        onUpdateProfile={ws.updateProfile} onSessionIdDiscovered={taskBridge.handleSessionIdDiscovered}
-        onSyncChatMessages={taskBridge.handleSyncChatMessages} onRuntimeStatus={taskBridge.reportSlotStatus}
-        onRegisterAgentSend={handleRegisterAgentSend} onNotifyWarning={(msg) => ws.pushToast(msg, 'warning')}
-      />
+      {s.slots.map((slot) => {
+        const isActive = slot.slotKey === s.activeSlotKey;
+        const thread = slot.threadId ? s.threadsById.get(slot.threadId) : undefined;
+        const persistedMessages = isActive && s.showDemoFallback ? s.demoThread.messages : (thread?.messages ?? EMPTY_MESSAGES);
+        const eveSessionId = isActive && s.showDemoFallback ? null : (thread?.eveSessionId ?? slot.eveSessionId ?? null);
+        return (
+          <div
+            key={slot.slotKey}
+            data-active-thread-slot={isActive ? 'true' : undefined}
+            aria-hidden={isActive ? undefined : true}
+            className={isActive ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}
+          >
+            <EveThreadSurface
+              eveSessionId={eveSessionId} jurisdictionId={s.jurisdiction.id} countryCode={s.jurisdiction.countryCode}
+              approvalWorkflowMode={s.profile.approvalWorkflowMode} defaultIncoterm={s.profile.defaultIncoterm}
+              deepMode={s.profile.detailLevel === 'exhaustive'} persistedMessages={persistedMessages}
+              skuPrecedents={s.skuPrecedents} pendingAttachments={isActive ? s.pendingAttachments : EMPTY_ATTACHMENTS}
+              profile={s.profile} inlineActions={s.inlineActions} readOnlyReason={s.readOnlyReason}
+              batchBanner={isActive ? banner : null} emptyQueue={isActive ? emptyQueue : undefined}
+              onAddFiles={s.onAddFiles} onRemoveAttachment={s.onRemoveAttachment}
+              onConsumeAttachments={isActive ? s.onConsumeAttachments : NOOP_CONSUME}
+              onRunSample={s.onRunSample} onRunBatchSample={s.onRunBatchSample} onUpdateProfile={s.onUpdateProfile}
+              onSessionIdDiscovered={(sid) => s.onSessionIdDiscovered(slot.slotKey, sid)}
+              onSyncMessages={(msgs, latestId) => s.onSyncChatMessages(slot.slotKey, msgs, latestId)}
+              onRuntimeStatus={(report) => s.onRuntimeStatus(slot.slotKey, report)}
+              onRegisterSend={isActive ? s.onRegisterAgentSend : NOOP_REGISTER_SEND}
+              onErrorToast={(msg) => s.onToast(msg, 'warning')}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-function WorkspaceSplitCanvasColumn({ ctrl }: { ctrl: WorkspaceShellCtrl }) {
-  const { team, ws, layout, canvasCtrl, visibleActiveThread, threadArtifacts, sendToAgent, handleExportPdf, closeCanvas } = ctrl;
+function WorkspaceSplitCanvasColumn() {
+  const s = useWorkspaceSession();
+  const c = useCanvasActions();
+  const mobileVisible = c.mobilePane === 'canvas';
+
   return (
-    <WorkspaceCanvasSlot
-      components={canvasCtrl.activeComponents} messages={visibleActiveThread?.messages}
-      activeTab={canvasCtrl.activeArtifact?.kind ?? ws.activeTab} jurisdiction={ws.jurisdiction}
-      profile={ws.profile} artifacts={threadArtifacts}
-      activeArtifactId={canvasCtrl.activeMessageId ?? ws.selectedCanvasMsgId}
-      canvasArtifacts={canvasCtrl.canvasArtifacts} openTabs={canvasCtrl.openTabs}
-      activeArtifactKey={canvasCtrl.activeArtifact?.key ?? null} activePending={canvasCtrl.activePending}
-      unseenArtifactKeys={canvasCtrl.unseenKeys} onSelectArtifactTab={canvasCtrl.selectTab}
-      onCloseArtifactTab={canvasCtrl.closeTab} onOpenArtifactFromDrawer={canvasCtrl.openFromApp}
-      canvasFullscreen={layout.canvasFullscreen} mobileVisible={layout.mobilePane === 'canvas'}
-      chatWidthPct={layout.chatWidthPct} onStartResize={layout.handleStartResize}
-      onResizeKeyDown={layout.handleResizeKeyDown} onSelectTab={ws.setActiveTab}
-      onApproveDossier={() => ws.approveActiveDossier(team.role)} onRequestDossierReview={ws.requestDossierReview}
-      onChangeWorkflowMode={canConfigureApprovalPolicy(team.role) ? ws.setApprovalWorkflowMode : undefined}
-      agencyRole={team.role} teamMembers={team.members}
-      assignedToUserId={visibleActiveThread?.assignedToUserId ?? null} processEvents={visibleActiveThread?.processEvents}
-      onReevaluateSpecs={(specs) => void sendToAgent(`Reevaluar dictamen con ficha actualizada: ${specs.map((s) => `${s.key}: ${s.value}`).join('; ')}`)}
-      onSaveSku={() => ws.saveSkuFromMessage()}
-      onSaveSignature={(p) => ws.updateProfile({ fullName: p.fullName, brokerLicense: p.brokerLicense, brokerSignatureDataUrl: p.signatureDataUrl })}
-      onExportPdf={() => handleExportPdf([...canvasCtrl.activeComponents])}
-      onConfirmBatchItem={ws.confirmBatchItem} onSelectArtifact={ws.setSelectedCanvasMsgId}
-      onToggleFullscreen={() => layout.setCanvasFullscreen((p) => !p)} onCloseCanvas={closeCanvas}
-    />
+    <>
+      {!c.canvasFullscreen ? (
+        <div
+          role="separator" aria-orientation="vertical" aria-label="Redimensionar panel de tarea y dictamen"
+          aria-valuemin={32} aria-valuemax={68} aria-valuenow={Math.round(c.chatWidthPct)} tabIndex={0}
+          onPointerDown={c.onStartResize} onKeyDown={c.onResizeKeyDown}
+          className="no-print hidden w-1.5 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-accent-brand/40 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none lg:block"
+        />
+      ) : null}
+      <section
+        className={`min-h-0 min-w-0 flex-1 bg-surface-panel ${
+          c.canvasFullscreen
+            ? 'fixed inset-0 z-40 h-full lg:static lg:z-auto lg:h-auto lg:overflow-hidden lg:border-l lg:border-border-subtle'
+            : 'h-full overflow-hidden lg:h-auto lg:border-l lg:border-border-subtle'
+        } ${mobileVisible ? 'block' : 'hidden lg:block'}`}
+      >
+        <WorkspaceCanvasPane
+          components={c.activeComponents} messages={s.visibleActiveThread?.messages}
+          activeTab={c.activeTab} jurisdiction={s.jurisdiction} profile={s.profile}
+          artifacts={c.threadArtifacts} activeArtifactId={c.activeArtifactId}
+          canvasArtifacts={c.canvasArtifacts} openTabs={c.openTabs}
+          activeArtifactKey={c.activeArtifactKey} activePending={c.activePending}
+          unseenArtifactKeys={c.unseenArtifactKeys}
+          onSelectArtifactTab={c.onSelectArtifactTab} onCloseArtifactTab={c.onCloseArtifactTab}
+          onOpenArtifactFromDrawer={c.onOpenArtifactFromDrawer} onSelectTab={c.onSelectTab}
+          onApproveDossier={c.onApproveDossier} onRequestDossierReview={c.onRequestDossierReview}
+          onChangeWorkflowMode={c.onChangeWorkflowMode} agencyRole={s.agencyRole} teamMembers={s.team.members}
+          assignedToUserId={s.visibleActiveThread?.assignedToUserId ?? null} processEvents={s.visibleActiveThread?.processEvents}
+          onReevaluateSpecs={c.onReevaluateSpecs} onSaveSku={c.onSaveSku} onSaveSignature={c.onSaveSignature}
+          onExportPdf={c.onExportPdf} onConfirmBatchItem={c.onConfirmBatchItem} onAdoptCandidate={c.onAdoptCandidate}
+          onSelectArtifact={c.onSelectArtifact} isFullscreen={c.canvasFullscreen}
+          onToggleFullscreen={c.onToggleFullscreen} onCloseCanvas={c.onCloseCanvas}
+        />
+      </section>
+    </>
   );
 }
 
 /** Renders either the analytics process hub or the split chat + contextual Canvas columns. */
-export function WorkspaceMainBody({ ctrl }: { ctrl: WorkspaceShellCtrl }) {
-  if (ctrl.layout.analyticsOpen) {
-    return <WorkspaceAnalyticsMain ctrl={ctrl} />;
-  }
+export function WorkspaceMainBody() {
+  const s = useWorkspaceSession();
+  const c = useCanvasActions();
+
+  if (s.analyticsOpen) return <WorkspaceAnalyticsMain />;
 
   return (
     <main id="workspace-main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
       <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-        <WorkspaceSplitChatColumn ctrl={ctrl} />
-        {ctrl.layout.showCanvas ? <WorkspaceSplitCanvasColumn ctrl={ctrl} /> : null}
+        <WorkspaceSplitChatColumn />
+        {c.showCanvas ? <WorkspaceSplitCanvasColumn /> : null}
       </div>
-      {ctrl.hasCanvas && !ctrl.layout.canvasFullscreen ? (
+      {c.hasCanvas && !c.canvasFullscreen ? (
         <WorkspaceMobilePaneTabs
-          activePane={ctrl.layout.mobilePane}
-          canvasLabel={ctrl.mobileCanvasLabel}
-          onSelectPane={(pane) => {
-            if (pane === 'canvas') ctrl.layout.setCanvasDismissed(false);
-            ctrl.layout.setMobilePane(pane);
-          }}
+          activePane={c.mobilePane}
+          canvasLabel={c.mobileCanvasLabel}
+          onSelectPane={c.onSelectMobilePane}
         />
       ) : null}
     </main>

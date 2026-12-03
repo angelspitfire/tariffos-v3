@@ -20,8 +20,13 @@ vi.mock('@tariffos/agent', async (importOriginal) => {
 });
 
 vi.mock('@tariffos/database', () => ({
+  billingService: {
+    checkBillingLimit: mocks.checkTenantQuota,
+  },
   prisma: {
     membership: { findFirst: mocks.membershipFindFirst },
+    platformAdmin: { findUnique: vi.fn().mockResolvedValue(null) },
+    userProfile: { findUnique: vi.fn().mockResolvedValue(null) },
   },
 }));
 

@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { runAdminBoundaryGuardrails } from './lib/admin-boundary-guardrail.mjs';
 import { isDbRelatedPath } from './lib/db-guardrails.mjs';
 import { checkMachineLocalPaths, checkRepoHygiene, runArchitecturalUiGuardrails } from './lib/repo-guardrails.mjs';
+import { runTenantApiGuardrails } from './lib/tenant-api-guardrail.mjs';
 import { verifyWorkspacePackageOutputs } from './lib/workspace-build-guardrail.mjs';
 
 const QUICK = process.argv.includes('--quick');
+const SKIP_REACT = process.argv.includes('--skip-react');
+const STATIC_ONLY = process.argv.includes('--static-only');
 const WARN_LINES = 200;
 const MAX_LINES = 300;
 
@@ -90,10 +94,12 @@ if (
 const OXLINT_CLEAN_DIRS = [
   'apps/web/src',
   'packages/agent/src',
+  'packages/runtime/src',
   'packages/ai-client/src',
   'packages/shared-types/src',
   'packages/env/src',
   'packages/logger/src',
+  'agent',
 ];
 if (
   !runStep('2/5 Oxlint (--type-aware --type-check on clean workspaces)', 'pnpm', [
@@ -112,6 +118,34 @@ if (dbChangedFiles.length > 0) {
   if (!runStep('2b/5 Oxlint (changed files in packages/database)', 'pnpm', ['exec', 'oxlint', ...dbChangedFiles])) {
     failed = true;
   }
+}
+
+const changedWebFiles = changedFiles
+  .filter((f) => f.startsWith('apps/web/src/'))
+  .map((f) => f.slice('apps/web/'.length));
+
+// 2c. React Doctor audit on apps/web (full mode or --quick when web files changed; skipped with --skip-react / --static-only)
+if (SKIP_REACT || STATIC_ONLY) {
+  console.log(`\n==> 2c/5 React Doctor (apps/web) [skipped via ${STATIC_ONLY ? '--static-only' : '--skip-react'}]`);
+} else if (!QUICK || changedWebFiles.length > 0) {
+  if (
+    !runStep('2c/5 React Doctor (apps/web)', 'pnpm', [
+      'exec',
+      'react-doctor',
+      'apps/web',
+      '-y',
+      '--scope',
+      'full',
+      '--no-supply-chain',
+      '--no-telemetry',
+      '--blocking',
+      'error',
+    ])
+  ) {
+    failed = true;
+  }
+} else {
+  console.log('\n==> 2c/5 React Doctor (apps/web) [skipped in --quick mode: no changed apps/web/src files]');
 }
 
 // 3. Module size guardrail on changed/new non-test source files
@@ -166,8 +200,8 @@ if (hygieneIssues.length > 0) {
   console.log(`   OK: ${hygieneTargets.length} tracked/changed files verified (0 JS source files, 0 tracked artifacts, 0 hardcoded local paths)`);
 }
 
-// 3d. Architectural UI guardrails (single dialog shell + non-duplicate CSS tokens)
-console.log('\n==> 3d/5 Architectural UI guardrails (WorkspaceDialogShell + tokens.css)');
+// 3d. Architectural UI guardrails (single dialog shell + Atomic Design boundaries + non-duplicate CSS tokens)
+console.log('\n==> 3d/5 Architectural UI guardrails (WorkspaceDialogShell + Atomic Design + tokens.css)');
 const uiIssues = runArchitecturalUiGuardrails(process.cwd());
 if (uiIssues.length > 0) {
   for (const issue of uiIssues.slice(0, 20)) {
@@ -175,14 +209,37 @@ if (uiIssues.length > 0) {
   }
   failed = true;
 } else {
-  console.log('   OK: WorkspaceDialogShell uniqueness & tokens.css custom properties verified');
+  console.log('   OK: WorkspaceDialogShell uniqueness, Atomic Design boundaries, & tokens.css custom properties verified');
 }
 
-// 4. Unit tests (related tests in --quick mode, full suite otherwise)
-const changedWebFiles = changedFiles
-  .filter((f) => f.startsWith('apps/web/src/'))
-  .map((f) => f.slice('apps/web/'.length));
-if (QUICK) {
+// 3e. Tenant API route guardrail (forSystem forbidden in user API routes)
+console.log('\n==> 3e/5 Tenant API guardrail (db.forTenant in user routes)');
+const tenantApiIssues = runTenantApiGuardrails(process.cwd());
+if (tenantApiIssues.length > 0) {
+  for (const issue of tenantApiIssues.slice(0, 20)) {
+    console.error(`   FAIL [${issue.code}]: ${issue.message}`);
+  }
+  failed = true;
+} else {
+  console.log('   OK: user API routes enforce db.forTenant() isolation');
+}
+
+// 3f. Admin boundary guardrail (AdminStore in /api/admin/* + decoupled from funnel billing)
+console.log('\n==> 3f/5 Admin boundary guardrail (AdminStore + funnel decoupling)');
+const adminBoundaryIssues = runAdminBoundaryGuardrails(process.cwd());
+if (adminBoundaryIssues.length > 0) {
+  for (const issue of adminBoundaryIssues.slice(0, 20)) {
+    console.error(`   FAIL [${issue.code}]: ${issue.message}`);
+  }
+  failed = true;
+} else {
+  console.log('   OK: admin API routes use AdminStore and stay decoupled from funnel billing');
+}
+
+// 4. Unit tests (related tests in --quick mode, skipped in --static-only mode, full suite otherwise)
+if (STATIC_ONLY) {
+  console.log('\n==> 4/5 Vitest [skipped via --static-only]');
+} else if (QUICK) {
   if (changedWebFiles.length > 0) {
     if (
       !runStep('4/5 Vitest (related to changed apps/web files)', 'pnpm', [
@@ -205,9 +262,9 @@ if (QUICK) {
   failed = true;
 }
 
-// 5. Workspace packages build + output verification (skipped in --quick mode)
-if (QUICK) {
-  console.log('\n==> 5/5 Workspace packages build (pnpm build:packages) [skipped in --quick mode]');
+// 5. Workspace packages build + output verification (skipped in --quick / --static-only mode)
+if (QUICK || STATIC_ONLY) {
+  console.log(`\n==> 5/5 Workspace packages build (pnpm build:packages) [skipped in ${STATIC_ONLY ? '--static-only' : '--quick'} mode]`);
 } else if (!runStep('5/5 Workspace packages build (pnpm build:packages)', 'pnpm', ['build:packages'])) {
   failed = true;
 } else {

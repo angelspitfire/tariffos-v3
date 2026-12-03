@@ -252,7 +252,17 @@ describe('POST /api/classify-stream', () => {
     const envelope = A2UIEnvelopeSchema.parse(resultFrame?.data);
     const dossier = envelope.canvasComponents.find((c) => c.type === 'dossier');
     expect(dossier?.type === 'dossier' && dossier.reviewStatus).toBe('draft_ai');
+    expect(dossier?.type === 'dossier' && dossier.sourceSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(dossier?.type === 'dossier' && dossier.artifactVersion).toBe(1);
     expect(mocks.decisionArtifactCreate).toHaveBeenCalledTimes(1);
+    expect(mocks.decisionArtifactCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        lineId: expect.any(String),
+        sourceSha256: expect.stringMatching(/^[a-f0-9]{64}$/),
+      }),
+    });
     expect(mocks.incrementUsage).toHaveBeenCalledWith('tenant-1', 'classification', 1);
   });
 
@@ -312,5 +322,88 @@ describe('POST /api/classify-stream', () => {
     expect(passedItem.description).toContain('GPS + Cellular');
     expect(frames.some((f) => f.event === 'error')).toBe(true);
     expect(frames.some((f) => f.event === 'result')).toBe(false);
+  });
+
+  it('embeds auditMeta (sourceSha256 & artifactVersion) and persists userId on live pipeline success', async () => {
+    vi.stubEnv('NEXT_PUBLIC_CLOUD_MODE', 'true');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'anon-key');
+    vi.stubEnv('DATABASE_URL', 'postgresql://user:pass@host:6543/postgres');
+    vi.stubEnv('LLM_PROVIDER', 'nvidia');
+    vi.stubEnv('NVIDIA_API_KEY', 'nvapi-live');
+
+    mocks.getAuthenticatedUser.mockResolvedValue({ id: 'user-1', email: 'broker@example.com' });
+    mocks.membershipFindFirst.mockResolvedValue({ tenantId: 'tenant-1', role: 'OWNER' });
+    mocks.checkBillingLimit.mockResolvedValue({ allowed: true });
+    mocks.decisionArtifactCreate.mockResolvedValue({ id: 'art-live-1' });
+    mocks.incrementUsage.mockResolvedValue(undefined);
+    mocks.classifyInvoiceBatch.mockResolvedValueOnce({
+      lines: [
+        {
+          lineId: 'interactive-1',
+          product: 'Inversor solar híbrido 5kW 48V MPPT',
+          hsCode: '8504.40.90.00',
+          officialDescription: 'Los demás convertidores estáticos',
+          originCountry: 'CN',
+          confidenceLevel: 'Alto',
+          confidencePct: 95,
+          confidenceReason: 'Match oficial verificado',
+          rgiSteps: [],
+          alternatives: [],
+          rejected: [],
+          flags: [],
+          unresolved: [],
+          duties: {
+            cif: 1200,
+            adValoremRate: 14,
+            arancelAmount: 168,
+            ivaRate: 16,
+            ivaAmount: 218.88,
+            unit: 'u',
+          },
+          tierUsed: 'tier2_rgi',
+          verifiedAgainstDb: true,
+          modelUsed: 'nvidia/nemotron-3.5-super-vl',
+        },
+      ],
+      stats: {
+        totalLines: 1,
+        uniqueItems: 1,
+        blockedByPreGate: 0,
+        tier0Hits: 0,
+        tier1Hits: 0,
+        tier2Hits: 1,
+        webGroundingUsed: 0,
+      },
+    });
+
+    const req = new Request('http://localhost/api/classify-stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: 'Inversor solar híbrido 5kW 48V MPPT',
+        jurisdictionId: 've-seniat',
+        cifValue: 1200,
+        originCountry: 'CN',
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const frames = parseSseFrames(await res.text());
+    const resultFrame = frames.find((f) => f.event === 'result');
+    expect(resultFrame).toBeDefined();
+
+    const envelope = A2UIEnvelopeSchema.parse(resultFrame?.data);
+    const dossier = envelope.canvasComponents.find((c) => c.type === 'dossier');
+    expect(dossier?.type === 'dossier' && dossier.sourceSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(dossier?.type === 'dossier' && dossier.artifactVersion).toBe(1);
+    expect(mocks.decisionArtifactCreate).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        lineId: 'interactive-1',
+      }),
+    });
   });
 });

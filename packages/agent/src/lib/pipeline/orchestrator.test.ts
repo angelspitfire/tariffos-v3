@@ -111,8 +111,8 @@ describe('classifyInvoiceBatch', () => {
 
     const result = await classifyInvoiceBatch(
       [
-        { lineId: 'L1', description: 'A123', originCountry: 'CN', cifValue: 500 },
-        { lineId: 'L2', description: 'B456', originCountry: 'CN', cifValue: 500 },
+        { lineId: 'L1', description: 'Laptop Dell XPS', originCountry: 'CN', cifValue: 500 },
+        { lineId: 'L2', description: 'Router Cisco ISR', originCountry: 'CN', cifValue: 500 },
       ],
       ports,
       { tenantId: 't1', countryCode: 'VE', maxWebGrounding: 1, deepMode: false },
@@ -127,7 +127,7 @@ describe('classifyInvoiceBatch', () => {
     const ports = createBasePorts({ fetchWebSpecs });
     const items = Array.from({ length: 15 }, (_, idx) => ({
       lineId: `L${idx + 1}`,
-      description: `SKU${idx + 1}`,
+      description: `Switch Cisco ${idx + 1}`,
       originCountry: 'CN',
       cifValue: 100,
     }));
@@ -790,5 +790,38 @@ describe('classifyInvoiceBatch', () => {
     expect(retryCall.correctionFeedback).toContain(targetSibling.hsCode);
     expect(result.lines[0]?.hsCode).toBe(targetSibling.hsCode);
     expect(result.lines[0]?.verifiedAgainstDb).toBe(true);
+  });
+
+  it('halts ambiguous "Tornillos M10x50" before Tier 1 even when fetchWebSpecs is enabled, emitting pending_merceology and options', async () => {
+    const fastenerCandidate: TariffCandidateRecord = {
+      hsCode: '7318.15.00.90',
+      description: 'Los demás tornillos y pernos de fundición, hierro o acero',
+      adValoremRate: 15,
+      ivaRate: 16,
+      unit: 'kg',
+      score: 0.96,
+    };
+    const fetchWebSpecs = vi.fn().mockResolvedValue('Acero inoxidable ISO 4017');
+    const ports = createBasePorts({
+      fetchWebSpecs,
+      searchTariffCandidates: vi.fn().mockResolvedValue([fastenerCandidate]),
+      verifyHsCode: vi.fn().mockResolvedValue(fastenerCandidate),
+    });
+
+    const result = await classifyInvoiceBatch(
+      [{ lineId: 'L-SCREW', description: 'Tornillos M10x50', originCountry: 'CN', cifValue: 500 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    const line = result.lines[0];
+    expect(line?.tierUsed).toBe('pending_merceology');
+    expect(line?.merceologyGate?.status).toBe('NEEDS_MERCEOLOGY_HITL');
+    expect(line?.merceologyGate?.questions?.[0]?.options?.length).toBeGreaterThanOrEqual(2);
+    expect(result.stats.blockedByPreGate).toBe(0);
+    expect(result.stats.pendingMerceology).toBe(1);
+    expect(result.stats.tier1Hits).toBe(0);
+    expect(fetchWebSpecs).not.toHaveBeenCalled();
+    expect(ports.runRgiReasoning).not.toHaveBeenCalled();
   });
 });

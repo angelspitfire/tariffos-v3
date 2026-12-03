@@ -1,12 +1,6 @@
 import { SignedUploadRequestSchema } from '@tariffos/shared-types';
 import { parseJsonBody, requireAdmin } from '@/lib/admin/http-helpers';
-import { LEGAL_DOCUMENTS_BUCKET } from '@/lib/inngest/legal-ingestion-helpers';
-import { isCloudModeEnabled } from '@/lib/runtime-config';
-import { createSupabaseAdminClient } from '@/lib/supabase/admin';
-
-function sanitizeFileName(name: string): string {
-  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 140) || 'document.bin';
-}
+import { getAdminStore } from '@/lib/admin/store';
 
 export async function POST(request: Request): Promise<Response> {
   const guard = await requireAdmin('ingestion:manage');
@@ -25,31 +19,7 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  if (!isCloudModeEnabled()) {
-    return Response.json({ mode: 'offline', directInline: true }, { status: 200 });
-  }
-
-  const safeName = sanitizeFileName(parsed.data.fileName);
-  const storageKey = `${parsed.data.countryCode}/${Date.now()}-${safeName}`;
-  const supabase = createSupabaseAdminClient();
-  const { data, error } = await supabase.storage
-    .from(LEGAL_DOCUMENTS_BUCKET)
-    .createSignedUploadUrl(storageKey);
-
-  if (error || !data?.signedUrl) {
-    return Response.json(
-      { error: error?.message ?? 'No se pudo generar URL de subida firmada' },
-      { status: 500 },
-    );
-  }
-
-  return Response.json(
-    {
-      mode: 'cloud',
-      directInline: false,
-      storageKey,
-      signedUrl: data.signedUrl,
-    },
-    { status: 200 },
-  );
+  const result = await getAdminStore().createIngestionUploadUrl(parsed.data);
+  if (!result.ok) return Response.json({ error: result.error }, { status: result.status });
+  return Response.json(result.data, { status: 200 });
 }

@@ -57,10 +57,25 @@ export const GLOBAL_MODELS = new Set<string>([
   'KnowledgeFile',
 ]);
 
+/**
+ * Models in `TENANT_SCOPED_MODELS` whose reads also permit read-only `'GLOBAL'`
+ * fallback rows alongside the caller's own `tenantId`, while all writes stay
+ * strictly restricted to `{ tenantId }`.
+ */
+export const TENANT_OR_GLOBAL_READ_MODELS = new Set<string>([
+  'CustomClassificationRule',
+]);
+
 /** Returns true when `model` requires automatic `tenantId` scoping in Capa 1. */
 export function isTenantScopedModel(model?: string): boolean {
   if (!model) return false;
   return TENANT_SCOPED_MODELS.has(model);
+}
+
+/** Returns true when `model` allows read-only `'GLOBAL'` fallback alongside `tenantId`. */
+export function isTenantOrGlobalReadModel(model?: string): boolean {
+  if (!model) return false;
+  return TENANT_OR_GLOBAL_READ_MODELS.has(model);
 }
 
 /** Returns true when `model` is an explicit global/system model without `tenantId` scoping. */

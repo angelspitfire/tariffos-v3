@@ -159,11 +159,11 @@ export function pruneInactiveTaskSlots(
   return active ? [...cappedBg, active] : cappedBg;
 }
 
-/** Merges active Eve slots and an active Inngest batch upload into a single task list. */
+/** Merges active Eve slots and active Inngest batch uploads into a single task list. */
 export function buildUnifiedLiveTasks(
   slots: readonly TaskSlot[],
   threads: readonly WorkspaceThread[],
-  batchBanner: BatchBannerState | null,
+  batchBanner: BatchBannerState | readonly BatchBannerState[] | null,
   activeThreadId: string | null,
 ): UnifiedLiveTask[] {
   const threadById = new Map(threads.map((t) => [t.id, t]));
@@ -178,14 +178,15 @@ export function buildUnifiedLiveTasks(
       phaseLabel: s.phaseLabel || 'En curso…',
     }));
 
-  if (batchBanner) {
+  const banners = Array.isArray(batchBanner) ? batchBanner : batchBanner ? [batchBanner] : [];
+  for (const banner of banners) {
     tasks.push({
-      id: 'batch:upload',
+      id: banner.filingId ? `batch:${banner.filingId}` : 'batch:upload',
       kind: 'batch',
-      threadId: batchBanner.threadId ?? activeThreadId,
-      title: batchBanner.fileName,
-      phaseLabel: batchBanner.progress?.label ?? 'Procesando manifiesto…',
-      progressPct: batchBanner.progress?.progressPct,
+      threadId: banner.threadId ?? activeThreadId,
+      title: banner.fileName,
+      phaseLabel: banner.progress?.label ?? 'Procesando manifiesto…',
+      progressPct: banner.progress?.progressPct,
     });
   }
   return tasks;

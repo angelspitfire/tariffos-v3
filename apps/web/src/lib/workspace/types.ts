@@ -2,6 +2,7 @@ import type {
   A2UICanvasComponent,
   A2UIDossierComponent,
   A2UIEnvelope,
+  A2UIMerceologicalSheet,
   A2UIVerdictComponent,
   DossierReviewStatus,
   IncotermCode,
@@ -12,6 +13,14 @@ import type {
   StreamProgressEvent,
   UserProfileSettings,
 } from '@tariffos/shared-types';
+
+export interface BatchItemConfirmation {
+  hsCode: string;
+  adValoremPercent: number;
+  legalRegime: string;
+  answers: Record<string, string>;
+  merceologicalSheet?: A2UIMerceologicalSheet;
+}
 
 export interface WorkspaceAttachment {
   id: string;

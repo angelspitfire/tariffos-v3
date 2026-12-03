@@ -16,7 +16,7 @@ export default defineTool({
         : `Subpartida ${hsCode} no encontrada`,
   },
   async execute({ countryCode, hsCode }) {
-    const { createPrismaPipelinePorts } = await import('../../apps/web/src/lib/agent/prisma-ports');
+    const { createPrismaPipelinePorts } = await import('@tariffos/runtime');
     const ports = createPrismaPipelinePorts();
     const verified = await ports.verifyHsCode(countryCode, hsCode);
     return { verified: Boolean(verified), tariff: verified };

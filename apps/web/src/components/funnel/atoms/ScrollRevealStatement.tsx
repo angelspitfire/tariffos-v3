@@ -2,6 +2,7 @@
 
 import { useRef } from 'react';
 import { m, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
+import { tokenizeScrollWords } from '@/lib/funnel/scroll-reveal-words';
 
 function ScrollWord({
   word,
@@ -42,22 +43,18 @@ export function ScrollRevealStatement({ text, className }: ScrollRevealStatement
     return <p className={className}>{text}</p>;
   }
 
-  const words = text.split(' ');
+  const tokens = tokenizeScrollWords(text);
   return (
     <p ref={containerRef} className={className}>
-      {words.map((word, idx) => {
-        const start = idx / words.length;
-        const end = Math.min(1, start + 1 / words.length + 0.12);
-        return (
-          <ScrollWord
-            key={`${word}-${idx}`}
-            word={word}
-            range={[start, end]}
-            progress={scrollYProgress}
-            hasTrailingSpace={idx < words.length - 1}
-          />
-        );
-      })}
+      {tokens.map((token) => (
+        <ScrollWord
+          key={token.id}
+          word={token.word}
+          range={token.range}
+          progress={scrollYProgress}
+          hasTrailingSpace={token.hasTrailingSpace}
+        />
+      ))}
     </p>
   );
 }

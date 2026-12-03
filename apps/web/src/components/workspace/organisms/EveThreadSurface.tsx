@@ -11,9 +11,9 @@ import { buildEvePayloadWithAttachments } from '@/lib/workspace/eve-attachments'
 import type { SampleBatchDocument, SampleMerchandise } from '@/lib/workspace/jurisdictions';
 import type { WorkspaceAttachment, WorkspaceMessage } from '@/lib/workspace/types';
 import type { EmptyStateQueueConfig } from '../molecules/EmptyStateQueueStrip';
-import { EveExternalMessages } from '../molecules/EveExternalMessages';
-import { EveMessageItem } from '../molecules/EveMessageItem';
 import { EveRuntimeObserver } from '../molecules/EveRuntimeObserver';
+import { EveExternalMessages } from './EveExternalMessages';
+import { EveMessageItem } from './EveMessageItem';
 import type { InlineCardActions } from './ThreadInlineCards';
 import { WorkspaceThreadShell } from './WorkspaceThreadShell';
 

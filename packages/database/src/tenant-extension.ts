@@ -1,8 +1,13 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Prisma, PrismaClient } from './generated/client';
-import { isTenantScopedModel } from './tenant-models';
+import { isTenantOrGlobalReadModel, isTenantScopedModel } from './tenant-models';
 
 type JsonArgs = Record<string, unknown>;
+
+export interface TenantTransactionOptions {
+  maxWait?: number;
+  timeout?: number;
+}
 
 interface TenantTxContext {
   tenantId: string;
@@ -11,64 +16,58 @@ interface TenantTxContext {
 
 const tenantTxStorage = new AsyncLocalStorage<TenantTxContext>();
 
-const WHERE_SCOPED_OPS = new Set<string>([
-  'findFirst',
-  'findFirstOrThrow',
-  'findMany',
-  'count',
-  'aggregate',
-  'groupBy',
-  'updateMany',
-  'deleteMany',
+const READ_WHERE_SCOPED_OPS = new Set<string>([
+  'findFirst', 'findFirstOrThrow', 'findMany', 'count', 'aggregate', 'groupBy',
 ]);
-
+const WRITE_WHERE_SCOPED_OPS = new Set<string>(['updateMany', 'deleteMany']);
 const MAX_TENANT_ID_LENGTH = 128;
 const VALID_TENANT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 
-function injectTenantArgs(
-  model: string | undefined,
-  operation: string,
-  rawArgs: unknown,
-  tenantId: string,
-): JsonArgs {
-  const nextArgs: JsonArgs =
-    rawArgs && typeof rawArgs === 'object' ? { ...(rawArgs as JsonArgs) } : {};
+const asRecord = (val: unknown): JsonArgs =>
+  val && typeof val === 'object' ? (val as JsonArgs) : {};
 
+function blockUnscopedRawSql(methodName: string): () => never {
+  return () => {
+    throw new Error(
+      `[@tariffos/database] Unscoped ${methodName} is blocked on TenantDbClient; use $tenantQueryRaw, $tenantExecuteRaw, or $tenantTransaction instead.`,
+    );
+  };
+}
+
+const BLOCKED_RAW_SQL_HANDLERS = new Map<string | symbol, () => never>(
+  ['$queryRaw', '$queryRawUnsafe', '$executeRaw', '$executeRawUnsafe'].map((name) => [
+    name,
+    blockUnscopedRawSql(name),
+  ]),
+);
+
+function injectTenantArgs(model: string | undefined, operation: string, rawArgs: unknown, tenantId: string): JsonArgs {
+  const nextArgs: JsonArgs = { ...asRecord(rawArgs) };
   if (!isTenantScopedModel(model)) return nextArgs;
 
-  if (WHERE_SCOPED_OPS.has(operation)) {
-    nextArgs.where = nextArgs.where
-      ? { AND: [nextArgs.where, { tenantId }] }
-      : { tenantId };
+  if (READ_WHERE_SCOPED_OPS.has(operation)) {
+    const scope = isTenantOrGlobalReadModel(model) ? { tenantId: { in: [tenantId, 'GLOBAL'] } } : { tenantId };
+    nextArgs.where = nextArgs.where ? { AND: [nextArgs.where, scope] } : scope;
     return nextArgs;
   }
-
+  if (WRITE_WHERE_SCOPED_OPS.has(operation)) {
+    nextArgs.where = nextArgs.where ? { AND: [nextArgs.where, { tenantId }] } : { tenantId };
+    return nextArgs;
+  }
   if (operation === 'create') {
-    const data = nextArgs.data && typeof nextArgs.data === 'object' ? (nextArgs.data as JsonArgs) : {};
-    nextArgs.data = { ...data, tenantId };
+    nextArgs.data = { ...asRecord(nextArgs.data), tenantId };
     return nextArgs;
   }
-
   if (operation === 'createMany' || operation === 'createManyAndReturn') {
-    if (Array.isArray(nextArgs.data)) {
-      nextArgs.data = nextArgs.data.map((row) =>
-        row && typeof row === 'object' ? { ...(row as JsonArgs), tenantId } : { tenantId },
-      );
-    } else if (nextArgs.data && typeof nextArgs.data === 'object') {
-      nextArgs.data = { ...(nextArgs.data as JsonArgs), tenantId };
-    }
+    nextArgs.data = Array.isArray(nextArgs.data)
+      ? nextArgs.data.map((row) => ({ ...asRecord(row), tenantId }))
+      : { ...asRecord(nextArgs.data), tenantId };
     return nextArgs;
   }
-
   if (operation === 'upsert') {
-    const createData =
-      nextArgs.create && typeof nextArgs.create === 'object' ? (nextArgs.create as JsonArgs) : {};
-    const updateData =
-      nextArgs.update && typeof nextArgs.update === 'object' ? (nextArgs.update as JsonArgs) : {};
-    nextArgs.create = { ...createData, tenantId };
-    nextArgs.update = { ...updateData, tenantId };
+    nextArgs.create = { ...asRecord(nextArgs.create), tenantId };
+    nextArgs.update = { ...asRecord(nextArgs.update), tenantId };
   }
-
   return nextArgs;
 }
 
@@ -101,22 +100,25 @@ async function runInTenantTx<T>(
   base: PrismaClient,
   tenantId: string,
   fn: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: TenantTransactionOptions,
 ): Promise<T> {
   const active = tenantTxStorage.getStore();
   if (active && active.tenantId === tenantId) {
     return fn(active.tx);
   }
-  return base.$transaction(async (tx) => {
+  const runCallback = async (tx: Prisma.TransactionClient) => {
     await applyRlsContext(tx, tenantId);
     return tenantTxStorage.run({ tenantId, tx }, () => fn(tx));
-  });
+  };
+  return options ? base.$transaction(runCallback, options) : base.$transaction(runCallback);
 }
 
 /**
  * Builds a tenant-isolated Prisma client on top of `base`:
- * - Capa 1 (ORM): injects `tenantId` on tenant-scoped reads/writes.
+ * - Capa 1 (ORM): injects `tenantId` (plus `'GLOBAL'` for shared read models) on scoped ops.
  * - Capa 2 (DB/RLS): runs inside a transaction with `SET LOCAL ROLE tariffos_app`
  *   and `set_config('app.current_tenant', tenantId, true)`.
+ * - Raw SQL: exposes `$tenantQueryRaw` / `$tenantExecuteRaw` / `$tenantTransaction` and blocks unscoped raw SQL.
  */
 export function createTenantClientWithBase(base: PrismaClient, tenantId: string) {
   if (!tenantId || !tenantId.trim()) {
@@ -130,7 +132,7 @@ export function createTenantClientWithBase(base: PrismaClient, tenantId: string)
     throw new Error('[@tariffos/database] tenantId contains invalid characters.');
   }
 
-  return base.$extends({
+  const extended = base.$extends({
     name: 'tariffos-tenant-isolation',
     query: {
       $allModels: {
@@ -148,14 +150,33 @@ export function createTenantClientWithBase(base: PrismaClient, tenantId: string)
         return runInTenantTx(base, normalizedTenantId, (tx) => tx.$queryRaw<T>(sql));
       },
 
+      /** Executes a raw SQL write statement inside the tenant's RLS transaction. */
+      async $tenantExecuteRaw(sql: Prisma.Sql): Promise<number> {
+        return runInTenantTx(base, normalizedTenantId, (tx) => tx.$executeRaw(sql));
+      },
+
       /** Runs an interactive multi-step transaction under the tenant's RLS context. */
       async $tenantTransaction<T>(
         fn: (tx: Prisma.TransactionClient) => Promise<T>,
+        options?: TenantTransactionOptions,
       ): Promise<T> {
-        return runInTenantTx(base, normalizedTenantId, fn);
+        return runInTenantTx(base, normalizedTenantId, fn, options);
       },
+    },
+  });
+
+  return new Proxy(extended, {
+    get(target, prop, receiver) {
+      const blocked = BLOCKED_RAW_SQL_HANDLERS.get(prop);
+      if (blocked) return blocked;
+      return Reflect.get(target, prop, receiver);
     },
   });
 }
 
-export type TenantDbClient = ReturnType<typeof createTenantClientWithBase>;
+type RawExtendedTenantClient = ReturnType<typeof createTenantClientWithBase>;
+
+export type TenantDbClient = Omit<
+  RawExtendedTenantClient,
+  '$queryRaw' | '$queryRawUnsafe' | '$executeRaw' | '$executeRawUnsafe'
+>;

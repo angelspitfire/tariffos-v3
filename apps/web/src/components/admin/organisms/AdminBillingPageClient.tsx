@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AdminPlanRecord, AdminTenantSummary } from '@tariffos/shared-types';
 import { Plus } from 'lucide-react';
 import { adminFetchJson } from '@/lib/admin/admin-fetch';
-import { createBillingActivationAdapter } from '@/lib/funnel/billing-port';
+import { createAdminBillingClient } from '@/lib/admin/admin-billing-client';
 import { RecordManualPaymentModal } from '../molecules/RecordManualPaymentModal';
 import { AdminBillingQueue } from './AdminBillingQueue';
 
@@ -14,10 +14,7 @@ export function AdminBillingPageClient() {
   const [tenants, setTenants] = useState<AdminTenantSummary[]>([]);
   const [plans, setPlans] = useState<AdminPlanRecord[]>([]);
 
-  const adminPort = useMemo(
-    () => createBillingActivationAdapter({ adminMode: true }),
-    [],
-  );
+  const billingClient = useMemo(() => createAdminBillingClient(), []);
 
   const loadMeta = useCallback(async () => {
     try {
@@ -49,7 +46,7 @@ export function AdminBillingPageClient() {
         </button>
       </div>
 
-      <AdminBillingQueue key={refreshKey} billingPort={adminPort} />
+      <AdminBillingQueue key={refreshKey} billingPort={billingClient} />
 
       {modalOpen && (
         <RecordManualPaymentModal

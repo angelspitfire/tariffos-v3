@@ -2,6 +2,7 @@ export {
   classifyInvoiceBatch,
   type GroundingBudget,
 } from './lib/pipeline/orchestrator.js';
+export * from './application/index.js';
 export { createQueryRewriter } from './adapters/query-rewriter-adapter.js';
 export {
   calculateDeterministicDuties,
@@ -17,6 +18,11 @@ export {
   type DutyEngineResult,
 } from './lib/pipeline/duties.js';
 export * from './domain/ports/index.js';
+export {
+  createAiStructuredExtractionAdapter,
+  InMemoryStructuredExtractionAdapter,
+  type AiStructuredExtractionOptions,
+} from './adapters/ai-structured-extraction.js';
 export * from './lib/document-ingestion/index.js';
 export * from './lib/merceology-gate/index.js';
 export * from './lib/pipeline/duty-v2-types.js';
@@ -142,6 +148,7 @@ export {
   runRgiWithLlm,
   type RgiLlmRuntimeOverride,
 } from './adapters/rgi-llm-adapter.js';
+export { createMerceologyGateEvaluator } from './adapters/merceology-gate-llm-adapter.js';
 export { chapterToSectionPath } from './lib/pipeline/hs-sections.js';
 export {
   searchParallelFast,
@@ -169,13 +176,6 @@ export {
   type EvalFailureInput,
   type EvalFailureStage,
 } from './lib/pipeline/eval-failure.js';
-export {
-  ExtractedInvoiceDocumentSchema,
-  extractInvoiceItemsWithLlm,
-  shouldUseLlmInvoiceExtraction,
-  type ExtractedInvoiceBatch,
-  type ExtractInvoiceLlmInput,
-} from './adapters/invoice-llm-extractor.js';
 export {
   extractPdfPagesFromBuffer,
   type PdfPagesExtractionResult,

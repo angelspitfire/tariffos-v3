@@ -10,12 +10,14 @@ import { isCloudModeEnabled } from '@/lib/runtime-config';
 
 function toPipelineResult(lines: ClassificationLinePayload[]): BatchPipelineResult {
   let blockedByPreGate = 0;
+  let pendingMerceology = 0;
   let tier0Hits = 0;
   let tier1Hits = 0;
   let tier2Hits = 0;
 
   for (const line of lines) {
     if (line.tierUsed === 'pre_gate_blocked') blockedByPreGate += 1;
+    else if (line.tierUsed === 'pending_merceology') pendingMerceology += 1;
     else if (line.tierUsed === 'tier0_sku') tier0Hits += 1;
     else if (line.tierUsed === 'tier1_fast') tier1Hits += 1;
     else tier2Hits += 1;
@@ -27,6 +29,7 @@ function toPipelineResult(lines: ClassificationLinePayload[]): BatchPipelineResu
       totalLines: lines.length,
       uniqueItems: lines.length,
       blockedByPreGate,
+      pendingMerceology,
       tier0Hits,
       tier1Hits,
       tier2Hits,

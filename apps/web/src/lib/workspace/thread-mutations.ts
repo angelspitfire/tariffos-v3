@@ -9,6 +9,13 @@ import { normalizeSkuKey } from './persistence';
 import { getInitials } from './thread-meta';
 import { deriveThreadProcessSnapshot } from './thread-process-meta';
 import type { WorkspaceMessage, WorkspaceThread } from './types';
+import type { BatchItemConfirmation } from './types';
+import {
+  applyOverlayToMessages,
+  extractOverlayFromThread,
+  mergeThreadOverlays,
+  type ThreadOperatorOverlay,
+} from './workspace-overlay';
 
 function withDerivedProcessFields(thread: WorkspaceThread): WorkspaceThread {
   const snap = deriveThreadProcessSnapshot(thread);
@@ -63,11 +70,13 @@ export function updateDossierInThread(
 export function updateBatchItemInThread(
   thread: WorkspaceThread,
   lineNumber: number,
-  update: { hsCode: string; adValoremPercent: number; legalRegime: string; answers: Record<string, string> },
+  update: BatchItemConfirmation,
+  targetMessageId?: string | null,
 ): WorkspaceThread {
   const messages = [...thread.messages];
   for (let i = messages.length - 1; i >= 0; i -= 1) {
     const msg = messages[i];
+    if (targetMessageId && msg.id !== targetMessageId) continue;
     if (!msg.envelope?.canvasComponents.some((c) => c.type === 'batch_manifest')) continue;
     messages[i] = {
       ...msg,
@@ -80,7 +89,16 @@ export function updateBatchItemInThread(
                 ...comp,
                 items: comp.items.map((item) =>
                   item.lineNumber === lineNumber
-                    ? { ...item, hsCode: update.hsCode, adValoremPercent: update.adValoremPercent, legalRegime: update.legalRegime, operatorAnswers: update.answers, status: 'classified' as const, workflowItemState: 'classified' as const }
+                    ? {
+                        ...item,
+                        hsCode: update.hsCode,
+                        adValoremPercent: update.adValoremPercent,
+                        legalRegime: update.legalRegime,
+                        operatorAnswers: update.answers,
+                        ...(update.merceologicalSheet ? { merceologicalSheet: update.merceologicalSheet } : {}),
+                        status: 'classified' as const,
+                        workflowItemState: 'classified' as const,
+                      }
                     : item,
                 ),
               },
@@ -129,16 +147,18 @@ export function attachEveSessionToThread(existing: WorkspaceThread | null, threa
   return existing.eveSessionId === eveSessionId ? existing : { ...existing, eveSessionId, updatedAt: now };
 }
 
-/** Merges synced streaming Eve turns into a thread while preserving durable sessionId, batch messages, and author attribution. */
+/** Merges synced streaming Eve turns into a thread while preserving durable sessionId, batch messages, operator overlay, and author attribution. */
 export function mergeSyncedMessagesIntoThread(
   existing: WorkspaceThread | null,
   threadId: string,
   synced: readonly WorkspaceMessage[],
   jurisdictionId: string,
   author?: { userId?: string; fullName?: string },
+  explicitOverlay?: ThreadOperatorOverlay,
 ): WorkspaceThread {
   const syncedIds = new Set(synced.map((m) => m.id));
   const existingMsgById = new Map((existing?.messages ?? []).map((m) => [m.id, m]));
+  const combinedOverlay = mergeThreadOverlays(extractOverlayFromThread(existing), explicitOverlay);
   const attributedSynced = synced.map((m) => {
     const prev = existingMsgById.get(m.id);
     if (prev?.authorName || m.authorName || m.role !== 'user' || !author?.fullName) {
@@ -147,7 +167,8 @@ export function mergeSyncedMessagesIntoThread(
     return { ...m, ...(author.userId ? { authorUserId: author.userId } : {}), authorName: author.fullName, authorInitials: getInitials(author.fullName) };
   });
   const preservedBatch = (existing?.messages ?? []).filter((m) => (m.id.startsWith('msg-batch-') || m.id.startsWith('batch-')) && !syncedIds.has(m.id));
-  const messages = [...attributedSynced, ...preservedBatch].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const mergedMessages = [...attributedSynced, ...preservedBatch].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const messages = applyOverlayToMessages(mergedMessages, combinedOverlay);
   const firstUser = messages.find((m) => m.role === 'user' && m.text.trim());
   const firstVerdict = messages.map((m) => m.envelope?.inlineComponents.find((c) => c.type === 'verdict')).find(Boolean);
   const title = firstVerdict?.description?.slice(0, 56) || firstUser?.text.trim().slice(0, 56) || existing?.title || 'Nueva consulta';

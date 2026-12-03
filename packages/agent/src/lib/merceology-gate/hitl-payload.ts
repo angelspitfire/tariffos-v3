@@ -1,4 +1,5 @@
 import type { ClassificationLinePayload } from '@tariffos/shared-types';
+import { buildMerceologicalSheet } from '../pipeline/merceological-hitl.js';
 import type { InvoiceItemInput, TariffCandidateRecord } from '../pipeline/types.js';
 import { evaluateBranchSplitGate } from './branch-split-gate.js';
 import { evaluateLexicalMerceologyGuard } from './lexical-merceology-guard.js';
@@ -46,15 +47,20 @@ export function buildMerceologyHitlPayload(
       ivaAmount: 0,
       unit: item.unit ?? 'u',
     },
-    tierUsed: 'pre_gate_blocked',
+    tierUsed: 'pending_merceology',
     verifiedAgainstDb: false,
     modelUsed: 'merceology-sufficiency-gate',
+    merceologicalSheet: buildMerceologicalSheet({
+      description: item.description,
+      competingCandidatesCount: verdict.candidateBranchesCount,
+    }),
     merceologyGate: {
       status: verdict.status,
       safeLockedPrefix: verdict.safeLockedPrefix,
       blockingReason: verdict.blockingReason,
       missingAxes: verdict.missingAxes,
       requestDatasheetUpload: verdict.requestDatasheetUpload,
+      questions: verdict.questions,
     },
   };
 }

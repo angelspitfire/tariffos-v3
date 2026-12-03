@@ -61,6 +61,7 @@ export const A2UIBatchItemSchema = z.object({
   legalRegime: z.string(),
   status: z.enum(['classified', 'needs_review']),
   workflowItemState: z.enum(['classified', 'proposed_review']).optional(),
+  merceologyStatus: z.literal('PENDING_MERCEOLOGY').optional(),
   notes: z.string().optional(),
   confidenceLevel: z.enum(['Alto', 'Medio', 'Bajo']).optional(),
   confidencePct: z.number().optional(),

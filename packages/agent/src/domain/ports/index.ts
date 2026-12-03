@@ -1,7 +1,8 @@
-export type {
-  FiscalContextResolverPort,
-  ResolveExchangeRateParams,
-  ResolveScheduleParams,
+export {
+  InMemoryFiscalContextResolver,
+  type FiscalContextResolverPort,
+  type ResolveExchangeRateParams,
+  type ResolveScheduleParams,
 } from './fiscal-context.port.js';
 export type {
   PdfPageRendererPort,
@@ -27,5 +28,4 @@ export {
   type BatchProgressEvent,
   type BatchProgressStage,
   type ProgressChannelPort,
-  type PublishProgressOptions,
 } from './progress-channel.port.js';

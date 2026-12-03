@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import { prisma, recordAdminAudit, type Prisma } from '@tariffos/database';
 import { parseJsonBody, requireAdmin } from '@/lib/admin/http-helpers';
-import { appendOfflineAudit } from '@/lib/admin/offline-store';
+import { getAdminStore } from '@/lib/admin/store';
 import { fetchBcvRates } from '@/lib/bcv/client';
 import { MAX_VALID_RATE, MIN_VALID_RATE, type BcvRateQuote } from '@/lib/bcv/parser';
 import {
@@ -9,7 +8,6 @@ import {
   listRecentExchangeRates,
   persistBcvRates,
 } from '@/lib/bcv/sync-service';
-import { isCloudModeEnabled } from '@/lib/runtime-config';
 
 const SyncBodySchema = z
   .object({
@@ -62,25 +60,14 @@ export async function POST(request: Request): Promise<Response> {
 
   const result = await persistBcvRates(quotes, { force: isManual || Boolean(input.force) });
 
-  const auditEntry = {
-    actorUserId: guard.context.userId,
-    actorEmail: guard.context.userEmail,
-    actorRole: guard.context.role,
+  await getAdminStore().recordAuditEvent({
+    actor: guard.context,
     action: isManual ? 'exchange_rate.manual_override' : 'exchange_rate.synced',
     targetType: 'exchange_rate',
     targetId: result.saved.map((r) => `${r.pair}:${r.valueDate}`).join(',') || 'none',
     reason: input.manual?.reason ?? 'Sincronización oficial BCV',
     afterState: result,
-  };
-
-  if (!isCloudModeEnabled()) {
-    appendOfflineAudit({ ...auditEntry, tenantId: null, beforeState: null });
-  } else {
-    await recordAdminAudit(prisma, {
-      ...auditEntry,
-      afterState: structuredClone(result) as unknown as Prisma.InputJsonValue,
-    });
-  }
+  });
 
   return Response.json({ ok: true, ...result }, { status: 200 });
 }

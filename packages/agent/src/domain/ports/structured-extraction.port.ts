@@ -2,7 +2,7 @@ import type { ExtractedCommercialInvoice } from '../../lib/document-ingestion/in
 
 export interface RenderedPdfPage {
   pageNumber: number;
-  mimeType: 'image/png' | 'image/jpeg';
+  mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
   base64Data: string;
 }
 

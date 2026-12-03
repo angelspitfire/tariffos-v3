@@ -26,16 +26,11 @@ export const BatchProgressEventSchema = z.object({
 export type BatchProgressStage = z.infer<typeof BatchProgressStageSchema>;
 export type BatchProgressEvent = z.infer<typeof BatchProgressEventSchema>;
 
-export interface PublishProgressOptions {
-  stepId?: string;
-}
-
 /**
- * Provider-agnostic hexagonal port for streaming durable workflow progress
- * (implemented by Inngest Realtime, Supabase Realtime Broadcast, or SSE).
+ * Provider-agnostic hexagonal port for streaming durable workflow progress.
  */
 export interface ProgressChannelPort {
-  publish(event: BatchProgressEvent, options?: PublishProgressOptions): Promise<void>;
+  publish(event: BatchProgressEvent): Promise<void>;
 }
 
 /** Deterministic in-memory adapter for unit tests and offline mode. */

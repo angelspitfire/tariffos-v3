@@ -14,7 +14,7 @@ import { DossierApprovalBar } from '../molecules/DossierApprovalBar';
 import { ProcessActivityStrip } from '../molecules/ProcessActivityStrip';
 import { SettingsTeamTab } from '../molecules/SettingsTeamTab';
 import { SidebarAccountFooter } from '../molecules/SidebarAccountFooter';
-import { WorkspaceMessageBubble } from '../molecules/WorkspaceMessageBubble';
+import { WorkspaceMessageBubble } from '../organisms/WorkspaceMessageBubble';
 import { ProcessHubView } from '../organisms/ProcessHubView';
 
 vi.mock('next/navigation', () => ({

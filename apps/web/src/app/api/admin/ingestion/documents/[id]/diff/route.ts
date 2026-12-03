@@ -1,7 +1,5 @@
-import { computeDraftDiff, prisma } from '@tariffos/database';
 import { requireAdmin } from '@/lib/admin/http-helpers';
-import { computeOfflineDraftDiff } from '@/lib/admin/ingestion-offline-store';
-import { isCloudModeEnabled } from '@/lib/runtime-config';
+import { getAdminStore } from '@/lib/admin/store';
 
 export async function GET(
   _request: Request,
@@ -11,21 +9,8 @@ export async function GET(
   if (!guard.ok) return guard.response;
 
   const { id } = await context.params;
-
-  try {
-    if (!isCloudModeEnabled()) {
-      return Response.json(
-        { mode: 'offline', diff: computeOfflineDraftDiff(id) },
-        { status: 200 },
-      );
-    }
-
-    const diff = await computeDraftDiff(prisma, id);
-    return Response.json({ mode: 'cloud', diff }, { status: 200 });
-  } catch (err) {
-    return Response.json(
-      { error: err instanceof Error ? err.message : 'Draft not found' },
-      { status: 404 },
-    );
-  }
+  const store = getAdminStore();
+  const result = await store.getIngestionDraftDiff(id);
+  if (!result.ok) return Response.json({ error: result.error }, { status: result.status });
+  return Response.json({ mode: store.mode, diff: result.data }, { status: 200 });
 }

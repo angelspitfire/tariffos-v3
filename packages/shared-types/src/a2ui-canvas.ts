@@ -126,6 +126,7 @@ export const A2UIDossierComponentSchema = z.object({
   unresolved: z.array(z.string()).optional(),
   webSources: z.array(GroundingSourceSchema).optional(),
   merceologicalSheet: A2UIMerceologicalSheetSchema.optional(),
+  merceologyStatus: z.literal('PENDING_MERCEOLOGY').optional(),
   reviewStatus: DossierReviewStatusSchema.optional(),
   agentReviewTrigger: AgentReviewTriggerSchema.optional(),
   approvalMeta: DossierApprovalMetaSchema.optional(),

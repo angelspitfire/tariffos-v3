@@ -69,6 +69,27 @@ export function useWorkspaceCanvasController({
     openFromAppRef.current = openFromApp;
   }, [openFromApp]);
 
+  const selectTab = useCallback((key: string) => {
+    tabs.selectTab(key);
+    const target = canvasArtifacts.find((a) => a.key === key);
+    if (target) {
+      setSelectedCanvasMsgId(target.messageId);
+      setActiveTab(target.kind);
+    }
+  }, [canvasArtifacts, setActiveTab, setSelectedCanvasMsgId, tabs]);
+
+  const closeTab = useCallback((key: string) => {
+    const prevTabs = tabs.openTabs;
+    const idx = prevTabs.findIndex((t) => t.key === key);
+    tabs.closeTab(key);
+    if (idx !== -1 && tabs.activeArtifact?.key === key) {
+      const remaining = prevTabs.filter((t) => t.key !== key);
+      const next = remaining[idx - 1] ?? remaining[idx] ?? null;
+      setSelectedCanvasMsgId(next && !next.pending ? next.messageId : null);
+      if (next && !next.pending) setActiveTab(next.kind);
+    }
+  }, [setActiveTab, setSelectedCanvasMsgId, tabs]);
+
   const showCanvasFor = useCallback((messageId: string | null, tab: CanvasTabType) => {
     openFromApp(messageId, mapCanvasTabToArtifactKind(tab));
   }, [openFromApp]);
@@ -82,6 +103,6 @@ export function useWorkspaceCanvasController({
     canvasArtifacts, openTabs: tabs.openTabs, activeArtifact: tabs.activeArtifact, activePending,
     isGeneratingInCanvas: pendingArtifacts.length > 0, activeComponents, activeMessageId,
     unseenKeys: tabs.unseenKeys, readyAlertCount: tabs.readyAlertCount,
-    selectTab: tabs.selectTab, closeTab: tabs.closeTab, openFromApp, showCanvasFor, toggleFromHeader,
+    selectTab, closeTab, openFromApp, showCanvasFor, toggleFromHeader,
   };
 }

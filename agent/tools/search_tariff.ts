@@ -18,7 +18,7 @@ export default defineTool({
     },
   },
   async execute({ countryCode, query }) {
-    const { createPrismaPipelinePorts } = await import('../../apps/web/src/lib/agent/prisma-ports');
+    const { createPrismaPipelinePorts } = await import('@tariffos/runtime');
     const ports = createPrismaPipelinePorts();
     const candidates = await ports.searchTariffCandidates(countryCode, query);
     return { candidates };

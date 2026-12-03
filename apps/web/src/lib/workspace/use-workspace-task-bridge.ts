@@ -14,6 +14,7 @@ interface UseWorkspaceTaskBridgeParams {
   analyticsOpen: boolean;
   showDemoFallback: boolean;
   batchBanner: BatchBannerState | null;
+  batchBanners?: readonly BatchBannerState[];
   bindEveSessionId: (sessionId: string, explicitThreadId?: string) => string;
   syncChatMessages: (synced: readonly WorkspaceMessage[], latestCanvasMsgId: string | null, explicitThreadId?: string) => string;
   onJumpToThread: (id: string) => void;
@@ -23,7 +24,7 @@ interface UseWorkspaceTaskBridgeParams {
 
 /** Coordinates active & background Eve task slots, unified live indicators, and completion toasts. */
 export function useWorkspaceTaskBridge({
-  threads, visibleThreads, activeThreadId, analyticsOpen, showDemoFallback, batchBanner,
+  threads, visibleThreads, activeThreadId, analyticsOpen, showDemoFallback, batchBanner, batchBanners,
   bindEveSessionId, syncChatMessages, onJumpToThread, onBatchQueued, pushToast,
 }: UseWorkspaceTaskBridgeParams) {
   const jumpRef = useRef(onJumpToThread);
@@ -58,8 +59,8 @@ export function useWorkspaceTaskBridge({
   }, [activateNewThread, activateThread, activeSlotThreadId, activeThreadId, showDemoFallback, threads]);
 
   const liveTasks = useMemo(
-    () => buildUnifiedLiveTasks(taskPool.slots, visibleThreads, batchBanner, activeThreadId),
-    [activeThreadId, batchBanner, taskPool.slots, visibleThreads],
+    () => buildUnifiedLiveTasks(taskPool.slots, visibleThreads, batchBanners ?? batchBanner, activeThreadId),
+    [activeThreadId, batchBanner, batchBanners, taskPool.slots, visibleThreads],
   );
   const liveTaskByThreadId = useMemo(() => {
     const map = new Map<string, UnifiedLiveTask>();

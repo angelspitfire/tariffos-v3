@@ -5,13 +5,14 @@ const mocks = vi.hoisted(() => ({
   classifyThreadIntent: vi.fn(),
   defaultProvider: vi.fn(),
   findMany: vi.fn(),
-  findUnique: vi.fn(),
+  findFirst: vi.fn(),
   deleteMany: vi.fn(),
   groupBy: vi.fn(),
   transaction: vi.fn(),
   txUpsert: vi.fn(),
   txMsgDeleteMany: vi.fn(),
   txMsgCreateMany: vi.fn(),
+  forSystem: vi.fn(),
 }));
 
 vi.mock('@/lib/agent/cloud-session', () => ({
@@ -27,7 +28,7 @@ vi.mock('@tariffos/database', () => {
   const mockPrisma = {
     classificationSession: {
       findMany: mocks.findMany,
-      findUnique: mocks.findUnique,
+      findFirst: mocks.findFirst,
       deleteMany: mocks.deleteMany,
       groupBy: mocks.groupBy,
     },
@@ -38,7 +39,7 @@ vi.mock('@tariffos/database', () => {
     prisma: mockPrisma,
     db: {
       forTenant: () => mockPrisma,
-      forSystem: () => mockPrisma,
+      forSystem: mocks.forSystem,
     },
   };
 });
@@ -218,7 +219,7 @@ describe('/api/workspace/threads', () => {
   });
 
   it('upserts thread, derives/stores System 1 triage when omitted, and blocks cross-tenant overwrites', async () => {
-    mocks.findUnique.mockResolvedValueOnce({ tenantId: 'other-tenant' });
+    mocks.findFirst.mockResolvedValueOnce({ tenantId: 'other-tenant' });
     const forbidden = await PUT(
       new Request('http://localhost/api/workspace/threads', {
         method: 'PUT',
@@ -236,7 +237,28 @@ describe('/api/workspace/threads', () => {
     );
     expect(forbidden.status).toBe(403);
 
-    mocks.findUnique.mockResolvedValueOnce({ tenantId: 't-1', createdByUserId: 'u-1', processKind: 'quick_lookup' });
+    mocks.findFirst.mockResolvedValueOnce(null);
+    mocks.txUpsert.mockRejectedValueOnce(Object.assign(new Error('Unique constraint'), { code: 'P2002' }));
+    const collisionForbidden = await PUT(
+      new Request('http://localhost/api/workspace/threads', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: 'thr-other-owned',
+          title: 'X',
+          jurisdictionId: 've-seniat',
+          status: 'regular',
+          processKind: 'single_ruling',
+          messages: [],
+          createdAt: '2026-11-26T10:00:00Z',
+          updatedAt: '2026-11-26T10:00:00Z',
+        }),
+      }),
+    );
+    expect(collisionForbidden.status).toBe(403);
+    expect(mocks.forSystem).not.toHaveBeenCalled();
+
+    mocks.findFirst.mockResolvedValueOnce({ tenantId: 't-1', createdByUserId: 'u-1', processKind: 'quick_lookup' });
     const ok = await PUT(
       new Request('http://localhost/api/workspace/threads', {
         method: 'PUT',

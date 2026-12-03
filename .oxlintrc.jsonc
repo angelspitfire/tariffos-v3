@@ -132,6 +132,52 @@
       }
     },
     {
+      "files": ["agent/**/*.ts", "packages/**/*.ts", "packages/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["**/apps/web/**", "../apps/web/**", "../../apps/web/**"],
+                "message": "Shared packages and Eve agent must import from @tariffos/runtime or @tariffos/agent, never across into apps/web."
+              },
+              {
+                "group": ["@assistant-ui/*"],
+                "message": "Import @assistant-ui/* only inside apps/web/src/components/workspace/**, apps/web/src/lib/workspace/**, or apps/web/src/lib/runtime-config.ts."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/agent/src/**/*.ts"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@tariffos/database",
+                "message": "packages/agent must stay pure domain/application logic; wire Prisma ports in @tariffos/runtime or apps/web."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["**/apps/web/**", "../apps/web/**", "../../apps/web/**"],
+                "message": "packages/agent must never import from apps/web."
+              },
+              {
+                "group": ["@assistant-ui/*"],
+                "message": "packages/agent must never import @assistant-ui/*."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["**/*.test.ts", "**/*.test.tsx", "**/__tests__/**", "**/__mocks__/**"],
       "rules": {
         "typescript/no-explicit-any": "off",

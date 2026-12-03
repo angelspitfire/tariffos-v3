@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   resolveCloudTenantContext: vi.fn(),
-  findUnique: vi.fn(),
+  findFirst: vi.fn(),
   update: vi.fn(),
   tenantFindUnique: vi.fn(),
+  forSystem: vi.fn(),
 }));
 
 vi.mock('@/lib/agent/cloud-session', () => ({
@@ -14,7 +15,7 @@ vi.mock('@/lib/agent/cloud-session', () => ({
 vi.mock('@tariffos/database', () => {
   const mockPrisma = {
     classificationSession: {
-      findUnique: mocks.findUnique,
+      findFirst: mocks.findFirst,
       update: mocks.update,
     },
     tenant: {
@@ -25,7 +26,7 @@ vi.mock('@tariffos/database', () => {
     prisma: mockPrisma,
     db: {
       forTenant: () => mockPrisma,
-      forSystem: () => mockPrisma,
+      forSystem: mocks.forSystem,
     },
   };
 });
@@ -43,22 +44,23 @@ describe('/api/workspace/threads/[id]', () => {
   });
 
   it('returns 404 when missing and 403 when session belongs to another tenant', async () => {
-    mocks.findUnique.mockResolvedValueOnce(null);
+    mocks.findFirst.mockResolvedValueOnce(null);
     const missing = await GET(new Request('http://localhost/api/workspace/threads/missing'), {
       params: Promise.resolve({ id: 'missing' }),
     });
     expect(missing.status).toBe(404);
 
-    mocks.findUnique.mockResolvedValueOnce({ id: 'thr-other', tenantId: 't-other' });
+    mocks.findFirst.mockResolvedValueOnce({ id: 'thr-other', tenantId: 't-other' });
     const forbidden = await GET(new Request('http://localhost/api/workspace/threads/thr-other'), {
       params: Promise.resolve({ id: 'thr-other' }),
     });
     expect(forbidden.status).toBe(403);
+    expect(mocks.forSystem).not.toHaveBeenCalled();
   });
 
   it('hydrates full messages on GET for an authorized tenant session', async () => {
     const now = new Date('2026-11-28T10:00:00Z');
-    mocks.findUnique.mockResolvedValueOnce({
+    mocks.findFirst.mockResolvedValueOnce({
       id: 'thr-1',
       tenantId: 't-1',
       title: 'Válvula industrial',
@@ -102,7 +104,7 @@ describe('/api/workspace/threads/[id]', () => {
   });
 
   it('patches targeted metadata without rewriting ChatMessage and enforces tenant ownership', async () => {
-    mocks.findUnique.mockResolvedValueOnce({ id: 'thr-2', tenantId: 'other-tenant', description: '{}' });
+    mocks.findFirst.mockResolvedValueOnce({ id: 'thr-2', tenantId: 'other-tenant', description: '{}' });
     const forbidden = await PATCH(
       new Request('http://localhost/api/workspace/threads/thr-2', {
         method: 'PATCH',
@@ -114,7 +116,7 @@ describe('/api/workspace/threads/[id]', () => {
     expect(forbidden.status).toBe(403);
 
     const now = new Date('2026-11-28T11:00:00Z');
-    mocks.findUnique.mockResolvedValueOnce({
+    mocks.findFirst.mockResolvedValueOnce({
       id: 'thr-1',
       tenantId: 't-1',
       description: JSON.stringify({ jurisdictionId: 've-seniat', status: 'regular', eveSessionId: 'eve-1' }),
@@ -184,7 +186,7 @@ describe('/api/workspace/threads/[id]', () => {
       ok: true,
       context: { userId: 'u-rev', userEmail: 'carlos@agencia.ve', tenantId: 't-1', role: 'REVIEWER' },
     });
-    mocks.findUnique.mockResolvedValueOnce({
+    mocks.findFirst.mockResolvedValueOnce({
       id: 'thr-1',
       tenantId: 't-1',
       description: JSON.stringify({ jurisdictionId: 've-seniat', status: 'regular', events: [] }),

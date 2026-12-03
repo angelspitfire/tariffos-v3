@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { A2UIEnvelopeSchema } from '@tariffos/shared-types';
 import { calculateDeterministicDuties } from '../duty-engine';
 import { resolveInitialDossierReview } from '../dossier-approval-policy';
-import { classifyOffline } from '../offline-classifier';
-import { getJurisdictionById } from '../jurisdictions';
+import { createReadOnlyDemoThread } from '../demo-readonly-thread';
 
 describe('workspace domain engines', () => {
   it('computes deterministic CIF duties, VAT, and landed cost for Venezuela', () => {
@@ -58,30 +57,10 @@ describe('workspace domain engines', () => {
     expect(resolved.agentReviewTrigger?.missingFields).toEqual(['Potencia nominal en kW']);
   });
 
-  it('produces valid A2UI envelopes in offline mode for individual, ambiguous HITL, and batch inputs', () => {
-    const jur = getJurisdictionById('ve-seniat');
-
-    const single = classifyOffline({
-      query: 'Ecógrafo portátil Doppler a color con 2 transductores',
-      jurisdiction: jur,
-    });
-    expect(A2UIEnvelopeSchema.safeParse(single).success).toBe(true);
-    expect(single.classificationStatus).toBe('classified');
-
-    const ambiguous = classifyOffline({
-      query: 'Motor eléctrico trifásico para bomba industrial',
-      jurisdiction: jur,
-    });
-    expect(A2UIEnvelopeSchema.safeParse(ambiguous).success).toBe(true);
-    expect(ambiguous.workflowState).toBe('needs_input');
-    expect(ambiguous.decision?.tentativeProposal?.hsCode).toBeTruthy();
-
-    const batch = classifyOffline({
-      query: 'Clasificar en lote factura comercial con 4 ítems de kit solar',
-      jurisdiction: jur,
-      isBatchHint: true,
-    });
-    expect(A2UIEnvelopeSchema.safeParse(batch).success).toBe(true);
-    expect(batch.canvasComponents.some((c) => c.type === 'batch_manifest')).toBe(true);
+  it('provides a valid static read-only demo thread envelope without offline classifier mocks', () => {
+    const demo = createReadOnlyDemoThread();
+    const assistantMsg = demo.messages.find((m) => m.role === 'assistant');
+    expect(A2UIEnvelopeSchema.safeParse(assistantMsg?.envelope).success).toBe(true);
+    expect(assistantMsg?.envelope?.classificationStatus).toBe('classified');
   });
 });

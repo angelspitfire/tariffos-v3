@@ -45,13 +45,18 @@ function extractBearerToken(authorization: string | null): string | null {
   return match?.[1]?.trim() || null;
 }
 
+export interface SupabaseChannelAuthDeps {
+  readonly createServerClient?: typeof import('@supabase/ssr').createServerClient;
+  readonly createClient?: typeof import('@supabase/supabase-js').createClient;
+}
+
 /**
  * Authenticates incoming Eve channel requests via Supabase session cookies
  * or `Authorization: Bearer <jwt>` tokens.
  */
-export function createSupabaseChannelAuth(): (
-  req: Request,
-) => Promise<SessionAuthContext | null> {
+export function createSupabaseChannelAuth(
+  deps: SupabaseChannelAuthDeps = {},
+): (req: Request) => Promise<SessionAuthContext | null> {
   return async (req: Request): Promise<SessionAuthContext | null> => {
     const url = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL)?.trim();
     const anonKey = (
@@ -71,7 +76,8 @@ export function createSupabaseChannelAuth(): (
     }
 
     if (cookies.length > 0) {
-      const { createServerClient } = await import('@supabase/ssr');
+      const createServerClient =
+        deps.createServerClient ?? (await import('@supabase/ssr')).createServerClient;
       const supabase = createServerClient(url, anonKey, {
         cookies: {
           getAll: () => cookies,
@@ -85,7 +91,8 @@ export function createSupabaseChannelAuth(): (
     }
 
     if (bearerToken) {
-      const { createClient } = await import('@supabase/supabase-js');
+      const createClient =
+        deps.createClient ?? (await import('@supabase/supabase-js')).createClient;
       const supabase = createClient(url, anonKey, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
