@@ -15,11 +15,11 @@ vi.mock('@tariffos/database', () => ({
   },
 }));
 
-vi.mock('./product-master-embedding', () => ({
+vi.mock('../prisma-ports/product-master-embedding.js', () => ({
   searchProductMasterSemantic: mocks.searchProductMasterSemantic,
 }));
 
-import { findTenantSkuPrecedent } from './tier0-lookup';
+import { findTenantSkuPrecedent } from '../prisma-ports/tier0-lookup.js';
 
 describe('findTenantSkuPrecedent', () => {
   beforeEach(() => {

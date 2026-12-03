@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computeAvgTokensPerClassification,
   estimateTokenCostUsd,
-} from './llm-pricing';
+} from '../llm-pricing.js';
 
 describe('llm-pricing', () => {
   it('estimates USD cost from known OpenRouter model rates', () => {

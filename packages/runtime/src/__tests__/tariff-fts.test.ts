@@ -21,8 +21,8 @@ import {
   extractHsPrefixHint,
   extractSearchTerms,
   searchTariffCandidatesFts,
-} from './tariff-fts';
-import { allowsChapter98 } from './tariff-fts-terms';
+} from '../prisma-ports/tariff-fts.js';
+import { allowsChapter98 } from '../prisma-ports/tariff-fts-terms.js';
 
 describe('extractSearchTerms and buildSpanishOrTsQuery', () => {
   it('strips accents, punctuation, stopwords, and measurement noise words', () => {

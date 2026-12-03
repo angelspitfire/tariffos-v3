@@ -26,17 +26,15 @@ vi.mock('@tariffos/agent', async (importOriginal) => {
   };
 });
 
-vi.mock('@/lib/runtime-config', () => ({
-  isCloudModeEnabled: mocks.isCloudModeEnabled,
-}));
-
 import {
   getActiveLlmRuntimeConfig,
   invalidateLlmRuntimeConfigCache,
   resetLlmRuntimeConfig,
   saveLlmRuntimeConfig,
-  testLlmRuntimeConfig,
-} from './llm-settings';
+} from '../llm-runtime-config.js';
+import { testLlmRuntimeConfig } from '../llm-probe.js';
+
+const getCloud = () => mocks.isCloudModeEnabled();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -57,7 +55,7 @@ afterEach(() => {
 describe('llm-settings runtime resolution', () => {
   it('falls back to environment defaults when SystemSetting has no override', async () => {
     mocks.findUnique.mockResolvedValueOnce(null);
-    const active = await getActiveLlmRuntimeConfig();
+    const active = await getActiveLlmRuntimeConfig(getCloud);
     expect(active.source).toBe('env');
     expect(active.provider).toBe('nvidia');
     expect(active.model).toBe('nvidia/nemotron-3.5-super-vl-120b-a12b');
@@ -76,8 +74,8 @@ describe('llm-settings runtime resolution', () => {
       updatedAt: new Date('2026-11-26T00:00:00Z'),
     });
 
-    const first = await getActiveLlmRuntimeConfig();
-    const second = await getActiveLlmRuntimeConfig();
+    const first = await getActiveLlmRuntimeConfig(getCloud);
+    const second = await getActiveLlmRuntimeConfig(getCloud);
 
     expect(first.source).toBe('database');
     expect(first.provider).toBe('google');
@@ -89,10 +87,13 @@ describe('llm-settings runtime resolution', () => {
 
   it('rejects saving a provider whose server API key is not configured in cloud mode', async () => {
     await expect(
-      saveLlmRuntimeConfig({
-        provider: 'openrouter',
-        model: 'openai/gpt-4o-mini',
-      }),
+      saveLlmRuntimeConfig(
+        {
+          provider: 'openrouter',
+          model: 'openai/gpt-4o-mini',
+        },
+        getCloud,
+      ),
     ).rejects.toThrow(/OPENROUTER_API_KEY/i);
     expect(mocks.upsert).not.toHaveBeenCalled();
   });
@@ -105,11 +106,14 @@ describe('llm-settings runtime resolution', () => {
       updatedAt: new Date('2026-11-26T01:00:00Z'),
     });
 
-    const saved = await saveLlmRuntimeConfig({
-      provider: 'google',
-      model: 'gemini-2.5-flash',
-      deepModel: 'gemini-2.5-pro',
-    });
+    const saved = await saveLlmRuntimeConfig(
+      {
+        provider: 'google',
+        model: 'gemini-2.5-flash',
+        deepModel: 'gemini-2.5-pro',
+      },
+      getCloud,
+    );
 
     expect(mocks.upsert).toHaveBeenCalledTimes(1);
     expect(saved.after.provider).toBe('google');
@@ -124,7 +128,7 @@ describe('llm-settings runtime resolution', () => {
     });
     mocks.deleteMany.mockResolvedValueOnce({ count: 1 });
 
-    const res = await resetLlmRuntimeConfig();
+    const res = await resetLlmRuntimeConfig(getCloud);
     expect(mocks.deleteMany).toHaveBeenCalledWith({ where: { key: 'ai.runtime_config' } });
     expect(res.after.source).toBe('env');
     expect(res.after.provider).toBe('nvidia');
@@ -132,10 +136,13 @@ describe('llm-settings runtime resolution', () => {
 
   it('runs a live JSON smoke test and reports latency', async () => {
     mocks.generateJson.mockResolvedValueOnce({ ok: true, pong: 'tariffos' });
-    const probe = await testLlmRuntimeConfig({
-      provider: 'google',
-      model: 'gemini-2.5-flash',
-    });
+    const probe = await testLlmRuntimeConfig(
+      {
+        provider: 'google',
+        model: 'gemini-2.5-flash',
+      },
+      getCloud,
+    );
 
     expect(probe.ok).toBe(true);
     expect(probe.provider).toBe('google');

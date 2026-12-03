@@ -22,7 +22,7 @@ vi.mock('@tariffos/database', () => ({
   },
 }));
 
-import { searchTariffCandidatesVector } from './tariff-vector';
+import { searchTariffCandidatesVector } from '../prisma-ports/tariff-vector.js';
 
 describe('searchTariffCandidatesVector', () => {
   const originalEnv = { ...process.env };

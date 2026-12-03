@@ -1,6 +1,6 @@
 import { deflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { formatRowsToDelimitedText, parseXlsxBufferToRows } from './xlsx-parser';
+import { formatRowsToDelimitedText, parseXlsxBufferToRows } from '../batch/xlsx-parser.js';
 
 function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;

@@ -20,19 +20,19 @@ vi.mock('@tariffos/database', () => ({
   },
 }));
 
-vi.mock('./tariff-fts', () => ({
+vi.mock('../prisma-ports/tariff-fts.js', () => ({
   searchTariffCandidatesFts: mocks.ftsSearch,
 }));
 
-vi.mock('./tariff-vector', () => ({
+vi.mock('../prisma-ports/tariff-vector.js', () => ({
   searchTariffCandidatesVector: mocks.vectorSearch,
 }));
 
-vi.mock('./tier0-lookup', () => ({
+vi.mock('../prisma-ports/tier0-lookup.js', () => ({
   findTenantSkuPrecedent: mocks.findTenantSkuPrecedent,
 }));
 
-import { createPrismaPipelinePorts } from './prisma-ports';
+import { createPrismaPipelinePorts } from '../prisma-ports/prisma-ports.js';
 
 describe('createPrismaPipelinePorts', () => {
   beforeEach(() => {

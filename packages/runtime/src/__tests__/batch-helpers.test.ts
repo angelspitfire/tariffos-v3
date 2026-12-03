@@ -5,7 +5,7 @@ import {
   buildBatchSummary,
   chunkItems,
   parseBatchTextToItems,
-} from './batch-helpers';
+} from '../batch/batch-helpers.js';
 
 describe('Inngest batch helpers', () => {
   it('chunks items into deterministic micro-batches', () => {

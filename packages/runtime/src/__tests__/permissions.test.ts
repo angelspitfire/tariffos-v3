@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasAdminPermission, isPlatformAdminRole, normalizePlatformRole } from './permissions';
+import { hasAdminPermission, isPlatformAdminRole, normalizePlatformRole } from '../platform-role.js';
 
 describe('admin permissions RBAC matrix', () => {
   it('normalizes unknown or empty roles to user', () => {

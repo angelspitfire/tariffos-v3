@@ -26,7 +26,7 @@ import {
   saveProductMasterEmbedding,
   searchProductMasterSemantic,
   SEMANTIC_TIER0_THRESHOLD,
-} from './product-master-embedding';
+} from '../prisma-ports/product-master-embedding.js';
 
 describe('product-master-embedding', () => {
   const originalEnv = { ...process.env };

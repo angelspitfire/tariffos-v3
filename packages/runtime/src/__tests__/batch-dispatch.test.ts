@@ -14,38 +14,6 @@ const mocks = vi.hoisted(() => ({
   extractBatchItemsFromFile: vi.fn(),
 }));
 
-vi.mock('@/lib/admin/super-admin', () => ({
-  isSuperAdminUser: mocks.isSuperAdminUser,
-}));
-
-vi.mock('@/lib/inngest/client', () => ({
-  inngest: { send: mocks.inngestSend },
-}));
-
-vi.mock('@/lib/inngest/run-cloud-batch', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/inngest/run-cloud-batch')>();
-  return {
-    ...actual,
-    executeCloudBatchInline: mocks.executeCloudBatchInline,
-  };
-});
-
-vi.mock('@/lib/inngest/batch-storage', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/inngest/batch-storage')>();
-  return {
-    ...actual,
-    downloadBatchFileFromStorage: mocks.downloadBatchFileFromStorage,
-  };
-});
-
-vi.mock('@/lib/inngest/batch-file-extractor', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/inngest/batch-file-extractor')>();
-  return {
-    ...actual,
-    extractBatchItemsFromFile: mocks.extractBatchItemsFromFile,
-  };
-});
-
 vi.mock('@tariffos/database', () => {
   const mockPrisma = {
     filing: {
@@ -67,7 +35,15 @@ vi.mock('@tariffos/database', () => {
   };
 });
 
-import { dispatchBatchJob } from './batch-dispatch';
+import { dispatchBatchJob, type DispatchBatchJobDeps } from '../batch/batch-dispatch.js';
+
+const testDeps: DispatchBatchJobDeps = {
+  isSuperAdmin: mocks.isSuperAdminUser,
+  sendInngestEvent: mocks.inngestSend,
+  executeInline: mocks.executeCloudBatchInline,
+  downloadFile: mocks.downloadBatchFileFromStorage,
+  extractFile: mocks.extractBatchItemsFromFile,
+};
 
 describe('dispatchBatchJob', () => {
   const originalBatchMode = process.env.BATCH_EXECUTION_MODE;
@@ -86,20 +62,23 @@ describe('dispatchBatchJob', () => {
     mocks.sessionUpdateMany.mockResolvedValue({ count: 1 });
     mocks.inngestSend.mockResolvedValue({ ids: ['evt-1'] });
 
-    const res = await dispatchBatchJob({
-      filingId: 'fil-deferred-1',
-      tenantId: 'tenant-ve',
-      userId: 'user-1',
-      countryCode: 'VE',
-      deepMode: false,
-      cloudMode: true,
-      storageKey: 'tenant-ve/999-escaneado.pdf',
-      fileName: 'escaneado.pdf',
-      estimatedItems: 40,
-      threadId: 'thr-123',
-      eveSessionId: 'wrun_abc',
-      deferExtraction: true,
-    });
+    const res = await dispatchBatchJob(
+      {
+        filingId: 'fil-deferred-1',
+        tenantId: 'tenant-ve',
+        userId: 'user-1',
+        countryCode: 'VE',
+        deepMode: false,
+        cloudMode: true,
+        storageKey: 'tenant-ve/999-escaneado.pdf',
+        fileName: 'escaneado.pdf',
+        estimatedItems: 40,
+        threadId: 'thr-123',
+        eveSessionId: 'wrun_abc',
+        deferExtraction: true,
+      },
+      testDeps,
+    );
 
     expect(res.ok).toBe(true);
     if (!res.ok) return;
@@ -134,14 +113,17 @@ describe('dispatchBatchJob', () => {
   it('rejects cross-tenant storageKey before queuing with 403', async () => {
     process.env.BATCH_EXECUTION_MODE = 'inngest';
 
-    const res = await dispatchBatchJob({
-      tenantId: 'tenant-ve',
-      countryCode: 'VE',
-      deepMode: false,
-      cloudMode: true,
-      storageKey: 'other-tenant/999-secret.pdf',
-      deferExtraction: true,
-    });
+    const res = await dispatchBatchJob(
+      {
+        tenantId: 'tenant-ve',
+        countryCode: 'VE',
+        deepMode: false,
+        cloudMode: true,
+        storageKey: 'other-tenant/999-secret.pdf',
+        deferExtraction: true,
+      },
+      testDeps,
+    );
 
     expect(res).toEqual(
       expect.objectContaining({ ok: false, status: 403 }),
@@ -173,16 +155,19 @@ describe('dispatchBatchJob', () => {
       },
     });
 
-    const res = await dispatchBatchJob({
-      filingId: 'fil-inline-1',
-      tenantId: 'tenant-ve',
-      countryCode: 'VE',
-      deepMode: false,
-      cloudMode: true,
-      storageKey: 'tenant-ve/123-motores.csv',
-      fileName: 'motores.csv',
-      deferExtraction: true,
-    });
+    const res = await dispatchBatchJob(
+      {
+        filingId: 'fil-inline-1',
+        tenantId: 'tenant-ve',
+        countryCode: 'VE',
+        deepMode: false,
+        cloudMode: true,
+        storageKey: 'tenant-ve/123-motores.csv',
+        fileName: 'motores.csv',
+        deferExtraction: true,
+      },
+      testDeps,
+    );
 
     expect(res.ok).toBe(true);
     if (!res.ok) return;
@@ -201,17 +186,20 @@ describe('dispatchBatchJob', () => {
     mocks.filingUpsert.mockResolvedValue({ id: 'fil-sa-1' });
     mocks.inngestSend.mockResolvedValue({ ids: ['evt-sa'] });
 
-    const res = await dispatchBatchJob({
-      filingId: 'fil-sa-1',
-      tenantId: 'tenant-ve',
-      userId: 'super-admin-1',
-      countryCode: 'VE',
-      deepMode: false,
-      cloudMode: true,
-      storageKey: 'tenant-ve/1-sa.xlsx',
-      fileName: 'sa.xlsx',
-      deferExtraction: true,
-    });
+    const res = await dispatchBatchJob(
+      {
+        filingId: 'fil-sa-1',
+        tenantId: 'tenant-ve',
+        userId: 'super-admin-1',
+        countryCode: 'VE',
+        deepMode: false,
+        cloudMode: true,
+        storageKey: 'tenant-ve/1-sa.xlsx',
+        fileName: 'sa.xlsx',
+        deferExtraction: true,
+      },
+      testDeps,
+    );
 
     expect(res.ok).toBe(true);
     expect(mocks.inngestSend).toHaveBeenCalledWith(
@@ -230,17 +218,20 @@ describe('dispatchBatchJob', () => {
     mocks.filingUpdateMany.mockResolvedValue({ count: 1 });
     mocks.inngestSend.mockRejectedValueOnce(new Error('Inngest unavailable'));
 
-    const res = await dispatchBatchJob({
-      filingId: 'fil-err-1',
-      tenantId: 'tenant-ve',
-      userId: 'user-1',
-      countryCode: 'VE',
-      deepMode: false,
-      cloudMode: true,
-      storageKey: 'tenant-ve/2-fail.xlsx',
-      fileName: 'fail.xlsx',
-      deferExtraction: true,
-    });
+    const res = await dispatchBatchJob(
+      {
+        filingId: 'fil-err-1',
+        tenantId: 'tenant-ve',
+        userId: 'user-1',
+        countryCode: 'VE',
+        deepMode: false,
+        cloudMode: true,
+        storageKey: 'tenant-ve/2-fail.xlsx',
+        fileName: 'fail.xlsx',
+        deferExtraction: true,
+      },
+      testDeps,
+    );
 
     expect(res.ok).toBe(false);
     expect(mocks.filingUpdateMany).toHaveBeenCalledWith({
@@ -257,28 +248,34 @@ describe('dispatchBatchJob', () => {
     mocks.filingUpsert.mockResolvedValue({ id: 'batch-1' });
     mocks.inngestSend.mockResolvedValue({ ids: ['evt-1'] });
 
-    await dispatchBatchJob({
-      filingId: 'batch-111111',
-      tenantId: 'tenant-ve',
-      userId: 'user-1',
-      countryCode: 'VE',
-      deepMode: false,
-      cloudMode: true,
-      storageKey: 'tenant-ve/1-cotizacion.pdf',
-      fileName: 'Cotizacion Yawei R3.pdf',
-      deferExtraction: true,
-    });
-    await dispatchBatchJob({
-      filingId: 'batch-222222',
-      tenantId: 'tenant-ve',
-      userId: 'user-1',
-      countryCode: 'VE',
-      deepMode: false,
-      cloudMode: true,
-      storageKey: 'tenant-ve/2-cotizacion.pdf',
-      fileName: 'Cotizacion Yawei R3.pdf',
-      deferExtraction: true,
-    });
+    await dispatchBatchJob(
+      {
+        filingId: 'batch-111111',
+        tenantId: 'tenant-ve',
+        userId: 'user-1',
+        countryCode: 'VE',
+        deepMode: false,
+        cloudMode: true,
+        storageKey: 'tenant-ve/1-cotizacion.pdf',
+        fileName: 'Cotizacion Yawei R3.pdf',
+        deferExtraction: true,
+      },
+      testDeps,
+    );
+    await dispatchBatchJob(
+      {
+        filingId: 'batch-222222',
+        tenantId: 'tenant-ve',
+        userId: 'user-1',
+        countryCode: 'VE',
+        deepMode: false,
+        cloudMode: true,
+        storageKey: 'tenant-ve/2-cotizacion.pdf',
+        fileName: 'Cotizacion Yawei R3.pdf',
+        deferExtraction: true,
+      },
+      testDeps,
+    );
 
     const ref1 = mocks.filingUpsert.mock.calls[0]?.[0]?.create?.referenceId as string;
     const ref2 = mocks.filingUpsert.mock.calls[1]?.[0]?.create?.referenceId as string;

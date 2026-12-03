@@ -1,24 +1,5 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-const mocks = vi.hoisted(() => ({
-  createSignedUploadUrl: vi.fn(),
-  createBucket: vi.fn(),
-  download: vi.fn(),
-}));
-
-vi.mock('@/lib/supabase/admin', () => ({
-  createSupabaseAdminClient: () => ({
-    storage: {
-      createBucket: mocks.createBucket,
-      from: () => ({
-        createSignedUploadUrl: mocks.createSignedUploadUrl,
-        download: mocks.download,
-      }),
-    },
-  }),
-}));
-
 import {
   BATCH_INVOICES_BUCKET,
   BatchUploadUrlRequestSchema,
@@ -26,7 +7,23 @@ import {
   SIGNED_UPLOAD_THRESHOLD_BYTES,
   createBatchSignedUploadUrl,
   downloadBatchFileFromStorage,
-} from './batch-storage';
+} from '../batch/batch-storage.js';
+
+const mocks = vi.hoisted(() => ({
+  createSignedUploadUrl: vi.fn(),
+  createBucket: vi.fn(),
+  download: vi.fn(),
+}));
+
+const createMockSupabaseClient = (() => ({
+  storage: {
+    createBucket: mocks.createBucket,
+    from: () => ({
+      createSignedUploadUrl: mocks.createSignedUploadUrl,
+      download: mocks.download,
+    }),
+  },
+})) as unknown as NonNullable<Parameters<typeof createBatchSignedUploadUrl>[2]>;
 
 describe('batch-storage', () => {
   beforeEach(() => {
@@ -72,7 +69,11 @@ describe('batch-storage', () => {
       });
     mocks.createBucket.mockResolvedValueOnce({ error: null });
 
-    const res = await createBatchSignedUploadUrl('tenant-ve', 'Factura Abril (1).pdf');
+    const res = await createBatchSignedUploadUrl(
+      'tenant-ve',
+      'Factura Abril (1).pdf',
+      createMockSupabaseClient,
+    );
     expect(res.storageKey).toMatch(/^tenant-ve\/\d+-Factura_Abril__1_\.pdf$/);
     expect(res.signedUrl).toBe('https://storage.example/upload-token');
     expect(mocks.createBucket).toHaveBeenCalledWith(BATCH_INVOICES_BUCKET, {
@@ -83,10 +84,10 @@ describe('batch-storage', () => {
 
   it('downloads tenant-owned file as File and blocks cross-tenant or traversal keys with 403', async () => {
     await expect(
-      downloadBatchFileFromStorage('other-tenant/factura.pdf', 'tenant-ve'),
+      downloadBatchFileFromStorage('other-tenant/factura.pdf', 'tenant-ve', undefined, createMockSupabaseClient),
     ).rejects.toMatchObject({ status: 403 });
     await expect(
-      downloadBatchFileFromStorage('tenant-ve/../other/factura.pdf', 'tenant-ve'),
+      downloadBatchFileFromStorage('tenant-ve/../other/factura.pdf', 'tenant-ve', undefined, createMockSupabaseClient),
     ).rejects.toMatchObject({ status: 403 });
 
     mocks.download.mockResolvedValueOnce({
@@ -98,6 +99,7 @@ describe('batch-storage', () => {
       'tenant-ve/17000-factura.csv',
       'tenant-ve',
       'factura.csv',
+      createMockSupabaseClient,
     );
     expect(file).toBeInstanceOf(File);
     expect(file.name).toBe('factura.csv');

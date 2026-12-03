@@ -14,7 +14,7 @@ vi.mock('@tariffos/database', () => ({
   },
 }));
 
-import { isSuperAdminUser } from './super-admin';
+import { isSuperAdminUser } from '../tenant-auth.js';
 
 describe('super-admin detection', () => {
   const originalEnv = process.env.PLATFORM_ADMIN_EMAILS;

@@ -1,32 +1,15 @@
 // @vitest-environment node
 import type { ExtractedCommercialInvoice, StructuredExtractionPort } from '@tariffos/agent';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  BatchFileExtractionError,
+  extractBatchItemsFromFile,
+} from '../batch/batch-file-extractor.js';
 
 const mocks = vi.hoisted(() => ({
   extractPdfPagesFromBuffer: vi.fn(),
   getActiveLlmRuntimeConfig: vi.fn(),
 }));
-
-vi.mock('@tariffos/agent', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@tariffos/agent')>();
-  return {
-    ...actual,
-    extractPdfPagesFromBuffer: mocks.extractPdfPagesFromBuffer,
-  };
-});
-
-vi.mock('@/lib/admin/llm-settings', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/admin/llm-settings')>();
-  return {
-    ...actual,
-    getActiveLlmRuntimeConfig: mocks.getActiveLlmRuntimeConfig,
-  };
-});
-
-import {
-  BatchFileExtractionError,
-  extractBatchItemsFromFile,
-} from './batch-file-extractor';
 
 function makeInvoice(overrides?: Partial<ExtractedCommercialInvoice>): ExtractedCommercialInvoice {
   return {
@@ -109,6 +92,7 @@ describe('batch-file-extractor (DocumentIngestionPipeline v2 + StructuredExtract
     const out = await extractBatchItemsFromFile(pdfFile, {
       canUseLlm: true,
       structuredExtraction,
+      extractPdfPages: mocks.extractPdfPagesFromBuffer,
     });
 
     expect(structuredExtraction.extractFromText).toHaveBeenCalledTimes(1);
@@ -158,6 +142,7 @@ describe('batch-file-extractor (DocumentIngestionPipeline v2 + StructuredExtract
     const out = await extractBatchItemsFromFile(scannedPdf, {
       canUseLlm: true,
       structuredExtraction,
+      extractPdfPages: mocks.extractPdfPagesFromBuffer,
     });
 
     expect(structuredExtraction.extractFromText).not.toHaveBeenCalled();

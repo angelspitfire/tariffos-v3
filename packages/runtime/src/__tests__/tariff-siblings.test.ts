@@ -19,7 +19,7 @@ vi.mock('@tariffos/database', () => ({
   composeDocument: (ancestry: string[], self: string) => [...ancestry, self].join(' › '),
 }));
 
-import { fetchSiblingSubheadings } from './tariff-siblings';
+import { fetchSiblingSubheadings } from '../prisma-ports/tariff-siblings.js';
 
 describe('fetchSiblingSubheadings', () => {
   beforeEach(() => {

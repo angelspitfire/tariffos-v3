@@ -14,7 +14,7 @@ vi.mock('@tariffos/database', () => ({
   },
 }));
 
-import { verifyHsCodeAgainstPrisma } from './prisma-tariff-verify';
+import { verifyHsCodeAgainstPrisma } from '../prisma-ports/prisma-tariff-verify.js';
 
 const SAMPLE_ROW = {
   hsCode: '8471301990',

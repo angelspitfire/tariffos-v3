@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ClassificationLinePayload } from '@tariffos/shared-types';
+import { executeCloudBatchInline, resolveBatchExecutionMode } from '../batch/run-cloud-batch.js';
 
 const mocks = vi.hoisted(() => ({
   getActiveLlmRuntimeConfig: vi.fn(),
@@ -9,31 +10,12 @@ const mocks = vi.hoisted(() => ({
   persistFilingLinesAndUsage: vi.fn(),
 }));
 
-vi.mock('@/lib/admin/llm-settings', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/admin/llm-settings')>();
-  return {
-    ...actual,
-    getActiveLlmRuntimeConfig: mocks.getActiveLlmRuntimeConfig,
-  };
-});
-
-vi.mock('@/lib/agent/prisma-ports', () => ({
-  createPrismaPipelinePorts: mocks.createPrismaPipelinePorts,
-}));
-
-vi.mock('./persist-filing', () => ({
-  persistFilingLinesAndUsage: mocks.persistFilingLinesAndUsage,
-}));
-
-vi.mock('@tariffos/agent', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@tariffos/agent')>();
-  return {
-    ...actual,
-    classifyInvoiceBatch: mocks.classifyInvoiceBatch,
-  };
-});
-
-import { executeCloudBatchInline, resolveBatchExecutionMode } from './run-cloud-batch';
+const testDeps = {
+  getActiveLlmConfig: mocks.getActiveLlmRuntimeConfig,
+  createPipelinePorts: mocks.createPrismaPipelinePorts,
+  classifyBatch: mocks.classifyInvoiceBatch,
+  persistLinesAndUsage: mocks.persistFilingLinesAndUsage,
+};
 
 const SAMPLE_LINE: ClassificationLinePayload = {
   lineId: 'l1',
@@ -104,6 +86,7 @@ describe('run-cloud-batch', () => {
         { lineId: 'l1', sku: 'INV-5KW', description: 'Inversor solar híbrido 5kW', originCountry: 'CN', cifValue: 1000 },
         { lineId: 'l2', sku: 'INV-5KW', description: 'Inversor solar híbrido 5kW', originCountry: 'CN', cifValue: 2000 },
       ],
+      deps: testDeps,
     });
 
     expect(mocks.classifyInvoiceBatch).toHaveBeenCalledTimes(1);
@@ -138,6 +121,7 @@ describe('run-cloud-batch', () => {
         { lineId: 'l2', sku: 'SKU-B', description: 'Motor eléctrico 5HP', originCountry: 'CN', cifValue: 500 },
         { lineId: 'l3', sku: 'SKU-A', description: 'Inversor solar 5kW', originCountry: 'CN', cifValue: 2000 },
       ],
+      deps: testDeps,
     });
 
     expect(out.lines.map((l) => l.lineId)).toEqual(['l1', 'l2', 'l3']);
