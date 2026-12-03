@@ -17,3 +17,4 @@ export * from './admin-ops.js';
 export * from './admin-phase2.js';
 export * from './legal-ingestion.js';
 export * from './process-hub.js';
+export * from './batch-storage.js';
