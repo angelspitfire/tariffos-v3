@@ -60,6 +60,12 @@ describe('duties', () => {
     expect(res.isBIT).toBe(true);
   });
 
+  it('extracts VAT step amount safely when schedule steps emit either VAT or legacy IVA taxCode', async () => {
+    const { resolveVatStep } = await import('./duties.js');
+    expect(resolveVatStep([{ taxCode: 'VAT', amountInValuationCurrency: '184.00', baseAmount: '1150.00' }])?.amountInValuationCurrency).toBe('184.00');
+    expect(resolveVatStep([{ taxCode: 'IVA', amountInValuationCurrency: '187.20', baseAmount: '1170.00' }])?.amountInValuationCurrency).toBe('187.20');
+  });
+
   it('computes CIF customs value across EXW, FOB, CFR, CIF, and DDP', () => {
     const exw = calculateFullDuties(baseDutyInput({ incoterm: 'EXW' }));
     expect(exw.customsValue).toBe(1250);

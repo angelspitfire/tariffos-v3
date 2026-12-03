@@ -26,7 +26,14 @@ export * from './duty-v2-types.js';
 const ZERO = new EngineDecimal(0);
 const HUNDRED = new EngineDecimal(100);
 
+export function resolveVatStep<T extends { taxCode: string; amountInValuationCurrency: string; baseAmount?: string }>(
+  steps: ReadonlyArray<T>,
+): T | undefined {
+  return steps.find((s) => s.taxCode === 'VAT') ?? steps.find((s) => s.taxCode === 'IVA');
+}
+
 function stepAmount(steps: ReadonlyArray<{ taxCode: string; amountInValuationCurrency: string }>, code: string): string {
+  if (code === 'VAT') return resolveVatStep(steps)?.amountInValuationCurrency ?? '0';
   return steps.find((s) => s.taxCode === code)?.amountInValuationCurrency ?? '0';
 }
 
@@ -92,7 +99,7 @@ export function calculateFullDuties(input: DutyEngineInput): DutyEngineResult {
   const burdenPct = customsDec.greaterThan(ZERO)
     ? roundMoney(totalTaxesDec.dividedBy(customsDec).times(HUNDRED))
     : 0;
-  const vatStep = v2.steps.find((s) => s.taxCode === 'VAT');
+  const vatStep = resolveVatStep(v2.steps);
 
   return {
     incoterm: input.incoterm,
