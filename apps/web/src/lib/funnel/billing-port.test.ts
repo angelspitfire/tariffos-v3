@@ -12,10 +12,12 @@ describe('billing-port', () => {
     vi.unstubAllGlobals();
   });
 
-  it('seeds demo payments and submits/approves/rejects in offline mode', async () => {
+  it('seeds demo payments and records pending verification submissions in offline mode', async () => {
     const adapter = createBillingActivationAdapter({ cloudMode: false });
     const initial = await adapter.listPayments();
     expect(initial.length).toBeGreaterThanOrEqual(2);
+    expect('approvePayment' in adapter).toBe(false);
+    expect('rejectPayment' in adapter).toBe(false);
 
     const created = await adapter.submitPayment({
       planId: 'pro',
@@ -30,14 +32,8 @@ describe('billing-port', () => {
     });
     expect(created.status).toBe('pending_verification');
     expect(readStoredBillingState().status).toBe('pending_verification');
-
-    const approved = await adapter.approvePayment(created.paymentId);
-    expect(approved.status).toBe('verified');
-    expect(readStoredBillingState().status).toBe('active');
-
-    const rejected = await adapter.rejectPayment(created.paymentId, 'Referencia bancaria no encontrada');
-    expect(rejected.status).toBe('rejected');
-    expect(readStoredBillingState().status).toBe('rejected');
+    const refreshed = await adapter.listPayments();
+    expect(refreshed[0]?.paymentId).toBe(created.paymentId);
   });
 
   it('throws server errors in cloudMode without writing fake local pending state', async () => {
