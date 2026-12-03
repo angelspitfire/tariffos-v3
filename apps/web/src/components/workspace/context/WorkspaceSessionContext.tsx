@@ -94,6 +94,10 @@ const WorkspaceSessionContext = createContext<WorkspaceSessionContextValue | nul
 
 export const WorkspaceSessionProvider = WorkspaceSessionContext.Provider;
 
+export function useOptionalWorkspaceSession(): WorkspaceSessionContextValue | null {
+  return useContext(WorkspaceSessionContext);
+}
+
 export function useWorkspaceSession(): WorkspaceSessionContextValue {
   const ctx = useContext(WorkspaceSessionContext);
   if (!ctx) throw new Error('useWorkspaceSession must be used inside WorkspaceSessionProvider.');

@@ -1,9 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { A2UICanvasComponent, CanvasTabType } from '@tariffos/shared-types';
 import { extractCanvasArtifacts, mapCanvasTabToArtifactKind, type CanvasArtifactKind } from './canvas-artifacts';
 import type { PendingCanvasArtifact } from './canvas-streaming';
+import { resolveDefaultCanvasTab, resolveEffectiveCanvasTab } from './canvas-tabs';
 import type { WorkspaceMessage, WorkspaceToast } from './types';
 import { useCanvasTabs } from './use-canvas-tabs';
 
@@ -22,23 +23,23 @@ interface UseWorkspaceCanvasControllerParams {
   autoOpenCanvas: boolean;
   onOpenCanvas: () => void;
   onCloseCanvas: () => void;
-  setSelectedCanvasMsgId: (id: string | null) => void;
-  setActiveTab: (tab: CanvasTabType) => void;
   pushToast: (title: string, variant?: WorkspaceToast['variant'], action?: ToastActionOptions) => void;
 }
 
-/** Coordinates multi-tab Canvas state (live + settled), drawer opening, and ready alerts. */
+/** Coordinates multi-tab Canvas state (live + settled) as single Canvas source of truth. */
 export function useWorkspaceCanvasController({
   threadId, messages, pendingArtifacts = [], fallbackComponents, canvasVisible, autoOpenCanvas,
-  onOpenCanvas, onCloseCanvas, setSelectedCanvasMsgId, setActiveTab, pushToast,
+  onOpenCanvas, onCloseCanvas, pushToast,
 }: UseWorkspaceCanvasControllerParams) {
   const canvasArtifacts = useMemo(() => extractCanvasArtifacts(messages), [messages]);
+  const [tabOverride, setTabOverride] = useState<{ threadId: string | null; tab: CanvasTabType } | null>(null);
   const openFromAppRef = useRef<(messageId: string | null, kind: CanvasArtifactKind) => void>(() => {});
 
   const tabs = useCanvasTabs({
     threadId, artifacts: canvasArtifacts, pendingArtifacts, canvasVisible, autoOpenCanvas, onOpenCanvas,
     onAllTabsClosed: onCloseCanvas,
     onArtifactReadyAlert: (art) => {
+      setTabOverride(null);
       if (!canvasVisible || !autoOpenCanvas) {
         pushToast(`${art.kindLabel} listo en el Canvas.`, 'info', {
           actionLabel: 'Abrir',
@@ -59,36 +60,50 @@ export function useWorkspaceCanvasController({
     () => (activeMessageId ? messages.find((m) => m.id === activeMessageId)?.envelope?.canvasComponents : undefined) ?? fallbackComponents,
     [activeMessageId, fallbackComponents, messages],
   );
+  const scopedOverride = tabOverride && (tabOverride.threadId === threadId || tabOverride.threadId === null)
+    ? tabOverride.tab
+    : null;
+  const activeTab = resolveEffectiveCanvasTab(
+    activeComponents,
+    scopedOverride ?? tabs.activeArtifact?.kind ?? resolveDefaultCanvasTab(activeComponents),
+  );
 
   const openFromApp = useCallback((messageId: string | null, kind: CanvasArtifactKind) => {
+    setTabOverride(null);
     tabs.openArtifact(messageId, kind);
-    if (messageId) setSelectedCanvasMsgId(messageId);
-    setActiveTab(kind);
-  }, [setActiveTab, setSelectedCanvasMsgId, tabs]);
+  }, [tabs]);
   useEffect(() => {
     openFromAppRef.current = openFromApp;
   }, [openFromApp]);
 
   const selectTab = useCallback((key: string) => {
+    setTabOverride(null);
     tabs.selectTab(key);
-    const target = canvasArtifacts.find((a) => a.key === key);
-    if (target) {
-      setSelectedCanvasMsgId(target.messageId);
-      setActiveTab(target.kind);
-    }
-  }, [canvasArtifacts, setActiveTab, setSelectedCanvasMsgId, tabs]);
+  }, [tabs]);
 
   const closeTab = useCallback((key: string) => {
-    const prevTabs = tabs.openTabs;
-    const idx = prevTabs.findIndex((t) => t.key === key);
+    setTabOverride(null);
     tabs.closeTab(key);
-    if (idx !== -1 && tabs.activeArtifact?.key === key) {
-      const remaining = prevTabs.filter((t) => t.key !== key);
-      const next = remaining[idx - 1] ?? remaining[idx] ?? null;
-      setSelectedCanvasMsgId(next && !next.pending ? next.messageId : null);
-      if (next && !next.pending) setActiveTab(next.kind);
+  }, [tabs]);
+
+  const selectKind = useCallback((tab: CanvasTabType) => {
+    const kind = mapCanvasTabToArtifactKind(tab);
+    const hasMatch = canvasArtifacts.some((a) => a.kind === kind && (!activeMessageId || a.messageId === activeMessageId));
+    if (hasMatch) {
+      setTabOverride(null);
+      tabs.openArtifact(activeMessageId, kind);
+    } else {
+      setTabOverride({ threadId, tab });
     }
-  }, [setActiveTab, setSelectedCanvasMsgId, tabs]);
+  }, [activeMessageId, canvasArtifacts, tabs, threadId]);
+
+  const selectMessage = useCallback((messageId: string | null) => {
+    if (!messageId) return;
+    const match =
+      canvasArtifacts.find((a) => a.messageId === messageId && a.isPrimary) ??
+      canvasArtifacts.find((a) => a.messageId === messageId);
+    if (match) openFromApp(match.messageId, match.kind);
+  }, [canvasArtifacts, openFromApp]);
 
   const showCanvasFor = useCallback((messageId: string | null, tab: CanvasTabType) => {
     openFromApp(messageId, mapCanvasTabToArtifactKind(tab));
@@ -101,8 +116,8 @@ export function useWorkspaceCanvasController({
 
   return {
     canvasArtifacts, openTabs: tabs.openTabs, activeArtifact: tabs.activeArtifact, activePending,
-    isGeneratingInCanvas: pendingArtifacts.length > 0, activeComponents, activeMessageId,
+    isGeneratingInCanvas: pendingArtifacts.length > 0, activeComponents, activeMessageId, activeTab,
     unseenKeys: tabs.unseenKeys, readyAlertCount: tabs.readyAlertCount,
-    selectTab, closeTab, openFromApp, showCanvasFor, toggleFromHeader,
+    selectTab, closeTab, selectKind, selectMessage, openFromApp, showCanvasFor, toggleFromHeader,
   };
 }

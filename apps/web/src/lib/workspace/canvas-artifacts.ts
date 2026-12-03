@@ -160,3 +160,24 @@ export function toPendingCanvasArtifactItem(pending: PendingCanvasArtifact): Can
     progressPct: pending.progressPct,
   };
 }
+
+/** Resolves open tabs, active item, and target components when CanvasPane renders standalone without useCanvasTabs. */
+export function resolveStandaloneCanvasPane(params: {
+  components: readonly A2UICanvasComponent[];
+  messages?: readonly WorkspaceMessage[];
+  activeTab: CanvasTabType;
+  jurisdictionId: string;
+  activeArtifactId: string | null;
+}) {
+  const source = params.messages ?? (params.components.length > 0 ? [{
+    id: params.activeArtifactId ?? 'canvas-current', role: 'assistant' as const, text: '', createdAt: '',
+    jurisdictionId: params.jurisdictionId, envelope: { inlineComponents: [], canvasComponents: [...params.components] } as unknown as WorkspaceMessage['envelope'],
+  }] : []);
+  const artifacts = extractCanvasArtifacts(source);
+  const fallbackKind = mapCanvasTabToArtifactKind(params.activeTab);
+  const match = artifacts.find((a) => (!params.activeArtifactId || a.messageId === params.activeArtifactId) && a.kind === fallbackKind) ?? artifacts[0] ?? null;
+  const defaultKeys = new Set(resolveDefaultOpenKeys(artifacts));
+  const openTabs = artifacts.filter((a) => defaultKeys.has(a.key) || a.key === match?.key);
+  const targetComponents = (match && params.messages?.find((m) => m.id === match.messageId)?.envelope?.canvasComponents) ?? params.components;
+  return { artifacts, openTabs, activeItem: match, targetComponents };
+}

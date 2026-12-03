@@ -24,8 +24,8 @@ export function useCanvasActionsContextValue(
       onOpenArtifactFromDrawer: (
         ...args: Parameters<CanvasActionsContextValue['onOpenArtifactFromDrawer']>
       ) => ctrlRef.current.canvasCtrl.openFromApp(...args),
-      onSelectTab: (t: Parameters<CanvasActionsContextValue['onSelectTab']>[0]) => ctrlRef.current.ws.setActiveTab(t),
-      onSelectArtifact: (id: string | null) => ctrlRef.current.ws.setSelectedCanvasMsgId(id),
+      onSelectTab: (t: Parameters<CanvasActionsContextValue['onSelectTab']>[0]) => ctrlRef.current.canvasCtrl.selectKind(t),
+      onSelectArtifact: (id: string | null) => ctrlRef.current.canvasCtrl.selectMessage(id),
       onSelectMobilePane: (pane: 'chat' | 'canvas') => {
         if (pane === 'canvas') ctrlRef.current.layout.setCanvasDismissed(false);
         ctrlRef.current.layout.setMobilePane(pane);
@@ -67,8 +67,8 @@ export function useCanvasActionsContextValue(
 
   const { team, ws, layout, canvasCtrl, threadArtifacts, hasCanvas, mobileCanvasLabel } = ctrl;
   const canConfig = canConfigureApprovalPolicy(team.role);
-  const activeTab = canvasCtrl.activeArtifact?.kind ?? ws.activeTab;
-  const activeArtifactId = canvasCtrl.activeMessageId ?? ws.selectedCanvasMsgId;
+  const activeTab = canvasCtrl.activeTab;
+  const activeArtifactId = canvasCtrl.activeMessageId;
   const activeArtifactKey = canvasCtrl.activeArtifact?.key ?? null;
 
   return useMemo(

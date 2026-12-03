@@ -26,13 +26,7 @@ function WorkspaceAnalyticsMain() {
   const s = useWorkspaceSession();
   return (
     <div className="flex min-w-0 flex-1 flex-col">
-      <WorkspaceHeader48
-        jurisdiction={s.jurisdiction} isDark={s.isDark} canvasAvailable={false} canvasVisible={false}
-        filesCount={s.filesCount} backgroundTasks={s.backgroundTasks} onSelectBackgroundTask={s.onSelectBackgroundTask}
-        onOpenMobileSidebar={() => s.setMobileDrawerOpen(true)} onChangeJurisdiction={s.onChangeJurisdiction}
-        onToggleTheme={s.onToggleTheme} onToggleCanvas={() => undefined}
-        onOpenFilesPanel={() => s.setFilesPanelOpen(true)} onNewThread={s.onNewThread}
-      />
+      <WorkspaceHeader48 canvasAvailable={false} canvasVisible={false} onToggleCanvas={() => undefined} />
       <main id="workspace-main" className="min-h-0 min-w-0 flex-1">
         <ProcessHubView
           threads={s.threads} agencyRole={s.agencyRole} approvalWorkflowMode={s.profile.approvalWorkflowMode}
@@ -64,16 +58,13 @@ function WorkspaceSplitChatColumn() {
   return (
     <div style={chatStyle} className={resolveChatColumnClass(c.showCanvas, c.canvasFullscreen, c.mobilePane)}>
       <WorkspaceHeader48
-        jurisdiction={s.jurisdiction} isDark={s.isDark} canvasAvailable={c.hasCanvas}
+        canvasAvailable={c.hasCanvas}
         canvasVisible={c.showCanvas} canvasReadyCount={c.readyAlertCount}
-        canvasGenerating={c.isGeneratingInCanvas} filesCount={s.filesCount}
+        canvasGenerating={c.isGeneratingInCanvas}
         clientRef={s.visibleActiveThread?.clientRef ?? null}
         onChangeClientRef={s.visibleActiveThread && !s.showDemoFallback ? (val) => s.onUpdateThreadClientRef(s.visibleActiveThread!.id, val) : undefined}
-        presencePeers={s.presencePeers} backgroundTasks={s.backgroundTasks}
-        onSelectBackgroundTask={s.onSelectBackgroundTask} onOpenMobileSidebar={() => s.setMobileDrawerOpen(true)}
-        onChangeJurisdiction={s.onChangeJurisdiction} onToggleTheme={s.onToggleTheme}
-        onToggleCanvas={c.onToggleFromHeader} onOpenFilesPanel={() => s.setFilesPanelOpen(true)}
-        onNewThread={s.onNewThread}
+        presencePeers={s.presencePeers}
+        onToggleCanvas={c.onToggleFromHeader}
       />
       {s.slots.map((slot) => {
         const isActive = slot.slotKey === s.activeSlotKey;
@@ -111,7 +102,6 @@ function WorkspaceSplitChatColumn() {
 }
 
 function WorkspaceSplitCanvasColumn() {
-  const s = useWorkspaceSession();
   const c = useCanvasActions();
   const mobileVisible = c.mobilePane === 'canvas';
 
@@ -132,23 +122,7 @@ function WorkspaceSplitCanvasColumn() {
             : 'h-full overflow-hidden lg:h-auto lg:border-l lg:border-border-subtle'
         } ${mobileVisible ? 'block' : 'hidden lg:block'}`}
       >
-        <WorkspaceCanvasPane
-          components={c.activeComponents} messages={s.visibleActiveThread?.messages}
-          activeTab={c.activeTab} jurisdiction={s.jurisdiction} profile={s.profile}
-          artifacts={c.threadArtifacts} activeArtifactId={c.activeArtifactId}
-          canvasArtifacts={c.canvasArtifacts} openTabs={c.openTabs}
-          activeArtifactKey={c.activeArtifactKey} activePending={c.activePending}
-          unseenArtifactKeys={c.unseenArtifactKeys}
-          onSelectArtifactTab={c.onSelectArtifactTab} onCloseArtifactTab={c.onCloseArtifactTab}
-          onOpenArtifactFromDrawer={c.onOpenArtifactFromDrawer} onSelectTab={c.onSelectTab}
-          onApproveDossier={c.onApproveDossier} onRequestDossierReview={c.onRequestDossierReview}
-          onChangeWorkflowMode={c.onChangeWorkflowMode} agencyRole={s.agencyRole} teamMembers={s.team.members}
-          assignedToUserId={s.visibleActiveThread?.assignedToUserId ?? null} processEvents={s.visibleActiveThread?.processEvents}
-          onReevaluateSpecs={c.onReevaluateSpecs} onSaveSku={c.onSaveSku} onSaveSignature={c.onSaveSignature}
-          onExportPdf={c.onExportPdf} onConfirmBatchItem={c.onConfirmBatchItem} onAdoptCandidate={c.onAdoptCandidate}
-          onSelectArtifact={c.onSelectArtifact} isFullscreen={c.canvasFullscreen}
-          onToggleFullscreen={c.onToggleFullscreen} onCloseCanvas={c.onCloseCanvas}
-        />
+        <WorkspaceCanvasPane />
       </section>
     </>
   );

@@ -18,11 +18,25 @@ vi.mock('@/lib/workspace/use-workspace-state', () => ({
   useWorkspaceState: () => ({
     threads: [],
     threadsLoading: false,
-    activeThread: null,
-    activeThreadId: null,
-    selectedCanvasMsgId: null,
-    canvasComponents: [BATCH_COMPONENT],
-    activeTab: 'batch_manifest',
+    activeThread: {
+      id: 'thr-mobile',
+      title: 'Lote móvil',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      createdAt: '2026-12-03T10:00:00.000Z',
+      updatedAt: '2026-12-03T10:00:00.000Z',
+      messages: [
+        {
+          id: 'm-batch',
+          role: 'assistant',
+          text: 'Lote',
+          createdAt: '2026-12-03T10:00:00.000Z',
+          jurisdictionId: 've-seniat',
+          envelope: { assistantMessage: 'Lote', classificationStatus: 'classified', inlineComponents: [], canvasComponents: [BATCH_COMPONENT] },
+        },
+      ],
+    },
+    activeThreadId: 'thr-mobile',
     jurisdiction: {
       id: 've-seniat',
       country: 'Venezuela',
@@ -34,9 +48,7 @@ vi.mock('@/lib/workspace/use-workspace-state', () => ({
     profile: DEFAULT_USER_PROFILE,
     toast: null,
     pendingAttachments: [],
-    setActiveTab: vi.fn(),
     setActiveThreadId: vi.fn(),
-    setSelectedCanvasMsgId: vi.fn(),
     setJurisdictionId: vi.fn(),
     setApprovalWorkflowMode: vi.fn(),
     updateProfile: vi.fn(),
@@ -54,6 +66,7 @@ vi.mock('@/lib/workspace/use-workspace-state', () => ({
     updateDossierSheet: vi.fn(),
     attachThreadBatchJob: vi.fn(),
     updateThreadClientRef: vi.fn(),
+    assignThreadReviewer: vi.fn(),
     archiveThread: vi.fn(),
     selectThread: vi.fn(),
     searchCloudThreads: vi.fn(),
@@ -92,15 +105,21 @@ vi.mock('../organisms/WorkspaceSidebarHost', () => ({
   WorkspaceSidebarHost: () => <div data-testid="mock-sidebar-slot" />,
 }));
 
-vi.mock('../organisms/WorkspaceCanvasPane', () => ({
-  WorkspaceCanvasPane: ({ onCloseCanvas }: { onCloseCanvas: () => void }) => (
-    <div data-testid="mock-canvas-pane">
-      <button type="button" onClick={onCloseCanvas} aria-label="Cerrar panel de dictamen">
-        Cerrar
-      </button>
-    </div>
-  ),
-}));
+vi.mock('../organisms/WorkspaceCanvasPane', async () => {
+  const { useCanvasActions } = await import('../context/CanvasActionsContext');
+  return {
+    WorkspaceCanvasPane: () => {
+      const { onCloseCanvas } = useCanvasActions();
+      return (
+        <div data-testid="mock-canvas-pane">
+          <button type="button" onClick={onCloseCanvas} aria-label="Cerrar panel de dictamen">
+            Cerrar
+          </button>
+        </div>
+      );
+    },
+  };
+});
 
 import { WorkspaceSplitShell } from '../templates/WorkspaceSplitShell';
 
