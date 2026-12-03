@@ -64,7 +64,7 @@ function EveAssistantFooter({
 }) {
   return (
     <>
-      <ThreadInlineCards message={mappedAssistant} actions={inlineActions} />
+      <ThreadInlineCards message={mappedAssistant} actions={inlineActions} isHistorical={!isLastSettled} />
       {visibleText || contextSources.length > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
           <AssistantMessageActions text={visibleText} onRetry={onRetry} />

@@ -13,12 +13,14 @@ export interface WorkspaceMessageBubbleProps {
   message: WorkspaceMessage;
   inlineActions: InlineCardActions;
   authorLabel?: string;
+  isHistorical?: boolean;
 }
 
 export function WorkspaceMessageBubble({
   message,
   inlineActions,
   authorLabel = 'Haforis',
+  isHistorical = false,
 }: WorkspaceMessageBubbleProps) {
   const timestamp = formatShortTime(message.createdAt);
 
@@ -88,7 +90,7 @@ export function WorkspaceMessageBubble({
             <MarkdownProse text={message.text} />
           </div>
         ) : null}
-        <ThreadInlineCards message={message} actions={inlineActions} />
+        <ThreadInlineCards message={message} actions={inlineActions} isHistorical={isHistorical} />
         <ContextSourcePills sources={contextSources} />
       </div>
     </div>

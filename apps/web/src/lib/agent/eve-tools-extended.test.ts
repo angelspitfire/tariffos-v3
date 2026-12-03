@@ -122,6 +122,59 @@ describe('Eve request_technical_clarification tool (HITL)', () => {
     expect(envelope.classificationStatus).toBe('needs_disambiguation');
     expect(envelope.inlineComponents[0]?.type).toBe('disambiguation');
   });
+
+  it('builds a schema-valid editable merceological_sheet A2UIEnvelope in confirm_specs mode', async () => {
+    const parsed = RequestTechnicalClarificationInputSchema.parse({
+      message: 'Encontré estas especificaciones del MacBook Pro 14". Confirma o edita antes de clasificar:',
+      title: 'Confirmar supuestos — MacBook Pro 14"',
+      mode: 'confirm_specs',
+      productName: 'MacBook Pro 14" M4 Pro',
+      brandModel: 'Apple MacBook Pro 14"',
+      webSearchUsed: true,
+      specs: [
+        {
+          key: 'funcion_uso',
+          label: 'Función / uso',
+          value: 'Computador portátil de tratamiento automático de datos',
+          source: 'web_search',
+          critical: true,
+        },
+        {
+          key: 'especificaciones_tecnicas',
+          label: 'Especificaciones clave',
+          value: 'Peso 1.6 kg (<= 10 kg), CPU + teclado + pantalla 14.2", batería interna',
+          source: 'web_search',
+          critical: true,
+        },
+        {
+          key: 'presentacion',
+          label: 'Origen y presentación',
+          value: '',
+          source: 'missing',
+          critical: true,
+          placeholder: 'Ej. China, caja sellada nueva',
+        },
+      ],
+    });
+
+    const result = await executeRequestTechnicalClarification(parsed);
+    expect(result.status).toBe('needs_input');
+    expect(result.mode).toBe('confirm_specs');
+
+    const envelope = A2UIEnvelopeSchema.parse(result.envelope);
+    expect(envelope.workflowState).toBe('needs_input');
+    expect(envelope.classificationStatus).toBe('needs_details');
+    expect(envelope.canvasComponents).toEqual([]);
+    const sheetComp = envelope.inlineComponents[0];
+    expect(sheetComp?.type).toBe('merceological_sheet');
+    if (sheetComp?.type === 'merceological_sheet') {
+      expect(sheetComp.mode).toBe('hitl_validation');
+      expect(sheetComp.sheet.productName).toBe('MacBook Pro 14" M4 Pro');
+      expect(sheetComp.sheet.webSearchTriggered).toBe(true);
+      expect(sheetComp.sheet.missingCriticalKeys).toEqual(['presentacion']);
+      expect(sheetComp.sheet.confirmedByUser).toBe(false);
+    }
+  });
 });
 
 describe('Eve analyze_invoice_manifest tool (streaming without polling)', () => {

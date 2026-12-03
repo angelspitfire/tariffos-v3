@@ -1,6 +1,10 @@
 import { defineTool } from 'eve/tools';
 import { z } from 'zod';
 import { A2UIEnvelopeSchema, type A2UIEnvelope } from '@tariffos/shared-types';
+import {
+  buildConfirmSpecsComponent,
+  SpecConfirmItemSchema,
+} from '../lib/confirm-specs-builder';
 
 const ClarificationQuestionSchema = z.object({
   id: z.string().trim().min(1),
@@ -21,10 +25,14 @@ const DisambiguationOptionSchema = z.object({
 export const RequestTechnicalClarificationInputSchema = z.object({
   message: z.string().trim().min(4),
   title: z.string().trim().default('Afinemos un par de detalles'),
-  mode: z.enum(['questionnaire', 'disambiguation']).default('questionnaire'),
+  mode: z.enum(['questionnaire', 'disambiguation', 'confirm_specs']).default('questionnaire'),
   contextHint: z.string().trim().optional(),
   questions: z.array(ClarificationQuestionSchema).optional(),
   options: z.array(DisambiguationOptionSchema).optional(),
+  productName: z.string().trim().min(1).optional(),
+  brandModel: z.string().trim().optional(),
+  webSearchUsed: z.boolean().optional(),
+  specs: z.array(SpecConfirmItemSchema).optional(),
 });
 
 export type RequestTechnicalClarificationInput = z.infer<
@@ -34,7 +42,7 @@ export type RequestTechnicalClarificationInput = z.infer<
 export interface RequestTechnicalClarificationResult {
   kind: 'envelope';
   status: 'needs_input';
-  mode: 'questionnaire' | 'disambiguation';
+  mode: 'questionnaire' | 'disambiguation' | 'confirm_specs';
   title: string;
   envelope: A2UIEnvelope;
 }
@@ -43,36 +51,39 @@ export async function executeRequestTechnicalClarification(
   input: RequestTechnicalClarificationInput,
 ): Promise<RequestTechnicalClarificationResult> {
   const now = Date.now();
+  const isConfirmSpecs = input.mode === 'confirm_specs' && (input.specs?.length ?? 0) > 0;
   const isDisambiguation = input.mode === 'disambiguation' && (input.options?.length ?? 0) > 0;
   const questions = input.questions ?? [];
 
-  const inlineComponents = isDisambiguation
-    ? [
-        {
-          type: 'disambiguation' as const,
-          id: `dis-${now}`,
-          question: input.title,
-          ...(input.contextHint ? { contextHint: input.contextHint } : {}),
-          options: input.options ?? [],
-        },
-      ]
-    : questions.length > 0
+  const inlineComponents = isConfirmSpecs
+    ? [buildConfirmSpecsComponent(input, now)]
+    : isDisambiguation
       ? [
           {
-            type: 'questionnaire' as const,
-            id: `q-${now}`,
-            title: input.title,
-            fields: questions.map((q) => ({
-              id: q.id,
-              label: q.label,
-              fieldType: q.fieldType,
-              ...(q.options ? { options: q.options } : {}),
-              ...(q.placeholder ? { placeholder: q.placeholder } : {}),
-              ...(q.unit ? { unit: q.unit } : {}),
-            })),
+            type: 'disambiguation' as const,
+            id: `dis-${now}`,
+            question: input.title,
+            ...(input.contextHint ? { contextHint: input.contextHint } : {}),
+            options: input.options ?? [],
           },
         ]
-      : [];
+      : questions.length > 0
+        ? [
+            {
+              type: 'questionnaire' as const,
+              id: `q-${now}`,
+              title: input.title,
+              fields: questions.map((q) => ({
+                id: q.id,
+                label: q.label,
+                fieldType: q.fieldType,
+                ...(q.options ? { options: q.options } : {}),
+                ...(q.placeholder ? { placeholder: q.placeholder } : {}),
+                ...(q.unit ? { unit: q.unit } : {}),
+              })),
+            },
+          ]
+        : [];
 
   const envelope = A2UIEnvelopeSchema.parse({
     assistantMessage: input.message,
@@ -82,10 +93,16 @@ export async function executeRequestTechnicalClarification(
     canvasComponents: [],
   });
 
+  const resolvedMode = isConfirmSpecs
+    ? 'confirm_specs'
+    : isDisambiguation
+      ? 'disambiguation'
+      : 'questionnaire';
+
   return {
     kind: 'envelope',
     status: 'needs_input',
-    mode: isDisambiguation ? 'disambiguation' : 'questionnaire',
+    mode: resolvedMode,
     title: input.title,
     envelope,
   };
@@ -93,7 +110,7 @@ export async function executeRequestTechnicalClarification(
 
 export default defineTool({
   description:
-    'Guide the user in Socratic style with 1 to 2 brief questions or quick-pick options before classifying whenever decisive attributes (power, voltage, material composition, capacity, CAS, domestic vs. industrial) are missing or ambiguous.',
+    'PHASE 1 (INTAKE & CONFIRMATION): Call this BEFORE classify_item to gather missing merceological details ONE focused question at a time (mode="questionnaire" with 1 select field of 2-5 chips for 1-click answers, or mode="disambiguation"), OR to show an editable confirmation card of web_search specs / final assumptions (mode="confirm_specs" with productName + specs). Ends the turn cleanly without showing a premature verdict.',
   inputSchema: RequestTechnicalClarificationInputSchema,
   endsTurn: true,
   label: {

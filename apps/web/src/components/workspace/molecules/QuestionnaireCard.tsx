@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Send } from 'lucide-react';
 import type { A2UIQuestionnaireComponent } from '@tariffos/shared-types';
+import { SingleChipQuestionCard } from './SingleChipQuestionCard';
 
 interface QuestionnaireCardProps {
   component: A2UIQuestionnaireComponent;
@@ -15,6 +16,18 @@ export function QuestionnaireCard({ component, onSubmit }: QuestionnaireCardProp
   const [answers, setAnswers] = useState<Record<string, string>>({});
 
   if (component.fields.length === 0) return null;
+
+  const firstField = component.fields[0];
+  const firstOptions = firstField?.options ?? [];
+  const isSingleChip =
+    component.fields.length === 1 &&
+    firstField?.fieldType === 'select' &&
+    firstOptions.length > 0 &&
+    firstOptions.length <= MAX_CHIP_OPTIONS;
+
+  if (isSingleChip && firstField) {
+    return <SingleChipQuestionCard component={component} field={firstField} onSubmit={onSubmit} />;
+  }
 
   const total = component.fields.length;
   const completed = component.fields.filter((f) => (answers[f.id] ?? '').trim().length > 0).length;
@@ -31,7 +44,7 @@ export function QuestionnaireCard({ component, onSubmit }: QuestionnaireCardProp
           onSubmit(answers);
         }
       }}
-      className="rounded-card border border-border-subtle bg-surface-panel p-4 shadow-card"
+      className="rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]"
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xs font-semibold text-ink-primary">{component.title}</h3>
@@ -112,7 +125,7 @@ export function QuestionnaireCard({ component, onSubmit }: QuestionnaireCardProp
         <button
           type="submit"
           disabled={completed === 0}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-accent-brand px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
         >
           <Send className="h-3.5 w-3.5" aria-hidden="true" />
           Continuar

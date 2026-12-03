@@ -63,8 +63,13 @@ export function EveExternalMessages({
           <span>Reconectando sesión…</span>
         </div>
       ) : null}
-      {externalOnly.map((msg) => (
-        <WorkspaceMessageBubble key={msg.id} message={msg} inlineActions={inlineActions} />
+      {externalOnly.map((msg, idx) => (
+        <WorkspaceMessageBubble
+          key={msg.id}
+          message={msg}
+          inlineActions={inlineActions}
+          isHistorical={liveMessages.length > 0 || idx < externalOnly.length - 1}
+        />
       ))}
     </div>
   );

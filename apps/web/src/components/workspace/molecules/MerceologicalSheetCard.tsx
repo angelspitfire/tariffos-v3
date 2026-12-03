@@ -93,7 +93,7 @@ export function MerceologicalSheetCard({
         e.preventDefault();
         handleConfirm();
       }}
-      className="rounded-card border border-border-subtle bg-surface-panel p-4 shadow-card"
+      className="rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]"
     >
       <div className="flex items-center justify-between gap-2">
         <div>
@@ -180,9 +180,9 @@ export function MerceologicalSheetCard({
         </span>
         <button
           type="submit"
-          className="cursor-pointer rounded-lg bg-accent-brand px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+          className="cursor-pointer rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
         >
-          Confirmar ficha
+          Confirmar ficha y clasificar
         </button>
       </div>
     </form>
