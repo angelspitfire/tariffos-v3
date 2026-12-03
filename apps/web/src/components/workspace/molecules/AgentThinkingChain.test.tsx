@@ -1,19 +1,29 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AgentThinkingChain } from './AgentThinkingChain';
 
 describe('AgentThinkingChain', () => {
-  it('shows animated Haforis LupiMascot and live thinking label while running with no tools yet', () => {
-    const { container } = render(
-      <AgentThinkingChain isRunning={true} reasoningText="" toolItems={[]} hasVisibleText={false} />,
-    );
+  it('shows animated Haforis seal avatar, live thinking label, and elapsed seconds while running', () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(
+        <AgentThinkingChain isRunning={true} reasoningText="" toolItems={[]} hasVisibleText={false} />,
+      );
 
-    expect(screen.getByText('Analizando consulta…')).toBeInTheDocument();
-    const mascot = container.querySelector('[data-lupi-state="scanning"]');
-    expect(mascot).not.toBeNull();
-    expect(container.querySelector('[data-lupi-scan-ring]')).not.toBeNull();
+      expect(screen.getByText('Analizando consulta…')).toBeInTheDocument();
+      const seal = container.querySelector('[data-haforis-seal-state="thinking"]');
+      expect(seal).not.toBeNull();
+      expect(container.querySelector('[data-haforis-thinking-ring]')).not.toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(3000);
+      });
+      expect(screen.getByText('3s')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('keeps chain of thought collapsed by default while streaming reasoning and expands on click', async () => {
@@ -46,7 +56,7 @@ describe('AgentThinkingChain', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('renders settled collapsed chain of thought with step count and reveals reasoning + tool history on expand', async () => {
+  it('renders settled collapsed chain of thought with idle seal and reveals reasoning + tool history on expand', async () => {
     const user = userEvent.setup();
     const { container } = render(
       <AgentThinkingChain
@@ -60,7 +70,7 @@ describe('AgentThinkingChain', () => {
       />,
     );
 
-    expect(container.querySelector('[data-lupi-state="idle"]')).not.toBeNull();
+    expect(container.querySelector('[data-haforis-seal-state="idle"]')).not.toBeNull();
     const toggle = screen.getByRole('button', { name: /Completado · 2 pasos/i });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText(/Confirmada subpartida 8504\.40\.90\.00/i)).not.toBeInTheDocument();
@@ -75,12 +85,7 @@ describe('AgentThinkingChain', () => {
 
   it('shows live streaming indicator even while visible text is already streaming', () => {
     render(
-      <AgentThinkingChain
-        isRunning={true}
-        reasoningText=""
-        toolItems={[]}
-        hasVisibleText={true}
-      />,
+      <AgentThinkingChain isRunning={true} reasoningText="" toolItems={[]} hasVisibleText={true} />,
     );
 
     expect(screen.getByText('Redactando respuesta…')).toBeInTheDocument();
