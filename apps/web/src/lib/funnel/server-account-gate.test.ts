@@ -29,6 +29,7 @@ vi.mock('@tariffos/database', () => ({
 
 import {
   decideFunnelGateRedirect,
+  resolveAccountGateSession,
   resolveCloudFunnelGateRedirect,
   resolvePostAuthCallbackRedirect,
 } from './server-account-gate';
@@ -427,5 +428,44 @@ describe('server-account-gate (payment & onboarding bypass)', () => {
       }
     }
     expect(checked).toBe(432);
+  });
+
+  it('returns hydrated user, super-admin flag, and membership metadata from resolveAccountGateSession without extra DB queries', async () => {
+    mocks.getAuthenticatedUser.mockResolvedValue({
+      id: 'usr-9',
+      email: 'broker@empresa.ve',
+      user_metadata: { full_name: 'Carlos Ruiz' },
+    });
+    mocks.resolvePlatformAdminContext.mockResolvedValue({ ok: false });
+    mocks.membershipFindFirst.mockResolvedValue({
+      tenantId: 'ten-9',
+      name: 'Carlos Ruiz',
+      tenant: {
+        name: 'Aduanas Ruiz C.A.',
+        isOnboarded: true,
+        billingStatus: 'PAST_DUE',
+        plan: { name: 'agencia' },
+      },
+    });
+
+    const session = await resolveAccountGateSession({
+      route: 'activate-plan',
+      hasFunnelPlanParam: false,
+    });
+
+    expect(session.redirectTo).toBeNull();
+    expect(session.cloudMode).toBe(true);
+    expect(session.user?.id).toBe('usr-9');
+    expect(session.isSuperAdmin).toBe(false);
+    expect(session.membership).toMatchObject({
+      tenantId: 'ten-9',
+      memberName: 'Carlos Ruiz',
+      tenantName: 'Aduanas Ruiz C.A.',
+      planName: 'agencia',
+      billingStatus: 'PAST_DUE',
+    });
+    expect(mocks.getAuthenticatedUser).toHaveBeenCalledTimes(1);
+    expect(mocks.resolvePlatformAdminContext).toHaveBeenCalledTimes(1);
+    expect(mocks.membershipFindFirst).toHaveBeenCalledTimes(1);
   });
 });

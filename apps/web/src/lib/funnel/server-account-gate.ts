@@ -10,6 +10,20 @@ export interface FunnelMembershipSnapshot {
   tenantId: string;
   isOnboarded: boolean;
   billingStatus: TenantBillingStatus;
+  memberName?: string | null;
+  tenantName?: string | null;
+  planName?: string | null;
+}
+
+export type GateAuthenticatedUser = Awaited<ReturnType<typeof getAuthenticatedUser>>;
+
+export interface AccountGateSession {
+  redirectTo: string | null;
+  cloudMode: boolean;
+  user: GateAuthenticatedUser;
+  isPlatformAdmin: boolean;
+  isSuperAdmin: boolean;
+  membership: FunnelMembershipSnapshot | null;
 }
 
 export interface DecideFunnelGateParams {
@@ -42,7 +56,11 @@ function normalizeOnboardedNextPath(nextPath: string): string {
 }
 
 async function findMembershipSnapshot(userId: string, userEmail?: string | null): Promise<FunnelMembershipSnapshot | null> {
-  const select = { tenantId: true, tenant: { select: { isOnboarded: true, billingStatus: true } } } as const;
+  const select = {
+    tenantId: true,
+    name: true,
+    tenant: { select: { name: true, isOnboarded: true, billingStatus: true, plan: { select: { name: true } } } },
+  } as const;
   let row = await prisma.membership.findFirst({ where: { userId }, select });
   const normalizedEmail = userEmail?.trim().toLowerCase();
   if (!row && normalizedEmail) {
@@ -52,7 +70,14 @@ async function findMembershipSnapshot(userId: string, userEmail?: string | null)
     });
   }
   return row?.tenant
-    ? { tenantId: row.tenantId, isOnboarded: row.tenant.isOnboarded, billingStatus: row.tenant.billingStatus }
+    ? {
+        tenantId: row.tenantId,
+        isOnboarded: row.tenant.isOnboarded,
+        billingStatus: row.tenant.billingStatus,
+        memberName: row.name ?? null,
+        tenantName: row.tenant.name ?? null,
+        planName: row.tenant.plan?.name ?? null,
+      }
     : null;
 }
 
@@ -97,58 +122,55 @@ export function decideFunnelGateRedirect(params: DecideFunnelGateParams): string
   return null;
 }
 
-export async function resolveCloudFunnelGateRedirect(params: {
+export async function resolveAccountGateSession(params: {
   route: FunnelGateRoute;
   hasFunnelPlanParam: boolean;
   allowPreview?: boolean;
   plan?: string | null;
   cycle?: string | null;
-}): Promise<string | null> {
+}): Promise<AccountGateSession> {
   if (!isCloudModeEnabled()) {
-    return null;
+    return { redirectTo: null, cloudMode: false, user: null, isPlatformAdmin: false, isSuperAdmin: false, membership: null };
   }
 
   const user = await getAuthenticatedUser();
   if (!user) {
-    return decideFunnelGateRedirect({
-      route: params.route,
-      isAuthenticated: false,
-      isPlatformAdmin: false,
-      membership: null,
-      hasFunnelPlanParam: params.hasFunnelPlanParam,
-      plan: params.plan,
-      cycle: params.cycle,
-    });
+    return {
+      redirectTo: decideFunnelGateRedirect({
+        route: params.route, isAuthenticated: false, isPlatformAdmin: false,
+        membership: null, hasFunnelPlanParam: params.hasFunnelPlanParam, plan: params.plan, cycle: params.cycle,
+      }),
+      cloudMode: true, user: null, isPlatformAdmin: false, isSuperAdmin: false, membership: null,
+    };
   }
 
   const [adminAuth, membership] = await Promise.all([
-    resolvePlatformAdminContext('admin:read', {
-      authenticatedUser: { id: user.id, email: user.email ?? null },
-    }),
+    resolvePlatformAdminContext('admin:read', { authenticatedUser: { id: user.id, email: user.email ?? null } }),
     findMembershipSnapshot(user.id, user.email),
   ]);
+  const isSuperAdmin = adminAuth.ok && adminAuth.context.role === 'super_admin';
 
-  return decideFunnelGateRedirect({
-    route: params.route,
-    isAuthenticated: true,
-    isPlatformAdmin: adminAuth.ok,
-    isSuperAdmin: adminAuth.ok && adminAuth.context.role === 'super_admin',
-    allowPreview: params.allowPreview,
-    membership,
-    hasFunnelPlanParam: params.hasFunnelPlanParam,
-    plan: params.plan,
-    cycle: params.cycle,
-  });
+  return {
+    redirectTo: decideFunnelGateRedirect({
+      route: params.route, isAuthenticated: true, isPlatformAdmin: adminAuth.ok, isSuperAdmin,
+      allowPreview: params.allowPreview, membership, hasFunnelPlanParam: params.hasFunnelPlanParam,
+      plan: params.plan, cycle: params.cycle,
+    }),
+    cloudMode: true, user, isPlatformAdmin: adminAuth.ok, isSuperAdmin, membership,
+  };
+}
+
+export async function resolveCloudFunnelGateRedirect(
+  params: Parameters<typeof resolveAccountGateSession>[0],
+): Promise<string | null> {
+  return (await resolveAccountGateSession(params)).redirectTo;
 }
 
 function buildPlanQuerySuffix(nextPath: string): string {
   const qIdx = nextPath.indexOf('?');
   if (qIdx < 0) return '';
-  const params = new URLSearchParams(nextPath.slice(qIdx + 1));
-  const plan = params.get('plan');
-  const cycle = params.get('cycle');
-  if (!plan) return '';
-  return cycle ? `?plan=${encodeURIComponent(plan)}&cycle=${encodeURIComponent(cycle)}` : `?plan=${encodeURIComponent(plan)}`;
+  const search = new URLSearchParams(nextPath.slice(qIdx + 1));
+  return buildPlanQuery(search.get('plan'), search.get('cycle'));
 }
 
 export async function resolvePostAuthCallbackRedirect(params: {
@@ -166,17 +188,10 @@ export async function resolvePostAuthCallbackRedirect(params: {
   const planQuery = buildPlanQuerySuffix(params.nextPath);
   const readyTarget = normalizeOnboardedNextPath(params.nextPath);
   if (adminAuth.ok) {
-    if (adminAuth.context.role === 'super_admin') {
-      return readyTarget;
-    }
+    if (adminAuth.context.role === 'super_admin') return readyTarget;
     return membership?.isOnboarded ? readyTarget : `/onboarding${planQuery}`;
   }
-
-  if (!membership?.isOnboarded) {
-    return `/onboarding${planQuery}`;
-  }
-  if (membership.billingStatus === 'PAST_DUE') {
-    return `/activate-plan${planQuery}`;
-  }
+  if (!membership?.isOnboarded) return `/onboarding${planQuery}`;
+  if (membership.billingStatus === 'PAST_DUE') return `/activate-plan${planQuery}`;
   return readyTarget;
 }
