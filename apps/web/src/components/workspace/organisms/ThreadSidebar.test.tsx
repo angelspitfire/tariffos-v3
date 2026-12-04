@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_USER_PROFILE, type WorkspaceThread } from '@/lib/workspace/types';
 import { computePlanStatus } from '@/lib/workspace/plan-status';
@@ -155,5 +155,42 @@ describe('ThreadSidebar (Process Hub & Inbox-Zero shell)', () => {
 
     await user.click(screen.getByRole('button', { name: /Consultas rápidas/i }));
     expect(screen.getByText('¿Qué exige el Régimen 12?')).toBeInTheDocument();
+  });
+
+  it('shows keyboard shortcut hint on desktop "Nueva tarea" and hides it in mobile drawer mode', () => {
+    renderSidebar({ open: true, drawer: false });
+    expect(screen.getByText('⌥N')).toBeInTheDocument();
+    cleanup();
+
+    renderSidebar({ open: true, drawer: true });
+    expect(screen.queryByText('⌥N')).not.toBeInTheDocument();
+  });
+
+  it('requires two clicks on row delete to prevent accidental deletion and shows quota alert bar only near limit', async () => {
+    const user = userEvent.setup();
+    const nowIso = new Date().toISOString();
+    const onDeleteThread = vi.fn<(id: string) => void>();
+    const thread: WorkspaceThread = {
+      id: 't-del',
+      title: 'Bomba centrífuga',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'processing',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    const nearLimitPlan = { ...computePlanStatus([], 'trial'), nearLimit: true, usagePct: 90 };
+    renderSidebar({ threads: [thread], onDeleteThread, plan: nearLimitPlan });
+
+    expect(screen.getByLabelText(/Alerta de cuota/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Eliminar sesión Bomba centrífuga/i }));
+    expect(onDeleteThread).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /Confirmar eliminar sesión Bomba centrífuga/i }));
+    expect(onDeleteThread).toHaveBeenCalledWith('t-del');
   });
 });

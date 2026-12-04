@@ -9,6 +9,7 @@ function ShortcutHarness(props: {
   onFocusComposer: () => void;
   onNewThread: () => void;
   onCloseCanvas: () => void;
+  onToggleSidebar?: () => void;
 }) {
   useWorkspaceShortcuts(props);
   return <textarea aria-label="Consulta arancelaria o descripción de mercancía" />;
@@ -52,6 +53,29 @@ describe('useWorkspaceShortcuts', () => {
     expect(onCloseCanvas).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores Escape during IME composition without closing Canvas or preventing default', () => {
+    const onCloseCanvas = vi.fn();
+    render(
+      <ShortcutHarness
+        canvasOpen={true}
+        hasOpenModal={false}
+        onFocusComposer={vi.fn()}
+        onNewThread={vi.fn()}
+        onCloseCanvas={onCloseCanvas}
+      />,
+    );
+
+    const composingEscape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    Object.defineProperty(composingEscape, 'isComposing', { value: true });
+    window.dispatchEvent(composingEscape);
+
+    expect(onCloseCanvas).not.toHaveBeenCalled();
+    expect(composingEscape.defaultPrevented).toBe(false);
+  });
+
   it('ignores Escape when data-workspace-dialog="open", dialog[open], or defaultPrevented is present', () => {
     const onCloseCanvas = vi.fn();
     render(
@@ -74,5 +98,23 @@ describe('useWorkspaceShortcuts', () => {
     prevented.preventDefault();
     window.dispatchEvent(prevented);
     expect(onCloseCanvas).not.toHaveBeenCalled();
+  });
+
+  it('handles Ctrl+B / Cmd+B to toggle the sidebar', () => {
+    const onToggleSidebar = vi.fn();
+    render(
+      <ShortcutHarness
+        canvasOpen={false}
+        hasOpenModal={false}
+        onFocusComposer={vi.fn()}
+        onNewThread={vi.fn()}
+        onCloseCanvas={vi.fn()}
+        onToggleSidebar={onToggleSidebar}
+      />,
+    );
+
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'b', metaKey: true });
+    expect(onToggleSidebar).toHaveBeenCalledTimes(2);
   });
 });

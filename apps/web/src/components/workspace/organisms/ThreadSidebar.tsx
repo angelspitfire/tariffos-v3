@@ -76,6 +76,7 @@ export function ThreadSidebar({
         <button
           type="button"
           onClick={onToggle}
+          title={drawer ? 'Cerrar barra lateral' : 'Minimizar barra lateral'}
           aria-label={drawer ? 'Cerrar barra lateral' : 'Minimizar barra lateral'}
           className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
         >
@@ -83,14 +84,19 @@ export function ThreadSidebar({
         </button>
       </div>
 
-      <div className="shrink-0 space-y-1 border-b border-border-hairline p-3">
+      <div className="shrink-0 space-y-1 px-3 pt-3 pb-2">
         <button
           type="button"
           onClick={onNewThread}
-          className="mb-1.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-surface-inverted px-3.5 py-2 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
+          className="relative mb-2 flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-surface-inverted px-3.5 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          Nueva tarea
+          <span>Nueva tarea</span>
+          {!drawer ? (
+            <kbd className="pointer-events-none absolute right-2.5 rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-on-inverted/80">
+              ⌥N
+            </kbd>
+          ) : null}
         </button>
         <button
           type="button"

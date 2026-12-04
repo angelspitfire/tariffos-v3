@@ -43,7 +43,7 @@ export function SidebarRail({
   onOpenSettings,
 }: SidebarRailProps) {
   return (
-    <div className="flex h-full w-14 flex-col items-center border-r border-line-frost bg-surface-frost backdrop-blur-xl">
+    <div className="flex h-full w-14 flex-col items-center border-r border-border-subtle bg-surface-panel">
       <div className="flex h-12 w-full shrink-0 items-center justify-center border-b border-line-frost">
         <RailTooltip label="Expandir barra lateral">
           <button type="button" onClick={onExpand} aria-label="Expandir barra lateral" className={`${RAIL_ICON_BTN} rounded-full`}>
@@ -85,13 +85,14 @@ export function SidebarRail({
         <div className="my-1 w-6 border-t border-border-hairline" />
 
         <RailTooltip label={runningTasksCount > 0 ? `En curso (${threadCount} · ${runningTasksCount} generando)` : `En curso (${threadCount})`}>
-          <button type="button" onClick={onExpand} aria-label={`En curso (${threadCount})`} className={`${RAIL_ICON_BTN} relative flex-col gap-0.5`}>
+          <button type="button" onClick={onExpand} aria-label={`En curso (${threadCount})`} className={`${RAIL_ICON_BTN} relative`}>
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
             {runningTasksCount > 0 ? (
-              <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-accent-brand tos-live-dot" aria-hidden="true" />
-            ) : null}
-            {threadCount > 0 ? (
-              <span className="font-mono text-[10px] leading-none font-semibold text-ink-muted tabular-nums">{threadCount}</span>
+              <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface-panel bg-accent-brand tos-live-dot" aria-hidden="true" />
+            ) : threadCount > 0 ? (
+              <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-border-subtle bg-surface-subtle px-1 font-mono text-[9px] leading-none font-semibold text-ink-secondary tabular-nums">
+                {threadCount}
+              </span>
             ) : null}
           </button>
         </RailTooltip>

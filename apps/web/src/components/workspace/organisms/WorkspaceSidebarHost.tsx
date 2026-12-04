@@ -1,12 +1,26 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, useEffect } from 'react';
 import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
 import { ThreadSidebar } from './ThreadSidebar';
 
 /** Renders the persistent desktop sidebar (expanded or rail) and the mobile slide-over drawer. */
 export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
   const s = useWorkspaceSession();
+  const closeMobile = () => s.setMobileDrawerOpen(false);
+
+  useEffect(() => {
+    if (!s.mobileDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        s.setMobileDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [s.mobileDrawerOpen, s.setMobileDrawerOpen]);
+
   const shared = {
     threads: s.visibleThreads,
     threadsLoading: s.threadsLoading,
@@ -22,7 +36,6 @@ export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
     onChangeApprovalMode: s.onChangeApprovalMode,
     onSearchRemote: s.onSearchRemote,
   };
-  const closeMobile = () => s.setMobileDrawerOpen(false);
   const openDashboard = () => s.setAnalyticsOpen((p) => !p);
   const openSkuCatalog = () => s.setSkuModalOpen(true);
 
@@ -41,7 +54,10 @@ export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
       </div>
 
       {s.mobileDrawerOpen ? (
-        <div className="fixed inset-0 z-40 flex lg:hidden" aria-label="Tareas de despacho">
+        <div
+          aria-label="Tareas de despacho"
+          className="fixed inset-0 z-40 flex lg:hidden"
+        >
           <div className="h-full shadow-2xl">
             <ThreadSidebar
               {...shared}

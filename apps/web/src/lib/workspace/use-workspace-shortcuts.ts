@@ -6,11 +6,13 @@ export interface UseWorkspaceShortcutsOptions {
   onFocusComposer: () => void;
   onNewThread: () => void;
   onCloseCanvas: () => void;
+  onToggleSidebar?: () => void;
 }
 
 /**
  * Global keyboard shortcuts for fast customs-brokerage navigation:
  * - Ctrl/Cmd + K: focus chat composer
+ * - Ctrl/Cmd + B: toggle sidebar expanded/rail
  * - Alt + N (or Ctrl/Cmd + Shift + O): start fresh chat
  * - Escape: dismiss right-hand Canvas when no modal is open
  */
@@ -20,6 +22,7 @@ export function useWorkspaceShortcuts({
   onFocusComposer,
   onNewThread,
   onCloseCanvas,
+  onToggleSidebar,
 }: UseWorkspaceShortcutsOptions): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -31,12 +34,18 @@ export function useWorkspaceShortcuts({
         onFocusComposer();
         return;
       }
+      if (mod && key === 'b' && onToggleSidebar) {
+        event.preventDefault();
+        onToggleSidebar();
+        return;
+      }
       if ((event.altKey && key === 'n') || (mod && event.shiftKey && key === 'o')) {
         event.preventDefault();
         onNewThread();
         return;
       }
       if (event.key === 'Escape' && canvasOpen && !hasOpenModal) {
+        if (event.isComposing || event.keyCode === 229) return;
         if (event.defaultPrevented) return;
         if (document.querySelector('[role="dialog"], dialog[open], [data-workspace-dialog="open"]')) return;
         onCloseCanvas();
@@ -45,5 +54,5 @@ export function useWorkspaceShortcuts({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [canvasOpen, hasOpenModal, onCloseCanvas, onFocusComposer, onNewThread]);
+  }, [canvasOpen, hasOpenModal, onCloseCanvas, onFocusComposer, onNewThread, onToggleSidebar]);
 }

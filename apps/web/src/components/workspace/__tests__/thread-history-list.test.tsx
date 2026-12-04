@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ThreadHistoryList } from '../molecules/ThreadHistoryList';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
@@ -82,5 +83,94 @@ describe('ThreadHistoryList loading state', () => {
     expect(screen.getByText('Aplicando RGI 1→6…')).toBeTruthy();
     expect(screen.getAllByText('Inversor solar 5 kW')).toHaveLength(1);
     expect(screen.queryByText(/Sin procesos activos en curso/i)).toBeNull();
+  });
+
+  it('clears search on Escape and offers a one-click reset when no threads match', async () => {
+    const user = userEvent.setup();
+    const nowIso = new Date().toISOString();
+    const thread: WorkspaceThread = {
+      id: 't-1',
+      title: 'Compresor industrial',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'processing',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    render(
+      <ThreadHistoryList
+        threads={[thread]}
+        activeThreadId={null}
+        onSelectThread={vi.fn()}
+        onDeleteThread={vi.fn()}
+      />,
+    );
+
+    const searchInput = screen.getByRole('textbox', { name: /Buscar en historial/i });
+    await user.type(searchInput, 'inexistente');
+    expect(screen.getByText(/No hay despachos para/i)).toBeTruthy();
+
+    const resetButtons = screen.getAllByRole('button', { name: /Limpiar búsqueda/i });
+    expect(resetButtons).toHaveLength(2);
+    await user.click(resetButtons[1]!);
+    expect(screen.getByText('Compresor industrial')).toBeTruthy();
+
+    await user.type(searchInput, 'otro');
+    expect(screen.getByText(/No hay despachos para/i)).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect((searchInput as HTMLInputElement).value).toBe('');
+    expect(screen.getByText('Compresor industrial')).toBeTruthy();
+  });
+
+  it('filters by operational status pills and supports ArrowDown/ArrowUp keyboard navigation', async () => {
+    const user = userEvent.setup();
+    const nowIso = new Date().toISOString();
+    const tAction: WorkspaceThread = {
+      id: 't-action',
+      title: 'Válvula solenoide',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'needs_input',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    const tReview: WorkspaceThread = {
+      id: 't-review',
+      title: 'Motor eléctrico 2HP',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'in_review',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    render(
+      <ThreadHistoryList
+        threads={[tAction, tReview]}
+        activeThreadId={null}
+        onSelectThread={vi.fn()}
+        onDeleteThread={vi.fn()}
+      />,
+    );
+
+    const actionFilter = screen.getByRole('button', { name: /Requieren dato/i });
+    await user.click(actionFilter);
+    expect(screen.getByText('Válvula solenoide')).toBeTruthy();
+    expect(screen.queryByText('Motor eléctrico 2HP')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /^Todos/i }));
+    const firstRowBtn = screen.getByRole('button', { name: /^Válvula solenoide/i });
+    firstRowBtn.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Motor eléctrico 2HP/i }));
+    await user.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(firstRowBtn);
   });
 });
