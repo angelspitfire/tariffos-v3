@@ -5,12 +5,23 @@ import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
 
 export type BatchStatusFilter = 'all' | 'needs_review' | 'classified';
 
+export interface BatchDocumentMetadata {
+  documentReference?: string;
+  documentDate?: string;
+  shipper?: string;
+  consignee?: string;
+  countryOfOrigin?: string;
+  routeOrIncoterm?: string;
+  totalDeclaredValue?: string;
+}
+
 interface BatchTriageToolbarProps {
   title: string;
   currencyCode: string;
   totalCount: number;
   pendingCount: number;
   totalFob: number;
+  documentMeta?: BatchDocumentMetadata;
   statusFilter: BatchStatusFilter;
   searchQuery: string;
   onStatusFilterChange: (filter: BatchStatusFilter) => void;
@@ -28,6 +39,7 @@ export function BatchTriageToolbar({
   totalCount,
   pendingCount,
   totalFob,
+  documentMeta,
   statusFilter,
   searchQuery,
   onStatusFilterChange,
@@ -39,6 +51,17 @@ export function BatchTriageToolbar({
   onExportPdf,
 }: BatchTriageToolbarProps) {
   const classifiedCount = totalCount - pendingCount;
+  const metaChips = [
+    documentMeta?.documentReference ? { label: 'Doc', value: documentMeta.documentReference } : null,
+    documentMeta?.documentDate ? { label: 'Fecha', value: documentMeta.documentDate } : null,
+    documentMeta?.consignee ? { label: 'Consignatario', value: documentMeta.consignee } : null,
+    documentMeta?.shipper ? { label: 'Exportador', value: documentMeta.shipper } : null,
+    documentMeta?.countryOfOrigin ? { label: 'Origen', value: documentMeta.countryOfOrigin } : null,
+    documentMeta?.routeOrIncoterm ? { label: 'Incoterm / Ruta', value: documentMeta.routeOrIncoterm } : null,
+    documentMeta?.totalDeclaredValue && !/\b0(?:[.,]0+)?\s*$/i.test(documentMeta.totalDeclaredValue.trim())
+      ? { label: 'Total declarado', value: documentMeta.totalDeclaredValue }
+      : null,
+  ].filter((item): item is { label: string; value: string } => Boolean(item));
   const filters: ReadonlyArray<{ id: BatchStatusFilter; label: string; count: number }> = [
     { id: 'all', label: 'Todos', count: totalCount },
     { id: 'needs_review', label: 'Pendientes', count: pendingCount },
@@ -51,13 +74,18 @@ export function BatchTriageToolbar({
         <div>
           <h3 className="text-sm font-semibold text-ink-primary">{title}</h3>
           <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
-            {totalCount} ítems · {classifiedCount} clasificados ·{' '}
-            <span className="font-mono">
-              {formatCurrencyAmount(currencyCode, totalFob, {
-                minimumFractionDigits: 0,
-                maximumFractionDigits: 2,
-              })}
-            </span>
+            {totalCount} ítems · {classifiedCount} clasificados
+            {totalFob > 0 ? (
+              <>
+                {' · '}
+                <span className="font-mono">
+                  {formatCurrencyAmount(currencyCode, totalFob, {
+                    minimumFractionDigits: 0,
+                    maximumFractionDigits: 2,
+                  })}
+                </span>
+              </>
+            ) : null}
           </p>
         </div>
 
@@ -111,6 +139,17 @@ export function BatchTriageToolbar({
           )}
         </div>
       </div>
+
+      {metaChips.length > 0 ? (
+        <dl className="flex flex-wrap gap-x-4 gap-y-1.5 rounded-lg border border-border-hairline bg-surface-muted/50 px-3 py-2 text-xs">
+          {metaChips.map((chip) => (
+            <div key={chip.label} className="flex items-baseline gap-1.5">
+              <dt className="text-[11px] font-medium text-ink-muted">{chip.label}:</dt>
+              <dd className="font-medium text-ink-primary">{chip.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline pt-3">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filtrar por estado">

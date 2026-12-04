@@ -1,13 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { HelpCircle, PencilLine, Send } from 'lucide-react';
+import { ChevronDown, ChevronRight, HelpCircle, PencilLine, Send } from 'lucide-react';
 import type { TechnicalSpecItem } from './MerceologicalSpecsCard';
 
 export interface DossierPendingQuestionsCardProps {
   questions: readonly string[];
   onSubmitAnswers?: (answers: TechnicalSpecItem[]) => void;
   embedded?: boolean;
+  defaultExpanded?: boolean;
+  expanded?: boolean;
+  onToggleExpanded?: () => void;
 }
 
 const ORIGIN_RE = /país de origen|pais de origen|\borigen\b/i;
@@ -108,10 +111,23 @@ export function DossierPendingQuestionsCard({
   questions,
   onSubmitAnswers,
   embedded = false,
+  defaultExpanded = true,
+  expanded: controlledExpanded,
+  onToggleExpanded,
 }: DossierPendingQuestionsCardProps) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [uncontrolledExpanded, setUncontrolledExpanded] = useState(defaultExpanded);
+  const expanded = controlledExpanded ?? uncontrolledExpanded;
 
   if (questions.length === 0) return null;
+
+  const toggleExpanded = () => {
+    if (onToggleExpanded) {
+      onToggleExpanded();
+    } else {
+      setUncontrolledExpanded((prev) => !prev);
+    }
+  };
 
   const answeredItems: TechnicalSpecItem[] = questions
     .map((q) => ({ key: q, value: (answers[q] ?? '').trim() }))
@@ -127,43 +143,57 @@ export function DossierPendingQuestionsCard({
       }}
       className={
         embedded
-          ? 'border-l-2 border-l-amber-500/70 bg-amber-500/[0.04] px-5 py-4'
+          ? 'border-l-2 border-l-amber-500/70 bg-amber-500/[0.04] px-5 py-3'
           : 'rounded-card border border-amber-500/35 bg-amber-500/8 p-4 shadow-xs'
       }
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={toggleExpanded}
+        className="flex w-full cursor-pointer items-center justify-between gap-2 text-left focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+      >
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
+          {expanded ? (
+            <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          )}
           <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Dudas por confirmar ({questions.length})
-        </h3>
+          <span>Dudas por confirmar ({questions.length})</span>
+        </span>
         <span className="font-mono text-[11px] text-ink-muted tabular-nums">
           {answeredItems.length}/{questions.length}
         </span>
-      </div>
+      </button>
 
-      <div className="mt-3 space-y-3">
-        {questions.map((question, idx) => (
-          <PendingQuestionRow
-            key={question}
-            idx={idx}
-            question={question}
-            value={answers[question] ?? ''}
-            onChange={(val) => setAnswers((prev) => ({ ...prev, [question]: val }))}
-          />
-        ))}
-      </div>
+      {expanded ? (
+        <>
+          <div className="mt-3 space-y-3">
+            {questions.map((question, idx) => (
+              <PendingQuestionRow
+                key={question}
+                idx={idx}
+                question={question}
+                value={answers[question] ?? ''}
+                onChange={(val) => setAnswers((prev) => ({ ...prev, [question]: val }))}
+              />
+            ))}
+          </div>
 
-      {onSubmitAnswers ? (
-        <div className="mt-3 flex justify-end border-t border-amber-500/20 pt-2.5">
-          <button
-            type="submit"
-            disabled={answeredItems.length === 0}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
-          >
-            <Send className="h-3.5 w-3.5" aria-hidden="true" />
-            Responder y actualizar dictamen
-          </button>
-        </div>
+          {onSubmitAnswers ? (
+            <div className="mt-3 flex justify-end border-t border-amber-500/20 pt-2.5">
+              <button
+                type="submit"
+                disabled={answeredItems.length === 0}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                Responder y actualizar dictamen
+              </button>
+            </div>
+          ) : null}
+        </>
       ) : null}
     </form>
   );

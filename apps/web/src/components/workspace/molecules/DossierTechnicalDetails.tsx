@@ -5,12 +5,10 @@ import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { A2UIDossierComponent } from '@tariffos/shared-types';
 import { DossierComplianceSection } from './DossierComplianceSection';
 import { MerceologicalSpecsCard, type TechnicalSpecItem } from './MerceologicalSpecsCard';
-import { RgiDecisionDiagram } from './RgiDecisionDiagram';
 
 export interface DossierTechnicalDetailsProps {
   dossier: A2UIDossierComponent;
   specs: readonly TechnicalSpecItem[];
-  pendingQuestionsCount: number;
   defaultExpanded: boolean;
   onReevaluateSpecs?: (updatedSpecs: TechnicalSpecItem[]) => void;
   onOpenRgi?: () => void;
@@ -19,7 +17,6 @@ export interface DossierTechnicalDetailsProps {
 export function DossierTechnicalDetails({
   dossier,
   specs,
-  pendingQuestionsCount,
   defaultExpanded,
   onReevaluateSpecs,
   onOpenRgi,
@@ -30,7 +27,6 @@ export function DossierTechnicalDetails({
   const rejectedCount = dossier.rejectedAlternatives?.length ?? 0;
   const hasAnyContent =
     specs.length > 0 ||
-    dossier.rgiSteps.length > 0 ||
     infoFlags.length > 0 ||
     rejectedCount > 0 ||
     dossier.legalNotes.length > 0;
@@ -38,7 +34,6 @@ export function DossierTechnicalDetails({
   if (!hasAnyContent) return null;
 
   const summaryParts = [
-    dossier.rgiSteps.length > 0 ? `${dossier.rgiSteps.length} RGI` : null,
     specs.length > 0 ? `${specs.length} specs` : null,
     rejectedCount > 0 ? `${rejectedCount} descartadas` : null,
     dossier.legalNotes.length > 0 ? `${dossier.legalNotes.length} notas` : null,
@@ -58,7 +53,7 @@ export function DossierTechnicalDetails({
           ) : (
             <ChevronRight className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
           )}
-          <span>Sustento técnico, RGI y notas legales</span>
+          <span>Sustento técnico, alternativas y notas legales</span>
           {summaryParts.length > 0 ? (
             <span className="font-mono text-[11px] text-ink-muted">
               ({summaryParts.join(' · ')})
@@ -80,16 +75,6 @@ export function DossierTechnicalDetails({
       {expanded ? (
         <div className="divide-y divide-border-hairline border-t border-border-hairline">
           <MerceologicalSpecsCard specs={specs} hsCode={dossier.hsCode} onReevaluate={onReevaluateSpecs} embedded />
-          <RgiDecisionDiagram
-            hsCode={dossier.hsCode}
-            confidencePct={dossier.confidencePct}
-            rgiSteps={dossier.rgiSteps}
-            rejectedAlternatives={dossier.rejectedAlternatives}
-            flagsCount={dossier.flags?.length ?? 0}
-            unresolvedCount={pendingQuestionsCount}
-            onOpenRgi={onOpenRgi}
-            embedded
-          />
           {infoFlags.length > 0 || rejectedCount > 0 ? (
             <div className="px-5 py-4">
               <DossierComplianceSection

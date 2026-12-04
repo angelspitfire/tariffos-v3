@@ -15,6 +15,17 @@ export function batchItemToDossier(
   const unresolved = item.unresolved?.length ? item.unresolved : missingFromQuestions;
   const needsReview = item.status === 'needs_review';
 
+  const baseSpecs = item.technicalSpecs ?? [];
+  const hasQtySpec = baseSpecs.some((s) => /cantidad/i.test(s.key));
+  const hasValueSpec = baseSpecs.some((s) => /fob|cif|valor/i.test(s.key));
+  const economicSpecs = [
+    ...baseSpecs,
+    ...(!hasQtySpec && item.quantityText ? [{ key: 'Cantidad', value: item.quantityText }] : []),
+    ...(!hasValueSpec && item.fobValue > 0
+      ? [{ key: 'Valor FOB / Factura', value: `${item.currencyCode} ${item.fobValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }]
+      : []),
+  ];
+
   return {
     type: 'dossier',
     id: `${manifest.id}-line-${item.lineNumber}`,
@@ -30,7 +41,7 @@ export function batchItemToDossier(
     confidenceReason: item.confidenceReason,
     rgiSteps: item.rgiPath ?? [],
     legalNotes: item.legalNotes ?? [],
-    technicalSpecs: item.technicalSpecs ?? [],
+    technicalSpecs: economicSpecs,
     permits: item.permits ?? [],
     rejectedAlternatives: item.rejectedAlternatives,
     flags: item.flags,

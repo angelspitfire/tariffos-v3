@@ -131,7 +131,6 @@ export function RgiDecisionDiagram({
               stroke={edge.isWinningPath ? '#10b981' : undefined}
               strokeWidth={edge.isWinningPath ? 2.5 : 1.3}
               strokeDasharray={edge.isWinningPath ? undefined : '4 3'}
-              filter={edge.isWinningPath ? `url(#${glowId})` : undefined}
               markerEnd={`url(#${edge.isWinningPath ? winArrowId : divArrowId})`}
               className={edge.isWinningPath ? '' : 'stroke-border-strong opacity-80'}
             />

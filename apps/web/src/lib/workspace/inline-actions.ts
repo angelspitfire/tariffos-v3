@@ -1,4 +1,5 @@
 import type {
+  A2UICanvasComponent,
   A2UIDisambiguationOption,
   A2UIMerceologicalSheet,
   CanvasTabType,
@@ -7,7 +8,11 @@ import type { InlineCardActions } from '@/components/workspace/organisms/ThreadI
 import type { WorkspaceMessage } from './types';
 
 interface BuildInlineActionsParams {
-  onSelectCanvasMessage: (messageId: string, tab: CanvasTabType) => void;
+  onSelectCanvasMessage: (
+    messageId: string,
+    tab: CanvasTabType,
+    fallbackComponents?: readonly A2UICanvasComponent[],
+  ) => void;
   onExportPdf: (message: WorkspaceMessage) => void;
   onSaveSku: (message: WorkspaceMessage) => void;
   onClassify: (prompt: string) => void;
@@ -37,7 +42,8 @@ export function buildWorkspaceInlineActions({
   onRequestReview,
 }: BuildInlineActionsParams): InlineCardActions {
   return {
-    onOpenCanvasTab: (msg, tab) => onSelectCanvasMessage(msg.id, tab),
+    onOpenCanvasTab: (msg, tab) =>
+      onSelectCanvasMessage(msg.id, tab, msg.envelope?.canvasComponents),
     onExportPdf: (msg) => onExportPdf(msg),
     onSaveSku,
     resolveSealState,

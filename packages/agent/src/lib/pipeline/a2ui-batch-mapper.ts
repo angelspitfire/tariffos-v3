@@ -25,10 +25,16 @@ export interface MapBatchToA2UIOptions {
   confidenceThreshold?: number;
   shipper?: string;
   consignee?: string;
+  countryOfOrigin?: string;
   routeOrIncoterm?: string;
+  documentDate?: string;
+  totalDeclaredValue?: string;
+  quantityTextByLineId?: Record<string, string>;
 }
 
 const IMPERATIVE_PREFIX = /^(verificar|confirmar|validar|adjuntar|indicar|aclarar|revisar|comprobar)\b/i;
+const INTERNAL_REGULATORY_CHECK_RE =
+  /arancel oficial|decreto\s*4\.?944|d[ií]gitos nacionales|r[eé]gimen legal.*importaci[oó]n|registro sanitario|normas t[eé]cnicas|Verify .+ in official national tariff|Unknown\s*[—-]\s*requerido/i;
 
 function buildItemQuestions(
   line: ClassificationLinePayload,
@@ -36,7 +42,7 @@ function buildItemQuestions(
   includeMerceologicalGate: boolean,
 ): HitlClarifyingQuestion[] {
   const unresolvedQuestions: HitlClarifyingQuestion[] = line.unresolved
-    .filter((u) => !u.resolved)
+    .filter((u) => !u.resolved && !INTERNAL_REGULATORY_CHECK_RE.test(u.item.trim()))
     .map((unres, idx) => {
       const text = unres.item.trim();
       return {
@@ -78,7 +84,7 @@ function mapLineToBatchItem(
     lineNumber: index + 1,
     description: line.product,
     sourceDoc: options.sourceDoc ?? options.documentReference ?? 'Factura Comercial',
-    quantityText: `1 ${line.duties.unit}`,
+    quantityText: options.quantityTextByLineId?.[line.lineId] ?? `1 ${line.duties.unit}`,
     fobValue: line.duties.cif,
     currencyCode: options.currencyCode ?? 'USD',
     hsCode: formatHsCode(line.hsCode),
@@ -115,6 +121,12 @@ export function mapBatchToA2UIManifest(
     id: options.id ?? `batch-${Date.now()}`,
     title: options.title ?? 'Manifiesto de Clasificación en Lote',
     ...(options.documentReference ? { documentReference: options.documentReference } : {}),
+    ...(options.documentDate ? { documentDate: options.documentDate } : {}),
+    ...(options.shipper ? { shipper: options.shipper } : {}),
+    ...(options.consignee ? { consignee: options.consignee } : {}),
+    ...(options.countryOfOrigin ? { countryOfOrigin: options.countryOfOrigin } : {}),
+    ...(options.routeOrIncoterm ? { routeOrIncoterm: options.routeOrIncoterm } : {}),
+    ...(options.totalDeclaredValue ? { totalDeclaredValue: options.totalDeclaredValue } : {}),
     currencyCode: options.currencyCode ?? 'USD',
     items: batchResult.lines.map((line, index) => mapLineToBatchItem(line, index, options)),
   });
@@ -156,7 +168,11 @@ export function mapBatchToA2UIEnvelope(
       ...(options.shipper ? { shipper: options.shipper } : {}),
       ...(options.consignee ? { consignee: options.consignee } : {}),
       ...(options.routeOrIncoterm ? { routeOrIncoterm: options.routeOrIncoterm } : {}),
-      totalDeclaredValue: `${manifest.currencyCode} ${totalValue.toFixed(2)}`,
+      ...(options.totalDeclaredValue
+        ? { totalDeclaredValue: options.totalDeclaredValue }
+        : totalValue > 0
+          ? { totalDeclaredValue: `${manifest.currencyCode} ${totalValue.toFixed(2)}` }
+          : {}),
       itemsCount: manifest.items.length,
       isBatch: true,
     }],

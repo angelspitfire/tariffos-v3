@@ -76,10 +76,11 @@ export function useWorkspaceShellController() {
     }),
   };
 
+  const [forcedCanvasOpen, setForcedCanvasOpen] = useState(false);
   const threadsById = useMemo(() => new Map(view.visibleThreads.map((t) => [t.id, t])), [view.visibleThreads]);
   const layout = useWorkspaceShellLayout({
     activeThreadId: view.visibleActiveThread?.id ?? ws.activeThreadId,
-    hasCanvas: view.hasCanvas,
+    hasCanvas: view.hasCanvas || forcedCanvasOpen,
     autoOpenCanvas: ws.profile.autoOpenCanvas,
     themePreference: ws.profile.themePreference,
     onSaveTheme: (themePreference) => ws.updateProfile({ themePreference }),
@@ -99,6 +100,7 @@ export function useWorkspaceShellController() {
     exportWorkspaceDossierPdf(targetComponents, ws.profile, ws.pushToast);
 
   const closeCanvas = useCallback(() => {
+    setForcedCanvasOpen(false);
     layout.setCanvasFullscreen(false);
     layout.setMobilePane('chat');
     if (typeof window === 'undefined' || window.innerWidth >= 1024) layout.setCanvasDismissed(true);
@@ -111,7 +113,11 @@ export function useWorkspaceShellController() {
     fallbackComponents: view.visibleCanvasComponents,
     canvasVisible: layout.showCanvas,
     autoOpenCanvas: ws.profile.autoOpenCanvas,
-    onOpenCanvas: () => { layout.setCanvasDismissed(false); layout.setMobilePane('canvas'); },
+    onOpenCanvas: () => {
+      setForcedCanvasOpen(true);
+      layout.setCanvasDismissed(false);
+      layout.setMobilePane('canvas');
+    },
     onCloseCanvas: closeCanvas,
     pushToast: ws.pushToast,
   });

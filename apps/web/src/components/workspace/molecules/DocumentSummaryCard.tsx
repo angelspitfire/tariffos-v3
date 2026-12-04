@@ -69,7 +69,7 @@ export function DocumentSummaryCard({
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink-muted tabular-nums">
               <span>{component.itemsCount} ítems</span>
               {component.routeOrIncoterm ? <span>{component.routeOrIncoterm}</span> : null}
-              {component.totalDeclaredValue ? (
+              {component.totalDeclaredValue && !/\b0(?:[.,]0+)?\s*$/i.test(component.totalDeclaredValue.trim()) ? (
                 <span className="font-mono text-ink-secondary tabular-nums">{component.totalDeclaredValue}</span>
               ) : null}
               {component.grossWeight ? <span>{component.grossWeight}</span> : null}

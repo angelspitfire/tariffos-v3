@@ -9,11 +9,21 @@ const ManifestItemSchema = z.object({
   sku: z.string().trim().optional(),
   description: z.string().trim().min(2),
   originCountry: z.string().trim().default('CN'),
-  cifValue: z.number().nonnegative().default(0),
+  quantityText: z.string().trim().optional().describe('Quantity and unit from invoice line, e.g. "500 cajas" or "1,000 u"'),
+  unitPrice: z.number().nonnegative().optional().describe('Unit price from invoice line if stated'),
+  fobValue: z.number().nonnegative().optional().describe('Line total FOB/invoice amount in document currency (required whenever line total is present in the invoice)'),
+  cifValue: z.number().nonnegative().default(0).describe('Line total CIF/customs value if stated, or line total amount'),
 });
 
 export const AnalyzeInvoiceManifestInputSchema = z.object({
-  documentReference: z.string().trim().min(1).default('Manifiesto en chat'),
+  documentReference: z.string().trim().min(1).default('Manifiesto en chat').describe('Invoice/BL number or filename extracted from the document'),
+  documentDate: z.string().trim().optional().describe('Document issue date if present (e.g. 2026-07-06)'),
+  shipper: z.string().trim().optional().describe('Exporter / shipper company name extracted from the document'),
+  consignee: z.string().trim().optional().describe('Consignee / importer company name extracted from the document'),
+  countryOfOrigin: z.string().trim().optional().describe('Country of origin extracted from the document (e.g. China)'),
+  routeOrIncoterm: z.string().trim().optional().describe('Incoterm and/or port/route extracted from the document (e.g. CIF Shanghai-La Guaira)'),
+  totalDeclaredValue: z.string().trim().optional().describe('Total declared invoice value with currency if stated (e.g. USD 30,020.00)'),
+  currencyCode: z.string().trim().optional().describe('3-letter currency code (default USD)'),
   countryCode: z.string().trim().default('VE'),
   deepMode: z.boolean().default(false),
   items: z.array(ManifestItemSchema).min(2).max(MAX_INLINE_MANIFEST_ITEMS),
@@ -64,13 +74,24 @@ export async function* executeAnalyzeInvoiceManifest(
   const tenantId = await resolveToolTenantId(options?.auth);
   const useCloudLive = runtimePkg.isCloudModeEnabled() && tenantId !== 'eve-local-dev';
 
-  const lineInputs = input.items.map((item, idx) => ({
-    lineId: `line-${idx + 1}`,
-    sku: item.sku,
-    description: item.description,
-    originCountry: item.originCountry,
-    cifValue: item.cifValue,
-  }));
+  const quantityTextByLineId: Record<string, string> = {};
+  const lineInputs = input.items.map((item, idx) => {
+    const lineId = `line-${idx + 1}`;
+    if (item.quantityText) quantityTextByLineId[lineId] = item.quantityText;
+    const lineAmount =
+      item.fobValue && item.fobValue > 0
+        ? item.fobValue
+        : item.cifValue > 0
+          ? item.cifValue
+          : 0;
+    return {
+      lineId,
+      sku: item.sku,
+      description: item.description,
+      originCountry: item.originCountry,
+      cifValue: lineAmount,
+    };
+  });
 
   const hasDatabase = Boolean(process.env.DATABASE_URL?.trim());
   let batchResult;
@@ -106,8 +127,23 @@ export async function* executeAnalyzeInvoiceManifest(
     };
   }
 
+  const derivedOrigins = Array.from(
+    new Set(input.items.map((item) => item.originCountry.trim()).filter(Boolean)),
+  );
+  const resolvedOrigin = input.countryOfOrigin || (derivedOrigins.length > 0 ? derivedOrigins.join(', ') : undefined);
+
   const envelope = A2UIEnvelopeSchema.parse(
-    mapBatchToA2UIEnvelope(batchResult, { documentReference: input.documentReference }),
+    mapBatchToA2UIEnvelope(batchResult, {
+      documentReference: input.documentReference,
+      ...(input.documentDate ? { documentDate: input.documentDate } : {}),
+      ...(input.shipper ? { shipper: input.shipper } : {}),
+      ...(input.consignee ? { consignee: input.consignee } : {}),
+      ...(resolvedOrigin ? { countryOfOrigin: resolvedOrigin } : {}),
+      ...(input.routeOrIncoterm ? { routeOrIncoterm: input.routeOrIncoterm } : {}),
+      ...(input.totalDeclaredValue ? { totalDeclaredValue: input.totalDeclaredValue } : {}),
+      ...(input.currencyCode ? { currencyCode: input.currencyCode } : {}),
+      ...(Object.keys(quantityTextByLineId).length > 0 ? { quantityTextByLineId } : {}),
+    }),
   );
 
   yield {
@@ -123,7 +159,7 @@ export async function* executeAnalyzeInvoiceManifest(
 
 export default defineTool({
   description:
-    'Classify a multi-item commercial invoice, packing list, or manifest (2 to 25 items) directly in chat with live streaming progress, generating an interactive batch_manifest triage view in the Canvas without polling.',
+    'Classify a multi-item commercial invoice, packing list, or manifest (2 to 25 items) directly in chat with live streaming progress, generating an interactive batch_manifest triage view in the Canvas without polling. When the invoice includes economic data or quantities, ALWAYS extract and pass per-item fobValue/cifValue, quantityText, unitPrice, and document-level totalDeclaredValue, currencyCode, documentReference, documentDate, shipper, consignee, countryOfOrigin, and routeOrIncoterm.',
   inputSchema: AnalyzeInvoiceManifestInputSchema,
   async *execute(
     input: AnalyzeInvoiceManifestInput,

@@ -65,6 +65,12 @@ export const A2UIBatchManifestComponentSchema = z.object({
   id: z.string(),
   title: z.string(),
   documentReference: z.string().optional(),
+  documentDate: z.string().optional(),
+  shipper: z.string().optional(),
+  consignee: z.string().optional(),
+  countryOfOrigin: z.string().optional(),
+  routeOrIncoterm: z.string().optional(),
+  totalDeclaredValue: z.string().optional(),
   currencyCode: z.string(),
   items: z.array(A2UIBatchItemSchema),
 });

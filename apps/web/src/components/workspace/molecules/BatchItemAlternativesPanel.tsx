@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp } from 'lucide-react';
 import type { A2UIBatchItem, A2UIComparisonCandidate } from '@tariffos/shared-types';
 import { withStableKeys } from '@/lib/react-keys';
 import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
@@ -11,6 +11,7 @@ interface BatchItemAlternativesPanelProps {
   item: A2UIBatchItem;
   currentHsCode: string;
   onApplyHsCode: (hsCode: string) => void;
+  defaultExpanded?: boolean;
 }
 
 const DEFAULT_VISIBLE_ALTERNATIVES = 3;
@@ -114,7 +115,9 @@ export function BatchItemAlternativesPanel({
   item,
   currentHsCode,
   onApplyHsCode,
+  defaultExpanded = true,
 }: BatchItemAlternativesPanelProps) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [showAllRejected, setShowAllRejected] = useState(false);
   const altCandidates = (item.candidates ?? []).filter((c) => !c.recommended);
   const candidateCodes = new Set(altCandidates.map((c) => c.hsCode));
@@ -123,6 +126,7 @@ export function BatchItemAlternativesPanel({
 
   if (altCandidates.length === 0 && extraRejected.length === 0 && rgiSteps.length === 0) return null;
 
+  const totalAlternatives = altCandidates.length + extraRejected.length;
   const mappedCandidates: A2UIComparisonCandidate[] = altCandidates.map((c) => ({
     hsCode: c.hsCode, title: c.title, adValoremPercent: c.adValoremPercent, vatPercent: c.vatPercent,
     legalRegime: c.legalRegime, rgiRationale: c.whyNot, confidencePct: c.confidencePct,
@@ -134,29 +138,49 @@ export function BatchItemAlternativesPanel({
   const hasMoreRejected = hiddenRejectedCount > 0 || (showAllRejected && extraRejected.length > remainingSlots);
 
   return (
-    <div className="space-y-3 border-t border-border-hairline pt-2.5">
-      {rgiSteps.length > 0 ? (
-        <RgiDecisionDiagram
-          variant="compact"
-          hsCode={currentHsCode}
-          confidencePct={item.confidencePct}
-          rgiSteps={rgiSteps}
-          candidates={mappedCandidates}
-          rejectedAlternatives={extraRejected}
-        />
-      ) : null}
-      {altCandidates.length > 0 || extraRejected.length > 0 ? (
-        <AlternativesListSection
-          altCandidates={altCandidates}
-          visibleRejected={visibleRejected}
-          totalCount={altCandidates.length + extraRejected.length}
-          currentHsCode={currentHsCode}
-          showAllRejected={showAllRejected}
-          hiddenRejectedCount={hiddenRejectedCount}
-          hasMoreRejected={hasMoreRejected}
-          onApplyHsCode={onApplyHsCode}
-          onToggleShowAll={() => setShowAllRejected((prev) => !prev)}
-        />
+    <div className="space-y-2.5 border-t border-border-hairline pt-2.5">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((prev) => !prev)}
+        className="flex w-full cursor-pointer items-center justify-between rounded-lg border border-border-subtle bg-surface-muted px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+      >
+        <span>
+          Códigos alternos y análisis RGI{totalAlternatives > 0 ? ` (${totalAlternatives})` : ''}
+        </span>
+        {expanded ? (
+          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+        ) : (
+          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+        )}
+      </button>
+
+      {expanded ? (
+        <div className="space-y-3">
+          {rgiSteps.length > 0 ? (
+            <RgiDecisionDiagram
+              variant="compact"
+              hsCode={currentHsCode}
+              confidencePct={item.confidencePct}
+              rgiSteps={rgiSteps}
+              candidates={mappedCandidates}
+              rejectedAlternatives={extraRejected}
+            />
+          ) : null}
+          {totalAlternatives > 0 ? (
+            <AlternativesListSection
+              altCandidates={altCandidates}
+              visibleRejected={visibleRejected}
+              totalCount={totalAlternatives}
+              currentHsCode={currentHsCode}
+              showAllRejected={showAllRejected}
+              hiddenRejectedCount={hiddenRejectedCount}
+              hasMoreRejected={hasMoreRejected}
+              onApplyHsCode={onApplyHsCode}
+              onToggleShowAll={() => setShowAllRejected((prev) => !prev)}
+            />
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

@@ -1,6 +1,23 @@
 'use client';
 
 import { truncateSvgText, type RgiSvgGraphLayout } from '@/lib/workspace/rgi-diagram-layout';
+import type { RgiDiagramStepNode } from '@/lib/workspace/rgi-diagram-model';
+
+const HS_OR_HEADING_RE = /\b(?:\d{4}\.\d{2}(?:\.\d{2}(?:\.\d{2})?)?|(?:Subpartida|Partida|Capítulo)\s+\d{2,4}(?:\.\d{2})*)\b/i;
+const RGI_TAG_RE = /^(RGI\s*[1-6](?:\s*[a-c])?)/i;
+
+function resolveStepHeading(step: RgiDiagramStepNode): string {
+  const fromConclusion = step.conclusion?.match(HS_OR_HEADING_RE)?.[0];
+  if (fromConclusion) return fromConclusion;
+  const fromApp = step.application.match(HS_OR_HEADING_RE)?.[0];
+  if (fromApp) return fromApp;
+  return truncateSvgText(step.conclusion ?? step.application, 18);
+}
+
+function resolveRgiTag(rule: string): string {
+  const match = RGI_TAG_RE.exec(rule.trim());
+  return match?.[1]?.toUpperCase() ?? truncateSvgText(rule, 14);
+}
 
 export interface RgiSvgGraphNodesProps {
   layout: RgiSvgGraphLayout;
@@ -28,13 +45,21 @@ export function RgiSvgGraphNodes({
       {layout.stepNodes.map((node) => {
         const active = selectedId === node.id;
         const summary = node.step.conclusion ?? node.step.application;
+        const headingLabel = resolveStepHeading(node.step);
+        const rawSubtitle = node.step.application || summary;
+        const subtitle =
+          rawSubtitle.trim().toLowerCase() === headingLabel.trim().toLowerCase()
+            ? (node.step.note ?? 'Ruta óptima')
+            : rawSubtitle;
+        const rgiTag = resolveRgiTag(node.step.rule);
+        const tagWidth = Math.max(40, rgiTag.length * 6.4 + 12);
         return (
           <g
             key={node.id}
             role="button"
             tabIndex={0}
             data-winning-path="true"
-            aria-label={`${node.step.rule}: ${summary}`}
+            aria-label={`${headingLabel} (${rgiTag}): ${summary}`}
             onClick={() => onSelect(node.id)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -55,18 +80,32 @@ export function RgiSvgGraphNodes({
               className="fill-surface-panel stroke-emerald-500/80 dark:stroke-emerald-400/80"
               strokeWidth={active ? 2.2 : 1.5}
             />
-            <circle cx={node.x + 18} cy={node.y + 20} r={9} fill="#10b981" />
-            <text x={node.x + 18} y={node.y + 23.5} textAnchor="middle" className="fill-white font-mono text-[10px] font-bold">
+            <circle cx={node.x + 18} cy={node.y + 19} r={8.5} fill="#10b981" />
+            <text x={node.x + 18} y={node.y + 22.5} textAnchor="middle" className="fill-white font-mono text-[9.5px] font-bold">
               {node.step.index + 1}
             </text>
-            <text x={node.x + 34} y={node.y + 24} className="fill-emerald-800 font-mono text-[11px] font-bold dark:fill-emerald-300">
-              {truncateSvgText(node.step.rule, 16)}
+            <text x={node.x + 33} y={node.y + 23} className="fill-ink-primary font-mono text-[11px] font-bold">
+              {truncateSvgText(headingLabel, 18)}
             </text>
-            <text x={node.x + 12} y={node.y + 44} className="fill-ink-secondary text-[10px]">
-              {truncateSvgText(summary, 24)}
+            <text x={node.x + 12} y={node.y + 41} className="fill-ink-secondary text-[10px]">
+              {truncateSvgText(subtitle, 25)}
             </text>
-            <text x={node.x + 12} y={node.y + 58} className="fill-ink-muted font-mono text-[9px]">
-              {truncateSvgText(node.step.note ?? 'Ruta óptima', 24)}
+            <rect
+              x={node.x + 12}
+              y={node.y + 51}
+              width={tagWidth}
+              height={16}
+              rx={4}
+              className="fill-emerald-500/12 stroke-emerald-500/35"
+              strokeWidth={0.8}
+            />
+            <text
+              x={node.x + 12 + tagWidth / 2}
+              y={node.y + 62}
+              textAnchor="middle"
+              className="fill-emerald-800 font-mono text-[9px] font-semibold dark:fill-emerald-300"
+            >
+              {rgiTag}
             </text>
           </g>
         );

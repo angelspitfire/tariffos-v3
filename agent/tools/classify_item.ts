@@ -26,9 +26,10 @@ export const ClassifyItemInputSchema = z.object({
   lineId: z.string().default('interactive-1'),
   sku: z.string().optional(),
   description: z.string().min(2),
-  originCountry: z.string().trim().default(''),
-  cifValue: z.number().nonnegative().default(0),
-  incoterm: IncotermSchema.default('FOB'),
+  originCountry: z.string().trim().default('').describe('Country of origin if stated in the invoice/document or prompt'),
+  fobValue: z.number().nonnegative().optional().describe('FOB/invoice amount if stated in the document or prompt'),
+  cifValue: z.number().nonnegative().default(0).describe('CIF or customs value in USD if stated (used to generate tax calculation & valuation)'),
+  incoterm: IncotermSchema.default('FOB').describe('Incoterm from document or prompt (FOB, CIF, CFR, EXW, etc.)'),
   deepMode: z.boolean().default(false),
 });
 
@@ -59,12 +60,13 @@ export async function* executeClassifyItem(
     import('@tariffos/runtime'),
   ]);
   const tenantId = await resolveToolTenantId(options?.auth);
+  const resolvedValue = input.cifValue > 0 ? input.cifValue : (input.fobValue ?? 0);
   const item = {
     lineId: input.lineId,
     sku: input.sku,
     description: input.description,
     originCountry: input.originCountry,
-    cifValue: input.cifValue,
+    cifValue: resolvedValue,
   };
 
   const hasDatabase = Boolean(process.env.DATABASE_URL?.trim());
@@ -127,7 +129,7 @@ export async function* executeClassifyItem(
     jurisdictionName:
       input.countryCode === 'VE' ? 'Venezuela (SENIAT — Decreto 4.944)' : input.countryCode,
     incoterm: input.incoterm,
-    includeCalculator: input.cifValue > 0,
+    includeCalculator: resolvedValue > 0,
     reasoningDepth: input.deepMode ? 'deep' : 'standard',
   });
   yield { kind: 'envelope', phase: 'Clasificación completada', line: resolvedLine, envelope };
@@ -135,7 +137,7 @@ export async function* executeClassifyItem(
 
 export default defineTool({
   description:
-    'PHASE 2 ONLY: Run the full Haforis classification pipeline (Compliance Pre-Gate, Tier 0 SKU cache, RGI 1-6 reasoning, official DB verification, deterministic duties, and A2UIEnvelope). PRECONDITION: Only call this AFTER decisive merceological attributes (material/composition, function/use, capacity/specs, presentation) are known from the user, attached spec sheet, or web_search. If critical attributes are missing, call request_technical_clarification FIRST and do NOT call classify_item in the same turn.',
+    'PHASE 2 ONLY: Run the full Haforis classification pipeline (Compliance Pre-Gate, Tier 0 SKU cache, RGI 1-6 reasoning, official DB verification, deterministic duties, and A2UIEnvelope). PRECONDITION: Only call this AFTER decisive merceological attributes (material/composition, function/use, capacity/specs, presentation) are known from the user, attached spec sheet, or web_search. If critical attributes are missing, call request_technical_clarification FIRST and do NOT call classify_item in the same turn. When an invoice or quote provides economic values, ALWAYS extract and pass cifValue/fobValue, incoterm, and originCountry so the tax calculator & valuation artifact is generated.',
   inputSchema: ClassifyItemInputSchema,
   async *execute(
     input: ClassifyItemInput,

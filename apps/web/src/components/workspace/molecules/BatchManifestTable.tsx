@@ -26,6 +26,7 @@ export function BatchManifestTable({
   onSelectLine: (lineNumber: number) => void;
   onOpenDossier?: (lineNumber: number) => void;
 }) {
+  const hasAnyFob = items.some((item) => item.fobValue > 0);
   const rowContentVisibility =
     items.length > VIRTUALIZE_ROW_THRESHOLD
       ? '[content-visibility:auto] [contain-intrinsic-size:auto_48px]'
@@ -63,7 +64,7 @@ export function BatchManifestTable({
               <th className="px-3 py-2">Partida SA</th>
               <th className="px-3 py-2">Confianza</th>
               <th className="px-3 py-2">AV</th>
-              <th className="px-3 py-2">FOB</th>
+              {hasAnyFob ? <th className="px-3 py-2">FOB</th> : null}
               <th className="px-3 py-2">Estado</th>
               {onOpenDossier ? <th className="px-2 py-2 text-right" aria-label="Detalle" /> : null}
             </tr>
@@ -104,12 +105,16 @@ export function BatchManifestTable({
                     )}
                   </td>
                   <td className="px-3 py-2 font-mono tabular-nums">{item.adValoremPercent}%</td>
-                  <td className="px-3 py-2 font-mono tabular-nums">
-                    {formatCurrencyAmount(item.currencyCode, item.fobValue, {
-                      minimumFractionDigits: 0,
-                      maximumFractionDigits: 2,
-                    })}
-                  </td>
+                  {hasAnyFob ? (
+                    <td className="px-3 py-2 font-mono tabular-nums">
+                      {item.fobValue > 0
+                        ? formatCurrencyAmount(item.currencyCode, item.fobValue, {
+                            minimumFractionDigits: 0,
+                            maximumFractionDigits: 2,
+                          })
+                        : '—'}
+                    </td>
+                  ) : null}
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap items-center gap-1">
                       <StatusPill
