@@ -278,4 +278,24 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     expect(stamp).toHaveTextContent('Sellado · SENIAT');
     expect(stamp).toHaveTextContent('Lic. SENIAT-420');
   });
+
+  it('collapses secondary RGI, specs, and legal details by default on clean draft_ai dossiers to reduce friction', async () => {
+    const user = userEvent.setup();
+    render(
+      <DossierView
+        dossier={{ ...compressorDossier, reviewStatus: 'draft_ai', unresolved: [], flags: [{ type: 'info', title: 'Régimen', text: 'Libre' }] }}
+        profile={sampleProfile}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+        onOpenRgi={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /Aprobar y sellar/i })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Diagrama de decisión RGI/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Sustento técnico, RGI y notas legales/i }));
+    expect(screen.getByRole('img', { name: /Diagrama de decisión RGI/i })).toBeInTheDocument();
+  });
 });
