@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Settings } from 'lucide-react';
+import { ChevronsUpDown } from 'lucide-react';
 import type { AgencyRole, ApprovalWorkflowMode, UserProfileSettings } from '@tariffos/shared-types';
 import { clearMockSession } from '@/lib/funnel/funnel-storage';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
@@ -45,7 +45,12 @@ export function SidebarAccountFooter({
 
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        setMenuOpen(false);
+      }
+    };
     const onDown = (e: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setMenuOpen(false);
     };
@@ -66,13 +71,15 @@ export function SidebarAccountFooter({
   const badge = resolveAccountBadge(plan);
 
   return (
-    <div ref={rootRef} className="relative shrink-0 border-t border-line-frost p-2.5">
+    <div ref={rootRef} className="relative shrink-0 border-t border-line-frost p-2">
       <button
         type="button"
         onClick={() => setMenuOpen((p) => !p)}
         aria-label="Cuenta y ajustes"
         aria-expanded={menuOpen}
-        className="flex w-full cursor-pointer items-center gap-2.5 rounded-card border border-border-subtle bg-surface-panel p-2 text-left transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+        className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+          menuOpen ? 'bg-surface-hover' : 'hover:bg-surface-hover'
+        }`}
       >
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent-brand text-[10px] font-bold text-white">
           {getInitials(profile.fullName)}
@@ -88,8 +95,19 @@ export function SidebarAccountFooter({
           </span>
           <span className="mt-0.5 block truncate text-[10px] text-ink-muted">{profile.email}</span>
         </span>
-        <Settings className="h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
+        <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-ink-subtle" aria-hidden="true" />
       </button>
+      {plan.nearLimit || plan.exhausted ? (
+        <div
+          aria-label="Alerta de cuota"
+          className="mt-1 h-0.5 w-full overflow-hidden rounded-full bg-surface-subtle"
+        >
+          <div
+            className={`h-full rounded-full ${plan.exhausted ? 'bg-rose-500' : 'bg-amber-500'}`}
+            style={{ width: `${Math.min(Math.max(plan.usagePct, 6), 100)}%` }}
+          />
+        </div>
+      ) : null}
 
       {menuOpen ? (
         <AccountPopoverMenu

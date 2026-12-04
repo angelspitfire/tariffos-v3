@@ -9,6 +9,8 @@ function ShortcutHarness(props: {
   onFocusComposer: () => void;
   onNewThread: () => void;
   onCloseCanvas: () => void;
+  onToggleSidebar?: () => void;
+  onToggleMobileDrawer?: () => void;
 }) {
   useWorkspaceShortcuts(props);
   return <textarea aria-label="Consulta arancelaria o descripción de mercancía" />;
@@ -97,5 +99,82 @@ describe('useWorkspaceShortcuts', () => {
     prevented.preventDefault();
     window.dispatchEvent(prevented);
     expect(onCloseCanvas).not.toHaveBeenCalled();
+  });
+
+  it('handles Ctrl+B / Cmd+B to toggle the sidebar', () => {
+    const onToggleSidebar = vi.fn();
+    render(
+      <ShortcutHarness
+        canvasOpen={false}
+        hasOpenModal={false}
+        onFocusComposer={vi.fn()}
+        onNewThread={vi.fn()}
+        onCloseCanvas={vi.fn()}
+        onToggleSidebar={onToggleSidebar}
+      />,
+    );
+
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+    fireEvent.keyDown(window, { key: 'b', metaKey: true });
+    expect(onToggleSidebar).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not consume modified Ctrl/Cmd+B shortcuts', () => {
+    const onToggleSidebar = vi.fn();
+    render(
+      <ShortcutHarness
+        canvasOpen={false}
+        hasOpenModal={false}
+        onFocusComposer={vi.fn()}
+        onNewThread={vi.fn()}
+        onCloseCanvas={vi.fn()}
+        onToggleSidebar={onToggleSidebar}
+      />,
+    );
+
+    const shiftedShortcut = new KeyboardEvent('keydown', {
+      key: 'B',
+      ctrlKey: true,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    const altShortcut = new KeyboardEvent('keydown', {
+      key: 'b',
+      metaKey: true,
+      altKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    window.dispatchEvent(shiftedShortcut);
+    window.dispatchEvent(altShortcut);
+
+    expect(onToggleSidebar).not.toHaveBeenCalled();
+    expect(shiftedShortcut.defaultPrevented).toBe(false);
+    expect(altShortcut.defaultPrevented).toBe(false);
+  });
+
+  it('toggles the mobile drawer for Ctrl/Cmd+B below the desktop breakpoint', () => {
+    const originalWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 800 });
+    const onToggleSidebar = vi.fn();
+    const onToggleMobileDrawer = vi.fn();
+    render(
+      <ShortcutHarness
+        canvasOpen={false}
+        hasOpenModal={false}
+        onFocusComposer={vi.fn()}
+        onNewThread={vi.fn()}
+        onCloseCanvas={vi.fn()}
+        onToggleSidebar={onToggleSidebar}
+        onToggleMobileDrawer={onToggleMobileDrawer}
+      />,
+    );
+
+    fireEvent.keyDown(window, { key: 'b', ctrlKey: true });
+
+    expect(onToggleSidebar).not.toHaveBeenCalled();
+    expect(onToggleMobileDrawer).toHaveBeenCalledTimes(1);
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth });
   });
 });

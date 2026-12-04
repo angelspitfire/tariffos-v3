@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_USER_PROFILE, type WorkspaceThread } from '@/lib/workspace/types';
 import { computePlanStatus } from '@/lib/workspace/plan-status';
@@ -61,7 +61,9 @@ describe('ThreadSidebar (Process Hub & Inbox-Zero shell)', () => {
     renderSidebar({ plan: computePlanStatus([], 'pilot'), onOpenSettings });
 
     expect(screen.queryByLabelText(/Consumo del plan/i)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Cuenta y ajustes/i }));
+    const accountButton = screen.getByRole('button', { name: /Cuenta y ajustes/i });
+    expect(accountButton).not.toHaveAttribute('aria-haspopup');
+    await user.click(accountButton);
 
     expect(screen.getByLabelText(/Consumo del plan/i)).toBeInTheDocument();
     expect(screen.getByText(/0 \/ 250 clasif\./i)).toBeInTheDocument();
@@ -70,6 +72,20 @@ describe('ThreadSidebar (Process Hub & Inbox-Zero shell)', () => {
 
     await user.click(screen.getByRole('button', { name: /Configuración/i }));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('consumes Escape to close the nested account menu', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    await user.click(screen.getByRole('button', { name: /Cuenta y ajustes/i }));
+    expect(screen.getByLabelText(/Menú de cuenta/i)).toBeInTheDocument();
+
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    act(() => window.dispatchEvent(escape));
+
+    expect(escape.defaultPrevented).toBe(true);
+    expect(screen.queryByLabelText(/Menú de cuenta/i)).not.toBeInTheDocument();
   });
 
   it('shows Gestionar plan inside the profile menu when on an active Agencia plan', async () => {
@@ -155,5 +171,42 @@ describe('ThreadSidebar (Process Hub & Inbox-Zero shell)', () => {
 
     await user.click(screen.getByRole('button', { name: /Consultas rápidas/i }));
     expect(screen.getByText('¿Qué exige el Régimen 12?')).toBeInTheDocument();
+  });
+
+  it('shows keyboard shortcut hint on desktop "Nueva tarea" and hides it in mobile drawer mode', () => {
+    renderSidebar({ open: true, drawer: false });
+    expect(screen.getByText('⌥N')).toBeInTheDocument();
+    cleanup();
+
+    renderSidebar({ open: true, drawer: true });
+    expect(screen.queryByText('⌥N')).not.toBeInTheDocument();
+  });
+
+  it('requires two clicks on row delete to prevent accidental deletion and shows quota alert bar only near limit', async () => {
+    const user = userEvent.setup();
+    const nowIso = new Date().toISOString();
+    const onDeleteThread = vi.fn<(id: string) => void>();
+    const thread: WorkspaceThread = {
+      id: 't-del',
+      title: 'Bomba centrífuga',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'processing',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    const nearLimitPlan = { ...computePlanStatus([], 'trial'), nearLimit: true, usagePct: 90 };
+    renderSidebar({ threads: [thread], onDeleteThread, plan: nearLimitPlan });
+
+    expect(screen.getByLabelText(/Alerta de cuota/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Eliminar sesión Bomba centrífuga/i }));
+    expect(onDeleteThread).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /Confirmar eliminar sesión Bomba centrífuga/i }));
+    expect(onDeleteThread).toHaveBeenCalledWith('t-del');
   });
 });

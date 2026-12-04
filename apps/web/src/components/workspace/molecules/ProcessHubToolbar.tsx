@@ -106,68 +106,70 @@ function ProcessHubFilterRow({
   );
 }
 
+function formatToolbarSummary(filteredCount?: number, totalCount?: number): string | null {
+  if (typeof filteredCount !== 'number' || typeof totalCount !== 'number') return null;
+  if (filteredCount === totalCount) return `${totalCount} ${totalCount === 1 ? 'proceso' : 'procesos'}`;
+  return `Mostrando ${filteredCount} de ${totalCount}`;
+}
+
+function MyQueueToggle({ active, count, onClick }: { active: boolean; count: number; onClick?: () => void }) {
+  if (!onClick) return null;
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+        active ? 'border-accent-brand bg-accent-brand text-white' : 'border-accent-border bg-accent-soft/60 text-accent-ink hover:bg-accent-soft'
+      }`}
+    >
+      <span>Mi cola</span>
+      <span className={`rounded-full px-1.5 font-mono text-[10px] tabular-nums ${active ? 'bg-white/20 text-white' : 'bg-surface-panel text-accent-ink'}`}>
+        {count}
+      </span>
+    </button>
+  );
+}
+
+function ScopeSelectorGroup({ scopeFilter, onChangeScope }: { scopeFilter: ProcessScopeFilter; onChangeScope: (s: ProcessScopeFilter) => void }) {
+  return (
+    <div role="group" aria-label="Alcance de procesos" className="inline-flex flex-wrap gap-1 rounded-full border border-border-subtle bg-surface-muted/50 p-0.5">
+      {SCOPES.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          aria-pressed={scopeFilter === s.id}
+          onClick={() => onChangeScope(s.id)}
+          className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+            scopeFilter === s.id ? 'bg-surface-panel text-ink-primary shadow-2xs' : 'text-ink-muted hover:text-ink-primary'
+          }`}
+        >
+          {s.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function ProcessHubToolbar({
   scopeFilter, onChangeScope, query, onChangeQuery, kindFilter, onChangeKind,
   clientRefs, clientFilter, onChangeClient, sortBy, onChangeSort, includeArchived, onChangeArchived,
   hasActiveFilters = false, onResetFilters, totalCount, filteredCount,
   showScopeBar = true, myQueueOnly = false, myQueueCount = 0, onToggleMyQueue,
 }: ProcessHubToolbarProps) {
-  const showSummary = typeof filteredCount === 'number' && typeof totalCount === 'number';
-  const summaryText = !showSummary ? null : filteredCount === totalCount
-    ? `${totalCount} ${totalCount === 1 ? 'proceso' : 'procesos'}`
-    : `Mostrando ${filteredCount} de ${totalCount}`;
+  const summaryText = formatToolbarSummary(filteredCount, totalCount);
 
   return (
     <div className="space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          {onToggleMyQueue ? (
-            <button
-              type="button"
-              aria-pressed={myQueueOnly}
-              onClick={onToggleMyQueue}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
-                myQueueOnly
-                  ? 'border-accent-brand bg-accent-brand text-white'
-                  : 'border-accent-border bg-accent-soft/60 text-accent-ink hover:bg-accent-soft'
-              }`}
-            >
-              <span>Mi cola</span>
-              <span className={`rounded-full px-1.5 font-mono text-[10px] tabular-nums ${myQueueOnly ? 'bg-white/20 text-white' : 'bg-surface-panel text-accent-ink'}`}>
-                {myQueueCount}
-              </span>
-            </button>
-          ) : null}
-          {showScopeBar ? (
-            <div role="group" aria-label="Alcance de procesos" className="inline-flex flex-wrap gap-1 rounded-full border border-border-subtle bg-surface-muted/50 p-0.5">
-              {SCOPES.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  aria-pressed={scopeFilter === s.id}
-                  onClick={() => onChangeScope(s.id)}
-                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                    scopeFilter === s.id ? 'bg-surface-panel text-ink-primary shadow-2xs' : 'text-ink-muted hover:text-ink-primary'
-                  }`}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <MyQueueToggle active={myQueueOnly} count={myQueueCount} onClick={onToggleMyQueue} />
+          {showScopeBar ? <ScopeSelectorGroup scopeFilter={scopeFilter} onChangeScope={onChangeScope} /> : null}
         </div>
         <div className="flex items-center gap-2">
-          {summaryText ? (
-            <span aria-label="Resumen de resultados" className="font-mono text-[11px] text-ink-muted tabular-nums">
-              {summaryText}
-            </span>
-          ) : null}
+          {summaryText ? <span aria-label="Resumen de resultados" className="font-mono text-[11px] text-ink-muted tabular-nums">{summaryText}</span> : null}
           {hasActiveFilters && onResetFilters ? (
-            <button
-              type="button"
-              onClick={onResetFilters}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-surface-panel px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary"
-            >
+            <button type="button" onClick={onResetFilters} className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-surface-panel px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary">
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               Limpiar filtros
             </button>

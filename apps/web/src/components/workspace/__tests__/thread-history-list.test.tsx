@@ -85,6 +85,46 @@ describe('ThreadHistoryList loading state', () => {
     expect(screen.queryByText(/Sin procesos activos en curso/i)).toBeNull();
   });
 
+  it('clears search on Escape and offers a one-click reset when no threads match', async () => {
+    const user = userEvent.setup();
+    const nowIso = new Date().toISOString();
+    const thread: WorkspaceThread = {
+      id: 't-1',
+      title: 'Compresor industrial',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'processing',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    render(
+      <ThreadHistoryList
+        threads={[thread]}
+        activeThreadId={null}
+        onSelectThread={vi.fn()}
+        onDeleteThread={vi.fn()}
+      />,
+    );
+
+    const searchInput = screen.getByRole('textbox', { name: /Buscar en historial/i });
+    await user.type(searchInput, 'inexistente');
+    expect(screen.getByText(/No hay despachos para/i)).toBeTruthy();
+
+    const resetButtons = screen.getAllByRole('button', { name: /Limpiar búsqueda/i });
+    expect(resetButtons).toHaveLength(2);
+    await user.click(resetButtons[1]!);
+    expect(screen.getByText('Compresor industrial')).toBeTruthy();
+
+    await user.type(searchInput, 'otro');
+    expect(screen.getByText(/No hay despachos para/i)).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect((searchInput as HTMLInputElement).value).toBe('');
+    expect(screen.getByText('Compresor industrial')).toBeTruthy();
+  });
+
   it('ignores Escape during IME composition without clearing query or calling preventDefault', async () => {
     const user = userEvent.setup();
     const thread: WorkspaceThread = {
@@ -129,41 +169,130 @@ describe('ThreadHistoryList loading state', () => {
     expect((searchInput as HTMLInputElement).value).toBe('inexistente');
   });
 
-  it('clears the search query when Escape is pressed inside the search input', async () => {
+  it('filters by operational status pills and supports ArrowDown/ArrowUp keyboard navigation', async () => {
     const user = userEvent.setup();
-    const thread: WorkspaceThread = {
-      id: 't-search-1',
-      title: 'Bomba centrífuga 2 HP',
+    const nowIso = new Date().toISOString();
+    const tAction: WorkspaceThread = {
+      id: 't-action',
+      title: 'Válvula solenoide',
       jurisdictionId: 've-seniat',
       status: 'regular',
-      messages: [
-        {
-          id: 'u-1',
-          role: 'user',
-          text: 'Bomba centrífuga 2 HP',
-          createdAt: new Date().toISOString(),
-          jurisdictionId: 've-seniat',
-        },
-      ],
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      processKind: 'single_ruling',
+      operationalStatus: 'needs_input',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    const tReview: WorkspaceThread = {
+      id: 't-review',
+      title: 'Motor eléctrico 2HP',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'in_review',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
     };
 
     render(
       <ThreadHistoryList
-        threads={[thread]}
+        threads={[tAction, tReview]}
         activeThreadId={null}
         onSelectThread={vi.fn()}
         onDeleteThread={vi.fn()}
       />,
     );
 
-    const searchInput = screen.getByRole('textbox', { name: /Buscar en historial/i });
-    await user.type(searchInput, 'inexistente');
-    expect(screen.getByText(/No hay despachos para «inexistente»/i)).toBeTruthy();
+    const actionFilter = screen.getByRole('button', { name: /Requieren dato/i });
+    await user.click(actionFilter);
+    expect(screen.getByText('Válvula solenoide')).toBeTruthy();
+    expect(screen.queryByText('Motor eléctrico 2HP')).toBeNull();
 
-    await user.keyboard('{Escape}');
-    expect((searchInput as HTMLInputElement).value).toBe('');
-    expect(screen.queryByText(/No hay despachos para «inexistente»/i)).toBeNull();
+    await user.click(screen.getByRole('button', { name: /^Todos/i }));
+    const firstRowBtn = screen.getByRole('button', { name: /^Válvula solenoide/i });
+    firstRowBtn.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Motor eléctrico 2HP/i }));
+    await user.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(firstRowBtn);
+  });
+
+  it('counts only status threads visible in the grouped sidebar', () => {
+    const now = Date.now();
+    const visibleThread: WorkspaceThread = {
+      id: 't-visible',
+      title: 'Válvula visible',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'needs_input',
+      messages: [],
+      createdAt: new Date(now).toISOString(),
+      updatedAt: new Date(now).toISOString(),
+    };
+    const staleQuickLookup: WorkspaceThread = {
+      id: 't-stale-quick',
+      title: 'Consulta rápida antigua',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'quick_lookup',
+      operationalStatus: 'needs_input',
+      messages: [],
+      createdAt: new Date(now - 72 * 60 * 60 * 1000).toISOString(),
+      updatedAt: new Date(now - 72 * 60 * 60 * 1000).toISOString(),
+    };
+
+    render(
+      <ThreadHistoryList
+        threads={[visibleThread, staleQuickLookup]}
+        activeThreadId={null}
+        onSelectThread={vi.fn()}
+        onDeleteThread={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /Requieren dato 1/i })).toBeTruthy();
+  });
+
+  it('resets the selected status filter when its final matching thread disappears', async () => {
+    const user = userEvent.setup();
+    const nowIso = new Date().toISOString();
+    const needsInput: WorkspaceThread = {
+      id: 't-needs-input',
+      title: 'Pendiente',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'needs_input',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    const inReview: WorkspaceThread = {
+      id: 't-in-review',
+      title: 'En revisión',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'in_review',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    const props = {
+      activeThreadId: null,
+      onSelectThread: vi.fn(),
+      onDeleteThread: vi.fn(),
+    };
+    const { rerender } = render(<ThreadHistoryList threads={[needsInput, inReview]} {...props} />);
+
+    await user.click(screen.getByRole('button', { name: /Requieren dato/i }));
+    rerender(<ThreadHistoryList threads={[inReview]} {...props} />);
+    expect(screen.getByRole('button', { name: /^Todos/i })).toHaveAttribute('aria-pressed', 'true');
+
+    rerender(<ThreadHistoryList threads={[needsInput, inReview]} {...props} />);
+    expect(screen.getByText('Pendiente')).toBeTruthy();
+    expect(screen.getAllByText('En revisión')).toHaveLength(2);
   });
 });

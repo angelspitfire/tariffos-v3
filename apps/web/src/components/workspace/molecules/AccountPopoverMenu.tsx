@@ -43,7 +43,10 @@ export function AccountPopoverMenu({
   onSignOut: () => void;
 }) {
   return (
-    <div className="absolute right-2.5 bottom-full left-2.5 z-40 mb-1.5 space-y-3 rounded-card border border-border-subtle bg-surface-panel p-3 text-xs shadow-elev-2">
+    <div
+      aria-label="Menú de cuenta"
+      className="absolute right-2 bottom-full left-2 z-40 mb-1.5 space-y-3 rounded-card border border-border-subtle bg-surface-panel p-3 text-xs shadow-elev-2"
+    >
       <div>
         <div className="font-semibold text-ink-primary">{profile.fullName}</div>
         <div className="text-[11px] text-ink-muted">{profile.email}</div>

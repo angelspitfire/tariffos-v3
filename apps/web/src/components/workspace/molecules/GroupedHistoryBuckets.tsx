@@ -47,10 +47,13 @@ export function GroupedHistoryBuckets({
       ) : null}
 
       {sections.length > 0 ? (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {sections.map((section) => (
             <div key={section.label}>
-              <p className="px-2 pb-1 text-[10px] font-semibold tracking-wide text-ink-subtle uppercase">{section.label}</p>
+              <p className="flex items-center justify-between px-2 pb-1 text-[10px] font-semibold tracking-wide text-ink-subtle uppercase">
+                <span>{section.label}</span>
+                <span className="font-mono tabular-nums">{section.items.length}</span>
+              </p>
               <ul className="space-y-0.5">
                 {section.items.map((t) => (
                   <ThreadHistoryRow key={t.id} thread={t} active={t.id === activeThreadId} onSelect={onSelectThread} onDelete={onDeleteThread} />
@@ -69,7 +72,7 @@ export function GroupedHistoryBuckets({
             type="button"
             aria-expanded={quickOpen}
             onClick={onToggleQuick}
-            className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-[11px] font-medium text-ink-muted hover:bg-surface-hover hover:text-ink-primary"
+            className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
           >
             <span className="inline-flex items-center gap-1">
               {quickOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
@@ -88,8 +91,12 @@ export function GroupedHistoryBuckets({
       ) : null}
 
       {grouped.sealedCount > 0 && onOpenProcessHub ? (
-        <button type="button" onClick={onOpenProcessHub} className="w-full cursor-pointer rounded-lg border border-border-hairline px-2.5 py-1.5 text-center text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary">
-          Ver {grouped.sealedCount} {grouped.sealedCount === 1 ? 'sellado' : 'sellados'} en Procesos
+        <button
+          type="button"
+          onClick={onOpenProcessHub}
+          className="w-full cursor-pointer rounded-xl px-2.5 py-1.5 text-center text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+        >
+          Ver {grouped.sealedCount} {grouped.sealedCount === 1 ? 'sellado' : 'sellados'} en Procesos →
         </button>
       ) : null}
     </>

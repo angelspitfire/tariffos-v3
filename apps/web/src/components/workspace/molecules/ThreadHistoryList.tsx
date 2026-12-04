@@ -1,13 +1,22 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { MessageSquare, Search, X } from 'lucide-react';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
-import { getThreadMeta } from '@/lib/workspace/thread-meta';
-import { groupThreadsForSidebar } from '@/lib/workspace/thread-process-meta';
+import { countVisibleSidebarStatuses } from '@/lib/workspace/sidebar-history-status';
 import type { WorkspaceThread } from '@/lib/workspace/types';
-import { ThreadHistoryRow } from '../atoms/ThreadHistoryRow';
-import { GroupedHistoryBuckets } from './GroupedHistoryBuckets';
+import type { SidebarStatusFilter } from '../atoms/HistoryStatusFilterBar';
+import { ThreadHistoryResults } from './ThreadHistoryResults';
+
+function focusAdjacentRow(container: HTMLDivElement | null, direction: 'ArrowDown' | 'ArrowUp'): boolean {
+  const buttons = Array.from(container?.querySelectorAll<HTMLButtonElement>('[data-thread-row-btn]') ?? []);
+  const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
+  if (idx === -1) return false;
+  const next = direction === 'ArrowDown' ? buttons[idx + 1] : buttons[idx - 1];
+  if (!next) return false;
+  next.focus();
+  return true;
+}
 
 export interface ThreadHistoryListProps {
   threads: readonly WorkspaceThread[];
@@ -20,21 +29,14 @@ export interface ThreadHistoryListProps {
   onSearchRemote?: (query: string) => void;
 }
 
-function matchThreadSearch(t: WorkspaceThread, cleanQuery: string): boolean {
-  return (
-    t.title.toLowerCase().includes(cleanQuery) ||
-    (t.clientRef ?? '').toLowerCase().includes(cleanQuery) ||
-    (getThreadMeta(t).headline ?? '').toLowerCase().includes(cleanQuery) ||
-    t.messages.some((m) => m.text.toLowerCase().includes(cleanQuery))
-  );
-}
-
 export function ThreadHistoryList({
   threads, loading = false, activeThreadId, liveTaskByThreadId,
   onSelectThread, onDeleteThread, onOpenProcessHub, onSearchRemote,
 }: ThreadHistoryListProps) {
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<SidebarStatusFilter>('all');
   const [quickOpen, setQuickOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!onSearchRemote || !query.trim()) return;
@@ -42,21 +44,25 @@ export function ThreadHistoryList({
     return () => window.clearTimeout(t);
   }, [onSearchRemote, query]);
 
-  const runningThreads = useMemo(
-    () => (liveTaskByThreadId?.size ? threads.filter((t) => liveTaskByThreadId.has(t.id)) : []),
+  const statusCounts = useMemo(
+    () => countVisibleSidebarStatuses(threads, new Set(liveTaskByThreadId?.keys() ?? [])),
     [liveTaskByThreadId, threads],
   );
-  const nonRunningThreads = useMemo(() => {
-    if (runningThreads.length === 0) return threads;
-    const runningIds = new Set(runningThreads.map((t) => t.id));
-    return threads.filter((t) => !runningIds.has(t.id));
-  }, [runningThreads, threads]);
-  const grouped = useMemo(() => groupThreadsForSidebar(nonRunningThreads), [nonRunningThreads]);
+  const activeFilter: SidebarStatusFilter =
+    (statusFilter === 'needs_input' && statusCounts.needsInput === 0) ||
+    (statusFilter === 'in_review' && statusCounts.inReview === 0)
+      ? 'all'
+      : statusFilter;
+  if (activeFilter !== statusFilter) setStatusFilter(activeFilter);
+
   const cleanQuery = query.trim().toLowerCase();
-  const searchHits = useMemo(
-    () => (cleanQuery ? threads.filter((t) => matchThreadSearch(t, cleanQuery)) : []),
-    [cleanQuery, threads],
-  );
+
+  const handleListKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    if (focusAdjacentRow(listRef.current, e.key)) {
+      e.preventDefault();
+    }
+  };
 
   if (threads.length === 0 && loading) {
     return (
@@ -81,9 +87,9 @@ export function ThreadHistoryList({
   }
 
   return (
-    <div className="space-y-2">
-      <div className="relative pb-1">
-        <Search className="pointer-events-none absolute top-[9px] left-3 h-3.5 w-3.5 text-ink-subtle" aria-hidden="true" />
+    <div ref={listRef} onKeyDown={handleListKeyDown} className="space-y-2.5">
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-ink-subtle" aria-hidden="true" />
         <input
           type="text"
           value={query}
@@ -97,38 +103,36 @@ export function ThreadHistoryList({
           }}
           placeholder="Buscar SKU, HS o cliente…"
           aria-label="Buscar en historial"
-          className="h-8 w-full rounded-full border border-border-subtle bg-surface-input pr-7 pl-8 text-[11px] text-ink-primary placeholder:text-ink-subtle focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+          className="h-8 w-full rounded-full border border-border-subtle bg-surface-input pr-8 pl-8 text-[11px] text-ink-primary placeholder:text-ink-subtle transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
         />
         {query ? (
-          <button type="button" onClick={() => setQuery('')} aria-label="Limpiar búsqueda" className="absolute top-[9px] right-2.5 cursor-pointer rounded text-ink-subtle hover:text-ink-primary">
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            aria-label="Limpiar búsqueda"
+            className="absolute inset-y-1 right-1 flex w-6 cursor-pointer items-center justify-center rounded-full text-ink-subtle transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+          >
             <X className="h-3 w-3" aria-hidden="true" />
           </button>
         ) : null}
       </div>
 
-      {cleanQuery ? (
-        searchHits.length === 0 ? (
-          <p className="px-2.5 py-4 text-center text-xs text-ink-muted">No hay despachos para «{query.trim()}».</p>
-        ) : (
-          <ul className="space-y-0.5">
-            {searchHits.map((t) => (
-              <ThreadHistoryRow key={t.id} thread={t} active={t.id === activeThreadId} liveTask={liveTaskByThreadId?.get(t.id)} onSelect={onSelectThread} onDelete={onDeleteThread} />
-            ))}
-          </ul>
-        )
-      ) : (
-        <GroupedHistoryBuckets
-          runningThreads={runningThreads}
-          grouped={grouped}
-          activeThreadId={activeThreadId}
-          liveTaskByThreadId={liveTaskByThreadId}
-          quickOpen={quickOpen}
-          onToggleQuick={() => setQuickOpen((p) => !p)}
-          onSelectThread={onSelectThread}
-          onDeleteThread={onDeleteThread}
-          onOpenProcessHub={onOpenProcessHub}
-        />
-      )}
+      <ThreadHistoryResults
+        threads={threads}
+        activeThreadId={activeThreadId}
+        liveTaskByThreadId={liveTaskByThreadId}
+        cleanQuery={cleanQuery}
+        query={query}
+        statusCounts={statusCounts}
+        activeFilter={activeFilter}
+        quickOpen={quickOpen}
+        onToggleQuick={() => setQuickOpen((p) => !p)}
+        onClearSearch={() => setQuery('')}
+        onChangeFilter={setStatusFilter}
+        onSelectThread={onSelectThread}
+        onDeleteThread={onDeleteThread}
+        onOpenProcessHub={onOpenProcessHub}
+      />
     </div>
   );
 }

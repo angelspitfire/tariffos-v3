@@ -80,6 +80,43 @@ export interface CanvasArtifactRendererProps {
   onOpenRgi: () => void;
 }
 
+function BatchTabView({
+  batch, inspectedBatchLine, onSelectBatchLine, jurisdiction, profile, workflowMode,
+  agencyRole, teamMembers, assignedToUserId, processEvents,
+  onConfirmBatchItem, onRequestDossierReview, onChangeWorkflowMode, onReevaluateSpecs,
+  onSaveSku, onSaveSignature, onExportPdf, onOpenRgi,
+}: {
+  batch: Extract<A2UICanvasComponent, { type: 'batch_manifest' }>;
+  inspectedBatchLine: { batchId: string; lineNumber: number } | null;
+  onSelectBatchLine: (next: { batchId: string; lineNumber: number } | null) => void;
+} & Pick<CanvasArtifactRendererProps,
+  'jurisdiction' | 'profile' | 'workflowMode' | 'agencyRole' | 'teamMembers' | 'assignedToUserId' | 'processEvents'
+  | 'onConfirmBatchItem' | 'onRequestDossierReview' | 'onChangeWorkflowMode' | 'onReevaluateSpecs'
+  | 'onSaveSku' | 'onSaveSignature' | 'onExportPdf' | 'onOpenRgi'
+>) {
+  if (inspectedBatchLine?.batchId === batch.id) {
+    return (
+      <BatchItemDossierDetail
+        batch={batch} lineNumber={inspectedBatchLine.lineNumber} jurisdiction={jurisdiction} profile={profile}
+        workflowMode={workflowMode} agencyRole={agencyRole} teamMembers={teamMembers}
+        assignedToUserId={assignedToUserId} processEvents={processEvents}
+        onBackToBatch={() => onSelectBatchLine(null)}
+        onSelectLine={(lineNumber) => onSelectBatchLine({ batchId: batch.id, lineNumber })}
+        onConfirmBatchItem={onConfirmBatchItem} onRequestDossierReview={onRequestDossierReview}
+        onChangeWorkflowMode={onChangeWorkflowMode} onReevaluateSpecs={onReevaluateSpecs}
+        onSaveSku={onSaveSku} onSaveSignature={onSaveSignature} onExportPdf={onExportPdf} onOpenRgi={onOpenRgi}
+      />
+    );
+  }
+  return (
+    <BatchManifestTriageView
+      key={batch.id} manifest={batch} jurisdiction={jurisdiction}
+      onConfirmItem={onConfirmBatchItem}
+      onOpenItemDossier={(lineNumber) => onSelectBatchLine({ batchId: batch.id, lineNumber })}
+    />
+  );
+}
+
 /** Smoothly animates incoming Canvas artifact views while respecting reduced motion. */
 export function CanvasArtifactRenderer({
   renderKey, activeTab, pendingArtifact = null, components, messages, activeArtifactId, jurisdiction, profile, workflowMode,
@@ -109,37 +146,14 @@ export function CanvasArtifactRenderer({
       transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
     >
       {activeTab === 'batch_manifest' && batch ? (
-        inspectedBatchLine?.batchId === batch.id ? (
-          <BatchItemDossierDetail
-            batch={batch}
-            lineNumber={inspectedBatchLine.lineNumber}
-            jurisdiction={jurisdiction}
-            profile={profile}
-            workflowMode={workflowMode}
-            agencyRole={agencyRole}
-            teamMembers={teamMembers}
-            assignedToUserId={assignedToUserId}
-            processEvents={processEvents}
-            onBackToBatch={() => setInspectedBatchLine(null)}
-            onSelectLine={(lineNumber) => setInspectedBatchLine({ batchId: batch.id, lineNumber })}
-            onConfirmBatchItem={onConfirmBatchItem}
-            onRequestDossierReview={onRequestDossierReview}
-            onChangeWorkflowMode={onChangeWorkflowMode}
-            onReevaluateSpecs={onReevaluateSpecs}
-            onSaveSku={onSaveSku}
-            onSaveSignature={onSaveSignature}
-            onExportPdf={onExportPdf}
-            onOpenRgi={onOpenRgi}
-          />
-        ) : (
-          <BatchManifestTriageView
-            key={batch.id}
-            manifest={batch}
-            jurisdiction={jurisdiction}
-            onConfirmItem={onConfirmBatchItem}
-            onOpenItemDossier={(lineNumber) => setInspectedBatchLine({ batchId: batch.id, lineNumber })}
-          />
-        )
+        <BatchTabView
+          batch={batch} inspectedBatchLine={inspectedBatchLine} onSelectBatchLine={setInspectedBatchLine}
+          jurisdiction={jurisdiction} profile={profile} workflowMode={workflowMode} agencyRole={agencyRole}
+          teamMembers={teamMembers} assignedToUserId={assignedToUserId} processEvents={processEvents}
+          onConfirmBatchItem={onConfirmBatchItem} onRequestDossierReview={onRequestDossierReview}
+          onChangeWorkflowMode={onChangeWorkflowMode} onReevaluateSpecs={onReevaluateSpecs}
+          onSaveSku={onSaveSku} onSaveSignature={onSaveSignature} onExportPdf={onExportPdf} onOpenRgi={onOpenRgi}
+        />
       ) : null}
 
       {activeTab === 'dossier' && dossier ? (
