@@ -4,9 +4,11 @@ import {
   type A2UIEnvelope,
   type EveToolResult,
 } from '@tariffos/shared-types';
+import { promoteEnvelopesToBatchManifest } from './eve-batch-promotion';
 
 export interface EveEnvelopeAccumulator {
   latestEnvelope: A2UIEnvelope | null;
+  itemEnvelopes: A2UIEnvelope[];
   latestCalculator: A2UICalculatorComponent | null;
   latestReview: Extract<EveToolResult, { kind: 'dossier_review_patch' }> | null;
   latestBatchManifest: A2UIEnvelope['canvasComponents'][number] | null;
@@ -16,6 +18,7 @@ export interface EveEnvelopeAccumulator {
 export function createEnvelopeAccumulator(): EveEnvelopeAccumulator {
   return {
     latestEnvelope: null,
+    itemEnvelopes: [],
     latestCalculator: null,
     latestReview: null,
     latestBatchManifest: null,
@@ -37,16 +40,36 @@ function mergeClarificationIntoEnvelope(
   };
 }
 
+function isDistinctItemEnvelope(acc: EveEnvelopeAccumulator, incoming: A2UIEnvelope): boolean {
+  const incomingDossier = incoming.canvasComponents.find((c) => c.type === 'dossier');
+  if (!incomingDossier || incomingDossier.type !== 'dossier') return false;
+  return !acc.itemEnvelopes.some((env) => {
+    const existing = env.canvasComponents.find((c) => c.type === 'dossier');
+    return existing?.type === 'dossier' && existing.id === incomingDossier.id;
+  });
+}
+
 export function accumulateEveToolResult(acc: EveEnvelopeAccumulator, parsed: EveToolResult): void {
   if (parsed.kind === 'envelope') {
     const batchComp = parsed.envelope.canvasComponents.find((c) => c.type === 'batch_manifest');
     if (batchComp) acc.latestBatchManifest = batchComp;
     const docComp = parsed.envelope.inlineComponents.find((c) => c.type === 'document_summary');
     if (docComp) acc.latestDocSummary = docComp;
-    acc.latestEnvelope =
-      acc.latestEnvelope && parsed.envelope.workflowState === 'needs_input'
-        ? mergeClarificationIntoEnvelope(acc.latestEnvelope, parsed.envelope)
-        : parsed.envelope;
+
+    const isClarificationFollowUp =
+      acc.latestEnvelope !== null &&
+      parsed.envelope.workflowState === 'needs_input' &&
+      !parsed.envelope.canvasComponents.some((c) => c.type === 'dossier');
+
+    if (isClarificationFollowUp && acc.latestEnvelope) {
+      acc.latestEnvelope = mergeClarificationIntoEnvelope(acc.latestEnvelope, parsed.envelope);
+      return;
+    }
+
+    if (isDistinctItemEnvelope(acc, parsed.envelope)) {
+      acc.itemEnvelopes.push(parsed.envelope);
+    }
+    acc.latestEnvelope = parsed.envelope;
   } else if (parsed.kind === 'calculator_patch') {
     acc.latestCalculator = parsed.calculatorComponent;
   } else if (parsed.kind === 'dossier_review_patch') {
@@ -55,7 +78,11 @@ export function accumulateEveToolResult(acc: EveEnvelopeAccumulator, parsed: Eve
 }
 
 export function finalizeEveEnvelope(acc: EveEnvelopeAccumulator): A2UIEnvelope | null {
-  let envelope = acc.latestEnvelope;
+  let envelope =
+    !acc.latestBatchManifest && acc.itemEnvelopes.length > 1
+      ? promoteEnvelopesToBatchManifest(acc.itemEnvelopes)
+      : acc.latestEnvelope;
+
   if (envelope && acc.latestBatchManifest) {
     const hasBatch = envelope.canvasComponents.some((c) => c.type === 'batch_manifest');
     const hasDoc = envelope.inlineComponents.some((c) => c.type === 'document_summary');

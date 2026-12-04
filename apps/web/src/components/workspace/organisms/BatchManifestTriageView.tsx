@@ -17,6 +17,7 @@ export interface BatchManifestTriageViewProps {
     answers: Record<string, string>,
   ) => Promise<Partial<A2UIBatchItem> | null>;
   onItemsChange?: (items: A2UIBatchItem[]) => void;
+  onOpenItemDossier?: (lineNumber: number) => void;
 }
 
 export function BatchManifestTriageView({
@@ -26,6 +27,7 @@ export function BatchManifestTriageView({
   onConfirmItem,
   onReclassifyItem,
   onItemsChange,
+  onOpenItemDossier,
 }: BatchManifestTriageViewProps) {
   const source = manifest ?? component;
   const [editsState, setEditsState] = useState<{
@@ -164,7 +166,11 @@ export function BatchManifestTriageView({
       <BatchManifestTable
         items={filteredItems}
         selectedLine={activeItem?.lineNumber ?? null}
-        onSelectLine={setSelectedLine}
+        onSelectLine={(lineNumber) => {
+          setSelectedLine(lineNumber);
+          if (!triageMode) onOpenItemDossier?.(lineNumber);
+        }}
+        onOpenDossier={onOpenItemDossier}
       />
     </div>
   );
