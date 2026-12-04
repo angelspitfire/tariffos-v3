@@ -1,11 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({
-  customRuleFindMany: vi.fn(),
-  productMasterFindFirst: vi.fn(),
-  tenantTransaction: vi.fn(async (fn: () => Promise<unknown>) => fn()),
-  searchProductMasterSemantic: vi.fn().mockResolvedValue(null),
-}));
+const mocks = vi.hoisted(() => {
+  const state = { inTransaction: false };
+  return {
+    state,
+    customRuleFindMany: vi.fn(),
+    productMasterFindFirst: vi.fn(),
+    tenantTransaction: vi.fn(async (fn: () => Promise<unknown>) => {
+      state.inTransaction = true;
+      try {
+        return await fn();
+      } finally {
+        state.inTransaction = false;
+      }
+    }),
+    searchProductMasterSemantic: vi.fn().mockResolvedValue(null),
+  };
+});
 
 vi.mock('@tariffos/database', () => ({
   db: {
@@ -107,9 +118,16 @@ describe('findTenantSkuPrecedent', () => {
   });
 
   it("batches rule and ProductMaster lookups inside a single $tenantTransaction without holding it open for semantic search", async () => {
-    mocks.customRuleFindMany.mockResolvedValue([]);
-    mocks.productMasterFindFirst.mockResolvedValue(null);
+    mocks.customRuleFindMany.mockImplementationOnce(async () => {
+      expect(mocks.state.inTransaction).toBe(true);
+      return [];
+    });
+    mocks.productMasterFindFirst.mockImplementationOnce(async () => {
+      expect(mocks.state.inTransaction).toBe(true);
+      return null;
+    });
     mocks.searchProductMasterSemantic.mockImplementationOnce(async () => {
+      expect(mocks.state.inTransaction).toBe(false);
       expect(mocks.tenantTransaction).toHaveBeenCalledTimes(1);
       return null;
     });
