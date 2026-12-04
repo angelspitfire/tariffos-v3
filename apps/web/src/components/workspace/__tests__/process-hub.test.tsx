@@ -92,7 +92,10 @@ describe('ProcessHubView & ClientRefInlineChip (Plan Fase A)', () => {
     await user.click(screen.getByRole('button', { name: /Por aprobar/i }));
     expect(screen.getByText('Factura repuestos #404')).toBeInTheDocument();
 
-    // Switch to Board view (4 operational columns)
+    // Board view (4 operational columns) is the default; switch to Tabla and back
+    expect(screen.getByRole('region', { name: /Columna Por aprobar/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Tabla/i }));
+    expect(screen.queryByRole('region', { name: /Columna Por aprobar/i })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Tablero/i }));
     expect(screen.getByRole('region', { name: /Columna Por aprobar/i })).toBeInTheDocument();
 

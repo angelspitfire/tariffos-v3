@@ -78,6 +78,15 @@ export function buildWorkspaceSessionActions(deps: SessionActionsDeps) {
       void persistence.patchThreadMeta?.(threadId, { status: 'archived', operationalStatus: 'archived', actorName });
       pushToast('Proceso archivado.', 'info');
     },
+    unarchiveThread: (threadId: string) => {
+      dispatch({ type: 'UNARCHIVE_THREAD', threadId, now: new Date().toISOString() });
+      void persistence.patchThreadMeta?.(threadId, { status: 'regular', operationalStatus: 'processing', actorName });
+      pushToast('Proceso restaurado.', 'info');
+    },
+    changeThreadStatus: (threadId: string, operationalStatus: import('@tariffos/shared-types').OperationalStatus) => {
+      dispatch({ type: 'SET_OPERATIONAL_STATUS', threadId, operationalStatus, now: new Date().toISOString() });
+      void persistence.patchThreadMeta?.(threadId, { operationalStatus, actorName });
+    },
     searchCloudThreads: async (query: string) => {
       const res = await persistence.searchThreads?.({ query, limit: 30 }).catch(() => null);
       if (res?.threads.length) dispatch({ type: 'MERGE_SEARCH_THREADS', threads: res.threads });
