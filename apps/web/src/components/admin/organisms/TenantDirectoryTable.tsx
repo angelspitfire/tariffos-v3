@@ -5,20 +5,32 @@ import Link from 'next/link';
 import type { AdminTenantSummary } from '@tariffos/shared-types';
 import { Plus, Search } from 'lucide-react';
 import { FunnelCard } from '@/components/funnel/atoms/FunnelCard';
+import { CopyTextButton } from '../atoms/CopyTextButton';
 import { QuotaProgressBar } from '../atoms/QuotaProgressBar';
 import { TenantStatusBadge } from '../atoms/TenantStatusBadge';
 
 export function TenantDirectoryTable() {
   const [tenants, setTenants] = useState<AdminTenantSummary[]>([]);
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [status, setStatus] = useState('');
+
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get('status');
+    if (initial) setStatus(initial);
+  }, []);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   const loadTenants = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (query.trim()) params.set('q', query.trim());
+      if (debouncedQuery) params.set('q', debouncedQuery);
       if (status) params.set('status', status);
       const res = await fetch(`/api/admin/tenants?${params.toString()}`);
       if (res.ok) {
@@ -28,7 +40,7 @@ export function TenantDirectoryTable() {
     } finally {
       setLoading(false);
     }
-  }, [query, status]);
+  }, [debouncedQuery, status]);
 
   useEffect(() => {
     void loadTenants();
@@ -103,8 +115,10 @@ export function TenantDirectoryTable() {
                   <tr key={t.id} className="hover:bg-surface-hover/50">
                     <td className="py-3 px-4">
                       <div className="font-semibold text-ink-primary">{t.name}</div>
-                      <div className="text-[11px] text-ink-muted">
-                        {t.ownerEmail ?? 'Sin correo'} · {t.countryCode} · {t.memberCount} usuarios
+                      <div className="text-[11px] text-ink-muted flex items-center gap-1 flex-wrap">
+                        <span>{t.ownerEmail ?? 'Sin correo'}</span>
+                        {t.ownerEmail && <CopyTextButton value={t.ownerEmail} label="Copiar correo" />}
+                        <span>· {t.countryCode} · {t.memberCount} usuarios</span>
                       </div>
                     </td>
                     <td className="py-3 px-3 font-medium text-ink-primary">{t.planName}</td>

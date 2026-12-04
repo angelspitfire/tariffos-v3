@@ -33,20 +33,24 @@ export function AdminBillingPageClient() {
     void loadMeta();
   }, [loadMeta]);
 
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-end">
-        <button
-          type="button"
-          onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-accent-brand px-3.5 py-2 text-xs font-semibold text-white hover:bg-accent-brand-hover cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Registrar pago manual
-        </button>
-      </div>
+  const recordPaymentButton = (
+    <button
+      type="button"
+      onClick={() => setModalOpen(true)}
+      className="inline-flex items-center gap-1.5 rounded-lg bg-accent-brand px-3.5 py-2 text-xs font-semibold text-white hover:bg-accent-brand-hover cursor-pointer"
+    >
+      <Plus className="w-3.5 h-3.5" />
+      Registrar pago manual
+    </button>
+  );
 
-      <AdminBillingQueue key={refreshKey} billingPort={billingClient} />
+  return (
+    <>
+      <AdminBillingQueue
+        key={refreshKey}
+        billingPort={billingClient}
+        headerAction={recordPaymentButton}
+      />
 
       {modalOpen && (
         <RecordManualPaymentModal
@@ -59,6 +63,6 @@ export function AdminBillingPageClient() {
           }}
         />
       )}
-    </div>
+    </>
   );
 }

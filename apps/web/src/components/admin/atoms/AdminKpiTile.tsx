@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { FunnelCard } from '@/components/funnel/atoms/FunnelCard';
 
 export interface AdminKpiTileProps {
@@ -7,6 +8,7 @@ export interface AdminKpiTileProps {
   hint?: string;
   tone?: 'default' | 'brand' | 'amber' | 'emerald' | 'rose';
   icon?: ReactNode;
+  href?: string;
 }
 
 const TONE_CLASS: Record<NonNullable<AdminKpiTileProps['tone']>, string> = {
@@ -23,9 +25,13 @@ export function AdminKpiTile({
   hint,
   tone = 'default',
   icon,
+  href,
 }: AdminKpiTileProps) {
-  return (
-    <FunnelCard padding="p-4" className="space-y-1">
+  const card = (
+    <FunnelCard
+      padding="p-4"
+      className={`h-full space-y-1 ${href ? 'hover:border-accent-border transition-colors' : ''}`}
+    >
       <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-ink-muted">
         <span>{label}</span>
         {icon}
@@ -36,4 +42,13 @@ export function AdminKpiTile({
       {hint && <div className="text-[11px] text-ink-subtle">{hint}</div>}
     </FunnelCard>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="block group focus:outline-none">
+        {card}
+      </Link>
+    );
+  }
+  return card;
 }

@@ -96,3 +96,24 @@ describe('AdminBillingQueue', () => {
     expect(screen.getByText(/Monto incompleto en estado de cuenta/i)).toBeInTheDocument();
   });
 });
+
+describe('AdminBillingQueue quick-wins', () => {
+  it('filters payments by search query and omits redundant workspace back link', async () => {
+    const user = userEvent.setup();
+    render(<AdminBillingQueue billingPort={createMemoryAdminBillingPort()} />);
+
+    await waitFor(() => {
+      expect(screen.getByText('ZEL-894201')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole('link', { name: /Volver al workspace/i })).not.toBeInTheDocument();
+
+    const searchInput = screen.getByPlaceholderText(/Buscar por empresa, correo o referencia/i);
+    await user.type(searchInput, 'NO-MATCH');
+    expect(screen.queryByText('ZEL-894201')).not.toBeInTheDocument();
+
+    await user.clear(searchInput);
+    await user.type(searchInput, 'caribe');
+    expect(screen.getByText('ZEL-894201')).toBeInTheDocument();
+  });
+});

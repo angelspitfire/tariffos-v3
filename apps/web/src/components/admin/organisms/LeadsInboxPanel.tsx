@@ -1,24 +1,35 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { AdminLeadRecord, LeadStatus } from '@tariffos/shared-types';
 import { ArrowRight, Search } from 'lucide-react';
 import { FunnelCard } from '@/components/funnel/atoms/FunnelCard';
+import { CopyTextButton } from '../atoms/CopyTextButton';
 import { LeadStatusBadge } from '../atoms/LeadStatusBadge';
 
 export function LeadsInboxPanel() {
   const [leads, setLeads] = useState<AdminLeadRecord[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('');
+
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get('status');
+    if (initial) setStatusFilter(initial);
+  }, []);
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   const loadLeads = useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
-      if (statusFilter) params.set('status', statusFilter);
-      if (query.trim()) params.set('q', query.trim());
+      if (debouncedQuery) params.set('q', debouncedQuery);
       const res = await fetch(`/api/admin/leads?${params.toString()}`);
       if (res.ok) {
         const json = (await res.json()) as { leads?: AdminLeadRecord[] };
@@ -27,11 +38,22 @@ export function LeadsInboxPanel() {
     } finally {
       setLoading(false);
     }
-  }, [query, statusFilter]);
+  }, [debouncedQuery]);
 
   useEffect(() => {
     void loadLeads();
   }, [loadLeads]);
+
+  const counts = useMemo(() => {
+    const map: Record<LeadStatus, number> = { PENDING: 0, CONTACTED: 0, CONVERTED: 0, DISCARDED: 0 };
+    for (const l of leads) map[l.status] = (map[l.status] ?? 0) + 1;
+    return map;
+  }, [leads]);
+
+  const filteredLeads = useMemo(
+    () => (statusFilter ? leads.filter((l) => l.status === statusFilter) : leads),
+    [leads, statusFilter],
+  );
 
   const updateStatus = async (leadId: string, status: LeadStatus) => {
     const res = await fetch(`/api/admin/leads/${leadId}`, {
@@ -47,6 +69,14 @@ export function LeadsInboxPanel() {
     }
   };
 
+  const tabs: ReadonlyArray<{ id: string; label: string }> = [
+    { id: '', label: `Todos (${leads.length})` },
+    { id: 'PENDING', label: `Pendientes (${counts.PENDING})` },
+    { id: 'CONTACTED', label: `Contactados (${counts.CONTACTED})` },
+    { id: 'CONVERTED', label: `Convertidos (${counts.CONVERTED})` },
+    { id: 'DISCARDED', label: `Descartados (${counts.DISCARDED})` },
+  ];
+
   return (
     <div className="space-y-4">
       <div>
@@ -56,8 +86,25 @@ export function LeadsInboxPanel() {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <div className="relative flex-1 min-w-[220px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div role="tablist" aria-label="Filtrar leads por estado" className="inline-flex flex-wrap items-center gap-1 p-1 bg-surface-subtle rounded-lg">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id || 'ALL'}
+              type="button"
+              role="tab"
+              aria-selected={statusFilter === tab.id}
+              onClick={() => setStatusFilter(tab.id)}
+              className={`px-2.5 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                statusFilter === tab.id ? 'bg-surface-panel text-ink-primary shadow-xs' : 'text-ink-muted hover:text-ink-primary'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative flex-1 min-w-[220px] sm:max-w-xs">
           <label htmlFor="admin-leads-search" className="sr-only">
             Buscar leads
           </label>
@@ -67,34 +114,22 @@ export function LeadsInboxPanel() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar por correo, nombre o empresa..."
-            className="w-full rounded-lg border border-border-strong bg-surface-input pl-8 pr-3 py-2 text-ink-primary"
+            className="w-full rounded-lg border border-border-strong bg-surface-input pl-8 pr-3 py-1.5 text-ink-primary"
           />
         </div>
-        <select
-          aria-label="Filtrar leads por estado"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-border-strong bg-surface-input px-3 py-2 text-ink-primary"
-        >
-          <option value="">Todos los estados</option>
-          <option value="PENDING">Pendientes</option>
-          <option value="CONTACTED">Contactados</option>
-          <option value="CONVERTED">Convertidos</option>
-          <option value="DISCARDED">Descartados</option>
-        </select>
       </div>
 
       {loading ? (
         <FunnelCard padding="p-6" className="text-xs text-ink-muted">
           Cargando leads...
         </FunnelCard>
-      ) : leads.length === 0 ? (
+      ) : filteredLeads.length === 0 ? (
         <FunnelCard padding="p-6" className="text-xs text-ink-muted text-center">
           No hay leads que coincidan con el filtro actual.
         </FunnelCard>
       ) : (
         <div className="space-y-2.5">
-          {leads.map((lead) => {
+          {filteredLeads.map((lead) => {
             const onboardHref = `/admin/onboarding?leadId=${encodeURIComponent(lead.id)}&email=${encodeURIComponent(lead.email)}&company=${encodeURIComponent(lead.company ?? '')}&name=${encodeURIComponent(lead.name ?? '')}&country=${encodeURIComponent(lead.country)}`;
             return (
               <FunnelCard key={lead.id} padding="p-4" className="flex flex-wrap items-center justify-between gap-3">
@@ -108,11 +143,12 @@ export function LeadsInboxPanel() {
                       {lead.country}
                     </span>
                   </div>
-                  <div className="text-xs text-ink-secondary">
-                    {lead.email}
-                    {lead.name ? ` · ${lead.name}` : ''}
-                    {lead.phone ? ` · ${lead.phone}` : ''}
-                    {lead.volume ? ` · Vol: ${lead.volume}` : ''}
+                  <div className="text-xs text-ink-secondary flex items-center gap-1 flex-wrap">
+                    <span>{lead.email}</span>
+                    <CopyTextButton value={lead.email} label="Copiar correo" />
+                    {lead.name ? <span>· {lead.name}</span> : null}
+                    {lead.phone ? <span>· {lead.phone}</span> : null}
+                    {lead.volume ? <span>· Vol: {lead.volume}</span> : null}
                   </div>
                   {lead.notes && <p className="text-[11px] text-ink-muted">{lead.notes}</p>}
                 </div>
