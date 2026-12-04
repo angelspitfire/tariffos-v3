@@ -115,11 +115,7 @@ async function runInTenantTx<T>(
     await applyRlsContext(tx, tenantId);
     return tenantTxStorage.run({ tenantId, tx }, () => fn(tx));
   };
-  const resolvedOptions: TenantTransactionOptions = {
-    ...DEFAULT_TENANT_TX_OPTIONS,
-    ...options,
-  };
-  return base.$transaction(runCallback, resolvedOptions);
+  return base.$transaction(runCallback, options ?? DEFAULT_TENANT_TX_OPTIONS);
 }
 
 function buildTenantClient(base: PrismaClient, normalizedTenantId: string) {
