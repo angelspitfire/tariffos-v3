@@ -50,7 +50,21 @@ export function BatchItemInspector({
     onConfirm({ hsCode, adValoremPercent, legalRegime: item.legalRegime, answers });
 
   return (
-    <div className="space-y-3 rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-xs">
+    <div
+      onKeyDown={(e) => {
+        if (e.defaultPrevented || e.nativeEvent.isComposing) return;
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          const sheetForm = shouldShowSheet ? e.currentTarget.querySelector('form') : null;
+          if (sheetForm) {
+            sheetForm.requestSubmit();
+          } else {
+            confirmPayload();
+          }
+        }
+      }}
+      className="space-y-3 rounded-card border border-border-subtle bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]"
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div data-testid="batch-inspector-header" className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-ink-muted">
@@ -63,7 +77,8 @@ export function BatchItemInspector({
         <button
           type="button"
           onClick={confirmPayload}
-          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+          title="Confirmar ítem (Ctrl/⌘ + Enter)"
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
         >
           <Check className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Confirmar ítem</span>
