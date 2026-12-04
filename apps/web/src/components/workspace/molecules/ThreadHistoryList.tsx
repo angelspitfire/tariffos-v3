@@ -53,15 +53,7 @@ export function ThreadHistoryList({
     (statusFilter === 'in_review' && statusCounts.inReview === 0)
       ? 'all'
       : statusFilter;
-
-  useEffect(() => {
-    if (
-      (statusFilter === 'needs_input' && statusCounts.needsInput === 0) ||
-      (statusFilter === 'in_review' && statusCounts.inReview === 0)
-    ) {
-      setStatusFilter('all');
-    }
-  }, [statusCounts, statusFilter]);
+  if (activeFilter !== statusFilter) setStatusFilter(activeFilter);
 
   const cleanQuery = query.trim().toLowerCase();
 

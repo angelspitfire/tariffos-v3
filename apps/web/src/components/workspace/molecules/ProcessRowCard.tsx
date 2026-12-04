@@ -124,6 +124,61 @@ function ProcessBatchBar({ thread, view }: { thread: WorkspaceThread; view: Retu
   );
 }
 
+function ProcessRowActions({
+  thread, view, teamMembers, canMove, showAssignSelect,
+  onMoveStatus, onAssign, onQuickSeal, onExportPdf, onRestore, onArchive, onOpen,
+}: Pick<ProcessRowCardProps, 'thread' | 'teamMembers' | 'onMoveStatus' | 'onAssign' | 'onQuickSeal' | 'onExportPdf' | 'onRestore' | 'onArchive' | 'onOpen'> & {
+  view: ReturnType<typeof buildProcessRowView>;
+  canMove: boolean;
+  showAssignSelect: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {canMove ? (
+        <select aria-label={`Mover estado ${thread.title}`} value={view.snap.operationalStatus} onChange={(e) => onMoveStatus?.(thread.id, e.target.value as OperationalStatus)} className="h-7 cursor-pointer rounded-full border border-border-subtle bg-surface-muted/50 px-2 text-[11px] text-ink-secondary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
+          <option value="needs_input">Requiere dato</option>
+          <option value="processing">En curso</option>
+          <option value="in_review">Por aprobar</option>
+          {view.isApproved ? <option value="approved">Sellado</option> : null}
+        </select>
+      ) : null}
+      {showAssignSelect ? (
+        <select aria-label={`Asignar responsable ${thread.title}`} value={thread.assignedToUserId ?? ''} onChange={(e) => { const nextId = e.target.value || null; onAssign?.(thread.id, nextId, nextId ? teamMembers?.find((m) => m.userId === nextId)?.fullName : undefined); }} className="h-7 max-w-32 cursor-pointer truncate rounded-full border border-border-subtle bg-surface-muted/50 px-2 text-[11px] text-ink-secondary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
+          <option value="">Sin asignar</option>
+          {teamMembers?.map((m) => <option key={m.userId} value={m.userId}>{m.fullName}</option>)}
+        </select>
+      ) : null}
+      {view.canSealRow ? (
+        <button type="button" onClick={() => onQuickSeal?.(thread.id)} aria-label={`Sellar dictamen ${thread.title}`} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-accent-border bg-accent-soft px-2.5 text-[11px] font-semibold text-accent-ink transition-colors hover:bg-accent-soft/80 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          Sellar
+        </button>
+      ) : null}
+      {view.canExportRow ? (
+        <button type="button" onClick={() => onExportPdf?.(thread.id)} aria-label={`Exportar PDF ${thread.title}`} className={ACTION_BTN} title="Descargar PDF">
+          <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">PDF</span>
+        </button>
+      ) : null}
+      {!view.canArchiveRow && onRestore ? (
+        <button type="button" onClick={() => onRestore(thread.id)} aria-label={`Restaurar proceso ${thread.title}`} className={ACTION_BTN}>
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          Restaurar
+        </button>
+      ) : null}
+      {view.canArchiveRow ? (
+        <button type="button" onClick={() => onArchive(thread.id)} aria-label={`Archivar proceso ${thread.title}`} className={`${ACTION_BTN} w-7 justify-center px-0`}>
+          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      ) : null}
+      <button type="button" onClick={() => onOpen(thread.id)} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full bg-surface-inverted px-3 text-[11px] font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
+        Abrir
+        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 export function ProcessRowCard({
   thread, compact = false, assigneeName, teamMembers, canSeal = false,
   onAssign, onMoveStatus, onRestore, onUpdateClientRef, onQuickSeal, onExportPdf, onOpen, onArchive,
@@ -143,52 +198,13 @@ export function ProcessRowCard({
         <h3 className="truncate text-xs font-semibold text-ink-primary">{thread.title}</h3>
         <ProcessBatchBar thread={thread} view={view} />
       </div>
-
       <div className={`flex flex-wrap items-center gap-1.5 ${compact ? 'mt-2.5 justify-between border-t border-border-hairline pt-2' : 'shrink-0'}`}>
         <span className="font-mono text-[11px] text-ink-subtle tabular-nums">{formatRelativeThreadTime(thread.updatedAt)}</span>
-        <div className="flex flex-wrap items-center gap-1">
-          {canMove ? (
-            <select aria-label={`Mover estado ${thread.title}`} value={view.snap.operationalStatus} onChange={(e) => onMoveStatus?.(thread.id, e.target.value as OperationalStatus)} className="h-7 cursor-pointer rounded-full border border-border-subtle bg-surface-muted/50 px-2 text-[11px] text-ink-secondary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
-              <option value="needs_input">Requiere dato</option>
-              <option value="processing">En curso</option>
-              <option value="in_review">Por aprobar</option>
-              {view.isApproved ? <option value="approved">Sellado</option> : null}
-            </select>
-          ) : null}
-          {showAssignSelect ? (
-            <select aria-label={`Asignar responsable ${thread.title}`} value={thread.assignedToUserId ?? ''} onChange={(e) => { const nextId = e.target.value || null; onAssign?.(thread.id, nextId, nextId ? teamMembers?.find((m) => m.userId === nextId)?.fullName : undefined); }} className="h-7 max-w-32 cursor-pointer truncate rounded-full border border-border-subtle bg-surface-muted/50 px-2 text-[11px] text-ink-secondary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
-              <option value="">Sin asignar</option>
-              {teamMembers?.map((m) => <option key={m.userId} value={m.userId}>{m.fullName}</option>)}
-            </select>
-          ) : null}
-          {view.canSealRow ? (
-            <button type="button" onClick={() => onQuickSeal?.(thread.id)} aria-label={`Sellar dictamen ${thread.title}`} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border border-accent-border bg-accent-soft px-2.5 text-[11px] font-semibold text-accent-ink transition-colors hover:bg-accent-soft/80 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              Sellar
-            </button>
-          ) : null}
-          {view.canExportRow ? (
-            <button type="button" onClick={() => onExportPdf?.(thread.id)} aria-label={`Exportar PDF ${thread.title}`} className={ACTION_BTN} title="Descargar PDF">
-              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">PDF</span>
-            </button>
-          ) : null}
-          {!view.canArchiveRow && onRestore ? (
-            <button type="button" onClick={() => onRestore(thread.id)} aria-label={`Restaurar proceso ${thread.title}`} className={ACTION_BTN}>
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Restaurar
-            </button>
-          ) : null}
-          {view.canArchiveRow ? (
-            <button type="button" onClick={() => onArchive(thread.id)} aria-label={`Archivar proceso ${thread.title}`} className={`${ACTION_BTN} w-7 justify-center px-0`}>
-              <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          ) : null}
-          <button type="button" onClick={() => onOpen(thread.id)} className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full bg-surface-inverted px-3 text-[11px] font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
-            Abrir
-            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-          </button>
-        </div>
+        <ProcessRowActions
+          thread={thread} view={view} teamMembers={teamMembers} canMove={canMove} showAssignSelect={showAssignSelect}
+          onMoveStatus={onMoveStatus} onAssign={onAssign} onQuickSeal={onQuickSeal} onExportPdf={onExportPdf}
+          onRestore={onRestore} onArchive={onArchive} onOpen={onOpen}
+        />
       </div>
     </article>
   );
