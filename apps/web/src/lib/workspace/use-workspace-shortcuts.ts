@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 
+const DESKTOP_BREAKPOINT_PX = 1024;
+
 export interface UseWorkspaceShortcutsOptions {
   canvasOpen: boolean;
   hasOpenModal: boolean;
@@ -7,6 +9,7 @@ export interface UseWorkspaceShortcutsOptions {
   onNewThread: () => void;
   onCloseCanvas: () => void;
   onToggleSidebar?: () => void;
+  onToggleMobileDrawer?: () => void;
 }
 
 /**
@@ -23,6 +26,7 @@ export function useWorkspaceShortcuts({
   onNewThread,
   onCloseCanvas,
   onToggleSidebar,
+  onToggleMobileDrawer,
 }: UseWorkspaceShortcutsOptions): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -34,9 +38,13 @@ export function useWorkspaceShortcuts({
         onFocusComposer();
         return;
       }
-      if (mod && key === 'b' && onToggleSidebar) {
+      if (mod && key === 'b' && !event.shiftKey && !event.altKey && onToggleSidebar) {
         event.preventDefault();
-        onToggleSidebar();
+        if (window.innerWidth < DESKTOP_BREAKPOINT_PX && onToggleMobileDrawer) {
+          onToggleMobileDrawer();
+        } else {
+          onToggleSidebar();
+        }
         return;
       }
       if ((event.altKey && key === 'n') || (mod && event.shiftKey && key === 'o')) {
@@ -54,5 +62,5 @@ export function useWorkspaceShortcuts({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [canvasOpen, hasOpenModal, onCloseCanvas, onFocusComposer, onNewThread, onToggleSidebar]);
+  }, [canvasOpen, hasOpenModal, onCloseCanvas, onFocusComposer, onNewThread, onToggleMobileDrawer, onToggleSidebar]);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_USER_PROFILE, type WorkspaceThread } from '@/lib/workspace/types';
 import { computePlanStatus } from '@/lib/workspace/plan-status';
@@ -61,7 +61,9 @@ describe('ThreadSidebar (Process Hub & Inbox-Zero shell)', () => {
     renderSidebar({ plan: computePlanStatus([], 'pilot'), onOpenSettings });
 
     expect(screen.queryByLabelText(/Consumo del plan/i)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Cuenta y ajustes/i }));
+    const accountButton = screen.getByRole('button', { name: /Cuenta y ajustes/i });
+    expect(accountButton).not.toHaveAttribute('aria-haspopup');
+    await user.click(accountButton);
 
     expect(screen.getByLabelText(/Consumo del plan/i)).toBeInTheDocument();
     expect(screen.getByText(/0 \/ 250 clasif\./i)).toBeInTheDocument();
@@ -70,6 +72,20 @@ describe('ThreadSidebar (Process Hub & Inbox-Zero shell)', () => {
 
     await user.click(screen.getByRole('button', { name: /Configuración/i }));
     expect(onOpenSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('consumes Escape to close the nested account menu', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    await user.click(screen.getByRole('button', { name: /Cuenta y ajustes/i }));
+    expect(screen.getByLabelText(/Menú de cuenta/i)).toBeInTheDocument();
+
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    act(() => window.dispatchEvent(escape));
+
+    expect(escape.defaultPrevented).toBe(true);
+    expect(screen.queryByLabelText(/Menú de cuenta/i)).not.toBeInTheDocument();
   });
 
   it('shows Gestionar plan inside the profile menu when on an active Agencia plan', async () => {

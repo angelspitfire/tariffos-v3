@@ -217,4 +217,82 @@ describe('ThreadHistoryList loading state', () => {
     await user.keyboard('{ArrowUp}');
     expect(document.activeElement).toBe(firstRowBtn);
   });
+
+  it('counts only status threads visible in the grouped sidebar', () => {
+    const now = Date.now();
+    const visibleThread: WorkspaceThread = {
+      id: 't-visible',
+      title: 'Válvula visible',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'needs_input',
+      messages: [],
+      createdAt: new Date(now).toISOString(),
+      updatedAt: new Date(now).toISOString(),
+    };
+    const staleQuickLookup: WorkspaceThread = {
+      id: 't-stale-quick',
+      title: 'Consulta rápida antigua',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'quick_lookup',
+      operationalStatus: 'needs_input',
+      messages: [],
+      createdAt: new Date(now - 72 * 60 * 60 * 1000).toISOString(),
+      updatedAt: new Date(now - 72 * 60 * 60 * 1000).toISOString(),
+    };
+
+    render(
+      <ThreadHistoryList
+        threads={[visibleThread, staleQuickLookup]}
+        activeThreadId={null}
+        onSelectThread={vi.fn()}
+        onDeleteThread={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /Requieren dato 1/i })).toBeTruthy();
+  });
+
+  it('resets the selected status filter when its final matching thread disappears', async () => {
+    const user = userEvent.setup();
+    const nowIso = new Date().toISOString();
+    const needsInput: WorkspaceThread = {
+      id: 't-needs-input',
+      title: 'Pendiente',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'needs_input',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    const inReview: WorkspaceThread = {
+      id: 't-in-review',
+      title: 'En revisión',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'in_review',
+      messages: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    const props = {
+      activeThreadId: null,
+      onSelectThread: vi.fn(),
+      onDeleteThread: vi.fn(),
+    };
+    const { rerender } = render(<ThreadHistoryList threads={[needsInput, inReview]} {...props} />);
+
+    await user.click(screen.getByRole('button', { name: /Requieren dato/i }));
+    rerender(<ThreadHistoryList threads={[inReview]} {...props} />);
+    expect(screen.getByRole('button', { name: /^Todos/i })).toHaveAttribute('aria-pressed', 'true');
+
+    rerender(<ThreadHistoryList threads={[needsInput, inReview]} {...props} />);
+    expect(screen.getByText('Pendiente')).toBeTruthy();
+    expect(screen.getAllByText('En revisión')).toHaveLength(2);
+  });
 });

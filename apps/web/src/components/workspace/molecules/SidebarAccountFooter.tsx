@@ -45,7 +45,12 @@ export function SidebarAccountFooter({
 
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        setMenuOpen(false);
+      }
+    };
     const onDown = (e: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setMenuOpen(false);
     };
@@ -72,7 +77,6 @@ export function SidebarAccountFooter({
         onClick={() => setMenuOpen((p) => !p)}
         aria-label="Cuenta y ajustes"
         aria-expanded={menuOpen}
-        aria-haspopup="true"
         className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
           menuOpen ? 'bg-surface-hover' : 'hover:bg-surface-hover'
         }`}

@@ -157,6 +157,7 @@ export function useWorkspaceShellController() {
     hasOpenModal: layout.skuModalOpen || layout.settingsModalOpen || layout.filesPanelOpen,
     onFocusComposer: focusComposer, onNewThread, onCloseCanvas: closeCanvas,
     onToggleSidebar: () => layout.setSidebarOpen((p) => !p),
+    onToggleMobileDrawer: () => layout.setMobileDrawerOpen((p) => !p),
   });
 
   const handleRegisterAgentSend = useCallback((fn: ((text: string) => void) | null) => { agentSendRef.current = fn; }, []);

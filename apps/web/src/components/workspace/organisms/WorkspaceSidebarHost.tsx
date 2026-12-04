@@ -13,6 +13,7 @@ export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
     if (!s.mobileDrawerOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (e.defaultPrevented || document.querySelector('[aria-label="Menú de cuenta"]')) return;
         e.preventDefault();
         s.setMobileDrawerOpen(false);
       }
