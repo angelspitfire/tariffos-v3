@@ -7,12 +7,14 @@ import type { HeroSampleCase } from '@/lib/funnel/hero-samples';
 export interface HeroPreviewAuditColumnProps {
   activeCase: HeroSampleCase;
   prefersReducedMotion: boolean | null;
+  editionSlug?: 'global' | 've';
 }
 
 /** Right-hand tax breakdown bars and audit checklist inside the landing hero live preview. */
 export function HeroPreviewAuditColumn({
   activeCase,
   prefersReducedMotion,
+  editionSlug = 'global',
 }: HeroPreviewAuditColumnProps) {
   return (
     <div className="lg:col-span-5 pt-5 lg:pt-0 lg:pl-6 flex flex-col justify-between gap-4">
@@ -52,7 +54,7 @@ export function HeroPreviewAuditColumn({
         <div className="flex items-start gap-2.5">
           <CheckCircle2 className="w-4 h-4 text-accent-ink shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <div className="font-semibold text-ink-primary">Validación pericial completada</div>
+            <div className="font-semibold text-ink-primary">Sustento RGI y notas verificadas</div>
             <p className="text-ink-muted mt-0.5">{activeCase.hitlNote}</p>
           </div>
         </div>
@@ -61,15 +63,10 @@ export function HeroPreviewAuditColumn({
           <div>
             <div className="font-semibold text-ink-primary">Dictamen técnico PDF auditable</div>
             <p className="text-ink-muted mt-0.5">
-              Listo para suscribir con Registro SENIAT, RIF y firma del Agente de Aduanas.
+              {editionSlug === 've'
+                ? 'Listo para suscribir con Registro SENIAT, RIF y firma del Agente de Aduanas.'
+                : 'Listo para suscribir con credencial del agente aduanal y huella SHA-256.'}
             </p>
-            <a
-              href="/samples/dictamen-ejemplo-tariffos.pdf"
-              download="Dictamen-Haforis-EXP-2026-0842.pdf"
-              className="inline-flex items-center gap-1 mt-1.5 text-xs font-semibold text-accent-ink hover:underline underline-offset-4"
-            >
-              Ver Dictamen PDF de ejemplo
-            </a>
           </div>
         </div>
       </div>

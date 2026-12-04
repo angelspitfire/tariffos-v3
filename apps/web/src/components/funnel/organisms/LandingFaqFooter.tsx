@@ -134,8 +134,11 @@ export function LandingFaqFooter({
                 <Link href="/privacidad" className="hover:text-ink-primary transition-colors w-fit">
                   Privacidad y Seguridad
                 </Link>
-                <a href="mailto:soporte@tariffos.app" className="hover:text-ink-primary transition-colors w-fit">
-                  soporte@tariffos.app
+                <Link href="/privacidad#alcance-tecnico" className="hover:text-ink-primary transition-colors w-fit">
+                  Términos y Alcance Técnico
+                </Link>
+                <a href="mailto:soporte@haforis.com" className="hover:text-ink-primary transition-colors w-fit">
+                  soporte@haforis.com
                 </a>
               </div>
             </div>
@@ -143,7 +146,7 @@ export function LandingFaqFooter({
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-border-hairline text-xs text-ink-muted">
             <span>
-              © 2026 Haforis (antes TariffOS) · Inteligencia Arancelaria y Comercio Exterior · Operado en tariffos.app
+              © 2026 Haforis (antes TariffOS) · Inteligencia Arancelaria y Comercio Exterior
             </span>
             {showSwitcher ? <CountryEditionSwitcher activeSlug={config.slug} /> : null}
           </div>

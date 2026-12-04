@@ -26,8 +26,8 @@ export function PaymentSubmittedBanner({ payment }: PaymentSubmittedBannerProps)
           </p>
           <p className="text-[11px] text-ink-muted">
             Tu espacio permanecerá en modo lectura mientras verificamos tu pago (menos de 24h hábiles). ¿Urgente? Escríbenos a{' '}
-            <a href="mailto:soporte@tariffos.app" className="font-medium text-accent-ink hover:underline">
-              soporte@tariffos.app
+            <a href="mailto:soporte@haforis.com" className="font-medium text-accent-ink hover:underline">
+              soporte@haforis.com
             </a>{' '}
             indicando tu referencia.
           </p>

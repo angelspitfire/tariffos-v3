@@ -89,3 +89,33 @@ export const HERO_SAMPLE_CASES: readonly HeroSampleCase[] = [
     latency: '2.1 s',
   },
 ] as const;
+
+export interface HeroSampleMatch {
+  readonly sample: HeroSampleCase;
+  readonly isCustomQuery: boolean;
+}
+
+/** Match a user prompt against the 3 hero sample cases or flag it as a custom query. */
+export function matchHeroSampleCase(prompt: string, autoIndex: number): HeroSampleMatch {
+  const normalized = prompt.trim().toLowerCase();
+  if (normalized.length === 0) {
+    return {
+      sample: HERO_SAMPLE_CASES[autoIndex] ?? HERO_SAMPLE_CASES[0]!,
+      isCustomQuery: false,
+    };
+  }
+  if (normalized.includes('laptop') || normalized.includes('dell')) {
+    return { sample: HERO_SAMPLE_CASES[1]!, isCustomQuery: false };
+  }
+  if (normalized.includes('aceite') || normalized.includes('oliva')) {
+    return { sample: HERO_SAMPLE_CASES[2]!, isCustomQuery: false };
+  }
+  const matchesPump =
+    normalized.includes('bomba') ||
+    normalized.includes('sumergible') ||
+    normalized.includes('8413');
+  return {
+    sample: HERO_SAMPLE_CASES[0]!,
+    isCustomQuery: !matchesPump,
+  };
+}

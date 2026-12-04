@@ -5,9 +5,10 @@ import { HERO_SAMPLE_CASES, type HeroSampleCase } from '@/lib/funnel/hero-sample
 
 export interface HeroQuickTryBarProps {
   onSelectSample: (sample: HeroSampleCase) => void;
+  onFocusInput?: () => void;
 }
 
-export function HeroQuickTryBar({ onSelectSample }: HeroQuickTryBarProps) {
+export function HeroQuickTryBar({ onSelectSample, onFocusInput }: HeroQuickTryBarProps) {
   const primarySample = HERO_SAMPLE_CASES[0];
 
   return (
@@ -20,10 +21,16 @@ export function HeroQuickTryBar({ onSelectSample }: HeroQuickTryBarProps) {
         className="w-full rounded-[22px] border border-border-subtle bg-surface-panel/92 backdrop-blur-md p-3.5 shadow-[0_22px_48px_-32px_oklch(20%_0.05_264/0.42)] transition-opacity duration-200 group-data-[hero-hidden=true]/hero:pointer-events-none group-data-[hero-hidden=true]/hero:invisible"
       >
         <div className="flex items-center gap-2.5 pb-2.5 px-1.5 border-b border-border-hairline text-sm text-ink-secondary min-w-0">
-          <Search className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />
-          <span className="flex-1 min-w-0 truncate text-left">
-            {primarySample.merchandise}
-          </span>
+          <button
+            type="button"
+            onClick={() => onFocusInput?.()}
+            className="flex flex-1 items-center gap-2.5 min-w-0 text-left hover:text-ink-primary transition-colors cursor-pointer"
+          >
+            <Search className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />
+            <span className="flex-1 min-w-0 truncate">
+              {primarySample.merchandise}
+            </span>
+          </button>
           <a
             href="#demo"
             onClick={(e) => {
@@ -49,17 +56,6 @@ export function HeroQuickTryBar({ onSelectSample }: HeroQuickTryBarProps) {
             </button>
           ))}
         </div>
-      </div>
-
-      <div
-        aria-live="polite"
-        className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 transition-opacity duration-300 w-max max-w-[calc(100vw-32px)] opacity-0 group-data-[hero-chip=true]/hero:opacity-100"
-      >
-        <span className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-panel px-4 py-1.5 text-xs sm:text-sm text-ink-secondary shadow-sm">
-          <span>Bomba centrífuga sumergible 2 HP</span>
-          <strong className="font-semibold text-accent-ink">RGI 1 y 6</strong>
-          <span>Subpartida nacional en azul</span>
-        </span>
       </div>
     </div>
   );

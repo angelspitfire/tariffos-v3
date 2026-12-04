@@ -99,7 +99,7 @@ describe('login-actions cloud redirects', () => {
     expect(result.error).toBeNull();
   });
 
-  it('returns an actionable Spanish fallback referencing soporte@tariffos.app when password reset fails', async () => {
+  it('returns an actionable Spanish fallback referencing soporte@haforis.com when password reset fails', async () => {
     mockResetPasswordForEmail.mockResolvedValue({
       data: null,
       error: { message: 'Error sending recovery email' },
@@ -111,7 +111,7 @@ describe('login-actions cloud redirects', () => {
     });
 
     expect(result.info).toBeNull();
-    expect(result.error).toMatch(/soporte@tariffos\.app/i);
+    expect(result.error).toMatch(/soporte@haforis\.com/i);
   });
 
   it('routes returning cloud users on signin directly to /app even without localStorage mock profile', () => {

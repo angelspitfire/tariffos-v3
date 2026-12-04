@@ -37,6 +37,9 @@ describe('LandingHero', () => {
 
     const input = screen.getByLabelText(/Describe una mercancía/i);
     await user.type(input, 'Ecógrafo Doppler portátil');
+    expect(
+      screen.getByText(/Vista previa de ejemplo/i),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Activar Piloto' }));
 
     expect(readPendingQuery()).toBe('Ecógrafo Doppler portátil');
@@ -51,6 +54,7 @@ describe('LandingHero', () => {
     const { container } = render(<LandingHero requiresAuth={false} />);
 
     expect(container.querySelector('[data-lupi-state="idle"]')).not.toBeNull();
+    expect(screen.getByText(/Propuesta técnica determinada · Sustento RGI verificado/i)).toBeInTheDocument();
     expect(screen.getByText('8413.70.10.00')).toBeInTheDocument();
     expect(screen.getByText('14%')).toBeInTheDocument();
     expect(screen.getByText('AEC Base')).toBeInTheDocument();
@@ -72,7 +76,7 @@ describe('LandingHero', () => {
   it('displays B2B pilot/agencia microcopy and prominent sample PDF download link without free trial claims', () => {
     render(<LandingHero requiresAuth={false} />);
     expect(
-      screen.getByRole('heading', { level: 1, name: /Clasificación arancelaria auditable con respaldo RGI/i }),
+      screen.getByRole('heading', { level: 1, name: /Dictámenes arancelarios listos para firmar/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/250 clasificaciones sin vencimiento/i)).toBeInTheDocument();
     expect(screen.getByText(/100% acreditables al Plan Agencia/i)).toBeInTheDocument();

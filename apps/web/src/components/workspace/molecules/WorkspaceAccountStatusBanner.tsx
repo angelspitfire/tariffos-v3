@@ -22,7 +22,7 @@ export function WorkspaceAccountStatusBanner({
           </span>
         </div>
         <a
-          href="mailto:soporte@tariffos.app"
+          href="mailto:soporte@haforis.com"
           className="font-semibold underline underline-offset-2 hover:opacity-80"
         >
           Contactar soporte

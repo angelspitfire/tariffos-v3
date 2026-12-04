@@ -4,7 +4,7 @@ import type { FormEvent } from 'react';
 import { Scale, Search, Sparkles } from 'lucide-react';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { LupiMascot } from '@/components/workspace/atoms/LupiMascot';
-import { HERO_SAMPLE_CASES } from '@/lib/funnel/hero-samples';
+import { HERO_SAMPLE_CASES, matchHeroSampleCase } from '@/lib/funnel/hero-samples';
 import { DemoStatusRing } from '../atoms/DemoStatusRing';
 import { FunnelBadge } from '../atoms/FunnelBadge';
 import { FunnelButton } from '../atoms/FunnelButton';
@@ -19,6 +19,8 @@ export interface LandingHeroPreviewProps {
   onSubmitPrompt: (e: FormEvent) => void;
   onRequestGuidedDemo?: () => void;
   isAuthenticated?: boolean;
+  editionSlug?: 'global' | 've';
+  showSampleChips?: boolean;
 }
 
 export function LandingHeroPreview({
@@ -27,19 +29,12 @@ export function LandingHeroPreview({
   onSubmitPrompt,
   onRequestGuidedDemo,
   isAuthenticated = false,
+  editionSlug = 'global',
+  showSampleChips = true,
 }: LandingHeroPreviewProps) {
   const prefersReducedMotion = useReducedMotion();
   const autoplay = useHeroDemoAutoplay(heroPrompt, () => onChangePrompt(''));
-  const normalized = heroPrompt.trim().toLowerCase();
-
-  const activeCase =
-    normalized.length === 0
-      ? (HERO_SAMPLE_CASES[autoplay.autoIndex] ?? HERO_SAMPLE_CASES[0])
-      : normalized.includes('laptop') || normalized.includes('dell')
-        ? HERO_SAMPLE_CASES[1]
-        : normalized.includes('aceite') || normalized.includes('oliva')
-          ? HERO_SAMPLE_CASES[2]
-          : HERO_SAMPLE_CASES[0];
+  const { sample: activeCase, isCustomQuery } = matchHeroSampleCase(heroPrompt, autoplay.autoIndex);
 
   return (
     <HeroSpotlightFrame className="haforis-surface-lit tos-comet-border rounded-[24px] border border-border-strong/70 ring-1 ring-accent-border/35">
@@ -49,6 +44,7 @@ export function LandingHeroPreview({
           <div className="flex-1 flex items-center gap-3 px-4 min-h-[48px] rounded-full border border-border-subtle bg-surface-input focus-within:outline-2 focus-within:outline-accent-brand focus-within:outline-offset-[-2px] min-w-0">
             <Search className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />
             <input
+              id="hero-demo-input"
               type="text"
               name="mercancia"
               autoComplete="off"
@@ -72,30 +68,32 @@ export function LandingHeroPreview({
           </FunnelButton>
         </form>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-ink-muted mr-1">Prueba con:</span>
-            {HERO_SAMPLE_CASES.map((sample) => {
-              const isSelected = activeCase.key === sample.key;
-              return (
-                <button
-                  key={sample.key}
-                  type="button"
-                  onClick={() => {
-                    autoplay.pauseForInteraction();
-                    onChangePrompt(sample.prompt);
-                  }}
-                  className={`px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                    isSelected
-                      ? 'bg-surface-inverted text-ink-on-inverted'
-                      : 'bg-surface-muted text-ink-secondary hover:text-ink-primary hover:bg-surface-hover'
-                  }`}
-                >
-                  {sample.shortLabel}
-                </button>
-              );
-            })}
-          </div>
+        <div className={`flex flex-wrap items-center gap-2 ${showSampleChips ? 'justify-between' : 'justify-end'}`}>
+          {showSampleChips ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-ink-muted mr-1">Prueba con:</span>
+              {HERO_SAMPLE_CASES.map((sample) => {
+                const isSelected = activeCase.key === sample.key;
+                return (
+                  <button
+                    key={sample.key}
+                    type="button"
+                    onClick={() => {
+                      autoplay.pauseForInteraction();
+                      onChangePrompt(sample.prompt);
+                    }}
+                    className={`px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      isSelected
+                        ? 'bg-surface-inverted text-ink-on-inverted'
+                        : 'bg-surface-muted text-ink-secondary hover:text-ink-primary hover:bg-surface-hover'
+                    }`}
+                  >
+                    {sample.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
           {!isAuthenticated ? (
             <a
               href="#contacto"
@@ -106,6 +104,15 @@ export function LandingHeroPreview({
             </a>
           ) : null}
         </div>
+        {isCustomQuery ? (
+          <p className="text-xs text-ink-muted px-1">
+            Vista previa de ejemplo — pulsa{' '}
+            <strong className="font-semibold text-ink-primary">
+              {isAuthenticated ? 'Clasificar en workspace' : 'Activar Piloto'}
+            </strong>{' '}
+            para clasificar tu mercancía con el motor RGI.
+          </p>
+        ) : null}
       </div>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -145,7 +152,7 @@ export function LandingHeroPreview({
                 <div className="inline-flex items-center gap-2 text-xs font-medium text-accent-ink">
                   <LupiMascot state="idle" size="sm" />
                   <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>Partida arancelaria determinada, verificado por Haforis</span>
+                  <span>Propuesta técnica determinada · Sustento RGI verificado</span>
                 </div>
                 <NcmDigitTicker
                   code={activeCase.hsCode}
@@ -184,6 +191,7 @@ export function LandingHeroPreview({
           <HeroPreviewAuditColumn
             activeCase={activeCase}
             prefersReducedMotion={prefersReducedMotion}
+            editionSlug={editionSlug}
           />
         </m.div>
       </AnimatePresence>

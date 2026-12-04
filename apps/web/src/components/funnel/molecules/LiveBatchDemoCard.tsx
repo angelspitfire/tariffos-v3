@@ -16,12 +16,12 @@ const CYCLE_STEPS = BATCH_LINES.length + 6;
 
 export function LiveBatchDemoCard() {
   const prefersReducedMotion = useReducedMotion();
-  const [step, setStep] = useState(prefersReducedMotion ? BATCH_LINES.length : 0);
+  const [step, setStep] = useState<number>(BATCH_LINES.length);
 
   useEffect(() => {
     if (prefersReducedMotion) return;
     const timer = window.setInterval(() => {
-      setStep((prev) => (prev + 1) % (CYCLE_STEPS + 1));
+      setStep((prev) => (prev >= CYCLE_STEPS ? 1 : prev + 1));
     }, 520);
     return () => window.clearInterval(timer);
   }, [prefersReducedMotion]);
