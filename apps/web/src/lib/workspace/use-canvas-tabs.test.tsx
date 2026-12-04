@@ -138,4 +138,65 @@ describe('useCanvasTabs', () => {
     expect(onOpenCanvas).not.toHaveBeenCalled();
     expect(onAlert).toHaveBeenCalledWith(expect.objectContaining({ key: 'm2:dossier' }));
   });
+
+  it('preserves pending streaming Canvas tab when switching away to another thread and returning while still streaming', () => {
+    const onOpenCanvas = vi.fn();
+    const onAllTabsClosed = vi.fn();
+    const onAlert = vi.fn();
+
+    const { result, rerender } = renderHook(
+      ({ threadId, artifacts, pendingArtifacts }) =>
+        useCanvasTabs({
+          threadId,
+          artifacts,
+          pendingArtifacts,
+          canvasVisible: true,
+          autoOpenCanvas: true,
+          onOpenCanvas,
+          onAllTabsClosed,
+          onArtifactReadyAlert: onAlert,
+        }),
+      {
+        initialProps: {
+          threadId: 't1',
+          artifacts: [] as CanvasArtifactItem[],
+          pendingArtifacts: [pendingArt('pending:c1', 'Clasificando…')],
+        },
+      },
+    );
+
+    expect(result.current.openTabs.map((t) => t.key)).toEqual(['pending:c1']);
+    expect(result.current.activeArtifact).toMatchObject({ key: 'pending:c1', pending: true });
+
+    // Switch to another thread
+    rerender({ threadId: 't2', artifacts: [art('m2', 'dossier', 1)], pendingArtifacts: [] });
+    expect(result.current.openTabs.map((t) => t.key)).toEqual(['m2:dossier']);
+
+    // Switch back to t1 while still streaming
+    rerender({
+      threadId: 't1',
+      artifacts: [],
+      pendingArtifacts: [pendingArt('pending:c1', 'Aplicando RGI 1→6…')],
+    });
+    expect(result.current.openTabs.map((t) => t.key)).toEqual(['pending:c1']);
+    expect(result.current.activeArtifact).toMatchObject({
+      key: 'pending:c1',
+      pending: true,
+      phaseLabel: 'Aplicando RGI 1→6…',
+    });
+
+    // Also when t1 already had a settled artifact + an active pending stream
+    rerender({ threadId: 't2', artifacts: [art('m2', 'dossier', 1)], pendingArtifacts: [] });
+    rerender({
+      threadId: 't1',
+      artifacts: [art('m0', 'dossier', 1)],
+      pendingArtifacts: [pendingArt('pending:c2', 'Calculando CIF…')],
+    });
+    expect(result.current.openTabs.map((t) => t.key)).toEqual(['m0:dossier', 'pending:c2']);
+    expect(result.current.activeArtifact).toMatchObject({
+      key: 'pending:c2',
+      pending: true,
+      phaseLabel: 'Calculando CIF…',
+    });
+  });
 });
