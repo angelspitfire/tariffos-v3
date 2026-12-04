@@ -89,7 +89,17 @@ export function useLeadCaptureForm(defaultCountry = 'VE', landingPath = '/') {
       setSubmittedEmail(null);
       setFieldErrors({});
       setServerError(null);
-      setValues((prev) => ({ ...prev, intents: [intent], ...(prefilledNotes ? { notes: prefilledNotes } : {}) }));
+      setValues((prev) => {
+        const existing = prev.notes.trim();
+        const nextNotes = !prefilledNotes
+          ? prev.notes
+          : existing.length === 0
+            ? prefilledNotes
+            : existing.includes(prefilledNotes)
+              ? prev.notes
+              : `${existing}\n${prefilledNotes}`;
+        return { ...prev, intents: [intent], notes: nextNotes };
+      });
     };
     window.addEventListener(SELECT_LEAD_INTENT_EVENT, onSelectIntent);
     return () => window.removeEventListener(SELECT_LEAD_INTENT_EVENT, onSelectIntent);

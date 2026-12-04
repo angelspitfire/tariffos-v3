@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LandingHero } from './LandingHero';
+import { LiveBatchDemoCard } from '../molecules/LiveBatchDemoCard';
+import { HERO_SAMPLE_CASES, matchHeroSampleCase } from '@/lib/funnel/hero-samples';
 import { readPendingQuery } from '@/lib/funnel/funnel-storage';
 
 const mockPush = vi.fn<(href: string) => void>();
@@ -83,5 +85,20 @@ describe('LandingHero', () => {
     expect(
       screen.getAllByRole('link', { name: /Dictamen PDF de ejemplo/i })[0],
     ).toHaveAttribute('href', '/samples/dictamen-ejemplo-tariffos.pdf');
+  });
+
+  it('matches only exact sample prompts in matchHeroSampleCase and flags keyword-only queries as custom', () => {
+    const exact = matchHeroSampleCase(HERO_SAMPLE_CASES[1]!.prompt, 0);
+    expect(exact.sample.key).toBe('laptop');
+    expect(exact.isCustomQuery).toBe(false);
+
+    const partial = matchHeroSampleCase('Laptop HP Pavilion 15', 0);
+    expect(partial.isCustomQuery).toBe(true);
+  });
+
+  it('shows 5 de 6 resolved lines on mount in LiveBatchDemoCard while keeping Falta dato on line 4', () => {
+    render(<LiveBatchDemoCard />);
+    expect(screen.getByText('5 de 6')).toBeInTheDocument();
+    expect(screen.getByText('Falta dato')).toBeInTheDocument();
   });
 });

@@ -26,9 +26,12 @@ export function LiveBatchDemoCard() {
     return () => window.clearInterval(timer);
   }, [prefersReducedMotion]);
 
-  const resolvedCount = prefersReducedMotion
+  const displayedCount = prefersReducedMotion
     ? BATCH_LINES.length
     : Math.min(BATCH_LINES.length, step);
+  const resolvedCount = BATCH_LINES.slice(0, displayedCount).filter(
+    (line) => line.tone === 'ok',
+  ).length;
   const progressPct = Math.round((resolvedCount / BATCH_LINES.length) * 100);
 
   return (
@@ -49,7 +52,7 @@ export function LiveBatchDemoCard() {
 
       <div className="divide-y divide-border-hairline text-xs sm:text-sm">
         {BATCH_LINES.map((line, idx) => {
-          const done = idx < resolvedCount;
+          const done = idx < displayedCount;
           return (
             <div
               key={line.label}

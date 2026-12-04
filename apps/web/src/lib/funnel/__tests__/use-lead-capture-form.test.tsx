@@ -43,4 +43,26 @@ describe('useLeadCaptureForm demo notes preservation', () => {
     const body = JSON.parse((fetchMock.mock.calls[0]?.[1] as { body: string }).body) as { notes?: string };
     expect(body.notes).toContain('Mercancía de prueba: Bomba centrífuga acero 10 HP');
   });
+
+  it('merges prefilled demo notes without overwriting existing notes in the form', () => {
+    const { result } = renderHook(() => useLeadCaptureForm('VE', '/ve'));
+
+    act(() => {
+      result.current.updateField('notes', 'Tenemos 400 líneas semanales en La Guaira');
+    });
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(SELECT_LEAD_INTENT_EVENT, {
+          detail: {
+            intent: 'demo',
+            notes: 'Mercancía de prueba: Laptop Dell',
+          },
+        }),
+      );
+    });
+
+    expect(result.current.values.notes).toContain('Tenemos 400 líneas semanales en La Guaira');
+    expect(result.current.values.notes).toContain('Mercancía de prueba: Laptop Dell');
+  });
 });

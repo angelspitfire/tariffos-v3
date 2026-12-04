@@ -104,18 +104,14 @@ export function matchHeroSampleCase(prompt: string, autoIndex: number): HeroSamp
       isCustomQuery: false,
     };
   }
-  if (normalized.includes('laptop') || normalized.includes('dell')) {
-    return { sample: HERO_SAMPLE_CASES[1]!, isCustomQuery: false };
+  const exactMatch = HERO_SAMPLE_CASES.find(
+    (sample) => sample.prompt.trim().toLowerCase() === normalized,
+  );
+  if (exactMatch) {
+    return { sample: exactMatch, isCustomQuery: false };
   }
-  if (normalized.includes('aceite') || normalized.includes('oliva')) {
-    return { sample: HERO_SAMPLE_CASES[2]!, isCustomQuery: false };
-  }
-  const matchesPump =
-    normalized.includes('bomba') ||
-    normalized.includes('sumergible') ||
-    normalized.includes('8413');
   return {
     sample: HERO_SAMPLE_CASES[0]!,
-    isCustomQuery: !matchesPump,
+    isCustomQuery: true,
   };
 }
