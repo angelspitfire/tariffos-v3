@@ -17,6 +17,7 @@ export interface DossierComplianceSectionProps {
   unresolved?: readonly string[];
   verifiedAgainstOfficial?: boolean;
   jurisdictionName: string;
+  embedded?: boolean;
 }
 
 export function DossierComplianceSection({
@@ -25,6 +26,7 @@ export function DossierComplianceSection({
   unresolved = [],
   verifiedAgainstOfficial = true,
   jurisdictionName,
+  embedded = false,
 }: DossierComplianceSectionProps) {
   const [showAllRejected, setShowAllRejected] = useState(false);
 
@@ -40,7 +42,7 @@ export function DossierComplianceSection({
   return (
     <div className="space-y-4">
       {flags.length > 0 ? (
-        <section className="rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-xs">
+        <section className={embedded ? "" : "rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-xs"}>
           <h3 className="text-xs font-semibold text-ink-secondary">
             Flags de medidas y cumplimiento ({flags.length})
           </h3>
@@ -79,7 +81,7 @@ export function DossierComplianceSection({
       ) : null}
 
       {rejectedAlternatives.length > 0 ? (
-        <section className="rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-xs">
+        <section className={embedded ? "" : "rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-xs"}>
           <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
             <XCircle className="h-3.5 w-3.5 text-rose-500" aria-hidden="true" />
             Alternativas Rechazadas ({rejectedAlternatives.length})
@@ -129,7 +131,7 @@ export function DossierComplianceSection({
       ) : null}
 
       {unresolved.length > 0 ? (
-        <section className="rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-xs">
+        <section className={embedded ? "" : "rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-xs"}>
           <h3 className="text-xs font-semibold text-ink-secondary">
             Información no resuelta ({unresolved.length})
           </h3>
