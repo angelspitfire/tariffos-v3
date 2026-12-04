@@ -135,4 +135,34 @@ describe('Batch triage friction & keyboard shortcuts', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm.mock.calls[0]?.[0]?.merceologicalSheet).toBeUndefined();
   });
+
+  it("exports live classified items to CSV and PDF from BatchManifestTriageView", async () => {
+    const user = userEvent.setup();
+    const blobs: Blob[] = [];
+    const createObjectURL = vi.fn((blob: Blob) => {
+      blobs.push(blob);
+      return "blob:haforis/ui-export";
+    });
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true });
+    Object.defineProperty(URL, "revokeObjectURL", { value: revokeObjectURL, configurable: true });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    render(<BatchManifestTriageView manifest={BATCH_MANIFEST} />);
+
+    const hsInput = screen.getByRole("textbox", { name: /Código HS/i });
+    await user.clear(hsInput);
+    await user.type(hsInput, "8481.80.10.00");
+    await user.click(screen.getByRole("button", { name: /Confirmar ítem/i }));
+
+    await user.click(screen.getByRole("button", { name: /Exportar CSV/i }));
+    await user.click(screen.getByRole("button", { name: /Resumen PDF/i }));
+
+    expect(blobs).toHaveLength(2);
+    expect(blobs[0]?.type).toContain("text/csv");
+    expect(blobs[1]?.type).toBe("application/pdf");
+    const csvText = await blobs[0]!.text();
+    expect(csvText).toContain("8481.80.10.00");
+    expect(csvText).toContain("Clasificado");
+  });
 });

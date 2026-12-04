@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, Search, Zap } from 'lucide-react';
+import { CheckCircle2, Download, FileText, Search, Zap } from 'lucide-react';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
 
 export type BatchStatusFilter = 'all' | 'needs_review' | 'classified';
@@ -16,6 +16,8 @@ interface BatchTriageToolbarProps {
   onStatusFilterChange: (filter: BatchStatusFilter) => void;
   onSearchChange: (query: string) => void;
   onStartTriage: () => void;
+  onExportCsv?: () => void;
+  onExportPdf?: () => void;
 }
 
 export function BatchTriageToolbar({
@@ -29,6 +31,8 @@ export function BatchTriageToolbar({
   onStatusFilterChange,
   onSearchChange,
   onStartTriage,
+  onExportCsv,
+  onExportPdf,
 }: BatchTriageToolbarProps) {
   const classifiedCount = totalCount - pendingCount;
   const filters: ReadonlyArray<{ id: BatchStatusFilter; label: string; count: number }> = [
@@ -53,21 +57,45 @@ export function BatchTriageToolbar({
           </p>
         </div>
 
-        {pendingCount > 0 ? (
-          <button
-            type="button"
-            onClick={onStartTriage}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-700 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
-          >
-            <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-            Iniciar Triage rápido ({pendingCount} pendientes)
-          </button>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
-            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            Lote 100% verificado
-          </span>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {onExportCsv ? (
+            <button
+              type="button"
+              disabled={totalCount === 0}
+              onClick={onExportCsv}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-muted px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Exportar CSV
+            </button>
+          ) : null}
+          {onExportPdf ? (
+            <button
+              type="button"
+              disabled={totalCount === 0}
+              onClick={onExportPdf}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-muted px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+              Resumen PDF
+            </button>
+          ) : null}
+          {pendingCount > 0 ? (
+            <button
+              type="button"
+              onClick={onStartTriage}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-700 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
+            >
+              <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+              Iniciar Triage rápido ({pendingCount} pendientes)
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Lote 100% verificado
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline pt-3">

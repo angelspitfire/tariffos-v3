@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { A2UIBatchItem, A2UIBatchManifestComponent, JurisdictionConfig } from '@tariffos/shared-types';
+import { downloadBatchManifestCsv, downloadBatchManifestPdf } from '@/lib/workspace/batch-export';
 import { reclassifyBatchItemClient } from '@/lib/workspace/batch-reclassify-client';
 import { BatchManifestTable } from '../molecules/BatchManifestTable';
 import { BatchTriageToolbar, type BatchStatusFilter } from '../molecules/BatchTriageToolbar';
@@ -152,6 +153,8 @@ export function BatchManifestTriageView({
         onStatusFilterChange={setStatusFilter}
         onSearchChange={setSearchQuery}
         onStartTriage={handleStartTriage}
+        onExportCsv={() => downloadBatchManifestCsv(source.title, source.currencyCode, items)}
+        onExportPdf={() => downloadBatchManifestPdf(source.title, source.currencyCode, items, jurisdiction ? `${jurisdiction.country} (${jurisdiction.authority})` : undefined)}
       />
 
       {triageMode && pendingItems.length > 0 ? (
