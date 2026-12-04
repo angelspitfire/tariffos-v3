@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { A2UICalculatorComponentSchema } from '@tariffos/shared-types';
 
 const IncotermSchema = z.enum(['EXW', 'FOB', 'CFR', 'CIF', 'DDP']);
+const FALLBACK_EXCHANGE_RATE_VES = 40;
 
 export default defineTool({
   description:
@@ -31,13 +32,16 @@ export default defineTool({
   },
   async execute(input) {
     let exchangeRate = input.exchangeRate;
+    let rateSource: 'input' | 'bcv_cache' | 'fallback' = 'input';
     if (exchangeRate === undefined) {
       try {
         const { getCachedBcvRates } = await import('@tariffos/runtime');
         const bcv = await getCachedBcvRates();
         exchangeRate = bcv.rates['USD/VES'].rate;
+        rateSource = 'bcv_cache';
       } catch {
-        exchangeRate = 40;
+        exchangeRate = FALLBACK_EXCHANGE_RATE_VES;
+        rateSource = 'fallback';
       }
     }
     const { calculateFullDuties } = await import('@tariffos/agent');
@@ -68,6 +72,7 @@ export default defineTool({
       breakdown,
       calculationSnapshot: breakdown.calculationSnapshot,
       exchangeRate,
+      rateSource,
       calculatorComponent,
     };
   },
@@ -76,6 +81,7 @@ export default defineTool({
       type: 'json',
       value: {
         exchangeRate: output.exchangeRate,
+        rateSource: output.rateSource,
         breakdown: output.breakdown,
       },
     };

@@ -4,6 +4,7 @@ import {
   parseCookieHeader,
   type SupabaseChannelAuthDeps,
 } from '../../../../../agent/lib/supabase-auth';
+import { projectEveChannelMessage } from '../../../../../agent/lib/channel-message';
 
 const mockGetUser = vi.fn();
 const mockCreateServerClient = vi.fn(() => ({
@@ -123,5 +124,37 @@ describe('createSupabaseChannelAuth', () => {
     });
 
     await expect(auth(req)).resolves.toBeNull();
+  });
+});
+
+describe('projectEveChannelMessage', () => {
+  it('propagates webEnrichmentEnabled=false from clientContext into session auth attributes', () => {
+    const result = projectEveChannelMessage({
+      eve: {
+        caller: {
+          authenticator: 'supabase',
+          principalId: 'user-123',
+          principalType: 'user',
+          attributes: { email: 'broker@tariffos.ve' },
+        },
+        clientContext: { webEnrichmentEnabled: false, jurisdictionId: 've-seniat' },
+      },
+    });
+    expect(result.auth).toEqual({
+      authenticator: 'supabase',
+      principalId: 'user-123',
+      principalType: 'user',
+      attributes: { email: 'broker@tariffos.ve', webEnrichmentEnabled: 'false' },
+    });
+  });
+
+  it('preserves null auth when caller is unauthenticated', () => {
+    const result = projectEveChannelMessage({
+      eve: {
+        caller: null,
+        clientContext: { webEnrichmentEnabled: false },
+      },
+    });
+    expect(result.auth).toBeNull();
   });
 });

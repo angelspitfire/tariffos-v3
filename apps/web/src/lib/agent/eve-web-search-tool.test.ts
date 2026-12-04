@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
+import webSearchTool, {
   executeWebSearch,
   WebSearchInputSchema,
 } from '../../../../../agent/tools/web_search';
@@ -53,6 +53,55 @@ describe('Eve web_search tool (Vercel Parallel Fast)', () => {
       provider: 'vercel-parallel-fast',
       results: [],
       summary: null,
+    });
+  });
+
+  it("blocks web search when webEnrichmentEnabled is false in options or session attributes", async () => {
+    const searchFn = vi.fn();
+    const out = await executeWebSearch(
+      { query: "MacBook Pro 14 M3", limit: 3 },
+      searchFn,
+      { webEnrichmentEnabled: false },
+    );
+    expect(searchFn).not.toHaveBeenCalled();
+    expect(out).toMatchObject({
+      query: "MacBook Pro 14 M3",
+      provider: "disabled",
+      results: [],
+      summary: null,
+      disabled: true,
+    });
+    expect(out.error).toBeTruthy();
+
+    const toolOut = await (
+      webSearchTool as unknown as {
+        execute: (input: { query: string; limit: number }, ctx: unknown) => Promise<typeof out>;
+      }
+    ).execute(
+      { query: "MacBook Pro 14 M3", limit: 3 },
+      {
+        session: {
+          auth: {
+            current: {
+              authenticator: "supabase",
+              principalId: "user-1",
+              principalType: "user",
+              attributes: { webEnrichmentEnabled: 'false' },
+            },
+          },
+        },
+      },
+    );
+    expect(toolOut.disabled).toBe(true);
+
+    const toModelOutput = (
+      webSearchTool as unknown as {
+        toModelOutput?: (output: typeof out) => { type: string; value: unknown };
+      }
+    ).toModelOutput;
+    expect(toModelOutput?.(toolOut)).toEqual({
+      type: "error-text",
+      value: toolOut.error,
     });
   });
 });

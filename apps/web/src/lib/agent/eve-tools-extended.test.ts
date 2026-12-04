@@ -270,6 +270,7 @@ describe('Eve calculate_duties tool calculatorComponent output', () => {
     const calc = A2UICalculatorComponentSchema.parse(out.calculatorComponent);
     expect(calc.hsCode).toBe('8471.30.90.90');
     expect(calc.suggestedExchangeRate).toBe(45);
+    expect(out.rateSource).toBe('input');
   });
 
   it('requires jurisdictionId in inputSchema instead of defaulting to ve-seniat', () => {
