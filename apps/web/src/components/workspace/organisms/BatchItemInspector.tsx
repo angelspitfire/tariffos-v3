@@ -52,9 +52,15 @@ export function BatchItemInspector({
   return (
     <div
       onKeyDown={(e) => {
+        if (e.defaultPrevented || e.nativeEvent.isComposing) return;
         if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
           e.preventDefault();
-          confirmPayload();
+          const sheetForm = shouldShowSheet ? e.currentTarget.querySelector('form') : null;
+          if (sheetForm) {
+            sheetForm.requestSubmit();
+          } else {
+            confirmPayload();
+          }
         }
       }}
       className="space-y-3 rounded-card border border-border-subtle bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]"

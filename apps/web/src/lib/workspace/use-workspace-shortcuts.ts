@@ -37,6 +37,7 @@ export function useWorkspaceShortcuts({
         return;
       }
       if (event.key === 'Escape' && canvasOpen && !hasOpenModal) {
+        if (event.isComposing || event.keyCode === 229) return;
         if (event.defaultPrevented) return;
         if (document.querySelector('[role="dialog"], dialog[open], [data-workspace-dialog="open"]')) return;
         onCloseCanvas();

@@ -52,6 +52,29 @@ describe('useWorkspaceShortcuts', () => {
     expect(onCloseCanvas).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores Escape during IME composition without closing Canvas or preventing default', () => {
+    const onCloseCanvas = vi.fn();
+    render(
+      <ShortcutHarness
+        canvasOpen={true}
+        hasOpenModal={false}
+        onFocusComposer={vi.fn()}
+        onNewThread={vi.fn()}
+        onCloseCanvas={onCloseCanvas}
+      />,
+    );
+
+    const composingEscape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    Object.defineProperty(composingEscape, 'isComposing', { value: true });
+    window.dispatchEvent(composingEscape);
+
+    expect(onCloseCanvas).not.toHaveBeenCalled();
+    expect(composingEscape.defaultPrevented).toBe(false);
+  });
+
   it('ignores Escape when data-workspace-dialog="open", dialog[open], or defaultPrevented is present', () => {
     const onCloseCanvas = vi.fn();
     render(
