@@ -34,10 +34,12 @@ export function WorkspaceEmptyState({
 }: WorkspaceEmptyStateProps) {
   const firstBatch = SAMPLE_BATCH_DOCUMENTS[0];
   const [pasteShortcut, setPasteShortcut] = useState('Ctrl\u00A0V');
+  const [focusShortcut, setFocusShortcut] = useState('Ctrl\u00A0K');
 
   useEffect(() => {
     const isApple = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
     setPasteShortcut(isApple ? '⌘\u00A0V' : 'Ctrl\u00A0V');
+    setFocusShortcut(isApple ? '⌘\u00A0K' : 'Ctrl\u00A0K');
   }, []);
 
   return (
@@ -127,6 +129,12 @@ export function WorkspaceEmptyState({
             </button>
           ))}
         </div>
+        <p className="pt-1 text-[11px] text-ink-subtle">
+          <kbd className="rounded border border-border-subtle bg-surface-panel px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
+            {focusShortcut}
+          </kbd>{' '}
+          para enfocar el compositor
+        </p>
       </div>
     </div>
   );
