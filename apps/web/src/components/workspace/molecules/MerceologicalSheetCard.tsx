@@ -10,6 +10,7 @@ import type {
 } from '@tariffos/shared-types';
 import { mergeUserEditedSheet } from '@/lib/workspace/merceological-helpers';
 import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
+import { MerceologicalSheetField } from './MerceologicalSheetField';
 
 interface MerceologicalSheetCardProps {
   component: A2UIMerceologicalSheetComponent;
@@ -40,7 +41,7 @@ export function MerceologicalSheetCard({
   const [draft, setDraft] = useState<Record<MerceologicalAttributeKey, string>>(() =>
     buildInitialDraft(sheet)
   );
-  const firstMissingRef = useRef<HTMLInputElement | null>(null);
+  const firstMissingRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     setExpanded(!isConfirmedSummary);
@@ -140,38 +141,18 @@ export function MerceologicalSheetCard({
       )}
 
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
-        {sheet.attributes.map((attr) => {
-          const val = draft[attr.key] ?? '';
-          const isMissingCritical = attr.critical && !val.trim();
-          const inputId = `${component.id}-${attr.key}`;
-          return (
-            <label key={attr.key} htmlFor={inputId} className="flex flex-col gap-1 text-[11px]">
-              <span className="flex items-center justify-between font-medium text-ink-secondary">
-                <span>{attr.label}</span>
-                {isMissingCritical && (
-                  <span className="text-[10px] font-semibold text-amber-600 dark:text-amber-400">
-                    Requerido
-                  </span>
-                )}
-              </span>
-              <input
-                ref={attr.key === firstMissingKey ? firstMissingRef : undefined}
-                id={inputId}
-                name={attr.key}
-                autoComplete="off"
-                type="text"
-                value={val}
-                placeholder={attr.placeholder}
-                onChange={(e) => setDraft((prev) => ({ ...prev, [attr.key]: e.target.value }))}
-                className={`rounded-lg border px-2.5 py-1.5 text-xs text-ink-primary transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
-                  isMissingCritical
-                    ? 'border-amber-500/60 bg-amber-500/5 focus:border-amber-500'
-                    : 'border-border-subtle bg-surface-input focus:border-accent-brand'
-                }`}
-              />
-            </label>
-          );
-        })}
+        {sheet.attributes.map((attr, idx) => (
+          <MerceologicalSheetField
+            key={attr.key}
+            componentId={component.id}
+            attr={attr}
+            value={draft[attr.key] ?? ''}
+            spanFull={sheet.attributes.length % 2 === 1 && idx === sheet.attributes.length - 1}
+            inputRef={attr.key === firstMissingKey ? (el) => { firstMissingRef.current = el; } : undefined}
+            onChange={(val) => setDraft((prev) => ({ ...prev, [attr.key]: val }))}
+            onEnterSubmit={handleConfirm}
+          />
+        ))}
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-border-hairline pt-2.5">

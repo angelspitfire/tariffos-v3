@@ -1,12 +1,15 @@
 'use client';
 
-import { AlertTriangle, CheckSquare, Info, Square, XCircle } from 'lucide-react';
+import { useState } from 'react';
+import { AlertTriangle, CheckSquare, ChevronDown, ChevronUp, Info, Square, XCircle } from 'lucide-react';
 import {
   formatHsCode,
   type A2UIClassificationFlag,
   type A2UIRejectedAlternative,
 } from '@tariffos/shared-types';
 import { withStableKeys } from '@/lib/react-keys';
+
+const INITIAL_REJECTED_LIMIT = 3;
 
 export interface DossierComplianceSectionProps {
   flags?: readonly A2UIClassificationFlag[];
@@ -23,9 +26,16 @@ export function DossierComplianceSection({
   verifiedAgainstOfficial = true,
   jurisdictionName,
 }: DossierComplianceSectionProps) {
+  const [showAllRejected, setShowAllRejected] = useState(false);
+
   if (flags.length === 0 && rejectedAlternatives.length === 0 && unresolved.length === 0) {
     return null;
   }
+
+  const visibleRejected = showAllRejected
+    ? rejectedAlternatives
+    : rejectedAlternatives.slice(0, INITIAL_REJECTED_LIMIT);
+  const hasMoreRejected = rejectedAlternatives.length > INITIAL_REJECTED_LIMIT;
 
   return (
     <div className="space-y-4">
@@ -84,7 +94,7 @@ export function DossierComplianceSection({
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-hairline">
-                {withStableKeys(rejectedAlternatives, (item) => `${item.hsCode}:${item.rule}`).map(({ item, key }) => (
+                {withStableKeys(visibleRejected, (item) => `${item.hsCode}:${item.rule}`).map(({ item, key }) => (
                   <tr key={key}>
                     <td className="py-2 pr-3 font-mono font-semibold whitespace-nowrap text-ink-primary">
                       {formatHsCode(item.hsCode)}
@@ -96,6 +106,25 @@ export function DossierComplianceSection({
               </tbody>
             </table>
           </div>
+          {hasMoreRejected ? (
+            <button
+              type="button"
+              onClick={() => setShowAllRejected((prev) => !prev)}
+              className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-surface-muted px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            >
+              {showAllRejected ? (
+                <>
+                  <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                  Mostrar menos
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                  Ver las {rejectedAlternatives.length} alternativas
+                </>
+              )}
+            </button>
+          ) : null}
         </section>
       ) : null}
 

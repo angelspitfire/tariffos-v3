@@ -124,13 +124,14 @@ export function EveRuntimeObserver({
   );
 
   useEffect(() => {
-    onRegisterSendRef.current((text: string) => {
+    onRegisterSend((text: string) => {
       const clean = text.trim();
       if (!clean) return;
       aui.thread.append({ role: 'user', content: [{ type: 'text', text: clean }] });
     });
-    return () => onRegisterSendRef.current(null);
-  }, [aui]);
+  }, [aui, onRegisterSend]);
+
+  useEffect(() => () => onRegisterSendRef.current(null), [aui]);
 
   return null;
 }
