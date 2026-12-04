@@ -82,12 +82,24 @@ export default async function PrivacySecurityPage() {
             <p>
               Tu organización conserva en todo momento la titularidad exclusiva de sus facturas, catálogos SKU y dictámenes emitidos. Puedes exportar tus dictámenes en PDF y tus manifiestos clasificados en cualquier momento, o solicitar la eliminación definitiva de tu espacio de trabajo escribiendo a{' '}
               <a
-                href="mailto:soporte@tariffos.app"
+                href="mailto:soporte@haforis.com"
                 className="font-semibold text-ink-primary underline underline-offset-4 hover:text-accent-ink"
               >
-                soporte@tariffos.app
+                soporte@haforis.com
               </a>
               .
+            </p>
+          </div>
+
+          <div
+            id="alcance-tecnico"
+            className="rounded-[22px] border border-border-subtle bg-surface-panel p-6 space-y-3 text-sm text-ink-secondary leading-relaxed scroll-mt-24"
+          >
+            <h2 className="text-base font-semibold text-ink-primary">
+              6. Términos y Alcance Técnico del Copiloto Pericial
+            </h2>
+            <p>
+              Haforis emite propuestas técnicas de clasificación arancelaria, cálculo tributario referencial y sábanas técnicas PDF con sustento en las Reglas Generales Interpretativas (RGI 1 a 6) y el Arancel vigente. Estos documentos constituyen un soporte pericial auditable para el equipo clasificador y no sustituyen la revisión profesional, el criterio legal ni las consultas vinculantes de oficio ante la autoridad aduanera competente. La aprobación y suscripción final de cada declaración corresponde exclusivamente al Agente de Aduanas o importador autorizado.
             </p>
           </div>
         </div>

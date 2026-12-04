@@ -75,7 +75,7 @@ describe('Global (/) + Venezuela (/ve) Landings & Privacy Page', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: /Clasificación arancelaria auditable con respaldo RGI/i,
+        name: /Dictámenes arancelarios listos para firmar/i,
       }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Validación normativa en minutos/i)).toBeInTheDocument();

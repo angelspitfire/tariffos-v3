@@ -16,14 +16,14 @@ const SPECTRUM_LIGHT = [
 ] as const;
 
 const SPECTRUM_DARK = [
-  'rgba(96, 165, 250, 0.72)',
-  'rgba(56, 189, 248, 0.62)',
-  'rgba(129, 140, 248, 0.56)',
-  'rgba(226, 232, 240, 0.42)',
+  'rgba(96, 165, 250, 0.78)',
+  'rgba(56, 189, 248, 0.68)',
+  'rgba(129, 140, 248, 0.62)',
+  'rgba(226, 232, 240, 0.48)',
 ] as const;
 
 const HERO_PANEL_HIDE_THRESHOLD = 0.354;
-const HERO_CHIP_SHOW_THRESHOLD = 0.86;
+const HERO_CHIP_SHOW_THRESHOLD = 0.58;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
@@ -99,7 +99,8 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
       }
 
       ctx.clearRect(0, 0, width, height);
-      const isDark = document.documentElement.classList.contains('dark');
+      const isDark =
+        Boolean(canvas.closest('.dark')) || document.documentElement.classList.contains('dark');
       const palette = isDark ? SPECTRUM_DARK : SPECTRUM_LIGHT;
       const inkSolid = isDark ? '#f8fafc' : '#0f172a';
       const brandSolid = isDark ? '#60a5fa' : '#1f4fe0';
@@ -115,7 +116,7 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
 
         if (q.target) {
           const k = easeOutCubic(clamp01((m - q.delay) / (1 - q.delay)));
-          const baseAlpha = q.visibleAtRest ? 0.52 : 0;
+          const baseAlpha = q.visibleAtRest ? (isDark ? 0.62 : 0.52) : 0;
           const alpha = baseAlpha + (0.98 - baseAlpha) * k;
           if (alpha <= 0.01) continue;
 
@@ -140,7 +141,7 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
           ctx.restore();
         } else {
           if (!q.visibleAtRest) continue;
-          const alpha = 0.42 * (1 - m * 0.85);
+          const alpha = (isDark ? 0.5 : 0.42) * (1 - m * 0.85);
           if (alpha <= 0.01) continue;
           ctx.save();
           ctx.translate(ox, oy);
@@ -178,7 +179,7 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 h-full w-full"
+      className="pointer-events-none absolute inset-0 z-[1] h-full w-full"
     />
   );
 }

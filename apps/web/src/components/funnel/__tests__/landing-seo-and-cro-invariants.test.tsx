@@ -52,16 +52,18 @@ describe('Landing SEO DOM spacing and CRO invariants', () => {
     expect(container.textContent).toMatch(/Haforis\s*\(antes TariffOS\)/i);
   });
 
-  it('scopes SENIAT registration claim to VE edition in LandingHero footer', () => {
+  it('scopes SENIAT registration claim to VE edition in LandingHero footer and audit column', () => {
     const { container: globalContainer } = render(
       <LandingHero config={GLOBAL_LANDING_CONFIG} />,
     );
     expect(globalContainer.textContent).toContain('suscriba cada dictamen con su credencial.');
     expect(globalContainer.textContent).not.toContain('suscriba cada dictamen bajo su Registro SENIAT.');
+    expect(globalContainer.textContent).not.toContain('Registro SENIAT, RIF');
 
     const { container: veContainer } = render(
       <LandingHero config={VE_LANDING_CONFIG} />,
     );
     expect(veContainer.textContent).toContain('suscriba cada dictamen bajo su Registro SENIAT.');
+    expect(veContainer.textContent).toContain('Registro SENIAT, RIF');
   });
 });

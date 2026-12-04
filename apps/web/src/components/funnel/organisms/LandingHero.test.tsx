@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LandingHero } from './LandingHero';
+import { LiveBatchDemoCard } from '../molecules/LiveBatchDemoCard';
+import { HERO_SAMPLE_CASES, matchHeroSampleCase } from '@/lib/funnel/hero-samples';
 import { readPendingQuery } from '@/lib/funnel/funnel-storage';
 
 const mockPush = vi.fn<(href: string) => void>();
@@ -37,6 +39,9 @@ describe('LandingHero', () => {
 
     const input = screen.getByLabelText(/Describe una mercancía/i);
     await user.type(input, 'Ecógrafo Doppler portátil');
+    expect(
+      screen.getByText(/Vista previa de ejemplo/i),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Activar Piloto' }));
 
     expect(readPendingQuery()).toBe('Ecógrafo Doppler portátil');
@@ -51,6 +56,7 @@ describe('LandingHero', () => {
     const { container } = render(<LandingHero requiresAuth={false} />);
 
     expect(container.querySelector('[data-lupi-state="idle"]')).not.toBeNull();
+    expect(screen.getByText(/Propuesta técnica determinada · Sustento RGI verificado/i)).toBeInTheDocument();
     expect(screen.getByText('8413.70.10.00')).toBeInTheDocument();
     expect(screen.getByText('14%')).toBeInTheDocument();
     expect(screen.getByText('AEC Base')).toBeInTheDocument();
@@ -72,12 +78,27 @@ describe('LandingHero', () => {
   it('displays B2B pilot/agencia microcopy and prominent sample PDF download link without free trial claims', () => {
     render(<LandingHero requiresAuth={false} />);
     expect(
-      screen.getByRole('heading', { level: 1, name: /Clasificación arancelaria auditable con respaldo RGI/i }),
+      screen.getByRole('heading', { level: 1, name: /Dictámenes arancelarios listos para firmar/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/250 clasificaciones sin vencimiento/i)).toBeInTheDocument();
     expect(screen.getByText(/100% acreditables al Plan Agencia/i)).toBeInTheDocument();
     expect(
       screen.getAllByRole('link', { name: /Dictamen PDF de ejemplo/i })[0],
     ).toHaveAttribute('href', '/samples/dictamen-ejemplo-tariffos.pdf');
+  });
+
+  it('matches only exact sample prompts in matchHeroSampleCase and flags keyword-only queries as custom', () => {
+    const exact = matchHeroSampleCase(HERO_SAMPLE_CASES[1]!.prompt, 0);
+    expect(exact.sample.key).toBe('laptop');
+    expect(exact.isCustomQuery).toBe(false);
+
+    const partial = matchHeroSampleCase('Laptop HP Pavilion 15', 0);
+    expect(partial.isCustomQuery).toBe(true);
+  });
+
+  it('shows 5 de 6 resolved lines on mount in LiveBatchDemoCard while keeping Falta dato on line 4', () => {
+    render(<LiveBatchDemoCard />);
+    expect(screen.getByText('5 de 6')).toBeInTheDocument();
+    expect(screen.getByText('Falta dato')).toBeInTheDocument();
   });
 });

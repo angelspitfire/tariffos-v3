@@ -78,7 +78,7 @@ export type SubscriptionPlanConfig = z.infer<typeof SubscriptionPlanConfigSchema
 export type ManualPaymentRecord = z.infer<typeof ManualPaymentRecordSchema>;
 
 export const DEFAULT_PAYMENT_INSTRUCTIONS = [
-  '1. Transferencia / Zelle: solicita los datos de cuenta vigentes a soporte@tariffos.app indicando tu correo.',
+  '1. Transferencia / Zelle: solicita los datos de cuenta vigentes a soporte@haforis.com indicando tu correo.',
   '2. Pago Móvil o Transferencia nacional (Bs.): adjunta el comprobante con referencia bancaria completa.',
   '3. Binance Pay (USDT): conserva el Order ID / TxID y repórtalo en el formulario.',
   'Activación verificada en menos de 24 horas hábiles.',

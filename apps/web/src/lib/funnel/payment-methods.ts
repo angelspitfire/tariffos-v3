@@ -7,7 +7,7 @@ export interface PaymentMethodCoordinates {
   isVesMethod: boolean;
 }
 
-export const SUPPORT_EMAIL = 'soporte@tariffos.app';
+export const SUPPORT_EMAIL = 'soporte@haforis.com';
 
 export function isVesPaymentMethod(method: ManualPaymentMethod): boolean {
   return method === 'pago_movil' || method === 'transferencia_bs';

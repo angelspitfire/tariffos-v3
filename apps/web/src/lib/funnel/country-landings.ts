@@ -28,10 +28,10 @@ export const GLOBAL_LANDING_CONFIG: LandingEditionConfig = {
   hreflang: 'x-default',
   canonicalPath: '/',
   editionLabel: 'Global',
-  normativeBadge: 'Sistema Armonizado OMA, RGI 1 a 6, Arquitectura Multi-Jurisdicción',
-  heroHeading: 'Clasificación arancelaria auditable con respaldo RGI',
+  normativeBadge: 'Sistema Armonizado OMA · RGI 1–6',
+  heroHeading: 'Dictámenes arancelarios listos para firmar.',
   heroSubtitle:
-    'Valida fichas merceológicas con detección de vacíos técnicos, clasifica lotes Excel y emite dictámenes PDF firmables.',
+    'Detecta vacíos técnicos en facturas, verifica el código dígito a dígito y emite el PDF auditable en minutos.',
   demoHeading: 'Validación normativa en minutos, paso a paso',
   demoSubheading: 'Diseñado para agentes de aduanas e importadores que exigen sustento técnico verificable',
   onboardingHref: '/onboarding?plan=pilot&cycle=monthly',
@@ -73,11 +73,10 @@ export const VE_LANDING_CONFIG: LandingEditionConfig = {
   hreflang: 'es-VE',
   canonicalPath: '/ve',
   editionLabel: 'Venezuela',
-  normativeBadge:
-    'Arancel NCM 10 Dígitos, Decreto 4.944 y Reforma 5.198 (VE-SENIAT)',
-  heroHeading: 'Clasificación arancelaria auditable con respaldo RGI para Venezuela',
+  normativeBadge: 'Arancel NCM 10 dígitos · Decreto 4.944 / 5.198',
+  heroHeading: 'Clasifica a 10 dígitos antes de declarar en SIDUNEA.',
   heroSubtitle:
-    'Automatiza la clasificación merceológica a 10 dígitos, valida Regímenes Legales (RL 1 al 21, COMEX y exoneraciones vigentes) y genera la sábana técnica auditable previa a SIDUNEA.',
+    'Valida Regímenes Legales 1–21, Ex.AEC y Unidad Física en una sábana técnica previa a SIDUNEA.',
   demoHeading: 'Validación normativa en minutos, antes de declarar en SIDUNEA',
   demoSubheading:
     'Evita retenciones en reconocimiento, multas ancladas al TCMMV (BCV) y discrepancias de Unidad Física, Ex.AEC o Regímenes Legales',

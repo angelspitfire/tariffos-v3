@@ -78,7 +78,7 @@ export function createConvergingParticles(
   isMobile: boolean,
 ): ConvergingParticle[] {
   const ambientCount = isMobile ? 90 : 70;
-  const total = isMobile ? ambientCount : Math.min(targets.length + ambientCount, 1850);
+  const total = isMobile ? ambientCount : Math.min(targets.length + ambientCount, 2400);
   const minRx = isMobile ? width * 0.44 : Math.max(380, width * 0.36);
   const minRy = isMobile ? height * 0.4 : Math.max(260, height * 0.36);
   const spanR = Math.hypot(width, height) * 0.34;

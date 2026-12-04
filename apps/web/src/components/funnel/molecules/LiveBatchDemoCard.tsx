@@ -16,19 +16,22 @@ const CYCLE_STEPS = BATCH_LINES.length + 6;
 
 export function LiveBatchDemoCard() {
   const prefersReducedMotion = useReducedMotion();
-  const [step, setStep] = useState(prefersReducedMotion ? BATCH_LINES.length : 0);
+  const [step, setStep] = useState<number>(BATCH_LINES.length);
 
   useEffect(() => {
     if (prefersReducedMotion) return;
     const timer = window.setInterval(() => {
-      setStep((prev) => (prev + 1) % (CYCLE_STEPS + 1));
+      setStep((prev) => (prev >= CYCLE_STEPS ? 1 : prev + 1));
     }, 520);
     return () => window.clearInterval(timer);
   }, [prefersReducedMotion]);
 
-  const resolvedCount = prefersReducedMotion
+  const displayedCount = prefersReducedMotion
     ? BATCH_LINES.length
     : Math.min(BATCH_LINES.length, step);
+  const resolvedCount = BATCH_LINES.slice(0, displayedCount).filter(
+    (line) => line.tone === 'ok',
+  ).length;
   const progressPct = Math.round((resolvedCount / BATCH_LINES.length) * 100);
 
   return (
@@ -49,7 +52,7 @@ export function LiveBatchDemoCard() {
 
       <div className="divide-y divide-border-hairline text-xs sm:text-sm">
         {BATCH_LINES.map((line, idx) => {
-          const done = idx < resolvedCount;
+          const done = idx < displayedCount;
           return (
             <div
               key={line.label}

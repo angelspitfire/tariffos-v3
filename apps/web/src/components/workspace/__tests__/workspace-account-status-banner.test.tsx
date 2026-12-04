@@ -25,7 +25,7 @@ describe('WorkspaceAccountStatusBanner', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('renders deactivated banner with soporte@tariffos.app when billingStatus is CANCELED', () => {
+  it('renders deactivated banner with soporte@haforis.com when billingStatus is CANCELED', () => {
     render(
       <WorkspaceAccountStatusBanner
         usage={{ ...BASE_USAGE, billingStatus: 'CANCELED' }}
@@ -34,7 +34,7 @@ describe('WorkspaceAccountStatusBanner', () => {
     expect(screen.getByText(/Cuenta dada de baja/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Contactar soporte/i })).toHaveAttribute(
       'href',
-      'mailto:soporte@tariffos.app',
+      'mailto:soporte@haforis.com',
     );
   });
 
