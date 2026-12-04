@@ -2,6 +2,7 @@ import type {
   A2UIComparisonCandidate,
   A2UIMerceologicalSheet,
   DossierApprovalMeta,
+  OperationalStatus,
   SkuPrecedent,
   UserProfileSettings,
 } from '@tariffos/shared-types';
@@ -34,6 +35,8 @@ export type WorkspaceSessionAction =
   | { type: 'PATCH_CLIENT_REF'; threadId: string; clientRef: string | null; now: string }
   | { type: 'ASSIGN_REVIEWER'; threadId: string; assignedToUserId: string | null; actorName: string; targetName?: string; note?: string; now: string }
   | { type: 'ARCHIVE_THREAD'; threadId: string; actorName: string }
+  | { type: 'UNARCHIVE_THREAD'; threadId: string; now: string }
+  | { type: 'SET_OPERATIONAL_STATUS'; threadId: string; operationalStatus: OperationalStatus; now: string }
   | { type: 'REMOVE_THREAD'; threadId: string }
   | { type: 'RESTORE_THREAD'; thread: WorkspaceThread; restoreActive: boolean }
   | { type: 'MERGE_SEARCH_THREADS'; threads: WorkspaceThread[] }
@@ -100,6 +103,10 @@ export function workspaceSessionReducer(state: WorkspaceSessionState, action: Wo
       return { ...state, threads: state.threads.map((t) => (t.id === action.threadId ? appendProcessEventToThread({ ...t, assignedToUserId: action.assignedToUserId, updatedAt: action.now }, { action: 'assigned', actorName: action.actorName, ...(action.targetName ? { targetName: action.targetName } : {}), ...(action.note ? { note: action.note } : {}) }) : t)) };
     case 'ARCHIVE_THREAD':
       return { ...state, threads: state.threads.map((t) => (t.id === action.threadId ? appendProcessEventToThread({ ...t, status: 'archived', operationalStatus: 'archived' }, { action: 'archived', actorName: action.actorName }) : t)), activeThreadId: state.activeThreadId === action.threadId ? null : state.activeThreadId };
+    case 'UNARCHIVE_THREAD':
+      return { ...state, threads: state.threads.map((t) => (t.id === action.threadId ? { ...t, status: 'regular', operationalStatus: 'processing', updatedAt: action.now } : t)) };
+    case 'SET_OPERATIONAL_STATUS':
+      return { ...state, threads: state.threads.map((t) => (t.id === action.threadId ? { ...t, operationalStatus: action.operationalStatus, updatedAt: action.now } : t)) };
     case 'REMOVE_THREAD':
       return { ...state, threads: state.threads.filter((t) => t.id !== action.threadId), activeThreadId: state.activeThreadId === action.threadId ? null : state.activeThreadId };
     case 'RESTORE_THREAD':

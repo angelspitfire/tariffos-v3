@@ -11,8 +11,22 @@ import type {
 import type { WorkspaceThread } from './types';
 
 const MS_DAY = 86_400_000;
+const MS_24H = 24 * 3_600_000;
 const MS_48H = 48 * 3_600_000;
 const MAX_QUICK_LOOKUPS = 8;
+
+export interface ProcessSlaBadge {
+  label: '+24h' | '+48h';
+  severity: 'warning' | 'critical';
+}
+
+/** Returns an aging SLA badge for bottleneck statuses (needs_input / in_review) >= 24h. */
+export function getProcessSlaBadge(status: OperationalStatus, updatedAt: string, nowMs = Date.now()): ProcessSlaBadge | null {
+  if (status !== 'needs_input' && status !== 'in_review') return null;
+  const ageMs = nowMs - new Date(updatedAt).getTime();
+  if (!Number.isFinite(ageMs) || ageMs < MS_24H) return null;
+  return ageMs >= MS_48H ? { label: '+48h', severity: 'critical' } : { label: '+24h', severity: 'warning' };
+}
 
 export interface ThreadProcessSnapshot {
   processKind: ProcessKind;
@@ -45,36 +59,22 @@ export interface ProcessHubFilters {
 /** Derives operational kind, status, HS headline, and batch progress via shared triage rules. */
 export function deriveThreadProcessSnapshot(thread: WorkspaceThread): ThreadProcessSnapshot {
   const { primaryHsCode: derivedHs, itemProgress: derivedProgress, triageInput } =
-    extractThreadTriageSignals(
-      thread.messages as unknown as ReadonlyArray<Record<string, unknown>>,
-      thread.processKind,
-    );
+    extractThreadTriageSignals(thread.messages as unknown as ReadonlyArray<Record<string, unknown>>, thread.processKind);
   const triage = deriveDeterministicThreadTriage(triageInput);
 
   const primaryHsCode = derivedHs ?? thread.primaryHsCode ?? null;
   const itemProgress = derivedProgress ?? thread.itemProgress ?? null;
   let processKind: ProcessKind = thread.processKind ?? triage?.processKind ?? 'single_ruling';
-  if (
-    triage &&
-    (processKind === 'quick_lookup' ||
-      triage.processKind === 'oga_escalation' ||
-      triage.processKind === 'invoice_batch')
-  ) {
+  if (triage && (processKind === 'quick_lookup' || triage.processKind === 'oga_escalation' || triage.processKind === 'invoice_batch')) {
     processKind = triage.processKind;
   }
 
   let operationalStatus: OperationalStatus;
-  if (thread.status === 'archived' || thread.operationalStatus === 'archived') {
-    operationalStatus = 'archived';
-  } else if (triage?.operationalStatus === 'approved' || thread.operationalStatus === 'approved') {
-    operationalStatus = 'approved';
-  } else if (triage?.operationalStatus === 'in_review' || thread.operationalStatus === 'in_review') {
-    operationalStatus = 'in_review';
-  } else if (triage?.operationalStatus === 'needs_input' || thread.operationalStatus === 'needs_input') {
-    operationalStatus = 'needs_input';
-  } else {
-    operationalStatus = triage?.operationalStatus ?? thread.operationalStatus ?? 'processing';
-  }
+  if (thread.status === 'archived' || thread.operationalStatus === 'archived') operationalStatus = 'archived';
+  else if (triage?.operationalStatus === 'approved' || thread.operationalStatus === 'approved') operationalStatus = 'approved';
+  else if (triage?.operationalStatus === 'in_review' || thread.operationalStatus === 'in_review') operationalStatus = 'in_review';
+  else if (triage?.operationalStatus === 'needs_input' || thread.operationalStatus === 'needs_input') operationalStatus = 'needs_input';
+  else operationalStatus = triage?.operationalStatus ?? thread.operationalStatus ?? 'processing';
 
   return { processKind, operationalStatus, primaryHsCode, itemProgress };
 }
@@ -158,4 +158,40 @@ export function filterThreadsForProcessHub(
       (thread.clientRef ?? '').toLowerCase().includes(q)
     );
   });
+}
+
+export type ProcessSortBy = 'recent' | 'priority' | 'oldest' | 'client';
+
+const STATUS_PRIORITY: Record<OperationalStatus, number> = {
+  needs_input: 0,
+  in_review: 1,
+  processing: 2,
+  approved: 3,
+  archived: 4,
+};
+
+/** Sorts Process Hub threads by recency, operational urgency, age, or client reference. */
+export function sortThreadsForProcessHub(threads: readonly WorkspaceThread[], sortBy: ProcessSortBy): WorkspaceThread[] {
+  const list = [...threads];
+  const byDesc = (a: WorkspaceThread, b: WorkspaceThread) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+  if (sortBy === 'oldest') return list.sort((a, b) => -byDesc(a, b));
+  if (sortBy === 'priority') {
+    return list.sort((a, b) => {
+      const pa = STATUS_PRIORITY[deriveThreadProcessSnapshot(a).operationalStatus] ?? 9;
+      const pb = STATUS_PRIORITY[deriveThreadProcessSnapshot(b).operationalStatus] ?? 9;
+      return pa !== pb ? pa - pb : byDesc(a, b);
+    });
+  }
+  if (sortBy === 'client') {
+    return list.sort((a, b) => {
+      const ca = a.clientRef?.trim() ?? '';
+      const cb = b.clientRef?.trim() ?? '';
+      if (!ca && !cb) return byDesc(a, b);
+      if (!ca) return 1;
+      if (!cb) return -1;
+      const cmp = ca.localeCompare(cb, 'es');
+      return cmp !== 0 ? cmp : byDesc(a, b);
+    });
+  }
+  return list.sort(byDesc);
 }

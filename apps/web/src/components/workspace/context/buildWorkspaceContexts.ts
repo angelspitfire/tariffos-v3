@@ -51,6 +51,11 @@ export function useWorkspaceSessionContextValue(
       onSearchRemote: (q: string) => void ctrlRef.current.ws.searchCloudThreads(q),
       onSelectBackgroundTask: (t: Parameters<WorkspaceSessionContextValue['onSelectBackgroundTask']>[0]) =>
         ctrlRef.current.handleSelectBackgroundTask(t),
+      onAssignProcess: (id: string, assignedToUserId: string | null, targetName?: string) =>
+        ctrlRef.current.ws.assignThreadReviewer(id, assignedToUserId, undefined, targetName),
+      onMoveStatus: (id: string, status: Parameters<NonNullable<WorkspaceSessionContextValue['onMoveStatus']>>[1]) =>
+        ctrlRef.current.ws.changeThreadStatus(id, status),
+      onRestoreProcess: (id: string) => ctrlRef.current.ws.unarchiveThread(id),
       onQuickSealProcess: (id: string) => ctrlRef.current.ws.approveThreadById(id, ctrlRef.current.team.role),
       onExportProcessPdf: (id: string) => ctrlRef.current.handleExportProcessPdf(id),
       onArchiveProcess: (id: string) => ctrlRef.current.ws.archiveThread(id),

@@ -62,6 +62,9 @@ export interface WorkspaceSessionContextValue {
   onDeleteThread: (id: string) => void;
   onSearchRemote: (query: string) => void;
   onSelectBackgroundTask: (task: UnifiedLiveTask) => void;
+  onAssignProcess?: (threadId: string, assignedToUserId: string | null, targetName?: string) => void;
+  onMoveStatus?: (threadId: string, status: import('@tariffos/shared-types').OperationalStatus) => void;
+  onRestoreProcess?: (threadId: string) => void;
   onQuickSealProcess: (threadId: string) => void;
   onExportProcessPdf: (threadId: string) => void;
   onArchiveProcess: (threadId: string) => void;
