@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { AdminPlanRecord, TenantBillingStatus } from '@tariffos/shared-types';
 import { ArrowLeft, Ban, RotateCcw } from 'lucide-react';
 import { FunnelCard } from '@/components/funnel/atoms/FunnelCard';
+import { CopyTextButton } from '../atoms/CopyTextButton';
 import { TenantStatusBadge } from '../atoms/TenantStatusBadge';
 import { DeactivateConfirmModal } from '../molecules/DeactivateConfirmModal';
 import { TenantMembersSection, type TenantMemberRow } from '../molecules/TenantMembersSection';
@@ -105,9 +106,11 @@ export function TenantControlPanel({ tenantId }: { tenantId: string }) {
             <h1 className="text-lg font-bold text-ink-primary">{tenant.name}</h1>
             <TenantStatusBadge status={tenant.billingStatus} />
           </div>
-          <p className="text-xs text-ink-muted">
-            {tenant.ownerName ?? 'Propietario'} · {tenant.ownerEmail ?? 'Sin correo'} · {tenant.taxId ?? 'Sin RIF'} · {tenant.countryCode}
-          </p>
+          <div className="text-xs text-ink-muted flex items-center gap-1.5 flex-wrap">
+            <span>{tenant.ownerName ?? 'Propietario'} · {tenant.ownerEmail ?? 'Sin correo'}</span>
+            {tenant.ownerEmail && <CopyTextButton value={tenant.ownerEmail} label="Copiar correo" />}
+            <span>· {tenant.taxId ?? 'Sin RIF'} · {tenant.countryCode}</span>
+          </div>
         </div>
 
         <button

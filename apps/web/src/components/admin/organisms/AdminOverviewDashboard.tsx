@@ -52,24 +52,28 @@ export function AdminOverviewDashboard() {
           value={data?.activeTenants ?? '—'}
           hint={data ? `${data.trialingTenants} en trial · ${data.canceledTenants} de baja` : undefined}
           tone="emerald"
+          href="/admin/tenants?status=ACTIVE"
         />
         <AdminKpiTile
           label="Pagos por aprobar"
           value={data?.pendingPayments ?? '—'}
           hint={data ? `$${data.pendingPaymentsAmountUsd.toLocaleString('en-US')} USD pendientes` : undefined}
           tone="amber"
+          href="/admin/billing"
         />
         <AdminKpiTile
           label="Leads pendientes"
           value={data?.pendingLeads ?? '—'}
           hint="Listos para contacto u onboarding"
           tone="brand"
+          href="/admin/leads?status=PENDING"
         />
         <AdminKpiTile
           label="Tenants >= 80% cuota"
           value={data?.nearLimitTenants ?? '—'}
           hint={data ? `${data.monthlyClassifications.toLocaleString('en-US')} clasif. este mes` : undefined}
           tone={data && data.nearLimitTenants > 0 ? 'rose' : 'default'}
+          href="/admin/usage"
         />
       </div>
 

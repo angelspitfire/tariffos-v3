@@ -4,6 +4,15 @@ import { useState, type FormEvent } from 'react';
 import type { AdminPlanRecord, TenantBillingStatus } from '@tariffos/shared-types';
 import { FunnelCard } from '@/components/funnel/atoms/FunnelCard';
 
+const REASON_PRESETS = [
+  'Extensión por soporte',
+  'Pago verificado',
+  'Upgrade de plan',
+  'Cortesía comercial',
+] as const;
+
+const QUOTA_BUMPS = [50, 100] as const;
+
 export interface TenantPlanControlFormProps {
   tenantId: string;
   currentPlanId: string | null;
@@ -39,6 +48,12 @@ export function TenantPlanControlForm({
       setBillingLimit(String(matched.classificationLimit));
       setAllowOverage(matched.allowOverage);
     }
+  };
+
+  const bumpLimit = (delta: number) => {
+    const parsed = Number(billingLimit);
+    const base = Number.isFinite(parsed) && parsed > 0 ? parsed : currentLimit;
+    setBillingLimit(String(base + delta));
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -92,17 +107,32 @@ export function TenantPlanControlForm({
             ))}
           </select>
         </label>
-        <label className="block space-y-1">
-          <span className="font-semibold text-ink-secondary">Límite mensual (clasificaciones)</span>
-          <input
-            type="number"
-            min={1}
-            required
-            value={billingLimit}
-            onChange={(e) => setBillingLimit(e.target.value)}
-            className="w-full rounded-lg border border-border-strong bg-surface-input px-3 py-2 font-mono text-ink-primary"
-          />
-        </label>
+        <div className="space-y-1">
+          <label htmlFor="tenant-billing-limit" className="block font-semibold text-ink-secondary">
+            Límite mensual (clasificaciones)
+          </label>
+          <div className="flex items-center gap-1.5">
+            <input
+              id="tenant-billing-limit"
+              type="number"
+              min={1}
+              required
+              value={billingLimit}
+              onChange={(e) => setBillingLimit(e.target.value)}
+              className="w-full rounded-lg border border-border-strong bg-surface-input px-3 py-2 font-mono text-ink-primary"
+            />
+            {QUOTA_BUMPS.map((delta) => (
+              <button
+                key={delta}
+                type="button"
+                onClick={() => bumpLimit(delta)}
+                className="shrink-0 rounded-lg border border-border-strong bg-surface-muted px-2.5 py-2 font-mono font-semibold text-ink-primary hover:bg-surface-hover cursor-pointer"
+              >
+                +{delta}
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="block space-y-1">
           <span className="font-semibold text-ink-secondary">Estado comercial</span>
           <select
@@ -116,16 +146,31 @@ export function TenantPlanControlForm({
             <option value="CANCELED">CANCELED</option>
           </select>
         </label>
-        <label className="block space-y-1">
-          <span className="font-semibold text-ink-secondary">Motivo del ajuste</span>
+        <div className="space-y-1.5">
+          <label htmlFor="tenant-control-reason" className="block font-semibold text-ink-secondary">
+            Motivo del ajuste
+          </label>
           <input
+            id="tenant-control-reason"
             required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Ej. Upgrade negociado por soporte"
             className="w-full rounded-lg border border-border-strong bg-surface-input px-3 py-2 text-ink-primary"
           />
-        </label>
+          <div className="flex flex-wrap gap-1">
+            {REASON_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setReason(preset)}
+                className="rounded-md border border-border-subtle bg-surface-muted px-2 py-0.5 text-[11px] text-ink-secondary hover:border-accent-border hover:text-ink-primary cursor-pointer"
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="sm:col-span-2 inline-flex items-center gap-2 cursor-pointer">
           <input
             type="checkbox"
