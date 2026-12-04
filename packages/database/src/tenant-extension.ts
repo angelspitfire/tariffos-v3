@@ -23,6 +23,10 @@ const WRITE_WHERE_SCOPED_OPS = new Set<string>(['updateMany', 'deleteMany']);
 const MAX_TENANT_ID_LENGTH = 128;
 const VALID_TENANT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 export const MAX_CACHED_TENANT_CLIENTS = 64;
+const DEFAULT_TENANT_TX_OPTIONS: TenantTransactionOptions = {
+  maxWait: 10_000,
+  timeout: 15_000,
+};
 
 const asRecord = (val: unknown): JsonArgs =>
   val && typeof val === 'object' ? (val as JsonArgs) : {};
@@ -111,7 +115,11 @@ async function runInTenantTx<T>(
     await applyRlsContext(tx, tenantId);
     return tenantTxStorage.run({ tenantId, tx }, () => fn(tx));
   };
-  return options ? base.$transaction(runCallback, options) : base.$transaction(runCallback);
+  const resolvedOptions: TenantTransactionOptions = {
+    ...DEFAULT_TENANT_TX_OPTIONS,
+    ...options,
+  };
+  return base.$transaction(runCallback, resolvedOptions);
 }
 
 function buildTenantClient(base: PrismaClient, normalizedTenantId: string) {

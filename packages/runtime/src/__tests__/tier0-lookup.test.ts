@@ -3,12 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   customRuleFindMany: vi.fn(),
   productMasterFindFirst: vi.fn(),
+  tenantTransaction: vi.fn(async (fn: () => Promise<unknown>) => fn()),
   searchProductMasterSemantic: vi.fn().mockResolvedValue(null),
 }));
 
 vi.mock('@tariffos/database', () => ({
   db: {
     forTenant: () => ({
+      $tenantTransaction: mocks.tenantTransaction,
       customClassificationRule: { findMany: mocks.customRuleFindMany },
       productMaster: { findFirst: mocks.productMasterFindFirst },
     }),
@@ -102,5 +104,19 @@ describe('findTenantSkuPrecedent', () => {
       'Apple MacBook Pro 14 pulgadas',
     );
     expect(hit?.hsCode).toBe('8471.30.90.90');
+  });
+
+  it("batches rule and ProductMaster lookups inside a single $tenantTransaction without holding it open for semantic search", async () => {
+    mocks.customRuleFindMany.mockResolvedValue([]);
+    mocks.productMasterFindFirst.mockResolvedValue(null);
+    mocks.searchProductMasterSemantic.mockImplementationOnce(async () => {
+      expect(mocks.tenantTransaction).toHaveBeenCalledTimes(1);
+      return null;
+    });
+
+    await findTenantSkuPrecedent("t-1", "Valve assembly X1");
+    expect(mocks.tenantTransaction).toHaveBeenCalledTimes(1);
+    expect(mocks.customRuleFindMany).toHaveBeenCalledTimes(1);
+    expect(mocks.productMasterFindFirst).toHaveBeenCalledTimes(1);
   });
 });

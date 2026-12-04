@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { db } from '@tariffos/database';
 import {
   mapBatchToA2UIEnvelope,
@@ -130,6 +131,14 @@ export async function resolveCloudBatchSource(params: {
   };
 }
 
+function isReferenceIdUniqueViolation(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const record = err as { code?: unknown; message?: unknown; meta?: unknown };
+  if (record.code !== 'P2002') return false;
+  const text = `${String(record.message ?? '')} ${JSON.stringify(record.meta ?? {})}`;
+  return text.includes('reference_id') || text.includes('filings_organization_id_reference_id_key');
+}
+
 export async function persistQueuedBatchFiling(params: {
   filingId: string;
   tenantId: string;
@@ -142,30 +151,36 @@ export async function persistQueuedBatchFiling(params: {
   const { filingId, tenantId, userId, fileName, threadId, eveSessionId, totalItems } = params;
   const tenantDb = db.forTenant(tenantId);
   const hasMeta = Boolean(threadId || eveSessionId || fileName || totalItems > 0);
-  const uniqueSuffix = filingId.slice(-6);
-  const referenceId = fileName ? `${fileName} · ${uniqueSuffix}` : filingId;
-  await tenantDb.filing.upsert({
-    where: { id: filingId },
-    update: {},
-    create: {
-      id: filingId,
-      tenantId,
-      ...(userId ? { userId } : {}),
-      referenceId,
-      status: 'In progress',
-      items: [],
-      ...(hasMeta
-        ? {
-            transactionDetails: {
-              ...(threadId ? { threadId } : {}),
-              ...(eveSessionId ? { eveSessionId } : {}),
-              ...(fileName ? { fileName } : {}),
-              totalItems,
-            },
-          }
-        : {}),
-    },
-  });
+  const baseReferenceId = fileName ? `${fileName} · ${filingId.slice(-6)}` : filingId;
+  const upsertWithRef = (referenceId: string) =>
+    tenantDb.filing.upsert({
+      where: { id: filingId },
+      update: {},
+      create: {
+        id: filingId,
+        tenantId,
+        ...(userId ? { userId } : {}),
+        referenceId,
+        status: 'In progress',
+        items: [],
+        ...(hasMeta
+          ? {
+              transactionDetails: {
+                ...(threadId ? { threadId } : {}),
+                ...(eveSessionId ? { eveSessionId } : {}),
+                ...(fileName ? { fileName } : {}),
+                totalItems,
+              },
+            }
+          : {}),
+      },
+    });
+  try {
+    await upsertWithRef(baseReferenceId);
+  } catch (err) {
+    if (!isReferenceIdUniqueViolation(err)) throw err;
+    await upsertWithRef(`${baseReferenceId} · ${randomUUID().slice(0, 6)}`);
+  }
   const sessionRepo = (tenantDb as {
     classificationSession?: { updateMany?: (args: { where: { id: string; tenantId: string }; data: { filingId: string } }) => Promise<unknown> };
   }).classificationSession;
@@ -175,7 +190,6 @@ export async function persistQueuedBatchFiling(params: {
       .catch(() => undefined);
   }
 }
-
 export async function markBatchFilingFailed(tenantId: string, filingId: string): Promise<void> {
   const tenantDb = db.forTenant(tenantId);
   if (typeof tenantDb.filing?.updateMany === 'function') {
