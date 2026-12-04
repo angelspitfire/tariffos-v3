@@ -1,7 +1,7 @@
 # Economía Unitaria, Presupuesto de Tokens y Comparativa de Costos vs. Wrapper Chat/RAG
 
 **Fecha:** 26 de noviembre de 2026  
-**Referencias:** [LLM_MODELS_CATALOG.md](file:///Users/afernandez/projects/tariffos-v3/docs/LLM_MODELS_CATALOG.md) · [COMPETITIVE_ANALYSIS_TARS.md](file:///Users/afernandez/projects/tariffos-v3/docs/COMPETITIVE_ANALYSIS_TARS.md)
+**Referencias:** [LLM_MODELS_CATALOG.md](file:///Users/afernandez/projects/tariffos-v3/docs/LLM_MODELS_CATALOG.md) · [competitive/tars.md](file:///Users/afernandez/projects/tariffos-v3/docs/competitive/tars.md)
 
 ---
 
