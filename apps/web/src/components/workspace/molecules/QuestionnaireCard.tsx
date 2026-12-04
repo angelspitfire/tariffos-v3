@@ -44,6 +44,12 @@ export function QuestionnaireCard({ component, onSubmit }: QuestionnaireCardProp
           onSubmit(answers);
         }
       }}
+      onKeyDown={(e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && completed > 0) {
+          e.preventDefault();
+          onSubmit(answers);
+        }
+      }}
       className="rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]"
     >
       <div className="flex items-center justify-between gap-2">
@@ -125,6 +131,7 @@ export function QuestionnaireCard({ component, onSubmit }: QuestionnaireCardProp
         <button
           type="submit"
           disabled={completed === 0}
+          title="Enviar respuestas (Ctrl/⌘ + Enter)"
           className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
         >
           <Send className="h-3.5 w-3.5" aria-hidden="true" />

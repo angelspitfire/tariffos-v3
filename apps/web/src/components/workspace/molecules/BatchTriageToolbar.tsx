@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, Download, FileText, Search, Zap } from 'lucide-react';
+import { Check, CheckCircle2, Download, FileText, Search, Zap } from 'lucide-react';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
 
 export type BatchStatusFilter = 'all' | 'needs_review' | 'classified';
@@ -16,6 +16,8 @@ interface BatchTriageToolbarProps {
   onStatusFilterChange: (filter: BatchStatusFilter) => void;
   onSearchChange: (query: string) => void;
   onStartTriage: () => void;
+  highConfidencePendingCount?: number;
+  onApproveHighConfidence?: () => void;
   onExportCsv?: () => void;
   onExportPdf?: () => void;
 }
@@ -31,6 +33,8 @@ export function BatchTriageToolbar({
   onStatusFilterChange,
   onSearchChange,
   onStartTriage,
+  highConfidencePendingCount = 0,
+  onApproveHighConfidence,
   onExportCsv,
   onExportPdf,
 }: BatchTriageToolbarProps) {
@@ -78,6 +82,16 @@ export function BatchTriageToolbar({
             >
               <FileText className="h-3.5 w-3.5" aria-hidden="true" />
               Resumen PDF
+            </button>
+          ) : null}
+          {highConfidencePendingCount > 0 && onApproveHighConfidence ? (
+            <button
+              type="button"
+              onClick={onApproveHighConfidence}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
+            >
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              Aprobar alta confianza ({highConfidencePendingCount})
             </button>
           ) : null}
           {pendingCount > 0 ? (

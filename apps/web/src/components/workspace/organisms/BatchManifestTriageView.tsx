@@ -4,6 +4,11 @@ import { useMemo, useState } from 'react';
 import type { A2UIBatchItem, A2UIBatchManifestComponent, JurisdictionConfig } from '@tariffos/shared-types';
 import { downloadBatchManifestCsv, downloadBatchManifestPdf } from '@/lib/workspace/batch-export';
 import { reclassifyBatchItemClient } from '@/lib/workspace/batch-reclassify-client';
+import {
+  filterBatchItems,
+  isHighConfidenceAutoApprovable,
+  mergeBatchOverrides,
+} from '@/lib/workspace/batch-triage-helpers';
 import { BatchManifestTable } from '../molecules/BatchManifestTable';
 import { BatchTriageToolbar, type BatchStatusFilter } from '../molecules/BatchTriageToolbar';
 import { BatchItemInspector, type BatchItemConfirmation } from './BatchItemInspector';
@@ -13,10 +18,7 @@ export interface BatchManifestTriageViewProps {
   component?: A2UIBatchManifestComponent;
   jurisdiction?: JurisdictionConfig;
   onConfirmItem?: (lineNumber: number, update: BatchItemConfirmation) => void;
-  onReclassifyItem?: (
-    lineNumber: number,
-    answers: Record<string, string>,
-  ) => Promise<Partial<A2UIBatchItem> | null>;
+  onReclassifyItem?: (lineNumber: number, answers: Record<string, string>) => Promise<Partial<A2UIBatchItem> | null>;
   onItemsChange?: (items: A2UIBatchItem[]) => void;
   onOpenItemDossier?: (lineNumber: number) => void;
 }
@@ -49,19 +51,8 @@ export function BatchManifestTriageView({
   }, [editsState, source]);
 
   const pendingItems = useMemo(() => items.filter((item) => item.status === 'needs_review'), [items]);
-
-  const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return items.filter((item) => {
-      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
-      if (!q) return true;
-      return (
-        item.description.toLowerCase().includes(q) ||
-        (item.skuOrRef?.toLowerCase().includes(q) ?? false) ||
-        item.hsCode.toLowerCase().includes(q)
-      );
-    });
-  }, [items, statusFilter, searchQuery]);
+  const highConfidenceItems = useMemo(() => pendingItems.filter(isHighConfidenceAutoApprovable), [pendingItems]);
+  const filteredItems = useMemo(() => filterBatchItems(items, statusFilter, searchQuery), [items, statusFilter, searchQuery]);
 
   if (!source) return null;
 
@@ -81,42 +72,52 @@ export function BatchManifestTriageView({
     if (next) setSelectedLine(next.lineNumber);
   };
 
-  const applyItemOverride = (lineNumber: number, itemOverride: Partial<A2UIBatchItem>) => {
+  const applyOverrides = (patchByLine: Record<number, Partial<A2UIBatchItem>>) => {
     const nextItems: A2UIBatchItem[] = items.map((item) =>
-      item.lineNumber === lineNumber ? { ...item, ...itemOverride } : item,
+      patchByLine[item.lineNumber] ? { ...item, ...patchByLine[item.lineNumber] } : item,
     );
     setEditsState((prev) => ({
       source,
-      overrides: {
-        ...(prev.source === source ? prev.overrides : {}),
-        [lineNumber]: {
-          ...(prev.source === source ? prev.overrides[lineNumber] : undefined),
-          ...itemOverride,
-        },
-      },
+      overrides: mergeBatchOverrides(prev.source === source ? prev.overrides : {}, patchByLine),
     }));
     onItemsChange?.(nextItems);
     return nextItems;
   };
 
   const handleConfirmItem = (lineNumber: number, update: BatchItemConfirmation) => {
-    const nextItems = applyItemOverride(lineNumber, {
-      hsCode: update.hsCode,
-      adValoremPercent: update.adValoremPercent,
-      legalRegime: update.legalRegime,
-      operatorAnswers: update.answers,
-      ...(update.merceologicalSheet ? { merceologicalSheet: update.merceologicalSheet } : {}),
-      status: 'classified',
-      workflowItemState: 'classified',
+    const nextItems = applyOverrides({
+      [lineNumber]: {
+        hsCode: update.hsCode,
+        adValoremPercent: update.adValoremPercent,
+        legalRegime: update.legalRegime,
+        operatorAnswers: update.answers,
+        ...(update.merceologicalSheet ? { merceologicalSheet: update.merceologicalSheet } : {}),
+        status: 'classified',
+        workflowItemState: 'classified',
+      },
     });
     onConfirmItem?.(lineNumber, update);
-
     const nextPending = nextItems.find((item) => item.status === 'needs_review' && item.lineNumber !== lineNumber);
-    if (nextPending) {
-      setSelectedLine(nextPending.lineNumber);
-    } else {
-      setTriageMode(false);
+    if (nextPending) setSelectedLine(nextPending.lineNumber);
+    else setTriageMode(false);
+  };
+
+  const handleApproveHighConfidence = () => {
+    if (highConfidenceItems.length === 0) return;
+    const patchByLine: Record<number, Partial<A2UIBatchItem>> = {};
+    for (const item of highConfidenceItems) {
+      patchByLine[item.lineNumber] = { status: 'classified', workflowItemState: 'classified' };
+      onConfirmItem?.(item.lineNumber, {
+        hsCode: item.hsCode,
+        adValoremPercent: item.adValoremPercent,
+        legalRegime: item.legalRegime,
+        answers: item.operatorAnswers ?? {},
+      });
     }
+    const nextItems = applyOverrides(patchByLine);
+    const remainingPending = nextItems.find((item) => item.status === 'needs_review');
+    if (remainingPending) setSelectedLine(remainingPending.lineNumber);
+    else setTriageMode(false);
   };
 
   const handleReclassify = async (item: A2UIBatchItem, answers: Record<string, string>) => {
@@ -130,15 +131,14 @@ export function BatchManifestTriageView({
             sku: item.skuOrRef,
             answers,
           });
-      if (updated) {
-        applyItemOverride(item.lineNumber, { ...updated, operatorAnswers: answers });
-      }
+      if (updated) applyOverrides({ [item.lineNumber]: { ...updated, operatorAnswers: answers } });
     } finally {
       setReclassifyingLine(null);
     }
   };
 
   const totalFob = items.reduce((sum, item) => sum + item.fobValue, 0);
+  const jurisdictionLabel = jurisdiction ? `${jurisdiction.country} (${jurisdiction.authority})` : undefined;
 
   return (
     <div className="space-y-4 p-4">
@@ -153,8 +153,10 @@ export function BatchManifestTriageView({
         onStatusFilterChange={setStatusFilter}
         onSearchChange={setSearchQuery}
         onStartTriage={handleStartTriage}
+        highConfidencePendingCount={highConfidenceItems.length}
+        onApproveHighConfidence={handleApproveHighConfidence}
         onExportCsv={() => downloadBatchManifestCsv(source.title, source.currencyCode, items)}
-        onExportPdf={() => downloadBatchManifestPdf(source.title, source.currencyCode, items, jurisdiction ? `${jurisdiction.country} (${jurisdiction.authority})` : undefined)}
+        onExportPdf={() => downloadBatchManifestPdf(source.title, source.currencyCode, items, jurisdictionLabel)}
       />
 
       {triageMode && pendingItems.length > 0 ? (
