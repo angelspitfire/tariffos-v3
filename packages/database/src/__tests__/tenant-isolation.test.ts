@@ -331,4 +331,23 @@ describe('db.forTenant / db.forSystem', () => {
     expect(() => tenantDb.$executeRaw({ sql: 'DELETE FROM "Tenant"' })).toThrow(/blocked on TenantDbClient/i);
     expect(() => tenantDb.$executeRawUnsafe('DELETE FROM "Tenant"')).toThrow(/blocked on TenantDbClient/i);
   });
+
+  it("applies safe default timeout and maxWait when $tenantTransaction is called without options", async () => {
+    const capturedTxOptions: unknown[] = [];
+    const fakeTx = { $executeRaw: vi.fn(async () => 1) };
+    const fakeBase = {
+      $transaction: vi.fn(async (fn: (tx: typeof fakeTx) => Promise<unknown>, opts?: unknown) => {
+        capturedTxOptions.push(opts);
+        return fn(fakeTx);
+      }),
+      $extends: vi.fn((ext: { client: Record<string, (...a: unknown[]) => unknown> }) => ({
+        ...ext.client,
+      })),
+    };
+    const tenantDb = createTenantClientWithBase(fakeBase as never, "tenant-default-tx") as unknown as {
+      $tenantTransaction: <T>(fn: (tx: typeof fakeTx) => Promise<T>) => Promise<T>;
+    };
+    await tenantDb.$tenantTransaction(async () => "ok");
+    expect(capturedTxOptions[0]).toEqual({ maxWait: 10_000, timeout: 15_000 });
+  });
 });

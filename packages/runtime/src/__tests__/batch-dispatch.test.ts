@@ -283,4 +283,41 @@ describe('dispatchBatchJob', () => {
     expect(ref2).toBeTruthy();
     expect(ref1).not.toBe(ref2);
   });
+
+  it("retries with a disambiguated referenceId when filing.upsert hits P2002 on filings_organization_id_reference_id_key", async () => {
+    process.env.BATCH_EXECUTION_MODE = "inngest";
+    mocks.isSuperAdminUser.mockResolvedValue(false);
+    mocks.checkBillingLimit.mockResolvedValue({ allowed: true });
+    mocks.filingFindUnique.mockResolvedValue(null);
+    const p2002 = Object.assign(
+      new Error("Unique constraint failed on the constraint: `filings_organization_id_reference_id_key`"),
+      { code: "P2002", meta: { driverAdapterError: { cause: { constraint: { index: "filings_organization_id_reference_id_key" } } } } },
+    );
+    mocks.filingUpsert
+      .mockRejectedValueOnce(p2002)
+      .mockResolvedValueOnce({ id: "batch-collision-1" });
+    mocks.inngestSend.mockResolvedValue({ ids: ["evt-1"] });
+
+    const res = await dispatchBatchJob(
+      {
+        filingId: "batch-collision-1",
+        tenantId: "tenant-ve",
+        userId: "user-1",
+        countryCode: "VE",
+        deepMode: false,
+        cloudMode: true,
+        storageKey: "tenant-ve/1-factura.pdf",
+        fileName: "factura.pdf",
+        deferExtraction: true,
+      },
+      testDeps,
+    );
+
+    expect(res.ok).toBe(true);
+    expect(mocks.filingUpsert).toHaveBeenCalledTimes(2);
+    const firstRef = mocks.filingUpsert.mock.calls[0]?.[0]?.create?.referenceId as string;
+    const secondRef = mocks.filingUpsert.mock.calls[1]?.[0]?.create?.referenceId as string;
+    expect(secondRef).not.toBe(firstRef);
+    expect(secondRef.startsWith(firstRef)).toBe(true);
+  });
 });

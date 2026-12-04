@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { SUPPORTED_LIVE_COUNTRIES, isSupportedLiveCountry } from '@tariffos/agent';
 import { db } from '@tariffos/database';
 import { resolveBatchExecutionMode } from '../pipeline-flags-env.js';
@@ -25,7 +26,7 @@ export async function dispatchBatchJob(
   input: DispatchBatchJobInput,
   deps?: DispatchBatchJobDeps,
 ): Promise<DispatchBatchJobResult> {
-  const filingId = input.filingId ?? `batch-${Date.now()}`;
+  const filingId = input.filingId ?? `batch-${Date.now()}-${randomUUID().slice(0, 8)}`;
 
   if (!input.cloudMode) {
     const items =
