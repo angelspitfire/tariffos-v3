@@ -52,6 +52,12 @@ export const A2UIBatchItemSchema = z.object({
   rgiPath: z.array(A2UIRgiPathStepSchema).optional(),
   rejectedAlternatives: z.array(A2UIRejectedAlternativeSchema).optional(),
   flags: z.array(A2UIClassificationFlagSchema).optional(),
+  officialDescription: z.string().optional(),
+  statisticalUnit: z.string().optional(),
+  legalNotes: z.array(z.string()).optional(),
+  technicalSpecs: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
+  permits: z.array(z.object({ code: z.string(), name: z.string(), organism: z.string() })).optional(),
+  unresolved: z.array(z.string()).optional(),
 });
 
 export const A2UIBatchManifestComponentSchema = z.object({

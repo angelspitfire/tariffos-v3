@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { m, useReducedMotion } from 'framer-motion';
 import type {
@@ -24,6 +25,10 @@ const CanvasViewFallback = () => (
   <div className="p-4 text-xs text-ink-tertiary animate-pulse">Cargando vista...</div>
 );
 
+const BatchItemDossierDetail = dynamic(
+  () => import('./BatchItemDossierDetail').then((m) => m.BatchItemDossierDetail),
+  { loading: CanvasViewFallback },
+);
 const BatchManifestTriageView = dynamic(
   () => import('./BatchManifestTriageView').then((m) => m.BatchManifestTriageView),
   { loading: CanvasViewFallback },
@@ -83,6 +88,7 @@ export function CanvasArtifactRenderer({
   onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onAdoptCandidate, onOpenRgi,
 }: CanvasArtifactRendererProps) {
   const reduceMotion = useReducedMotion();
+  const [inspectedBatchLine, setInspectedBatchLine] = useState<{ batchId: string; lineNumber: number } | null>(null);
   const dossier = components.find((c) => c.type === 'dossier');
   const hierarchy = components.find((c) => c.type === 'hierarchy');
   const comparison = components.find((c) => c.type === 'comparison');
@@ -103,7 +109,37 @@ export function CanvasArtifactRenderer({
       transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
     >
       {activeTab === 'batch_manifest' && batch ? (
-        <BatchManifestTriageView key={batch.id} manifest={batch} jurisdiction={jurisdiction} onConfirmItem={onConfirmBatchItem} />
+        inspectedBatchLine?.batchId === batch.id ? (
+          <BatchItemDossierDetail
+            batch={batch}
+            lineNumber={inspectedBatchLine.lineNumber}
+            jurisdiction={jurisdiction}
+            profile={profile}
+            workflowMode={workflowMode}
+            agencyRole={agencyRole}
+            teamMembers={teamMembers}
+            assignedToUserId={assignedToUserId}
+            processEvents={processEvents}
+            onBackToBatch={() => setInspectedBatchLine(null)}
+            onSelectLine={(lineNumber) => setInspectedBatchLine({ batchId: batch.id, lineNumber })}
+            onConfirmBatchItem={onConfirmBatchItem}
+            onRequestDossierReview={onRequestDossierReview}
+            onChangeWorkflowMode={onChangeWorkflowMode}
+            onReevaluateSpecs={onReevaluateSpecs}
+            onSaveSku={onSaveSku}
+            onSaveSignature={onSaveSignature}
+            onExportPdf={onExportPdf}
+            onOpenRgi={onOpenRgi}
+          />
+        ) : (
+          <BatchManifestTriageView
+            key={batch.id}
+            manifest={batch}
+            jurisdiction={jurisdiction}
+            onConfirmItem={onConfirmBatchItem}
+            onOpenItemDossier={(lineNumber) => setInspectedBatchLine({ batchId: batch.id, lineNumber })}
+          />
+        )
       ) : null}
 
       {activeTab === 'dossier' && dossier ? (

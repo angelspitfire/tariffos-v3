@@ -31,9 +31,10 @@ function WorkspaceAnalyticsMain() {
         <ProcessHubView
           threads={s.threads} agencyRole={s.agencyRole} approvalWorkflowMode={s.profile.approvalWorkflowMode}
           currentUserId={s.team.currentUser?.userId} teamMembers={s.team.members}
-          onQuickSealProcess={s.onQuickSealProcess} onExportProcessPdf={s.onExportProcessPdf}
-          onOpenProcess={s.onSelectThread} onArchiveProcess={s.onArchiveProcess}
-          onNewThread={s.onNewThread} onClose={() => s.setAnalyticsOpen(false)}
+          onAssignProcess={s.onAssignProcess} onMoveStatus={s.onMoveStatus} onRestoreProcess={s.onRestoreProcess}
+          onUpdateClientRef={s.onUpdateThreadClientRef} onQuickSealProcess={s.onQuickSealProcess}
+          onExportProcessPdf={s.onExportProcessPdf} onOpenProcess={s.onSelectThread}
+          onArchiveProcess={s.onArchiveProcess} onNewThread={s.onNewThread} onClose={() => s.setAnalyticsOpen(false)}
         />
       </main>
     </div>

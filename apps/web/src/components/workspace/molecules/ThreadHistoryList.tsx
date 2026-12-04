@@ -131,6 +131,7 @@ export function ThreadHistoryList({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
             if (e.key === 'Escape' && query) {
               e.preventDefault();
               setQuery('');

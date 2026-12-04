@@ -1,6 +1,7 @@
 'use client';
 
 import type { KeyboardEvent } from 'react';
+import { AlertTriangle, ChevronRight } from 'lucide-react';
 import type { A2UIBatchItem } from '@tariffos/shared-types';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
 import { CopyHsButton } from '../atoms/CopyHsButton';
@@ -9,14 +10,21 @@ import { StatusPill } from '../atoms/StatusPill';
 
 const VIRTUALIZE_ROW_THRESHOLD = 50;
 
+function getMissingCount(item: A2UIBatchItem): number {
+  if ((item.clarifyingQuestions?.length ?? 0) > 0) return item.clarifyingQuestions!.length;
+  return item.unresolved?.length ?? 0;
+}
+
 export function BatchManifestTable({
   items,
   selectedLine,
   onSelectLine,
+  onOpenDossier,
 }: {
   items: readonly A2UIBatchItem[];
   selectedLine: number | null;
   onSelectLine: (lineNumber: number) => void;
+  onOpenDossier?: (lineNumber: number) => void;
 }) {
   const rowContentVisibility =
     items.length > VIRTUALIZE_ROW_THRESHOLD
@@ -43,11 +51,16 @@ export function BatchManifestTable({
               <th className="px-3 py-2">AV</th>
               <th className="px-3 py-2">FOB</th>
               <th className="px-3 py-2">Estado</th>
+              {onOpenDossier ? <th className="px-2 py-2 text-right" aria-label="Detalle" /> : null}
             </tr>
           </thead>
           <tbody className="divide-y divide-border-hairline">
             {items.map((item) => {
               const isSelected = selectedLine === item.lineNumber;
+              const missingCount = getMissingCount(item);
+              const hasAlert = Boolean(
+                item.flags?.some((f) => f.type === 'warn'),
+              );
               return (
                 <tr
                   key={item.lineNumber}
@@ -84,11 +97,40 @@ export function BatchManifestTable({
                     })}
                   </td>
                   <td className="px-3 py-2">
-                    <StatusPill
-                      variant={item.status}
-                      label={item.merceologyStatus === 'PENDING_MERCEOLOGY' ? 'Pendiente Merceología' : undefined}
-                    />
+                    <div className="flex flex-wrap items-center gap-1">
+                      <StatusPill
+                        variant={item.status}
+                        label={item.merceologyStatus === 'PENDING_MERCEOLOGY' ? 'Pendiente Merceología' : undefined}
+                      />
+                      {missingCount > 0 ? (
+                        <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                          Faltan {missingCount} {missingCount === 1 ? 'dato' : 'datos'}
+                        </span>
+                      ) : null}
+                      {hasAlert ? (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-medium text-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+                          <AlertTriangle className="h-2.5 w-2.5" aria-hidden="true" />
+                          Alerta
+                        </span>
+                      ) : null}
+                    </div>
                   </td>
+                  {onOpenDossier ? (
+                    <td className="px-2 py-2 text-right">
+                      <button
+                        type="button"
+                        aria-label={`Ver dictamen ítem ${item.lineNumber}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenDossier(item.lineNumber);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-medium text-accent-brand transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+                      >
+                        <span>Dictamen</span>
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </td>
+                  ) : null}
                 </tr>
               );
             })}
