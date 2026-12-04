@@ -96,7 +96,9 @@ function resolveCanvasPaneProps(
   const effectiveOpenTabs = standalone ? standalone.openTabs : openTabs!;
   const resolvedActiveItem = standalone
     ? standalone.activeItem
-    : (activeArtifactKey ? allArtifacts.find((a) => a.key === activeArtifactKey) : undefined) ?? effectiveOpenTabs[0] ?? null;
+    : (activeArtifactKey
+        ? (allArtifacts.find((a) => a.key === activeArtifactKey) ?? effectiveOpenTabs.find((a) => a.key === activeArtifactKey))
+        : undefined) ?? effectiveOpenTabs[0] ?? null;
   const targetComponents = standalone ? standalone.targetComponents : components;
   const resolvedTab = standalone ? resolveEffectiveCanvasTab(targetComponents, resolvedActiveItem?.kind ?? activeTab) : activeTab;
 

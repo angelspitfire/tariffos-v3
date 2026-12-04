@@ -26,9 +26,15 @@ interface TabState {
   unseenKeys: string[];
 }
 
-function initialTabState(artifacts: readonly CanvasArtifactItem[]): TabState {
+function initialTabState(
+  artifacts: readonly CanvasArtifactItem[],
+  pendingArtifacts: readonly PendingCanvasArtifact[] = [],
+): TabState {
   const openKeys = resolveDefaultOpenKeys(artifacts);
-  return { openKeys, activeKey: openKeys[0] ?? null, unseenKeys: [] };
+  const openSet = new Set(openKeys);
+  for (const p of pendingArtifacts) if (!openSet.has(p.key)) { openSet.add(p.key); openKeys.push(p.key); }
+  const latestPending = pendingArtifacts[pendingArtifacts.length - 1];
+  return { openKeys, activeKey: latestPending?.key ?? openKeys[0] ?? null, unseenKeys: [] };
 }
 
 /**
@@ -39,7 +45,7 @@ export function useCanvasTabs({
   threadId, artifacts, pendingArtifacts = [], canvasVisible, autoOpenCanvas,
   onOpenCanvas, onAllTabsClosed, onArtifactReadyAlert,
 }: UseCanvasTabsParams) {
-  const [state, setState] = useState<TabState>(() => initialTabState(artifacts));
+  const [state, setState] = useState<TabState>(() => initialTabState(artifacts, pendingArtifacts));
   const stateRef = useRef(state);
   const syncedThreadRef = useRef<string | null>(threadId);
   const knownMsgIdsRef = useRef<Set<string> | null>(null);
@@ -62,7 +68,7 @@ export function useCanvasTabs({
       syncedThreadRef.current = threadId;
       knownMsgIdsRef.current = new Set(artifacts.map((a) => a.messageId));
       knownPendingKeysRef.current = new Set(pendingArtifacts.map((p) => p.key));
-      commitState(initialTabState(artifacts));
+      commitState(initialTabState(artifacts, pendingArtifacts));
       return;
     }
 
@@ -177,11 +183,11 @@ export function useCanvasTabs({
 
   const reopenFromHeader = useCallback(() => {
     commitState((prev) => {
-      const nextKeys = prev.openKeys.length > 0 ? prev.openKeys : resolveDefaultOpenKeys(artifacts);
+      const nextKeys = prev.openKeys.length > 0 ? prev.openKeys : initialTabState(artifacts, pendingArtifacts).openKeys;
       return { openKeys: nextKeys, activeKey: prev.activeKey ?? nextKeys[0] ?? null, unseenKeys: [] };
     });
     callbacksRef.current.onOpenCanvas();
-  }, [artifacts, commitState]);
+  }, [artifacts, commitState, pendingArtifacts]);
 
   const markAllSeen = useCallback(() => {
     commitState((prev) => (prev.unseenKeys.length === 0 ? prev : { ...prev, unseenKeys: [] }));
