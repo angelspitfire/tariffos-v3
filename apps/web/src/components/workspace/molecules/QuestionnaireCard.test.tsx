@@ -82,4 +82,27 @@ describe('QuestionnaireCard 1-click single-field chips', () => {
     await user.click(screen.getByRole('button', { name: /Continuar/i }));
     expect(onSubmit).toHaveBeenCalledWith({ phase: 'Trifásico' });
   });
+  it("submits multi-field questionnaire with Ctrl/Cmd + Enter when at least one field is answered", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+
+    const multiField: A2UIQuestionnaireComponent = {
+      type: "questionnaire",
+      id: "q-multi-kbd",
+      title: "Datos técnicos",
+      fields: [
+        { id: "material", label: "Material", fieldType: "text" },
+        { id: "power", label: "Potencia", fieldType: "text" },
+      ],
+    };
+
+    render(<QuestionnaireCard component={multiField} onSubmit={onSubmit} />);
+    const input = screen.getByLabelText("Material");
+    await user.click(input);
+    await user.type(input, "Acero inoxidable");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith({ material: "Acero inoxidable" });
+  });
 });

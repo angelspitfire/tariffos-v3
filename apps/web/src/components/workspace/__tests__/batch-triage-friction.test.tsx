@@ -135,4 +135,77 @@ describe('Batch triage friction & keyboard shortcuts', () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm.mock.calls[0]?.[0]?.merceologicalSheet).toBeUndefined();
   });
+
+  it("exports live classified items to CSV and PDF from BatchManifestTriageView", async () => {
+    const user = userEvent.setup();
+    const blobs: Blob[] = [];
+    const createObjectURL = vi.fn((blob: Blob) => {
+      blobs.push(blob);
+      return "blob:haforis/ui-export";
+    });
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true });
+    Object.defineProperty(URL, "revokeObjectURL", { value: revokeObjectURL, configurable: true });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+
+    render(<BatchManifestTriageView manifest={BATCH_MANIFEST} />);
+
+    const hsInput = screen.getByRole("textbox", { name: /Código HS/i });
+    await user.clear(hsInput);
+    await user.type(hsInput, "8481.80.10.00");
+    await user.click(screen.getByRole("button", { name: /Confirmar ítem/i }));
+
+    await user.click(screen.getByRole("button", { name: /Exportar CSV/i }));
+    await user.click(screen.getByRole("button", { name: /Resumen PDF/i }));
+
+    expect(blobs).toHaveLength(2);
+    expect(blobs[0]?.type).toContain("text/csv");
+    expect(blobs[1]?.type).toBe("application/pdf");
+    const csvText = await blobs[0]!.text();
+    expect(csvText).toContain("8481.80.10.00");
+    expect(csvText).toContain("Clasificado");
+  });
+  it("approves all high-confidence items without clarifying questions in 1 click", async () => {
+    const user = userEvent.setup();
+    const onConfirmItem = vi.fn();
+    const mixedManifest: A2UIBatchManifestComponent = {
+      ...BATCH_MANIFEST,
+      items: [
+        { ...BATCH_MANIFEST.items[0]!, lineNumber: 1, confidencePct: 92, status: "needs_review" },
+        { ...BATCH_MANIFEST.items[1]!, lineNumber: 2, confidenceLevel: "Alto", status: "needs_review" },
+        {
+          ...BATCH_MANIFEST.items[1]!,
+          lineNumber: 3,
+          skuOrRef: "SKU-3",
+          description: "Item ambiguo con pregunta",
+          confidencePct: 68,
+          status: "needs_review",
+          clarifyingQuestions: [{ id: "q1", fieldKey: "voltage", inputType: "text", question: "¿Voltaje nominal?" }],
+        },
+      ],
+    };
+
+    render(<BatchManifestTriageView manifest={mixedManifest} onConfirmItem={onConfirmItem} />);
+
+    const bulkBtn = screen.getByRole("button", { name: /Aprobar alta confianza \(2\)/i });
+    await user.click(bulkBtn);
+
+    expect(onConfirmItem).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("button", { name: /Pendientes \(1\)/i })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Aprobar alta confianza/i })).toBeNull();
+  });
+
+  it("navigates rows with ArrowDown and ArrowUp keys in BatchManifestTable", async () => {
+    const user = userEvent.setup();
+    render(<BatchManifestTriageView manifest={BATCH_MANIFEST} />);
+
+    const row1 = screen.getByText("SKU-1").closest("tr");
+    expect(row1).not.toBeNull();
+    row1!.focus();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByTestId("batch-inspector-header")).toHaveTextContent("Línea #2");
+
+    await user.keyboard("{ArrowUp}");
+    expect(screen.getByTestId("batch-inspector-header")).toHaveTextContent("Línea #1");
+  });
 });

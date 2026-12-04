@@ -31,10 +31,24 @@ export function BatchManifestTable({
       ? '[content-visibility:auto] [contain-intrinsic-size:auto_48px]'
       : '';
 
-  const handleRowKeyDown = (e: KeyboardEvent<HTMLTableRowElement>, lineNumber: number) => {
+  const handleRowKeyDown = (e: KeyboardEvent<HTMLTableRowElement>, lineNumber: number, index: number) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       onSelectLine(lineNumber);
+      return;
+    }
+    if (e.key === 'ArrowDown' && index < items.length - 1) {
+      e.preventDefault();
+      const next = items[index + 1];
+      if (next) onSelectLine(next.lineNumber);
+      (e.currentTarget.nextElementSibling as HTMLElement | null)?.focus();
+      return;
+    }
+    if (e.key === 'ArrowUp' && index > 0) {
+      e.preventDefault();
+      const prev = items[index - 1];
+      if (prev) onSelectLine(prev.lineNumber);
+      (e.currentTarget.previousElementSibling as HTMLElement | null)?.focus();
     }
   };
 
@@ -55,7 +69,7 @@ export function BatchManifestTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-border-hairline">
-            {items.map((item) => {
+            {items.map((item, index) => {
               const isSelected = selectedLine === item.lineNumber;
               const missingCount = getMissingCount(item);
               const hasAlert = Boolean(
@@ -67,7 +81,7 @@ export function BatchManifestTable({
                   tabIndex={0}
                   aria-selected={isSelected}
                   onClick={() => onSelectLine(item.lineNumber)}
-                  onKeyDown={(e) => handleRowKeyDown(e, item.lineNumber)}
+                  onKeyDown={(e) => handleRowKeyDown(e, item.lineNumber, index)}
                   className={`cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none focus-visible:ring-inset ${rowContentVisibility} ${
                     isSelected ? 'bg-accent-soft' : 'hover:bg-surface-hover'
                   }`}
