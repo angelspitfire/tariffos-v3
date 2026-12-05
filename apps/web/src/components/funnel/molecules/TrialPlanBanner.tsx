@@ -36,7 +36,9 @@ export function TrialPlanBanner({
             </span>
             <FunnelBadge variant="success">
               {free
-                ? 'Gratis · Cortesía'
+                ? plan.remainingTrialSeats !== undefined
+                  ? `Gratis · Quedan ${plan.remainingTrialSeats} cupos`
+                  : 'Gratis · Cortesía'
                 : `$${plan.monthlyPriceUsd} USD · Pago único · 100% acreditable`}
             </FunnelBadge>
             {isRecommended ? (

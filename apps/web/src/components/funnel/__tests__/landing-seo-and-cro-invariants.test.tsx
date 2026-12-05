@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/navigation', () => ({
@@ -65,5 +65,25 @@ describe('Landing SEO DOM spacing and CRO invariants', () => {
     );
     expect(veContainer.textContent).toContain('suscriba cada dictamen bajo su Registro SENIAT.');
     expect(veContainer.textContent).toContain('Registro SENIAT, RIF');
+  });
+
+  it('reveals a full-width top scroll fade behind the floating header when scrolled', () => {
+    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
+    const { container } = render(
+      <PublicMarketingShell activeEditionSlug="ve">
+        <div>Contenido</div>
+      </PublicMarketingShell>,
+    );
+
+    const fade = container.querySelector('[data-header-scroll-fade="true"]');
+    expect(fade).toBeInTheDocument();
+    expect(fade?.className).toContain('opacity-0');
+
+    act(() => {
+      Object.defineProperty(window, 'scrollY', { value: 120, writable: true, configurable: true });
+      window.dispatchEvent(new Event('scroll'));
+    });
+
+    expect(fade?.className).toContain('opacity-100');
   });
 });

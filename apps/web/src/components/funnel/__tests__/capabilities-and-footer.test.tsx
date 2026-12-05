@@ -16,10 +16,11 @@ describe('LandingCapabilitiesRows and Footer Horizon (Phase 5)', () => {
     expect(screen.getByText(/Lote LG-1187/i)).toBeInTheDocument();
   });
 
-  it('renders the monumental check-seal + haforis. lockup and brand bridge in LandingFaqFooter', () => {
+  it('renders the monumental check-seal + haforis. lockup once and keeps the footer tag in LandingFaqFooter', () => {
     const { container } = render(<LandingFaqFooter config={VE_LANDING_CONFIG} />);
     expect(container.querySelector('svg[data-footer-seal="true"]')).toBeInTheDocument();
-    expect(container.textContent).toMatch(/haforis\./i);
+    expect(container.textContent?.match(/haforis\.(?!com)/g) ?? []).toHaveLength(1);
+    expect(screen.getByText(VE_LANDING_CONFIG.footerTag)).toBeInTheDocument();
     expect(container.textContent).toMatch(/Haforis\s*\(antes TariffOS\)/i);
   });
 });

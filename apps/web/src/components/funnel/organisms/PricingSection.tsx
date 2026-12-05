@@ -11,14 +11,11 @@ import {
 import { saveSelectedPlan } from '@/lib/funnel/funnel-storage';
 import { buildWhatsAppSupportUrl } from '@/lib/funnel/payment-methods';
 import {
-  isPlanAnnualOnly,
   isPlanCustomPricing,
-  isPlanFree,
 } from '@/lib/funnel/plan-pricing';
 import type { PlanRecommendation } from '@/lib/funnel/plan-recommender';
 import { CorporatePlanBanner } from '../molecules/CorporatePlanBanner';
 import { PlanCard } from '../molecules/PlanCard';
-import { TrialPlanBanner } from '../molecules/TrialPlanBanner';
 import { SELECT_LEAD_INTENT_EVENT } from './LandingLeadCaptureSection';
 import { PlanRecommender } from './PlanRecommender';
 
@@ -44,15 +41,13 @@ export function PricingSection({
       return a.sortOrder - b.sortOrder;
     });
 
-  const freeBannerPlan = visiblePlans.find((p) => isPlanFree(p));
-  const ladderPlans = visiblePlans.filter((p) => !isPlanFree(p));
-  const shouldSplitCorporate = ladderPlans.length > 4;
+  const shouldSplitCorporate = visiblePlans.length > 4;
   const corporateBannerPlan = shouldSplitCorporate
-    ? ladderPlans.find((p) => isPlanCustomPricing(p) || isPlanAnnualOnly(p))
+    ? visiblePlans.find((p) => isPlanCustomPricing(p))
     : undefined;
   const gridPlans = corporateBannerPlan
-    ? ladderPlans.filter((p) => p.planId !== corporateBannerPlan.planId)
-    : ladderPlans;
+    ? visiblePlans.filter((p) => p.planId !== corporateBannerPlan.planId)
+    : visiblePlans;
   const gridColsClass =
     gridPlans.length <= 2
       ? 'grid-cols-1 md:grid-cols-2'
@@ -130,14 +125,6 @@ export function PricingSection({
           plans={visiblePlans}
           onApplyRecommendation={handleApplyRecommendation}
         />
-
-        {freeBannerPlan ? (
-          <TrialPlanBanner
-            plan={freeBannerPlan}
-            isRecommended={recommendedPlanId === freeBannerPlan.planId}
-            onSelect={() => handleSelectPlan(freeBannerPlan.planId, 'monthly')}
-          />
-        ) : null}
 
         <div className={`grid ${gridColsClass} gap-6 items-stretch`}>
           {gridPlans.map((plan) => (

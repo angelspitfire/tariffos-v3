@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { Check } from 'lucide-react';
 import {
   SAAS_PLANS,
   type SubscriptionBillingCycle,
@@ -44,7 +45,7 @@ export function OnboardingPlanPicker({
   };
 
   return (
-    <div className="space-y-3 pt-1">
+    <div className="space-y-4 pt-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="block text-xs font-semibold text-ink-muted">
           Elige cómo empezar
@@ -74,24 +75,39 @@ export function OnboardingPlanPicker({
         ) : null}
       </div>
 
-      <PlanRecommender
-        plans={[...plans]}
-        onApplyRecommendation={handleApplyRecommendation}
-      />
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div
+        className={`grid grid-cols-1 gap-3.5 ${
+          visiblePlans.length >= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2'
+        }`}
+      >
         {visiblePlans.map((plan) => {
           const selected = plan.planId === selectedPlanId;
           const isRec = plan.planId === recommendedPlanId;
           const offer = resolvePlanOffer(plan, billingCycle);
           const resolvedCycle = offer.effectiveCycle;
-          const priceText = offer.isFree
-            ? '$0'
+
+          const unitLabel = offer.isFree
+            ? 'gratis'
             : offer.isOneTime
-              ? `${offer.priceText} · pago único (${plan.monthlyQuota.toLocaleString('en-US')} clasif.)`
+              ? 'pago único'
               : offer.showAnnual
-                ? `${offer.priceText}/año (${plan.monthlyQuota.toLocaleString('en-US')}/mes)`
-                : `${offer.priceText}/mes (${plan.monthlyQuota.toLocaleString('en-US')}/mes)`;
+                ? '/año'
+                : '/mes';
+
+          const badgeText = isRec
+            ? 'Recomendado'
+            : plan.remainingTrialSeats !== undefined
+              ? `Quedan ${plan.remainingTrialSeats} cupos`
+              : offer.isFree
+                ? 'Sin tarjeta'
+                : offer.isOneTime
+                  ? 'Acreditable'
+                  : null;
+
+          const quotaLabel = `${plan.monthlyQuota.toLocaleString('en-US')} clasif.${
+            offer.isOneTime || offer.isFree ? '' : '/mes'
+          } · ${plan.maxUsers} ${plan.maxUsers === 1 ? 'usuario' : 'usuarios'}`;
+
           return (
             <button
               key={plan.planId}
@@ -101,17 +117,45 @@ export function OnboardingPlanPicker({
                 onSelect?.(plan.planId, resolvedCycle);
                 onSelectPlan?.(plan.planId, resolvedCycle);
               }}
-              className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+              className={`flex flex-col justify-between gap-3 p-4 rounded-2xl border text-left transition-all cursor-pointer ${
                 selected
-                  ? 'border-accent-brand bg-accent-soft/60 ring-1 ring-accent-brand'
-                  : 'border-border-subtle bg-surface-panel hover:border-border-strong'
+                  ? 'border-accent-brand bg-accent-soft/55 ring-1 ring-accent-brand shadow-xs'
+                  : 'border-border-subtle bg-surface-panel hover:border-border-strong hover:bg-surface-muted/30'
               }`}
             >
-              <div className="flex items-center justify-between gap-1.5">
-                <span className="text-xs font-bold text-ink-primary">{plan.name}</span>
-                {isRec ? <FunnelBadge variant="accent">Recomendado</FunnelBadge> : null}
+              <div className="space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-sm font-bold text-ink-primary leading-tight">
+                    {plan.name}
+                  </span>
+                  {badgeText ? (
+                    <FunnelBadge variant={isRec || offer.isFree ? 'accent' : 'neutral'}>
+                      {badgeText}
+                    </FunnelBadge>
+                  ) : null}
+                </div>
+
+                <div className="flex items-baseline gap-1.5">
+                  <span className="text-2xl font-extrabold tracking-tight text-ink-primary font-mono tabular-nums">
+                    {offer.priceText}
+                  </span>
+                  <span className="text-[11px] font-medium text-ink-muted">{unitLabel}</span>
+                </div>
+
+                <p className="text-[11px] font-semibold text-ink-secondary">{quotaLabel}</p>
               </div>
-              <div className="text-[11px] font-mono text-ink-muted mt-0.5">{priceText}</div>
+
+              <ul className="space-y-1.5 border-t border-border-hairline pt-2.5 text-[11px] text-ink-secondary">
+                {plan.features.slice(0, 3).map((feat) => (
+                  <li key={feat} className="flex items-start gap-1.5 leading-snug">
+                    <Check
+                      className="h-3.5 w-3.5 shrink-0 text-accent-ink mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <span className="line-clamp-2">{feat}</span>
+                  </li>
+                ))}
+              </ul>
             </button>
           );
         })}
@@ -124,6 +168,11 @@ export function OnboardingPlanPicker({
         </Link>
         .
       </p>
+
+      <PlanRecommender
+        plans={[...plans]}
+        onApplyRecommendation={handleApplyRecommendation}
+      />
     </div>
   );
 }

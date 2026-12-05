@@ -146,6 +146,11 @@ export function useOnboardingWizard({
     e.preventDefault();
     if (step < 2) { handleNextStep(); return; }
     if (!validateIdentityStep()) { setStep(1); return; }
+    if (!matchedPlan) {
+      setSubmitError('El plan seleccionado ya no está disponible. Selecciona otro plan para continuar.');
+      setShowPlanPicker(true);
+      return;
+    }
 
     setSubmitError(null);
     setRequiresReauth(false);

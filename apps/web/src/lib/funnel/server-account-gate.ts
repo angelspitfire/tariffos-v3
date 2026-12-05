@@ -177,7 +177,12 @@ export async function resolvePostAuthCallbackRedirect(params: {
   userId: string;
   userEmail?: string | null;
   nextPath: string;
+  isRecovery?: boolean;
 }): Promise<string> {
+  if (params.isRecovery || params.nextPath.startsWith('/login?mode=reset')) {
+    return '/login?mode=reset';
+  }
+
   const [adminAuth, membership] = await Promise.all([
     resolvePlatformAdminContext('admin:read', {
       authenticatedUser: { id: params.userId, email: params.userEmail ?? null },

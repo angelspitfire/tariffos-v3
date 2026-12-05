@@ -468,4 +468,52 @@ describe('server-account-gate (payment & onboarding bypass)', () => {
     expect(mocks.resolvePlatformAdminContext).toHaveBeenCalledTimes(1);
     expect(mocks.membershipFindFirst).toHaveBeenCalledTimes(1);
   });
+
+  it('redirects recovery sessions to /login?mode=reset before onboarding or PAST_DUE gates', async () => {
+    mocks.resolvePlatformAdminContext.mockResolvedValue({ ok: false });
+    mocks.membershipFindFirst.mockResolvedValue(null);
+
+    const unonboardedReset = await resolvePostAuthCallbackRedirect({
+      userId: 'usr-new',
+      userEmail: 'new@agencia.ve',
+      nextPath: '/login?mode=reset',
+    });
+    expect(unonboardedReset).toBe('/login?mode=reset');
+
+    mocks.membershipFindFirst.mockResolvedValue({
+      tenantId: 'ten-pd',
+      name: 'Past Due',
+      tenant: {
+        name: 'PD C.A.',
+        isOnboarded: true,
+        billingStatus: 'PAST_DUE',
+        plan: { name: 'agencia' },
+      },
+    });
+
+    const pastDueRecovery = await resolvePostAuthCallbackRedirect({
+      userId: 'usr-pd',
+      userEmail: 'pd@agencia.ve',
+      nextPath: '/app',
+      isRecovery: true,
+    });
+    expect(pastDueRecovery).toBe('/login?mode=reset');
+
+    mocks.membershipFindFirst.mockResolvedValue({
+      tenantId: 'ten-ok',
+      name: 'Active User',
+      tenant: {
+        name: 'OK C.A.',
+        isOnboarded: true,
+        billingStatus: 'ACTIVE',
+        plan: { name: 'agencia' },
+      },
+    });
+    const activeNormal = await resolvePostAuthCallbackRedirect({
+      userId: 'usr-ok',
+      userEmail: 'ok@agencia.ve',
+      nextPath: '/app',
+    });
+    expect(activeNormal).toBe('/app');
+  });
 });

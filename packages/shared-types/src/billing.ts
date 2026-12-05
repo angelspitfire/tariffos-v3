@@ -39,6 +39,8 @@ export const SubscriptionPlanConfigSchema = z.object({
   allowBatch: z.boolean().optional(),
   creditableDays: z.number().int().positive().optional(),
   maxUsers: z.number().int().positive().optional(),
+  maxTrialSeats: z.number().int().positive().optional(),
+  remainingTrialSeats: z.number().int().nonnegative().optional(),
   currency: z.enum(['USD', 'EUR']),
   monthlyQuota: z.number().int().nonnegative(),
   features: z.array(z.string()),
@@ -83,6 +85,28 @@ export const DEFAULT_PAYMENT_INSTRUCTIONS = [
   '3. Binance Pay (USDT): conserva el Order ID / TxID y repórtalo en el formulario.',
   'Activación verificada en menos de 24 horas hábiles.',
 ].join('\n');
+
+export const TRIAL_CLASSIFICATION_LIMIT = 10;
+
+export const ONBOARDING_TRIAL_PLAN: SubscriptionPlanConfig = {
+  planId: 'trial',
+  name: 'Prueba Gratis',
+  description: 'Evalúa Haforis en vivo con tus propios productos antes de activar un plan.',
+  monthlyPriceUsd: 0,
+  annualPriceUsd: 0,
+  allowBatch: false,
+  maxUsers: 1,
+  currency: 'USD',
+  monthlyQuota: TRIAL_CLASSIFICATION_LIMIT,
+  features: [
+    `${TRIAL_CLASSIFICATION_LIMIT} clasificaciones arancelarias completas (RGI 1–6)`,
+    '1 usuario con acceso inmediato al workspace',
+    'Sin tarjeta de crédito ni activación manual',
+  ],
+  paymentInstructions: 'Acceso inmediato sin costo.',
+  published: true,
+  sortOrder: 0,
+};
 
 export const SAAS_PLANS: readonly SubscriptionPlanConfig[] = [
   {

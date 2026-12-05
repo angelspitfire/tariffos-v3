@@ -87,7 +87,10 @@ export async function loadPublicPlans(): Promise<SubscriptionPlanConfig[]> {
   let fetchPromise: Promise<SubscriptionPlanConfig[]> | null = null;
   fetchPromise = (async (): Promise<SubscriptionPlanConfig[]> => {
     try {
-      const rows = await prisma.plan.findMany({ orderBy: { basePrice: 'asc' } });
+      const rows = await prisma.plan.findMany({
+        orderBy: { basePrice: 'asc' },
+        include: { _count: { select: { tenants: true } } },
+      });
       const mapped: SubscriptionPlanConfig[] = [];
       for (let i = 0; i < rows.length; i += 1) {
         const row = rows[i];
@@ -95,6 +98,13 @@ export async function loadPublicPlans(): Promise<SubscriptionPlanConfig[]> {
         if (meta.internalOnly || isInternalTariffosPlanSlug(row.name)) continue;
         if (!meta.isPublic || meta.isArchived) continue;
         if (LEGACY_HIDDEN_SLUGS.has(row.name) && !isExplicitlyPublicInJson(row.features)) {
+          continue;
+        }
+        const usedSeats = (row as { _count?: { tenants?: number } })._count?.tenants ?? 0;
+        const maxTrialSeats = meta.maxTrialSeats;
+        const remainingTrialSeats =
+          maxTrialSeats !== undefined ? Math.max(0, maxTrialSeats - usedSeats) : undefined;
+        if (maxTrialSeats !== undefined && remainingTrialSeats === 0) {
           continue;
         }
         const fallback = SAAS_PLANS.find((p) => p.planId === row.name);
@@ -118,6 +128,7 @@ export async function loadPublicPlans(): Promise<SubscriptionPlanConfig[]> {
           allowBatch: meta.allowBatch,
           creditableDays: meta.creditableDays ?? fallback?.creditableDays,
           maxUsers: meta.maxUsers || fallback?.maxUsers || 1,
+          ...(maxTrialSeats !== undefined ? { maxTrialSeats, remainingTrialSeats } : {}),
           currency: 'USD',
           monthlyQuota: row.classificationLimit,
           features: meta.items.length > 0 ? meta.items : [...(fallback?.features ?? [])],
@@ -129,7 +140,7 @@ export async function loadPublicPlans(): Promise<SubscriptionPlanConfig[]> {
           }),
         });
       }
-      const sorted = mapped.length === 0 ? [...SAAS_PLANS] : mapped.sort((a, b) => a.sortOrder - b.sortOrder);
+      const sorted = rows.length === 0 ? [...SAAS_PLANS] : mapped.sort((a, b) => a.sortOrder - b.sortOrder);
       if (globalForPublicPlans.__tariffosPublicPlansInFlight === fetchPromise) {
         globalForPublicPlans.__tariffosPublicPlansCache = {
           plans: sorted,

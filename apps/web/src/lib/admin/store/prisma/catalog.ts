@@ -1,6 +1,7 @@
 import { prisma, type Prisma } from '@tariffos/database';
 import { LeadStatusSchema, type AdminAuditLogItem, type AdminLeadRecord } from '@tariffos/shared-types';
 import { mapCloudPlanRow, mergePlanFeaturesJson } from '@/lib/admin/plan-features-codec';
+import { invalidatePublicPlansCache } from '@/lib/funnel/public-plans';
 import type { AdminStore } from '../types';
 import { writeCloudAdminAudit } from './audit-writer';
 
@@ -27,7 +28,8 @@ export function createPrismaCatalogHandlers(): Pick<
           {},
           {
             displayName: input.displayName, monthlyPriceUsd: input.basePrice, annualPriceUsd: input.annualPriceUsd,
-            annualOnly: input.annualOnly, maxUsers: input.maxUsers, isPublic: input.isPublic, isArchived: false, items: input.features,
+            annualOnly: input.annualOnly, maxUsers: input.maxUsers, maxTrialSeats: input.maxTrialSeats,
+            isPublic: input.isPublic, isArchived: false, items: input.features,
           },
           { name: slug, basePrice: input.basePrice },
         );
@@ -46,6 +48,7 @@ export function createPrismaCatalogHandlers(): Pick<
         });
         return planRow;
       });
+      invalidatePublicPlansCache();
       return { ok: true, data: mapCloudPlanRow(created) };
     },
 
@@ -58,7 +61,8 @@ export function createPrismaCatalogHandlers(): Pick<
         {
           displayName: input.displayName, monthlyPriceUsd: input.basePrice ?? existing.basePrice,
           annualPriceUsd: input.annualPriceUsd, annualOnly: input.annualOnly, maxUsers: input.maxUsers,
-          isPublic: input.isPublic, isArchived: input.isArchived, items: input.features,
+          maxTrialSeats: input.maxTrialSeats, isPublic: input.isPublic, isArchived: input.isArchived,
+          items: input.features,
         },
         { name: existing.name, basePrice: existing.basePrice },
       );
@@ -86,6 +90,7 @@ export function createPrismaCatalogHandlers(): Pick<
         });
         return row;
       });
+      invalidatePublicPlansCache();
       return { ok: true, data: mapCloudPlanRow(updated) };
     },
 

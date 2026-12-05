@@ -80,6 +80,14 @@ describe('Section and anchor navigation transitions', () => {
         );
       });
       expect(screen.getByRole('link', { name: 'Preguntas' })).toHaveAttribute('aria-current', 'location');
+
+      act(() => {
+        observerCallback?.(
+          [{ target: faq, isIntersecting: false, intersectionRatio: 0 } as unknown as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
+      });
+      expect(screen.getByRole('link', { name: 'Preguntas' })).not.toHaveAttribute('aria-current', 'location');
     } finally {
       globalThis.IntersectionObserver = OriginalObserver;
       planes.remove();

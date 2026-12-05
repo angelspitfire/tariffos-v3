@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { SAAS_PLANS } from '@tariffos/shared-types';
+import { ONBOARDING_TRIAL_PLAN, SAAS_PLANS } from '@tariffos/shared-types';
 import { PricingSection } from './PricingSection';
 
 const mockPush = vi.fn<(href: string) => void>();
@@ -75,5 +75,52 @@ describe('PricingSection', () => {
     expect(screen.queryByText(/patente/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Trial gratuito/i)).not.toBeInTheDocument();
     expect(screen.queryByText('$49')).not.toBeInTheDocument();
+  });
+
+  it('renders published trial plan as a PlanCard inside the pricing grid alongside commercial plans', async () => {
+    const user = userEvent.setup();
+    render(
+      <PricingSection
+        plans={[{ ...ONBOARDING_TRIAL_PLAN, remainingTrialSeats: 12 }, ...SAAS_PLANS]}
+      />,
+    );
+
+    const cardHeadings = screen
+      .getAllByRole('heading', { level: 3 })
+      .map((el) => el.textContent);
+    expect(cardHeadings).toEqual(['Prueba Gratis', 'Piloto Operativo', 'Agencia', 'Enterprise']);
+    expect(screen.getByText(/Quedan 12 cupos/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Empezar con Prueba Gratis/i }));
+    expect(mockPush).toHaveBeenCalledWith('/onboarding?plan=trial&cycle=monthly');
+  });
+
+  it('keeps self-service annualOnly plans in the grid rather than routing them through CorporatePlanBanner', async () => {
+    const user = userEvent.setup();
+    const annualOnlyPlan = {
+      ...SAAS_PLANS[1],
+      planId: 'anual-pro',
+      name: 'Agencia Anual',
+      monthlyPriceUsd: 0,
+      annualPriceUsd: 2400,
+      annualOnly: true,
+      sortOrder: 3,
+    };
+    const plansWithFive = [
+      { ...ONBOARDING_TRIAL_PLAN, remainingTrialSeats: 5 },
+      SAAS_PLANS[0],
+      SAAS_PLANS[1],
+      annualOnlyPlan,
+      SAAS_PLANS[2],
+    ];
+
+    render(<PricingSection plans={plansWithFive} />);
+
+    expect(screen.getByText('Agencia Anual')).toBeInTheDocument();
+    expect(screen.getByText('$2,400')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Contactar/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Elegir Agencia Anual/i }));
+    expect(mockPush).toHaveBeenCalledWith('/onboarding?plan=anual-pro&cycle=annual');
   });
 });

@@ -15,6 +15,8 @@ let mockSearchParams = new URLSearchParams();
 const mockSignInWithOAuth = vi.fn();
 const mockSignInWithPassword = vi.fn();
 const mockSignUp = vi.fn();
+const mockUpdateUser = vi.fn();
+const mockResend = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
@@ -27,6 +29,8 @@ vi.mock('@/lib/supabase/client', () => ({
       signInWithOAuth: mockSignInWithOAuth,
       signInWithPassword: mockSignInWithPassword,
       signUp: mockSignUp,
+      updateUser: mockUpdateUser,
+      resend: mockResend,
     },
   }),
 }));
@@ -40,6 +44,8 @@ describe('LoginCard', () => {
     mockSignInWithOAuth.mockReset();
     mockSignInWithPassword.mockReset();
     mockSignUp.mockReset();
+    mockUpdateUser.mockReset();
+    mockResend.mockReset();
     mockSearchParams = new URLSearchParams();
   });
 
@@ -243,5 +249,73 @@ describe('LoginCard', () => {
     await user.click(screen.getByRole('button', { name: /Ingresar con correo/i }));
 
     expect(mockPush).toHaveBeenCalledWith('/app');
+  });
+
+  it('offers resend confirmation action when signin fails with Email not confirmed', async () => {
+    const user = userEvent.setup();
+    mockSignInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: { message: 'Email not confirmed' },
+    });
+    mockResend.mockResolvedValue({ data: {}, error: null });
+
+    render(<LoginCard cloudMode />);
+
+    await user.type(screen.getByLabelText(/Correo electrónico/i), 'pendiente@agencia.ve');
+    await user.type(screen.getByLabelText(/^Contraseña$/i), 'Aduanas!2026');
+    await user.click(screen.getByRole('button', { name: /Ingresar con correo/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/no ha sido confirmado/i);
+    const resendBtn = screen.getByRole('button', { name: /Reenviar correo de confirmación/i });
+    await user.click(resendBtn);
+
+    expect(mockResend).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'signup', email: 'pendiente@agencia.ve' }),
+    );
+    expect(screen.getByText(/Reenviamos el enlace de confirmación/i)).toBeInTheDocument();
+  });
+
+  it('renders password recovery update form when ?mode=reset is active', async () => {
+    const user = userEvent.setup();
+    mockSearchParams = new URLSearchParams('mode=reset');
+    mockUpdateUser.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+
+    render(<LoginCard cloudMode />);
+
+    expect(screen.getByRole('heading', { name: /Nueva contraseña/i })).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Nueva contraseña$/i), 'NuevaClave!2026');
+    await user.type(screen.getByLabelText(/Confirmar contraseña/i), 'NuevaClave!2026');
+    await user.click(screen.getByRole('button', { name: /Guardar nueva contraseña/i }));
+
+    expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'NuevaClave!2026' });
+    expect(mockPush).toHaveBeenCalledWith('/app');
+  });
+
+  it('exposes confirmation aria-invalid/aria-describedby on password mismatch and clears error when editing passwords', async () => {
+    const user = userEvent.setup();
+    mockSearchParams = new URLSearchParams('mode=reset');
+
+    render(<LoginCard cloudMode />);
+
+    const newInput = screen.getByLabelText(/^Nueva contraseña$/i);
+    const confirmInput = screen.getByLabelText(/Confirmar contraseña/i);
+
+    await user.type(newInput, 'NuevaClave!2026');
+    await user.type(confirmInput, 'OtraClave!2026');
+    await user.click(screen.getByRole('button', { name: /Guardar nueva contraseña/i }));
+
+    expect(screen.getByRole('alert')).toHaveAttribute('id', 'reset-form-error');
+    expect(confirmInput).toHaveAttribute('aria-invalid', 'true');
+    expect(confirmInput).toHaveAttribute('aria-describedby', 'reset-form-error');
+
+    // Re-submitting unchanged mismatch still fails
+    await user.click(screen.getByRole('button', { name: /Guardar nueva contraseña/i }));
+    expect(screen.getByRole('alert')).toHaveAttribute('id', 'reset-form-error');
+
+    // Editing confirm password clears stale mismatch error
+    await user.clear(confirmInput);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(confirmInput).toHaveAttribute('aria-invalid', 'false');
+    expect(confirmInput).not.toHaveAttribute('aria-describedby');
   });
 });

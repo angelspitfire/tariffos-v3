@@ -57,9 +57,16 @@ export function PublicMarketingShell({
 
   return (
     <div className="haforis-landing min-h-screen bg-surface-app text-ink-primary flex flex-col">
-      <div className="sticky top-3.5 z-[300] px-3 sm:px-5 pointer-events-none">
+      <div className="sticky top-0 z-[300] pt-3.5 px-3 sm:px-5 pointer-events-none">
+        <div
+          aria-hidden="true"
+          data-header-scroll-fade="true"
+          className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-surface-app via-surface-app/85 to-transparent transition-opacity duration-200 ${
+            isScrolled ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
         <header
-          className={`pointer-events-auto mx-auto w-full max-w-[1140px] rounded-full border transition-colors duration-200 pl-3 pr-1.5 sm:pl-4 sm:pr-2 py-1.5 min-h-[58px] flex items-center justify-between gap-2 sm:gap-3 ${
+          className={`relative pointer-events-auto mx-auto w-full max-w-[1140px] rounded-full border transition-colors duration-200 pl-3 pr-1.5 sm:pl-4 sm:pr-2 py-1.5 min-h-[58px] flex items-center justify-between gap-2 sm:gap-3 ${
             isScrolled
               ? 'bg-surface-panel/90 backdrop-blur-md border-border-subtle shadow-[0_12px_32px_-18px_oklch(20%_0.05_264/0.35)]'
               : 'bg-surface-panel/80 backdrop-blur-md border-border-hairline shadow-[0_10px_28px_-18px_oklch(20%_0.05_264/0.25)]'

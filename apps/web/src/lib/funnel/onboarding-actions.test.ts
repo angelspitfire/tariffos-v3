@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { persistOnboardingProfile } from './onboarding-actions';
+import { SAAS_PLANS } from '@tariffos/shared-types';
+import { persistOnboardingProfile, resolvePlanPricing } from './onboarding-actions';
 
 describe('onboarding-actions', () => {
   beforeEach(() => {
@@ -102,5 +103,10 @@ describe('onboarding-actions', () => {
 
     expect(res.ok).toBe(false);
     expect(res.error).toBe('Nombre de empresa o agencia requerido.');
+  });
+
+  it('does not fall back to plans[0] when selectedPlanId is trial and trial is unavailable', () => {
+    const resolved = resolvePlanPricing(SAAS_PLANS, 'trial', 'monthly');
+    expect(resolved.matchedPlan).toBeUndefined();
   });
 });

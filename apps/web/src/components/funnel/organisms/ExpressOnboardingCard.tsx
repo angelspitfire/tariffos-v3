@@ -1,14 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { ArrowLeft, ArrowRight, LogOut } from 'lucide-react';
 import {
   SAAS_PLANS,
   type SubscriptionBillingCycle,
   type SubscriptionPlanConfig,
 } from '@tariffos/shared-types';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
+import { clearMockSession } from '@/lib/funnel/funnel-storage';
 import { useOnboardingWizard } from '@/lib/funnel/use-onboarding-wizard';
+import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { FunnelBadge } from '../atoms/FunnelBadge';
 import { FunnelButton } from '../atoms/FunnelButton';
 import { FunnelCard } from '../atoms/FunnelCard';
@@ -21,6 +24,7 @@ import { OnboardingStepPlan } from './OnboardingStepPlan';
 export interface ExpressOnboardingCardProps {
   cloudMode?: boolean;
   userId?: string;
+  userEmail?: string;
   plans?: readonly SubscriptionPlanConfig[];
   preselectedPlanId?: string;
   preselectedCycle?: SubscriptionBillingCycle;
@@ -30,11 +34,13 @@ export interface ExpressOnboardingCardProps {
 export function ExpressOnboardingCard({
   cloudMode,
   userId,
+  userEmail,
   plans = SAAS_PLANS,
   preselectedPlanId,
   preselectedCycle,
   initialFullName,
 }: ExpressOnboardingCardProps) {
+  const router = useRouter();
   const isCloud = cloudMode ?? isCloudModeEnabled();
   const w = useOnboardingWizard({
     isCloud,
@@ -44,6 +50,26 @@ export function ExpressOnboardingCard({
     preselectedCycle,
     initialFullName,
   });
+
+  const handleSwitchAccount = async () => {
+    w.setSubmitError(null);
+    if (isCloud) {
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const { error } = await supabase.auth.signOut({ scope: 'local' });
+        if (error) {
+          w.setSubmitError('No se pudo cerrar la sesión actual. Intenta nuevamente.');
+          return;
+        }
+      } catch {
+        w.setSubmitError('No se pudo cerrar la sesión actual. Intenta nuevamente.');
+        return;
+      }
+    }
+    clearMockSession();
+    router.push('/login');
+    if (isCloud) router.refresh();
+  };
 
   return (
     <FunnelCard padding="p-6" className="space-y-5 shadow-xs">
@@ -119,6 +145,12 @@ export function ExpressOnboardingCard({
             isOneTime={w.isOneTime}
             isPaidPlan={w.isPaidPlan}
             showPlanPicker={w.showPlanPicker}
+            stationSummary={{
+              companyName: w.companyName.trim(),
+              customsOffice: w.customsOffice,
+              incoterm: w.incoterm,
+              currency: w.currency,
+            }}
             onShowPlanPicker={() => w.setShowPlanPicker(true)}
             onChangeCycle={w.setBillingCycle}
             onSelectPlan={(planId, cycle) => {
@@ -186,6 +218,22 @@ export function ExpressOnboardingCard({
           )}
         </div>
       </form>
+
+      {userEmail ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline pt-3 text-[11px] text-ink-muted">
+          <span className="truncate">
+            Sesión iniciada como <strong className="text-ink-secondary">{userEmail}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleSwitchAccount()}
+            className="inline-flex cursor-pointer items-center gap-1 font-semibold text-ink-secondary hover:text-ink-primary hover:underline"
+          >
+            <LogOut className="h-3 w-3" aria-hidden="true" />
+            Cambiar de cuenta
+          </button>
+        </div>
+      ) : null}
     </FunnelCard>
   );
 }

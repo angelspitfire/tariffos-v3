@@ -42,9 +42,7 @@ export function useActiveSection(sectionIds: readonly string[]) {
           }
         }
 
-        if (bestId) {
-          setActiveId(bestId);
-        }
+        setActiveId(bestId);
       },
       {
         rootMargin: '-22% 0px -56% 0px',

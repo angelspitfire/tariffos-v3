@@ -2,12 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   executeEmailAuth,
   executePasswordReset,
+  executePasswordUpdate,
+  executeResendConfirmation,
+  resolveLoginNextPath,
   resolvePostLoginDestination,
 } from './login-actions';
 
 const mockSignUp = vi.fn();
 const mockSignInWithPassword = vi.fn();
 const mockResetPasswordForEmail = vi.fn();
+const mockUpdateUser = vi.fn();
+const mockResend = vi.fn();
 
 vi.mock('@/lib/supabase/client', () => ({
   createSupabaseBrowserClient: () => ({
@@ -15,6 +20,8 @@ vi.mock('@/lib/supabase/client', () => ({
       signUp: mockSignUp,
       signInWithPassword: mockSignInWithPassword,
       resetPasswordForEmail: mockResetPasswordForEmail,
+      updateUser: mockUpdateUser,
+      resend: mockResend,
     },
   }),
 }));
@@ -24,6 +31,8 @@ describe('login-actions cloud redirects', () => {
     mockSignUp.mockReset();
     mockSignInWithPassword.mockReset();
     mockResetPasswordForEmail.mockReset();
+    mockUpdateUser.mockReset();
+    mockResend.mockReset();
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://tariffos.app');
   });
 
@@ -94,7 +103,7 @@ describe('login-actions cloud redirects', () => {
     });
 
     expect(mockResetPasswordForEmail).toHaveBeenCalledWith('agente@agencia.ve', {
-      redirectTo: 'https://tariffos.app/auth/callback?next=%2Flogin',
+      redirectTo: 'https://tariffos.app/auth/callback?next=%2Flogin%3Fmode%3Dreset',
     });
     expect(result.error).toBeNull();
   });
@@ -123,5 +132,99 @@ describe('login-actions cloud redirects', () => {
       isCloud: true,
     });
     expect(dest).toBe('/app');
+  });
+
+  it('translates Supabase Invalid login credentials to Spanish', async () => {
+    mockSignInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: { message: 'Invalid login credentials' },
+    });
+
+    const result = await executeEmailAuth({
+      isCloud: true,
+      tab: 'signin',
+      email: 'agente@agencia.ve',
+      password: 'wrong-password',
+      fullName: '',
+    });
+
+    expect(result.error).toMatch(/correo o contraseña incorrectos/i);
+    expect(result.emailNotConfirmed).toBe(false);
+  });
+
+  it('flags emailNotConfirmed when Supabase rejects unconfirmed signin', async () => {
+    mockSignInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: { message: 'Email not confirmed' },
+    });
+
+    const result = await executeEmailAuth({
+      isCloud: true,
+      tab: 'signin',
+      email: 'agente@agencia.ve',
+      password: 'ClaveSegura!2026',
+      fullName: '',
+    });
+
+    expect(result.error).toMatch(/no ha sido confirmado/i);
+    expect(result.emailNotConfirmed).toBe(true);
+  });
+
+  it('resends signup confirmation email via Supabase auth.resend', async () => {
+    mockResend.mockResolvedValue({ data: {}, error: null });
+
+    const result = await executeResendConfirmation({
+      isCloud: true,
+      email: 'agente@agencia.ve',
+      destination: '/onboarding',
+    });
+
+    expect(mockResend).toHaveBeenCalledWith({
+      type: 'signup',
+      email: 'agente@agencia.ve',
+      options: {
+        emailRedirectTo: 'https://tariffos.app/auth/callback?next=%2Fonboarding',
+      },
+    });
+    expect(result.error).toBeNull();
+    expect(result.info).toMatch(/reenviamos/i);
+  });
+
+  it('updates user password in recovery mode after validating policy', async () => {
+    mockUpdateUser.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+
+    const weak = await executePasswordUpdate({
+      isCloud: true,
+      password: '123',
+      confirmPassword: '123',
+    });
+    expect(weak.error).toMatch(/política de seguridad/i);
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+
+    const mismatch = await executePasswordUpdate({
+      isCloud: true,
+      password: 'ClaveSegura!2026',
+      confirmPassword: 'OtraClave!2026',
+    });
+    expect(mismatch.error).toMatch(/no coinciden/i);
+
+    const ok = await executePasswordUpdate({
+      isCloud: true,
+      password: 'ClaveSegura!2026',
+      confirmPassword: 'ClaveSegura!2026',
+    });
+    expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'ClaveSegura!2026' });
+    expect(ok.error).toBeNull();
+  });
+
+  it('resolves login nextPath preserving explicit next and forwarding plan/cycle when next is absent', () => {
+    expect(
+      resolveLoginNextPath({ next: '/activate-plan?plan=agencia', plan: 'pilot', cycle: 'monthly' }),
+    ).toBe('/activate-plan?plan=agencia');
+    expect(resolveLoginNextPath({ plan: 'pilot', cycle: 'annual' })).toBe(
+      '/onboarding?plan=pilot&cycle=annual',
+    );
+    expect(resolveLoginNextPath({ plan: 'trial' })).toBe('/onboarding?plan=trial');
+    expect(resolveLoginNextPath({})).toBe('/app');
   });
 });

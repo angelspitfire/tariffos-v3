@@ -55,6 +55,7 @@ const PlanBaseFields = {
   overagePrice: z.number().nonnegative(),
   allowOverage: z.boolean(),
   isPublic: z.boolean(),
+  maxTrialSeats: z.number().int().positive().nullable().optional(),
   features: z.array(z.string().trim().min(1)),
 };
 
@@ -90,6 +91,7 @@ export const AdminPlanRecordSchema = z.object({
   allowOverage: z.boolean(),
   isPublic: z.boolean(),
   isArchived: z.boolean(),
+  maxTrialSeats: z.number().int().positive().nullable().optional(),
   features: z.array(z.string()),
   tenantCount: z.number().int().nonnegative(),
 });
