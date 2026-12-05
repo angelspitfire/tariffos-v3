@@ -304,6 +304,6 @@ describe('GET /api/usage/current', () => {
     expect(body.usage.allowOverage).toBe(true);
     expect(body.usage.allowBatch).toBe(true);
     expect(body.usage.percentUsed).toBe(0);
-    expect(body.usage.planName).toBe('TariffOS Interno (Ilimitado)');
+    expect(body.usage.planName).toBe('Haforis Interno (Ilimitado)');
   });
 });

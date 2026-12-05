@@ -13,7 +13,7 @@ export async function GET(): Promise<Response> {
   if (!isCloudModeEnabled()) {
     const usage: ClientCurrentUsageSnapshot = {
       tenantId: 'offline-tenant',
-      tenantName: 'Espacio Demo TariffOS',
+      tenantName: 'Espacio Demo Haforis',
       planId: 'agencia',
       planName: 'Agencia',
       billingStatus: 'ACTIVE',
@@ -94,7 +94,7 @@ export async function GET(): Promise<Response> {
     tenantName: tenant.name,
     planId: tenant.planId ?? tenant.plan?.name ?? 'pilot',
     planName: isSuperAdmin
-      ? 'TariffOS Interno (Ilimitado)'
+      ? 'Haforis Interno (Ilimitado)'
       : (planMeta.displayName ?? fallbackPlanName),
     billingStatus: isSuperAdmin ? 'ACTIVE' : tenant.billingStatus,
     allowOverage: isUnlimited || tenant.allowOverage,

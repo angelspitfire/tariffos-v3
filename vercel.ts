@@ -39,4 +39,10 @@ const services = eveService?.buildCommand
 export default {
   ...config,
   services,
+  git: {
+    deploymentEnabled: {
+      '**': false,
+      main: true,
+    },
+  },
 };
