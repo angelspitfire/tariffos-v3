@@ -1,21 +1,18 @@
 'use client';
 
-import { memo, useCallback, useMemo, type CSSProperties } from 'react';
+import { memo, useMemo, type CSSProperties } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
-import type { WorkspaceAttachment, WorkspaceMessage } from '@/lib/workspace/types';
+import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { useCanvasActions } from '../context/CanvasActionsContext';
 import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
 import { BatchProgressBanner } from '../molecules/BatchProgressBanner';
 import { WorkspaceMobilePaneTabs } from '../molecules/WorkspaceMobilePaneTabs';
-import { EveThreadSurface } from './EveThreadSurface';
 import { ProcessHubView } from './ProcessHubView';
+import { ThreadSlotItem } from './ThreadSlotItem';
 import { WorkspaceCanvasPane } from './WorkspaceCanvasPane';
 import { WorkspaceHeader48 } from './WorkspaceHeader48';
 
-const EMPTY_ATTACHMENTS: WorkspaceAttachment[] = [];
 const EMPTY_MESSAGES: WorkspaceMessage[] = [];
-const NOOP_REGISTER_SEND = () => {};
-const NOOP_CONSUME = () => EMPTY_ATTACHMENTS;
 
 function resolveChatColumnClass(showCanvas: boolean, canvasFullscreen: boolean, mobilePane: 'chat' | 'canvas'): string {
   const splitWidth = showCanvas && !canvasFullscreen ? 'lg:w-[var(--chat-w)] lg:flex-none' : '';
@@ -41,54 +38,6 @@ function WorkspaceAnalyticsMain() {
     </div>
   );
 }
-
-const ThreadSlotItem = memo(function ThreadSlotItem({
-  slotKey, isActive, eveSessionId, persistedMessages, banner, emptyQueue,
-}: {
-  slotKey: string;
-  isActive: boolean;
-  eveSessionId: string | null;
-  persistedMessages: readonly WorkspaceMessage[];
-  banner: ReturnType<typeof BatchProgressBanner> | null;
-  emptyQueue: Parameters<typeof EveThreadSurface>[0]['emptyQueue'];
-}) {
-  const s = useWorkspaceSession();
-  const handleSessionId = useCallback((sid: string) => s.onSessionIdDiscovered(slotKey, sid), [s, slotKey]);
-  const handleSync = useCallback(
-    (msgs: WorkspaceMessage[], latestId: string | null) => s.onSyncChatMessages(slotKey, msgs, latestId),
-    [s, slotKey],
-  );
-  const handleStatus = useCallback(
-    (report: Parameters<typeof s.onRuntimeStatus>[1]) => s.onRuntimeStatus(slotKey, report),
-    [s, slotKey],
-  );
-  const handleErrorToast = useCallback((msg: string) => s.onToast(msg, 'warning'), [s]);
-
-  return (
-    <div
-      data-active-thread-slot={isActive ? 'true' : undefined}
-      aria-hidden={isActive ? undefined : true}
-      className={isActive ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}
-    >
-      <EveThreadSurface
-        eveSessionId={eveSessionId} jurisdictionId={s.jurisdiction.id} countryCode={s.jurisdiction.countryCode}
-        approvalWorkflowMode={s.profile.approvalWorkflowMode} defaultIncoterm={s.profile.defaultIncoterm}
-        deepMode={s.profile.detailLevel === 'exhaustive'} persistedMessages={persistedMessages}
-        skuPrecedents={s.skuPrecedents} pendingAttachments={isActive ? s.pendingAttachments : EMPTY_ATTACHMENTS}
-        profile={s.profile} inlineActions={s.inlineActions} readOnlyReason={s.readOnlyReason}
-        batchBanner={isActive ? banner : null} emptyQueue={isActive ? emptyQueue : undefined}
-        onAddFiles={s.onAddFiles} onRemoveAttachment={s.onRemoveAttachment}
-        onConsumeAttachments={isActive ? s.onConsumeAttachments : NOOP_CONSUME}
-        onRunSample={s.onRunSample} onRunBatchSample={s.onRunBatchSample} onUpdateProfile={s.onUpdateProfile}
-        onSessionIdDiscovered={handleSessionId}
-        onSyncMessages={handleSync}
-        onRuntimeStatus={handleStatus}
-        onRegisterSend={isActive ? s.onRegisterAgentSend : NOOP_REGISTER_SEND}
-        onErrorToast={handleErrorToast}
-      />
-    </div>
-  );
-});
 
 function WorkspaceSplitChatColumn() {
   const s = useWorkspaceSession();

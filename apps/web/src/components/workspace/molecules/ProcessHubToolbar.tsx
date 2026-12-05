@@ -1,5 +1,6 @@
 'use client';
 
+import { m, useReducedMotion } from 'framer-motion';
 import { RotateCcw, Search, X } from 'lucide-react';
 import type { ProcessKind, ProcessScopeFilter } from '@tariffos/shared-types';
 import type { ProcessSortBy } from '@/lib/workspace/thread-process-meta';
@@ -132,21 +133,33 @@ function MyQueueToggle({ active, count, onClick }: { active: boolean; count: num
 }
 
 function ScopeSelectorGroup({ scopeFilter, onChangeScope }: { scopeFilter: ProcessScopeFilter; onChangeScope: (s: ProcessScopeFilter) => void }) {
+  const reduceMotion = useReducedMotion();
   return (
     <div role="group" aria-label="Alcance de procesos" className="inline-flex flex-wrap gap-1 rounded-full border border-border-subtle bg-surface-muted/50 p-0.5">
-      {SCOPES.map((s) => (
-        <button
-          key={s.id}
-          type="button"
-          aria-pressed={scopeFilter === s.id}
-          onClick={() => onChangeScope(s.id)}
-          className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-            scopeFilter === s.id ? 'bg-surface-panel text-ink-primary shadow-2xs' : 'text-ink-muted hover:text-ink-primary'
-          }`}
-        >
-          {s.label}
-        </button>
-      ))}
+      {SCOPES.map((s) => {
+        const active = scopeFilter === s.id;
+        return (
+          <button
+            key={s.id}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChangeScope(s.id)}
+            className={`relative cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+              active ? 'text-ink-primary' : 'text-ink-muted hover:text-ink-primary'
+            }`}
+          >
+            {active ? (
+              <m.span
+                layoutId="process-hub-scope-pill"
+                transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 450, damping: 34 }}
+                className="absolute inset-0 rounded-full bg-surface-panel shadow-2xs"
+                aria-hidden="true"
+              />
+            ) : null}
+            <span className="relative z-10">{s.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -169,7 +182,7 @@ export function ProcessHubToolbar({
         <div className="flex items-center gap-2">
           {summaryText ? <span aria-label="Resumen de resultados" className="font-mono text-[11px] text-ink-muted tabular-nums">{summaryText}</span> : null}
           {hasActiveFilters && onResetFilters ? (
-            <button type="button" onClick={onResetFilters} className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-surface-panel px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary">
+            <button type="button" onClick={onResetFilters} className="tos-tactile inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-surface-panel px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary">
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               Limpiar filtros
             </button>
