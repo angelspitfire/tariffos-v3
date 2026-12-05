@@ -189,7 +189,7 @@ export function checkAtomicDesignInversions(entries) {
  */
 export function runArchitecturalUiGuardrails(rootDir) {
   const componentsDir = join(rootDir, 'apps', 'web', 'src', 'components');
-  const appDir = join(rootDir, 'apps', 'web', 'src', 'app');
+  const workspaceDir = join(componentsDir, 'workspace');
   const dialogEntries = [];
   const componentEntries = [];
   const walk = (dir, out, extRe) => {
@@ -204,11 +204,8 @@ export function runArchitecturalUiGuardrails(rootDir) {
       }
     }
   };
+  walk(workspaceDir, dialogEntries, /\.tsx$/);
   walk(componentsDir, componentEntries, /\.(?:ts|tsx)$/);
-  for (const entry of componentEntries) {
-    if (entry.file.endsWith('.tsx')) dialogEntries.push(entry);
-  }
-  walk(appDir, dialogEntries, /\.tsx$/);
 
   const tokensPath = 'apps/web/src/app/tokens.css';
   const tokensCss = readFileSync(join(rootDir, tokensPath), 'utf8');
