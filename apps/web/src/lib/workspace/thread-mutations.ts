@@ -5,6 +5,7 @@ import type {
   SkuPrecedent,
   UserProfileSettings,
 } from '@tariffos/shared-types';
+import { enrichEnvelopeDocumentMeta } from './eve-document-meta-fallback';
 import { normalizeSkuKey } from './persistence';
 import { getInitials } from './thread-meta';
 import { deriveThreadProcessSnapshot } from './thread-process-meta';
@@ -30,15 +31,26 @@ export function appendProcessEventToThread(
   return { ...thread, processEvents: [...(thread.processEvents ?? []), entry].slice(-20) };
 }
 
+function resolveMessageCanvasComponents(msg: WorkspaceMessage | undefined): A2UICanvasComponent[] {
+  if (!msg?.envelope?.canvasComponents.length) return [];
+  const hasBatch = msg.envelope.canvasComponents.some((c) => c.type === 'batch_manifest');
+  if (!hasBatch) return msg.envelope.canvasComponents;
+  return (
+    enrichEnvelopeDocumentMeta(msg.envelope, msg.text || msg.envelope.assistantMessage)?.canvasComponents ??
+    msg.envelope.canvasComponents
+  );
+}
+
 export function getLatestCanvasComponents(thread: WorkspaceThread | null, selectedMessageId: string | null): A2UICanvasComponent[] {
   if (!thread) return [];
   if (selectedMessageId) {
     const selected = thread.messages.find((m) => m.id === selectedMessageId);
-    if (selected?.envelope?.canvasComponents.length) return selected.envelope.canvasComponents;
+    const comps = resolveMessageCanvasComponents(selected);
+    if (comps.length > 0) return comps;
   }
   for (let i = thread.messages.length - 1; i >= 0; i -= 1) {
-    const comps = thread.messages[i]?.envelope?.canvasComponents;
-    if (comps && comps.length > 0) return comps;
+    const comps = resolveMessageCanvasComponents(thread.messages[i]);
+    if (comps.length > 0) return comps;
   }
   return [];
 }

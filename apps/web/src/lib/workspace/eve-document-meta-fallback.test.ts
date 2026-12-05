@@ -57,4 +57,43 @@ describe('eve-document-meta-fallback', () => {
       expect(batch.totalDeclaredValue).toBe('US$ 30.020');
     }
   });
+
+  it('copies document_summary metadata onto batch_manifest even when plainText is empty', () => {
+    const envelope = A2UIEnvelopeSchema.parse({
+      assistantMessage: 'Lote procesado',
+      classificationStatus: 'needs_details',
+      inlineComponents: [
+        {
+          type: 'document_summary',
+          id: 'doc-2',
+          docTypesDetected: ['commercial_invoice'],
+          documentReference: '2026NVB076',
+          consignee: 'Casa de Representación 2N, C. A.',
+          routeOrIncoterm: 'CIF Shanghai–La Guaira',
+          totalDeclaredValue: 'US$ 30.020',
+          itemsCount: 6,
+          isBatch: true,
+        },
+      ],
+      canvasComponents: [
+        {
+          type: 'batch_manifest',
+          id: 'batch-2',
+          title: 'Manifiesto de Clasificación en Lote',
+          currencyCode: 'USD',
+          items: [],
+        },
+      ],
+    });
+
+    const enriched = enrichEnvelopeDocumentMeta(envelope, '');
+    const batch = enriched?.canvasComponents[0];
+    expect(batch?.type).toBe('batch_manifest');
+    if (batch?.type === 'batch_manifest') {
+      expect(batch.documentReference).toBe('2026NVB076');
+      expect(batch.consignee).toBe('Casa de Representación 2N, C. A.');
+      expect(batch.routeOrIncoterm).toBe('CIF Shanghai–La Guaira');
+      expect(batch.totalDeclaredValue).toBe('US$ 30.020');
+    }
+  });
 });

@@ -49,13 +49,27 @@ export function enrichEnvelopeDocumentMeta(
   envelope: A2UIEnvelope | null,
   plainText: string,
 ): A2UIEnvelope | null {
-  if (!envelope || !plainText.trim()) return envelope;
+  if (!envelope) return envelope;
   const hasBatch = envelope.canvasComponents.some((c) => c.type === 'batch_manifest');
   const hasDoc = envelope.inlineComponents.some((c) => c.type === 'document_summary');
   if (!hasBatch && !hasDoc) return envelope;
 
-  const meta = extractDocumentMetaFromText(plainText);
-  if (Object.keys(meta).length === 0) return envelope;
+  const docSummary = envelope.inlineComponents.find((c) => c.type === 'document_summary');
+  const proseMeta = plainText.trim() ? extractDocumentMetaFromText(plainText) : {};
+  const meta: ExtractedDocumentMeta = {
+    documentReference: proseMeta.documentReference ?? (docSummary?.type === 'document_summary' ? docSummary.documentReference : undefined),
+    documentDate: proseMeta.documentDate,
+    shipper: proseMeta.shipper ?? (docSummary?.type === 'document_summary' ? docSummary.shipper : undefined),
+    consignee: proseMeta.consignee ?? (docSummary?.type === 'document_summary' ? docSummary.consignee : undefined),
+    countryOfOrigin: proseMeta.countryOfOrigin,
+    routeOrIncoterm: proseMeta.routeOrIncoterm ?? (docSummary?.type === 'document_summary' ? docSummary.routeOrIncoterm : undefined),
+    totalDeclaredValue:
+      proseMeta.totalDeclaredValue ??
+      (docSummary?.type === 'document_summary' && !isZeroDeclaredValue(docSummary.totalDeclaredValue)
+        ? docSummary.totalDeclaredValue
+        : undefined),
+  };
+  if (Object.values(meta).every((v) => !v)) return envelope;
 
   return {
     ...envelope,
