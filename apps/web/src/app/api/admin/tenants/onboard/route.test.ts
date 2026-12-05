@@ -146,7 +146,7 @@ describe('POST /api/admin/tenants/onboard', () => {
       'new@agency.ve',
       expect.objectContaining({
         data: expect.objectContaining({ full_name: 'Pedro' }),
-        redirectTo: 'https://tariffos.app/auth/callback?next=%2Fapp',
+        redirectTo: 'https://haforis.com/auth/callback?next=%2Fapp',
       }),
     );
     expect(mocks.recordAdminAudit).toHaveBeenCalledWith(

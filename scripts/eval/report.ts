@@ -55,7 +55,7 @@ function pad(value: string | number, width: number): string {
 export function printVisualReport(report: EvalReportPayload): void {
   const s = report.summary;
   console.log('\n==============================================================');
-  console.log(`  TariffOS Eval Report · ${report.mode.toUpperCase()} · ${report.countryCode}`);
+  console.log(`  Haforis Eval Report · ${report.mode.toUpperCase()} · ${report.countryCode}`);
   console.log('==============================================================');
   const casesLabel =
     report.selectedCases !== undefined && report.selectedCases !== report.totalCasesInFile

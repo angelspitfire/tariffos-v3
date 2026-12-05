@@ -21,7 +21,7 @@ describe('RootLayout & design tokens (Plan 1.1)', () => {
       ]),
     );
     const metadata = (layoutModule as { metadata?: { metadataBase?: URL } }).metadata;
-    expect(metadata?.metadataBase?.origin).toBe('https://tariffos.app');
+    expect(metadata?.metadataBase?.origin).toBe('https://haforis.com');
   });
 
   it('injects Google font CSS variables, renders skip link to #workspace-main, and removes selection:bg-blue-100', () => {

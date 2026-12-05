@@ -1,5 +1,5 @@
 const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1', '0.0.0.0']);
-const FALLBACK_PRODUCTION_ORIGIN = 'https://tariffos.app';
+const FALLBACK_PRODUCTION_ORIGIN = 'https://haforis.com';
 
 function normalizeOriginCandidate(raw: string | undefined): string | null {
   const trimmed = raw?.trim();

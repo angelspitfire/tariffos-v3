@@ -120,7 +120,7 @@ describe('eval report rendering and atomic publishing', () => {
       basePayload({ missCount: 18, sampleMisses: allMisses.slice(0, 15), allMisses }),
     );
 
-    expect(md).toContain('# TariffOS Eval Report (full-pipeline · VE\\|1)');
+    expect(md).toContain('# Haforis Eval Report (full-pipeline · VE\\|1)');
     expect(md).toContain("- **Modelo:** `model'v1 line2`");
 
     expect(md).toContain('| ID | Bloque | Etapa | En Pool | Esperado | Obtenido | Query |');

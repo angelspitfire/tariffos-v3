@@ -1,6 +1,6 @@
-# Stack y Arquitectura de TariffOS v3
+# Stack y Arquitectura de Haforis
 
-Resumen del stack tecnológico actual de **TariffOS v3** (verificado en [package.json](../../package.json), [apps/web/package.json](../../apps/web/package.json) y `packages/*`) y diagrama de conexión entre sus componentes.
+Resumen del stack tecnológico actual de **Haforis** (verificado en [package.json](../../package.json), [apps/web/package.json](../../apps/web/package.json) y `packages/*`) y diagrama de conexión entre sus componentes.
 
 ---
 
