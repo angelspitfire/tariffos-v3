@@ -73,8 +73,10 @@ export function enrichEnvelopeDocumentMeta(
     canvasComponents: envelope.canvasComponents.map((comp) => {
       if (comp.type !== 'batch_manifest') return comp;
       const existingTotal = isZeroDeclaredValue(comp.totalDeclaredValue) ? undefined : comp.totalDeclaredValue;
+      const isFilenameRef = Boolean(comp.documentReference && /\.(pdf|xlsx?|csv|docx?|png|jpe?g)$/i.test(comp.documentReference.trim()));
       return {
         ...comp,
+        documentReference: (isFilenameRef ? meta.documentReference : comp.documentReference) ?? meta.documentReference ?? comp.documentReference,
         documentDate: comp.documentDate ?? meta.documentDate,
         shipper: comp.shipper ?? meta.shipper,
         consignee: comp.consignee ?? meta.consignee,

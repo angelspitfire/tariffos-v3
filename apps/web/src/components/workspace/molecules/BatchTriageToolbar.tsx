@@ -51,8 +51,10 @@ export function BatchTriageToolbar({
   onExportPdf,
 }: BatchTriageToolbarProps) {
   const classifiedCount = totalCount - pendingCount;
+  const docRef = documentMeta?.documentReference?.trim();
+  const isRawFilename = Boolean(docRef && /\.(pdf|xlsx?|csv|docx?|png|jpe?g)$/i.test(docRef));
   const metaChips = [
-    documentMeta?.documentReference ? { label: 'Doc', value: documentMeta.documentReference } : null,
+    docRef && !isRawFilename ? { label: 'Factura / Ref', value: docRef } : null,
     documentMeta?.documentDate ? { label: 'Fecha', value: documentMeta.documentDate } : null,
     documentMeta?.consignee ? { label: 'Consignatario', value: documentMeta.consignee } : null,
     documentMeta?.shipper ? { label: 'Exportador', value: documentMeta.shipper } : null,
@@ -141,11 +143,11 @@ export function BatchTriageToolbar({
       </div>
 
       {metaChips.length > 0 ? (
-        <dl className="flex flex-wrap gap-x-4 gap-y-1.5 rounded-lg border border-border-hairline bg-surface-muted/50 px-3 py-2 text-xs">
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-border-hairline bg-surface-muted/50 px-3 py-2.5 text-xs sm:grid-cols-3 lg:grid-cols-5">
           {metaChips.map((chip) => (
-            <div key={chip.label} className="flex items-baseline gap-1.5">
-              <dt className="text-[11px] font-medium text-ink-muted">{chip.label}:</dt>
-              <dd className="font-medium text-ink-primary">{chip.value}</dd>
+            <div key={chip.label} className="min-w-0">
+              <dt className="text-[10px] font-medium tracking-wide text-ink-muted uppercase">{chip.label}</dt>
+              <dd className="truncate font-medium text-ink-primary" title={chip.value}>{chip.value}</dd>
             </div>
           ))}
         </dl>
