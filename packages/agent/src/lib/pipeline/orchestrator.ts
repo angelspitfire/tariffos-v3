@@ -9,6 +9,14 @@ import {
   buildTier2Payload, rescueCandidatesWithQueryRewrite, runTier2WithVerification,
 } from './orchestrator-tier2.js';
 import { runMerceologySufficiencyGate } from '../merceology-gate/hitl-payload.js';
+import {
+  applySaSectionBoost,
+  buildDecisionTelemetry,
+  buildOgaPreventiveFlag,
+  shouldBlockTier1ForOga,
+  shouldBypassMerceologyLlm,
+  shouldSkipQueryRewrite,
+} from './jev-routing.js';
 import { runItemPreTriage } from './pre-gate.js';
 import { auditTariffAgainstOfficialSchedule } from './tariff-validator.js';
 import {
@@ -47,35 +55,23 @@ async function classifyUniqueItem(
     return buildProhibitedPayload(item, preGate.flag, preGate.confidence);
   }
 
-  const groundingDecision = preGate.groundingNeed
-    ? preGate.groundingNeed === 'skip' && !options.deepMode
-      ? ('skipped_by_decision' as const)
-      : ('triggered_by_decision' as const)
-    : ('heuristic_fallback' as const);
+  const rankedCandidates = applySaSectionBoost(candidates, preGate);
+  const merceologyBypassed = Boolean(ports.evaluateMerceologyGate) && shouldBypassMerceologyLlm(preGate);
+  const ogaFlag = buildOgaPreventiveFlag(preGate);
+  const decisionTelemetry = buildDecisionTelemetry(preGate, options, merceologyBypassed);
+  const rgiComplexityRoute = decisionTelemetry?.rgiComplexityRoute ?? (options.deepMode ? 'explicit_deep' : 'standard_fast');
 
-  const rgiComplexityRoute = options.deepMode
-    ? ('explicit_deep' as const)
-    : preGate.rgiComplexity === 'ambiguous_notes' || preGate.rgiComplexity === 'multi_component_kit'
-      ? ('deep_escalated' as const)
-      : ('standard_fast' as const);
-
-  const decisionTelemetry = preGate.providerName
-    ? {
-        provider: preGate.providerName,
-        latencyMs: preGate.latencyMs,
-        groundingDecision,
-        rgiComplexityRoute,
-      }
-    : undefined;
-
-  const withTelemetry = (payload: ClassificationLinePayload): ClassificationLinePayload =>
-    decisionTelemetry ? { ...payload, decisionTelemetry } : payload;
+  const decoratePayload = (payload: ClassificationLinePayload): ClassificationLinePayload => ({
+    ...payload,
+    ...(ogaFlag ? { flags: [...payload.flags, ogaFlag] } : {}),
+    ...(decisionTelemetry ? { decisionTelemetry } : {}),
+  });
 
   if (precedent?.approvedByBroker) {
     const verified = await ports.verifyHsCode(options.countryCode, precedent.hsCode);
     const audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: precedent.hsCode }, verified);
     if (verified && audit.codeDigitsMatch) {
-      return withTelemetry(buildTier0Payload(item, precedent, verified, audit, options.countryCode));
+      return decoratePayload(buildTier0Payload(item, precedent, verified, audit, options.countryCode));
     }
   }
 
@@ -83,27 +79,29 @@ async function classifyUniqueItem(
   const pendingMerceology = await runMerceologySufficiencyGate(
     item,
     item.description,
-    candidates,
-    ports.evaluateMerceologyGate,
+    rankedCandidates,
+    merceologyBypassed ? undefined : ports.evaluateMerceologyGate,
   );
-  if (pendingMerceology) return withTelemetry(pendingMerceology);
+  if (pendingMerceology) return decoratePayload(pendingMerceology);
 
-  const topCandidate = candidates[0];
-  if (topCandidate && canUseTier1FastPath(candidates)) {
+  const topCandidate = rankedCandidates[0];
+  if (topCandidate && !shouldBlockTier1ForOga(preGate) && canUseTier1FastPath(rankedCandidates)) {
     const verified = await ports.verifyHsCode(options.countryCode, topCandidate.hsCode);
     const audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: topCandidate.hsCode }, verified);
     if (verified && audit.codeDigitsMatch) {
-      return withTelemetry(buildTier1Payload(item, topCandidate, verified, audit, options.countryCode));
+      return decoratePayload(buildTier1Payload(item, topCandidate, verified, audit, options.countryCode));
     }
   }
 
   // 4. Optional SA Query Rewrite rescue when initial retrieval has low confidence (brands / English jargon)
-  const effectiveCandidates = await rescueCandidatesWithQueryRewrite(
-    item,
-    candidates,
-    ports,
-    options.countryCode,
-  );
+  const effectiveCandidates = shouldSkipQueryRewrite(preGate, rankedCandidates)
+    ? rankedCandidates
+    : await rescueCandidatesWithQueryRewrite(
+        item,
+        rankedCandidates,
+        ports,
+        options.countryCode,
+      );
 
   // 4b. Optional Web Grounding (governed by Decision Model when available, else heuristic)
   let webContext: string | undefined;
@@ -143,7 +141,7 @@ async function classifyUniqueItem(
     options: effectiveOptions,
   });
 
-  return withTelemetry(
+  return decoratePayload(
     buildTier2Payload({
       item,
       rgi,

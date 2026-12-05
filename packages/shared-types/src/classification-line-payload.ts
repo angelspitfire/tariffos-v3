@@ -140,6 +140,9 @@ export const ClassificationLinePayloadSchema = z.object({
         'heuristic_fallback',
       ]),
       rgiComplexityRoute: z.enum(['standard_fast', 'deep_escalated', 'explicit_deep']),
+      saSectionHint: z.string().optional(),
+      likelyOgaDomain: z.string().optional(),
+      merceologyBypassed: z.boolean().optional(),
     })
     .optional(),
 });

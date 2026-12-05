@@ -139,6 +139,46 @@ describe('classifyInvoiceBatch', () => {
     });
   });
 
+  it('bypasses heavy Merceology LLM when Jev confirms sufficient_for_rgi and blocks Tier 1 Fast-Path for OGA domain', async () => {
+    const decisionProvider: DecisionProvider = {
+      name: 'typesafe-jev',
+      classifyChoice: vi.fn(),
+      classifyMultiChoice: vi.fn().mockResolvedValue({
+        compliance: { choice: 'allowed', confidence: 0.99 },
+        groundingNeed: { choice: 'skip', confidence: 0.95 },
+        rgiComplexity: { choice: 'standard_fast', confidence: 0.92 },
+        merceologySufficiency: { choice: 'sufficient_for_rgi', confidence: 0.94 },
+        saSectionHint: { choice: 'machinery_84_85', confidence: 0.96 },
+        likelyOgaDomain: { choice: 'telecom_conatel', confidence: 0.91 },
+      }),
+    };
+    const evaluateMerceologyGate = vi.fn();
+    const highScoreCandidate: TariffCandidateRecord = {
+      ...LAPTOP_TARIFF,
+      score: 0.95,
+    };
+    const ports = createBasePorts({
+      decisionProvider,
+      evaluateMerceologyGate,
+      searchTariffCandidates: vi.fn().mockResolvedValue([highScoreCandidate]),
+    });
+
+    const result = await classifyInvoiceBatch(
+      [{ lineId: 'L1', description: 'Router Wi-Fi 6E Cisco Meraki MR46', originCountry: 'CN', cifValue: 800 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(evaluateMerceologyGate).not.toHaveBeenCalled();
+    expect(result.lines[0]?.tierUsed).toBe('tier2_rgi');
+    expect(result.lines[0]?.flags.some((f) => f.title.includes('CONATEL'))).toBe(true);
+    expect(result.lines[0]?.decisionTelemetry).toMatchObject({
+      saSectionHint: 'machinery_84_85',
+      likelyOgaDomain: 'telecom_conatel',
+      merceologyBypassed: true,
+    });
+  });
+
   it('deduplicates identical invoice lines and computes deterministic duties per line CIF', async () => {
     const ports = createBasePorts();
 
