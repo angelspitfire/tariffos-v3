@@ -14,6 +14,17 @@ interface RateRecord {
   fetchedAt?: string;
 }
 
+type RatesResponsePayload = {
+  rates?: RateRecord[] | Partial<Record<'USD/VES' | 'EUR/VES', RateRecord>>;
+  history?: RateRecord[];
+};
+
+function normalizeRatesList(rates: RatesResponsePayload['rates']): RateRecord[] {
+  if (!rates) return [];
+  if (Array.isArray(rates)) return rates;
+  return Object.values(rates).filter((item): item is RateRecord => Boolean(item));
+}
+
 export function BcvRatesAdminPanel() {
   const [rates, setRates] = useState<RateRecord[]>([]);
   const [history, setHistory] = useState<RateRecord[]>([]);
@@ -28,11 +39,11 @@ export function BcvRatesAdminPanel() {
   const loadRates = useCallback(async () => {
     setLoading(true);
     try {
-      const json = await adminFetchJson<{ rates?: RateRecord[]; history?: RateRecord[] }>(
+      const json = await adminFetchJson<RatesResponsePayload>(
         '/api/admin/exchange-rates/sync',
       );
-      setRates(json.rates ?? []);
-      setHistory(json.history ?? []);
+      setRates(normalizeRatesList(json.rates));
+      setHistory(Array.isArray(json.history) ? json.history : []);
     } catch (err) {
       setMessage({
         tone: 'error',
@@ -130,7 +141,7 @@ export function BcvRatesAdminPanel() {
               <div key={code} className="rounded-lg border border-border-hairline bg-surface-subtle p-3">
                 <div className="text-[11px] font-semibold text-ink-muted">{code}</div>
                 <div className="text-lg font-mono font-bold text-ink-primary">
-                  {current ? `Bs. ${current.rate.toFixed(4)}` : 'Sin registro'}
+                  {current ? `Bs. ${Number(current.rate).toFixed(4)}` : 'Sin registro'}
                 </div>
                 <div className="text-[11px] text-ink-subtle">
                   {current ? `Fecha valor ${current.valueDate} · ${current.source}` : 'Ejecuta una sincronización'}
@@ -165,7 +176,7 @@ export function BcvRatesAdminPanel() {
           {withStableKeys(history.slice(0, 5), (row) => row.id ?? `${row.pair}-${row.valueDate}-${row.source}`).map(({ item: row, key }) => (
             <div key={key} className="flex justify-between text-ink-muted font-mono text-[11px]">
               <span>{row.pair} · {row.valueDate} ({row.source})</span>
-              <span className="text-ink-primary font-semibold">Bs. {row.rate.toFixed(4)}</span>
+              <span className="text-ink-primary font-semibold">Bs. {Number(row.rate).toFixed(4)}</span>
             </div>
           ))}
         </div>
