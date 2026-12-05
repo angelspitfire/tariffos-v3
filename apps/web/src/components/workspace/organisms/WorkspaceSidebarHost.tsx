@@ -1,12 +1,14 @@
 'use client';
 
 import { memo, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
 import { ThreadSidebar } from './ThreadSidebar';
 
 /** Renders the persistent desktop sidebar (expanded or rail) and the mobile slide-over drawer. */
 export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
+  const router = useRouter();
   const s = useWorkspaceSession();
   const reduceMotion = useReducedMotion();
   const closeMobile = () => s.setMobileDrawerOpen(false);
@@ -35,7 +37,7 @@ export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
     skuCount: s.skuPrecedents.length,
     dashboardActive: s.analyticsOpen,
     onDeleteThread: s.onDeleteThread,
-    onOpenSettings: () => s.setSettingsModalOpen(true),
+    onOpenSettings: () => router.push('/app/settings'),
     onChangeApprovalMode: s.onChangeApprovalMode,
     onSearchRemote: s.onSearchRemote,
   };

@@ -3,6 +3,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import type { Metadata, Viewport } from 'next';
 import { DM_Sans, Inter, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { InlineScript } from '@/components/shared/InlineScript';
 import { MotionProvider } from '@/components/shared/MotionProvider';
 import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/theme-storage';
 
@@ -54,7 +55,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es" suppressHydrationWarning className={`${dmSans.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+        <InlineScript html={THEME_BOOTSTRAP_SCRIPT} />
       </head>
       <body className="bg-surface-app font-sans text-ink-primary antialiased">
         <a
