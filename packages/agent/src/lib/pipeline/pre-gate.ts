@@ -171,14 +171,20 @@ export async function runItemPreTriage(
       category: picked,
       confidence,
       flag: blocked ? buildBlockedFlag(picked, confidence) : null,
-      groundingNeed: groundingChoice && groundingChoice in GROUNDING_NEED_CATEGORIES ? groundingChoice : undefined,
-      rgiComplexity: complexityChoice && complexityChoice in RGI_COMPLEXITY_CATEGORIES ? complexityChoice : undefined,
+      groundingNeed:
+        groundingChoice && Object.hasOwn(GROUNDING_NEED_CATEGORIES, groundingChoice) ? groundingChoice : undefined,
+      rgiComplexity:
+        complexityChoice && Object.hasOwn(RGI_COMPLEXITY_CATEGORIES, complexityChoice) ? complexityChoice : undefined,
       merceologySufficiency:
-        merceologyChoice && merceologyChoice in MERCEOLOGY_SUFFICIENCY_CATEGORIES ? merceologyChoice : undefined,
+        merceologyChoice && Object.hasOwn(MERCEOLOGY_SUFFICIENCY_CATEGORIES, merceologyChoice)
+          ? merceologyChoice
+          : undefined,
       merceologyConfidence: answers.merceologySufficiency?.confidence,
-      saSectionHint: saSectionChoice && saSectionChoice in SA_SECTION_HINT_CATEGORIES ? saSectionChoice : undefined,
+      saSectionHint:
+        saSectionChoice && Object.hasOwn(SA_SECTION_HINT_CATEGORIES, saSectionChoice) ? saSectionChoice : undefined,
       saSectionConfidence: answers.saSectionHint?.confidence,
-      likelyOgaDomain: ogaChoice && ogaChoice in LIKELY_OGA_DOMAIN_CATEGORIES ? ogaChoice : undefined,
+      likelyOgaDomain:
+        ogaChoice && Object.hasOwn(LIKELY_OGA_DOMAIN_CATEGORIES, ogaChoice) ? ogaChoice : undefined,
       ogaConfidence: answers.likelyOgaDomain?.confidence,
       providerName: provider.name,
       latencyMs: Date.now() - startedAt,
