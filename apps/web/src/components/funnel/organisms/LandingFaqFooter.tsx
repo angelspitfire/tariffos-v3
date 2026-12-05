@@ -6,7 +6,6 @@ import {
   type LandingEditionConfig,
 } from '@/lib/funnel/country-landings';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
-import { BrandMark } from '../atoms/BrandMark';
 import { BrandSealIcon } from '../atoms/BrandSealIcon';
 import { CountryEditionSwitcher } from '../molecules/CountryEditionSwitcher';
 
@@ -90,9 +89,9 @@ export function LandingFaqFooter({
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pt-2">
             <div className="md:col-span-6 space-y-2.5">
-              <div className="inline-flex flex-wrap items-center gap-3">
-                <BrandMark showBadge badgeText={config.footerTag} size="md" />
-              </div>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-border-subtle font-mono text-[10px] text-ink-muted">
+                {config.footerTag}
+              </span>
               <p className="text-sm text-ink-secondary max-w-sm leading-relaxed">
                 Inteligencia normativa para el comercio exterior. Clasificación arancelaria auditable con sustento RGI 1 a 6.
               </p>
