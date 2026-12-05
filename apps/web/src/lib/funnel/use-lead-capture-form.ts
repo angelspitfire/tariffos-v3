@@ -139,9 +139,22 @@ export function useLeadCaptureForm(defaultCountry = 'VE', landingPath = '/') {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const formEl = e.currentTarget instanceof HTMLFormElement ? e.currentTarget : null;
     const errors = validateLeadForm(values);
     setFieldErrors(errors);
-    if (hasLeadFormErrors(errors)) return;
+    if (hasLeadFormErrors(errors)) {
+      if (formEl) {
+        const firstErrorKey = (['name', 'company', 'email', 'phone', 'notes'] as const).find(
+          (key) => Boolean(errors[key]),
+        );
+        if (firstErrorKey) {
+          formEl.querySelector<HTMLElement>(`[name="${firstErrorKey}"]`)?.focus();
+        } else if (errors.intents) {
+          formEl.querySelector<HTMLElement>('input[type="checkbox"]')?.focus();
+        }
+      }
+      return;
+    }
     setSubmitting(true);
     setServerError(null);
     const result = await submitLeadRequest({ values, defaultCountry, landingPath, showEnterpriseFields });
