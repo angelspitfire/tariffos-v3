@@ -152,13 +152,15 @@ export function createInMemoryCatalogHandlers(): Pick<
         const plan = findOfflinePlan(t.planId);
         const limit = t.billingLimit > 0 ? t.billingLimit : 100;
         const percentUsed = Math.round((t.usedThisMonth / limit) * 100);
+        const estimatedCostUsd = estimateTokenCostUsd(null, t.inputTokensThisMonth, t.outputTokensThisMonth);
         return {
           tenantId: t.id, tenantName: t.name, ownerEmail: t.ownerEmail,
           planName: plan?.displayName ?? t.planId ?? 'Sin plan', billingStatus: t.billingStatus,
           used: t.usedThisMonth, limit, percentUsed, nearLimit: percentUsed >= 80,
           inputTokens: t.inputTokensThisMonth, outputTokens: t.outputTokensThisMonth,
           avgTokensPerClassification: computeAvgTokensPerClassification(t.inputTokensThisMonth, t.outputTokensThisMonth, t.usedThisMonth),
-          estimatedCostUsd: estimateTokenCostUsd(null, t.inputTokensThisMonth, t.outputTokensThisMonth),
+          estimatedCostUsd,
+          avgCostPerClassificationUsd: t.usedThisMonth > 0 ? Number((estimatedCostUsd / t.usedThisMonth).toFixed(6)) : 0,
           activeBatchJobs: t.activeBatchJobs, failedBatchJobs: t.failedBatchJobs,
         };
       }).sort((a, b) => b.percentUsed - a.percentUsed);

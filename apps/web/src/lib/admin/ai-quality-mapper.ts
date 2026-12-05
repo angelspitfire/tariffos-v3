@@ -3,6 +3,7 @@ import type {
   AdminAiQualityArtifactSummary,
   AdminAiQualityModelStat,
 } from '@tariffos/shared-types';
+import { estimateTokenCostUsd } from '@tariffos/runtime';
 
 export interface RawDecisionArtifactRow {
   id: string;
@@ -42,6 +43,17 @@ export function mapArtifactToSummary(row: RawDecisionArtifactRow): AdminAiQualit
   const sustento = asRecord(row.sustento);
   const decision = asRecord(row.finalDecision);
   const flags = Array.isArray(sustento.flags) ? sustento.flags : [];
+  const modelUsed = asString(meta.modelUsed, 'unknown');
+  const tokenUsage = asRecord(meta.tokenUsage);
+  const inputTokens = Math.max(0, Math.round(asNumber(tokenUsage.inputTokens, 0)));
+  const outputTokens = Math.max(0, Math.round(asNumber(tokenUsage.outputTokens, 0)));
+  const rawCost = asNumber(meta.estimatedCostUsd, -1);
+  const estimatedCostUsd =
+    rawCost >= 0
+      ? rawCost
+      : inputTokens > 0 || outputTokens > 0
+        ? estimateTokenCostUsd(modelUsed, inputTokens, outputTokens)
+        : 0;
 
   return {
     id: row.id,
@@ -51,13 +63,16 @@ export function mapArtifactToSummary(row: RawDecisionArtifactRow): AdminAiQualit
     query: asString(prompt.query) || asString(retrieval.query) || 'Sin descripción',
     hsCode: asString(decision.hsCode, 'N/A'),
     officialDescription: asString(decision.officialDescription),
-    modelUsed: asString(meta.modelUsed, 'unknown'),
+    modelUsed,
     provider: asString(meta.provider, 'env'),
     tierUsed: asString(retrieval.tierUsed, 'unknown'),
     confidencePct: Math.round(asNumber(scores.confidencePct, 0)),
     confidenceLevel: asString(scores.confidenceLevel, 'Medio'),
     verifiedAgainstDb: Boolean(meta.verifiedAgainstDb),
     flagCount: flags.length,
+    inputTokens,
+    outputTokens,
+    estimatedCostUsd,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -81,7 +96,7 @@ export function aggregateModelStats(
 ): AdminAiQualityModelStat[] {
   const buckets = new Map<
     string,
-    { model: string; provider: string; count: number; confSum: number; verified: number }
+    { model: string; provider: string; count: number; confSum: number; verified: number; costSum: number }
   >();
 
   for (const item of items) {
@@ -92,9 +107,11 @@ export function aggregateModelStats(
       count: 0,
       confSum: 0,
       verified: 0,
+      costSum: 0,
     };
     existing.count += 1;
     existing.confSum += item.confidencePct;
+    existing.costSum += item.estimatedCostUsd;
     if (item.verifiedAgainstDb) existing.verified += 1;
     buckets.set(key, existing);
   }
@@ -106,6 +123,8 @@ export function aggregateModelStats(
       count: b.count,
       avgConfidencePct: b.count > 0 ? Math.round(b.confSum / b.count) : 0,
       verifiedRatePct: b.count > 0 ? Math.round((b.verified / b.count) * 100) : 0,
+      totalCostUsd: Number(b.costSum.toFixed(6)),
+      avgCostUsd: b.count > 0 ? Number((b.costSum / b.count).toFixed(6)) : 0,
     }))
     .sort((a, b) => b.count - a.count);
 }
@@ -130,6 +149,9 @@ export function createOfflineDecisionArtifacts(): AdminAiQualityArtifactDetail[]
       confidenceLevel: 'Alto',
       verifiedAgainstDb: true,
       flagCount: 0,
+      inputTokens: 3800,
+      outputTokens: 920,
+      estimatedCostUsd: 0.001002,
       createdAt: now,
       retrievalTrace: { query: 'Motor eléctrico trifásico 5 HP', tierUsed: 'tier2_rgi_llm' },
       promptSnapshot: { query: 'Motor eléctrico trifásico industrial 5 HP 220V 60Hz' },
@@ -137,6 +159,8 @@ export function createOfflineDecisionArtifacts(): AdminAiQualityArtifactDetail[]
         modelUsed: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
         provider: 'nvidia',
         verifiedAgainstDb: true,
+        tokenUsage: { inputTokens: 3800, outputTokens: 920 },
+        estimatedCostUsd: 0.001002,
       },
       rerankingScores: { confidencePct: 94, confidenceLevel: 'Alto' },
       sustento: {
