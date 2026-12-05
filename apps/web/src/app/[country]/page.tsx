@@ -1,15 +1,15 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { LandingPageTemplate } from '@/components/funnel/templates/LandingPageTemplate';
-import { isCountrySwitcherFlagEnabled } from '@/lib/flags';
 import {
   buildLandingMetadata,
   COUNTRY_LANDINGS_BY_SLUG,
   getCountryLandingBySlug,
 } from '@/lib/funnel/country-landings';
 import { loadPublicPlans } from '@/lib/funnel/public-plans';
+import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export function generateStaticParams() {
   return Object.keys(COUNTRY_LANDINGS_BY_SLUG).map((country) => ({ country }));
@@ -39,10 +39,8 @@ export default async function CountryLandingPage({
     notFound();
   }
 
-  const [plans, showCountrySwitcher] = await Promise.all([
-    loadPublicPlans(),
-    isCountrySwitcherFlagEnabled(),
-  ]);
+  const plans = await loadPublicPlans();
+  const showCountrySwitcher = isCountrySwitcherEnabled();
   return (
     <LandingPageTemplate
       plans={plans}

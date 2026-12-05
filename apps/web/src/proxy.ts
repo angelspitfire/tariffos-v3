@@ -7,7 +7,7 @@ export async function proxy(request: NextRequest) {
   const cloudMode = isCloudModeEnabled();
   const { pathname, search } = request.nextUrl;
 
-  if (!cloudMode) {
+  if (!cloudMode || !isProtectedPath(pathname)) {
     return NextResponse.next();
   }
 

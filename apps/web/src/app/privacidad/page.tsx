@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, FileCheck2, Lock, Server, ShieldCheck } from 'lucide-react';
 import { PublicMarketingShell } from '@/components/funnel/organisms/PublicMarketingShell';
-import { isCountrySwitcherFlagEnabled } from '@/lib/flags';
+import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
+
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: 'Seguridad y Privacidad de Datos — TariffOS',
@@ -33,8 +35,8 @@ const PILLARS = [
   },
 ] as const;
 
-export default async function PrivacySecurityPage() {
-  const showCountrySwitcher = await isCountrySwitcherFlagEnabled();
+export default function PrivacySecurityPage() {
+  const showCountrySwitcher = isCountrySwitcherEnabled();
   return (
     <PublicMarketingShell showCountrySwitcher={showCountrySwitcher}>
       <section className="py-14 sm:py-20">
