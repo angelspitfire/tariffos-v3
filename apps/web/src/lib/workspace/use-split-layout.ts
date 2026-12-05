@@ -1,23 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { UserProfileSettings } from '@tariffos/shared-types';
 
 const MIN_CHAT_PCT = 32;
 const MAX_CHAT_PCT = 68;
 const KEYBOARD_STEP_PCT = 4;
-const WIDE_VIEWPORT_PX = 1280;
-
-const subscribeViewport = (listener: () => void) => {
-  if (typeof window === 'undefined') return () => {};
-  window.addEventListener('resize', listener);
-  return () => window.removeEventListener('resize', listener);
-};
-
-const getWideViewportSnapshot = () =>
-  typeof window === 'undefined' ? true : window.innerWidth >= WIDE_VIEWPORT_PX;
-
-const getWideViewportServerSnapshot = () => true;
 
 /** Manages responsive sidebar, split-pane resizing, theme toggle, and workspace modals. */
 export function useWorkspaceShellLayout(params: {
@@ -56,13 +44,8 @@ export function useWorkspaceShellLayout(params: {
   );
 
   const showCanvas = params.hasCanvas && !canvasDismissed;
-  const isWideViewport = useSyncExternalStore(
-    subscribeViewport,
-    getWideViewportSnapshot,
-    getWideViewportServerSnapshot,
-  );
-  const sidebarContextKey = `${canvasContextKey}:${showCanvas ? 'c1' : 'c0'}:${isWideViewport ? 'w' : 'n'}`;
-  const defaultSidebarOpen = !(showCanvas && !isWideViewport);
+  const sidebarContextKey = `${canvasContextKey}:${showCanvas ? 'c1' : 'c0'}:${canvasFullscreen ? 'f1' : 'f0'}`;
+  const defaultSidebarOpen = !showCanvas && !canvasFullscreen;
   const [sidebarState, setSidebarState] = useState<{ key: string; value: boolean } | null>(null);
   const sidebarOpen =
     sidebarState?.key === sidebarContextKey ? sidebarState.value : defaultSidebarOpen;
