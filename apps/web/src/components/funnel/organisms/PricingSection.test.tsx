@@ -94,4 +94,33 @@ describe('PricingSection', () => {
     await user.click(screen.getByRole('button', { name: /Empezar con Prueba Gratis/i }));
     expect(mockPush).toHaveBeenCalledWith('/onboarding?plan=trial&cycle=monthly');
   });
+
+  it('keeps self-service annualOnly plans in the grid rather than routing them through CorporatePlanBanner', async () => {
+    const user = userEvent.setup();
+    const annualOnlyPlan = {
+      ...SAAS_PLANS[1],
+      planId: 'anual-pro',
+      name: 'Agencia Anual',
+      monthlyPriceUsd: 0,
+      annualPriceUsd: 2400,
+      annualOnly: true,
+      sortOrder: 3,
+    };
+    const plansWithFive = [
+      { ...ONBOARDING_TRIAL_PLAN, remainingTrialSeats: 5 },
+      SAAS_PLANS[0],
+      SAAS_PLANS[1],
+      annualOnlyPlan,
+      SAAS_PLANS[2],
+    ];
+
+    render(<PricingSection plans={plansWithFive} />);
+
+    expect(screen.getByText('Agencia Anual')).toBeInTheDocument();
+    expect(screen.getByText('$2,400')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Contactar/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Elegir Agencia Anual/i }));
+    expect(mockPush).toHaveBeenCalledWith('/onboarding?plan=anual-pro&cycle=annual');
+  });
 });

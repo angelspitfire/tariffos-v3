@@ -52,11 +52,21 @@ export function ExpressOnboardingCard({
   });
 
   const handleSwitchAccount = async () => {
-    clearMockSession();
+    w.setSubmitError(null);
     if (isCloud) {
-      const supabase = createSupabaseBrowserClient();
-      await supabase.auth.signOut().catch(() => null);
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const { error } = await supabase.auth.signOut({ scope: 'local' });
+        if (error) {
+          w.setSubmitError('No se pudo cerrar la sesión actual. Intenta nuevamente.');
+          return;
+        }
+      } catch {
+        w.setSubmitError('No se pudo cerrar la sesión actual. Intenta nuevamente.');
+        return;
+      }
     }
+    clearMockSession();
     router.push('/login');
     if (isCloud) router.refresh();
   };

@@ -2,6 +2,7 @@
 
 import { Building2, CheckCircle2, Globe } from 'lucide-react';
 import type { SubscriptionBillingCycle, SubscriptionPlanConfig } from '@tariffos/shared-types';
+import { isPlanCustomPricing } from '@/lib/funnel/plan-pricing';
 import { OnboardingPlanPicker } from './OnboardingPlanPicker';
 
 export interface OnboardingStationSummary {
@@ -41,11 +42,14 @@ export function OnboardingStepPlan({
   onSelectPlan,
 }: OnboardingStepPlanProps) {
   if (!showPlanPicker && matchedPlan) {
-    const priceLabel = isOneTime
-      ? `$${matchedPlan.monthlyPriceUsd} · Pago único`
-      : isPaidPlan
-        ? `$${effectiveCycle === 'annual' ? matchedPlan.annualPriceUsd : matchedPlan.monthlyPriceUsd}/${effectiveCycle === 'annual' ? 'año' : 'mes'}`
-        : 'Gratis';
+    const isCustom = isPlanCustomPricing(matchedPlan);
+    const priceLabel = isCustom
+      ? 'A medida'
+      : isOneTime
+        ? `$${matchedPlan.monthlyPriceUsd} · Pago único`
+        : isPaidPlan
+          ? `$${effectiveCycle === 'annual' ? matchedPlan.annualPriceUsd : matchedPlan.monthlyPriceUsd}/${effectiveCycle === 'annual' ? 'año' : 'mes'}`
+          : 'Gratis';
 
     return (
       <div className="space-y-3">
@@ -66,7 +70,10 @@ export function OnboardingStepPlan({
             </button>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pl-6 text-[11px] text-ink-secondary">
-            <span>{matchedPlan.monthlyQuota.toLocaleString('en-US')} clasificaciones / mes</span>
+            <span>
+              {matchedPlan.monthlyQuota.toLocaleString('en-US')} clasificaciones
+              {isOneTime || (!isPaidPlan && !isCustom) ? '' : ' / mes'}
+            </span>
             <span className="font-mono font-semibold text-accent-ink tabular-nums">{priceLabel}</span>
           </div>
         </div>
@@ -93,12 +100,22 @@ export function OnboardingStepPlan({
   }
 
   return (
-    <OnboardingPlanPicker
-      plans={plans}
-      selectedPlanId={selectedPlanId}
-      billingCycle={billingCycle}
-      onChangeCycle={onChangeCycle}
-      onSelect={onSelectPlan}
-    />
+    <div className="space-y-3">
+      {selectedPlanId === 'trial' && !matchedPlan ? (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-300/70 bg-amber-50/70 px-3.5 py-2.5 text-xs font-medium text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/35 dark:text-amber-200"
+        >
+          Los cupos de Prueba Gratis se agotaron por ahora. Selecciona otro plan para continuar.
+        </div>
+      ) : null}
+      <OnboardingPlanPicker
+        plans={plans}
+        selectedPlanId={selectedPlanId}
+        billingCycle={billingCycle}
+        onChangeCycle={onChangeCycle}
+        onSelect={onSelectPlan}
+      />
+    </div>
   );
 }

@@ -164,6 +164,16 @@ export function LoginCard({ cloudMode, googleOAuthEnabled, initialMode = 'signin
     }
   };
 
+  const handlePasswordChange = (value: string) => {
+    setPassword(value);
+    if (error) setError(null);
+  };
+
+  const handleConfirmPasswordChange = (value: string) => {
+    setConfirmPassword(value);
+    if (error) setError(null);
+  };
+
   const handlePasswordUpdate = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -200,8 +210,8 @@ export function LoginCard({ cloudMode, googleOAuthEnabled, initialMode = 'signin
             confirmPassword={confirmPassword}
             isLoading={isLoading}
             error={error}
-            onPasswordChange={setPassword}
-            onConfirmPasswordChange={setConfirmPassword}
+            onPasswordChange={handlePasswordChange}
+            onConfirmPasswordChange={handleConfirmPasswordChange}
             onSubmit={handlePasswordUpdate}
             onBackToSignIn={() => { setIsResetMode(false); setError(null); setPassword(''); setConfirmPassword(''); }}
           />
@@ -241,8 +251,8 @@ export function LoginCard({ cloudMode, googleOAuthEnabled, initialMode = 'signin
             <LoginEmailForm
               tab={tab} fullName={fullName} email={email} password={password} confirmPassword={confirmPassword}
               isLoading={isLoading} error={error} info={info} showResendConfirmation={canResendConfirmation}
-              onFullNameChange={setFullName} onEmailChange={setEmail} onPasswordChange={setPassword}
-              onConfirmPasswordChange={setConfirmPassword} onSubmit={handleEmailSubmit}
+              onFullNameChange={setFullName} onEmailChange={setEmail} onPasswordChange={handlePasswordChange}
+              onConfirmPasswordChange={handleConfirmPasswordChange} onSubmit={handleEmailSubmit}
               onPasswordReset={handlePasswordReset} onResendConfirmation={handleResendConfirmation}
             />
           </>

@@ -31,6 +31,7 @@ export async function GET(request: Request) {
   const tokenHash = searchParams.get('token_hash');
   const otpType = searchParams.get('type');
   const next = resolveSafeNext(searchParams.get('next')) ?? '/app';
+  const isRecovery = otpType === 'recovery' || next.startsWith('/login?mode=reset');
 
   if (code) {
     const supabase = await createSupabaseServerClient();
@@ -41,8 +42,11 @@ export async function GET(request: Request) {
             userId: data.user.id,
             userEmail: data.user.email ?? null,
             nextPath: next,
+            isRecovery,
           })
-        : next;
+        : isRecovery
+          ? '/login?mode=reset'
+          : next;
       return buildUncachedRedirect(`${publicOrigin}${target}`);
     }
   } else if (tokenHash && isEmailOtpType(otpType)) {
@@ -57,8 +61,11 @@ export async function GET(request: Request) {
             userId: data.user.id,
             userEmail: data.user.email ?? null,
             nextPath: next,
+            isRecovery,
           })
-        : next;
+        : isRecovery
+          ? '/login?mode=reset'
+          : next;
       return buildUncachedRedirect(`${publicOrigin}${target}`);
     }
   }

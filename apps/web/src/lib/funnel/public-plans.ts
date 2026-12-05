@@ -140,7 +140,7 @@ export async function loadPublicPlans(): Promise<SubscriptionPlanConfig[]> {
           }),
         });
       }
-      const sorted = mapped.length === 0 ? [...SAAS_PLANS] : mapped.sort((a, b) => a.sortOrder - b.sortOrder);
+      const sorted = rows.length === 0 ? [...SAAS_PLANS] : mapped.sort((a, b) => a.sortOrder - b.sortOrder);
       if (globalForPublicPlans.__tariffosPublicPlansInFlight === fetchPromise) {
         globalForPublicPlans.__tariffosPublicPlansCache = {
           plans: sorted,

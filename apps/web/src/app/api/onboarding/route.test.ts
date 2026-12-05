@@ -9,12 +9,19 @@ const mocks = vi.hoisted(() => ({
   planUpsert: vi.fn(),
   tenantUpdate: vi.fn(),
   tenantCreate: vi.fn(),
+  tenantCount: vi.fn(),
   membershipCreate: vi.fn(),
   countryFindUnique: vi.fn(),
+  queryRaw: vi.fn(),
+  invalidatePublicPlansCache: vi.fn(),
 }));
 
 vi.mock('@/lib/supabase/server', () => ({
   getAuthenticatedUser: mocks.getAuthenticatedUser,
+}));
+
+vi.mock('@/lib/funnel/public-plans', () => ({
+  invalidatePublicPlansCache: mocks.invalidatePublicPlansCache,
 }));
 
 vi.mock('@tariffos/database', async (importOriginal) => {
@@ -24,8 +31,10 @@ vi.mock('@tariffos/database', async (importOriginal) => {
     userProfile: { upsert: mocks.userProfileUpsert },
     membership: { findFirst: mocks.membershipFindFirst, create: mocks.membershipCreate },
     plan: { findUnique: mocks.planFindUnique, upsert: mocks.planUpsert },
-    tenant: { update: mocks.tenantUpdate, create: mocks.tenantCreate },
+    tenant: { update: mocks.tenantUpdate, create: mocks.tenantCreate, count: mocks.tenantCount },
     country: { findUnique: mocks.countryFindUnique },
+    $queryRaw: mocks.queryRaw,
+    $transaction: async <T,>(fn: (tx: unknown) => Promise<T>) => fn(mockClient),
   };
   return {
     ...actual,
@@ -436,6 +445,7 @@ describe('POST /api/onboarding', () => {
       features: { isPublic: true, maxTrialSeats: 20 },
       _count: { tenants: 20 },
     });
+    mocks.tenantCount.mockResolvedValue(20);
 
     const req = new Request('http://localhost/api/onboarding', {
       method: 'POST',
@@ -450,5 +460,80 @@ describe('POST /api/onboarding', () => {
     const res = await POST(req);
     expect(res.status).toBe(409);
     expect(mocks.tenantCreate).not.toHaveBeenCalled();
+    expect(mocks.invalidatePublicPlansCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('invalidates public plans cache after attaching a tenant to a capped plan and locks seats inside transaction', async () => {
+    process.env.NEXT_PUBLIC_CLOUD_MODE = 'true';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
+
+    mocks.getAuthenticatedUser.mockResolvedValue({ id: 'usr-seat', email: 'seat@agencia.ve' });
+    mocks.platformAdminFindUnique.mockResolvedValue(null);
+    mocks.userProfileUpsert.mockResolvedValue({ id: 'usr-seat', fullName: 'Ana Cupo' });
+    mocks.membershipFindFirst.mockResolvedValue(null);
+    mocks.planFindUnique.mockResolvedValue({
+      id: 'plan-trial-id',
+      classificationLimit: 10,
+      features: { isPublic: true, maxTrialSeats: 20 },
+      _count: { tenants: 19 },
+    });
+    mocks.tenantCount.mockResolvedValue(19);
+    mocks.tenantCreate.mockResolvedValue({
+      id: 'ten-seat',
+      name: 'Cupo C.A.',
+      planId: 'plan-trial-id',
+      billingStatus: 'TRIALING',
+      isOnboarded: true,
+    });
+
+    const req = new Request('http://localhost/api/onboarding', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Ana Cupo',
+        companyName: 'Cupo C.A.',
+        selectedPlanId: 'trial',
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    expect(mocks.queryRaw).toHaveBeenCalledTimes(1);
+    expect(mocks.tenantCount).toHaveBeenCalledWith({ where: { planId: 'plan-trial-id' } });
+    expect(mocks.invalidatePublicPlansCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects concurrent final-seat claims when in-transaction count reaches maxTrialSeats even on non-trial capped plans', async () => {
+    process.env.NEXT_PUBLIC_CLOUD_MODE = 'true';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
+
+    mocks.getAuthenticatedUser.mockResolvedValue({ id: 'usr-race', email: 'race@agencia.ve' });
+    mocks.platformAdminFindUnique.mockResolvedValue(null);
+    mocks.userProfileUpsert.mockResolvedValue({ id: 'usr-race', fullName: 'Luis Race' });
+    mocks.membershipFindFirst.mockResolvedValue(null);
+    mocks.planFindUnique.mockResolvedValue({
+      id: 'plan-promo-id',
+      classificationLimit: 100,
+      features: { isPublic: true, maxTrialSeats: 5 },
+      _count: { tenants: 4 },
+    });
+    mocks.tenantCount.mockResolvedValue(5);
+
+    const req = new Request('http://localhost/api/onboarding', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Luis Race',
+        companyName: 'Race C.A.',
+        selectedPlanId: 'promo',
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(409);
+    expect(mocks.tenantCreate).not.toHaveBeenCalled();
+    expect(mocks.invalidatePublicPlansCache).toHaveBeenCalledTimes(1);
   });
 });

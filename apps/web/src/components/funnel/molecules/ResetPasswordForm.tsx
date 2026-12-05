@@ -30,6 +30,7 @@ export function ResetPasswordForm({
 }: ResetPasswordFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const inputType = showPassword ? 'text' : 'password';
+  const hasConfirmError = Boolean(error) && password !== confirmPassword;
 
   const visibilityToggle = (
     <button
@@ -66,6 +67,8 @@ export function ResetPasswordForm({
         leftIcon={<Lock className="h-4 w-4" />}
         value={confirmPassword}
         onChange={(e) => onConfirmPasswordChange(e.target.value)}
+        aria-invalid={hasConfirmError}
+        aria-describedby={hasConfirmError ? 'reset-form-error' : undefined}
         required
       />
 

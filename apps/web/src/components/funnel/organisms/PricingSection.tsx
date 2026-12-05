@@ -11,7 +11,6 @@ import {
 import { saveSelectedPlan } from '@/lib/funnel/funnel-storage';
 import { buildWhatsAppSupportUrl } from '@/lib/funnel/payment-methods';
 import {
-  isPlanAnnualOnly,
   isPlanCustomPricing,
 } from '@/lib/funnel/plan-pricing';
 import type { PlanRecommendation } from '@/lib/funnel/plan-recommender';
@@ -44,7 +43,7 @@ export function PricingSection({
 
   const shouldSplitCorporate = visiblePlans.length > 4;
   const corporateBannerPlan = shouldSplitCorporate
-    ? visiblePlans.find((p) => isPlanCustomPricing(p) || isPlanAnnualOnly(p))
+    ? visiblePlans.find((p) => isPlanCustomPricing(p))
     : undefined;
   const gridPlans = corporateBannerPlan
     ? visiblePlans.filter((p) => p.planId !== corporateBannerPlan.planId)

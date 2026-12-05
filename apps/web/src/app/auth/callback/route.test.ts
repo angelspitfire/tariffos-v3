@@ -86,7 +86,47 @@ describe('GET /auth/callback', () => {
       userId: 'd8620a44-5739-4ced-b1d0-3dd06313fb28',
       userEmail: 'angel.alberto.fernandez@gmail.com',
       nextPath: '/onboarding?plan=pilot&cycle=monthly',
+      isRecovery: false,
     });
     expect(res.headers.get('location')).toBe('https://tariffos.app/app');
+  });
+
+  it('marks recovery sessions on both code and token_hash paths so reset password takes precedence', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://tariffos.app');
+    mockExchangeCodeForSession.mockResolvedValueOnce({
+      data: { user: { id: 'usr-rec', email: 'rec@agencia.ve' } },
+      error: null,
+    });
+    mockResolvePostAuthCallbackRedirect.mockResolvedValue('/login?mode=reset');
+
+    const codeRes = await GET(
+      new Request(
+        'http://localhost:3000/auth/callback?code=rec-code&type=recovery&next=%2Flogin%3Fmode%3Dreset',
+      ),
+    );
+    expect(mockResolvePostAuthCallbackRedirect).toHaveBeenCalledWith({
+      userId: 'usr-rec',
+      userEmail: 'rec@agencia.ve',
+      nextPath: '/login?mode=reset',
+      isRecovery: true,
+    });
+    expect(codeRes.headers.get('location')).toBe('https://tariffos.app/login?mode=reset');
+
+    mockVerifyOtp.mockResolvedValueOnce({
+      data: { user: { id: 'usr-rec-2', email: 'rec2@agencia.ve' } },
+      error: null,
+    });
+    const otpRes = await GET(
+      new Request(
+        'http://localhost:3000/auth/callback?token_hash=th_rec&type=recovery&next=%2Fapp',
+      ),
+    );
+    expect(mockResolvePostAuthCallbackRedirect).toHaveBeenCalledWith({
+      userId: 'usr-rec-2',
+      userEmail: 'rec2@agencia.ve',
+      nextPath: '/app',
+      isRecovery: true,
+    });
+    expect(otpRes.headers.get('location')).toBe('https://tariffos.app/login?mode=reset');
   });
 });

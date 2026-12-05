@@ -290,4 +290,32 @@ describe('LoginCard', () => {
     expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'NuevaClave!2026' });
     expect(mockPush).toHaveBeenCalledWith('/app');
   });
+
+  it('exposes confirmation aria-invalid/aria-describedby on password mismatch and clears error when editing passwords', async () => {
+    const user = userEvent.setup();
+    mockSearchParams = new URLSearchParams('mode=reset');
+
+    render(<LoginCard cloudMode />);
+
+    const newInput = screen.getByLabelText(/^Nueva contraseña$/i);
+    const confirmInput = screen.getByLabelText(/Confirmar contraseña/i);
+
+    await user.type(newInput, 'NuevaClave!2026');
+    await user.type(confirmInput, 'OtraClave!2026');
+    await user.click(screen.getByRole('button', { name: /Guardar nueva contraseña/i }));
+
+    expect(screen.getByRole('alert')).toHaveAttribute('id', 'reset-form-error');
+    expect(confirmInput).toHaveAttribute('aria-invalid', 'true');
+    expect(confirmInput).toHaveAttribute('aria-describedby', 'reset-form-error');
+
+    // Re-submitting unchanged mismatch still fails
+    await user.click(screen.getByRole('button', { name: /Guardar nueva contraseña/i }));
+    expect(screen.getByRole('alert')).toHaveAttribute('id', 'reset-form-error');
+
+    // Editing confirm password clears stale mismatch error
+    await user.clear(confirmInput);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(confirmInput).toHaveAttribute('aria-invalid', 'false');
+    expect(confirmInput).not.toHaveAttribute('aria-describedby');
+  });
 });

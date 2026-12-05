@@ -23,7 +23,9 @@ export function resolvePlanPricing(
   selectedPlanId: string,
   billingCycle: SubscriptionBillingCycle,
 ): ResolvedPlanPricing {
-  const matchedPlan = plans.find((p) => p.planId === selectedPlanId) ?? plans[0];
+  const matchedPlan =
+    plans.find((p) => p.planId === selectedPlanId) ??
+    (selectedPlanId === 'trial' ? undefined : plans[0]);
   if (!matchedPlan) return { matchedPlan: undefined, isOneTime: false, isPaidPlan: true, effectiveCycle: billingCycle };
   const offer = resolvePlanOffer(matchedPlan, billingCycle);
   return { matchedPlan, isOneTime: offer.isOneTime, isPaidPlan: offer.isPaidPlan, effectiveCycle: offer.effectiveCycle };

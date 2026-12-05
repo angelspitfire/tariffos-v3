@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { AdminPlanRecord } from '@tariffos/shared-types';
 import { X } from 'lucide-react';
 import {
@@ -8,6 +8,7 @@ import {
   createInitialPlanValues,
   type PlanFormValues,
 } from '@/lib/admin/plan-form-state';
+import { useDialogFocusTrap } from '@/lib/use-dialog-focus-trap';
 
 export interface PlanFormModalProps {
   initial?: AdminPlanRecord | null;
@@ -48,14 +49,9 @@ export function PlanFormModal({ initial, onClose, onSaved }: PlanFormModalProps)
   const [values, setValues] = useState<PlanFormValues>(() => createInitialPlanValues(initial));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const dialogRef = useRef<HTMLFormElement>(null);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  useDialogFocusTrap(dialogRef, onClose);
 
   const setField = <K extends keyof PlanFormValues>(key: K, val: PlanFormValues[K]) => {
     setValues((prev) => ({ ...prev, [key]: val }));
@@ -89,6 +85,8 @@ export function PlanFormModal({ initial, onClose, onSaved }: PlanFormModalProps)
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <form
+        ref={dialogRef}
+        tabIndex={-1}
         onSubmit={(e) => void handleSubmit(e)}
         role="dialog"
         aria-modal="true"

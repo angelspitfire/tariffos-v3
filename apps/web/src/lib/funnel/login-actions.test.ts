@@ -4,6 +4,7 @@ import {
   executePasswordReset,
   executePasswordUpdate,
   executeResendConfirmation,
+  resolveLoginNextPath,
   resolvePostLoginDestination,
 } from './login-actions';
 
@@ -214,5 +215,16 @@ describe('login-actions cloud redirects', () => {
     });
     expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'ClaveSegura!2026' });
     expect(ok.error).toBeNull();
+  });
+
+  it('resolves login nextPath preserving explicit next and forwarding plan/cycle when next is absent', () => {
+    expect(
+      resolveLoginNextPath({ next: '/activate-plan?plan=agencia', plan: 'pilot', cycle: 'monthly' }),
+    ).toBe('/activate-plan?plan=agencia');
+    expect(resolveLoginNextPath({ plan: 'pilot', cycle: 'annual' })).toBe(
+      '/onboarding?plan=pilot&cycle=annual',
+    );
+    expect(resolveLoginNextPath({ plan: 'trial' })).toBe('/onboarding?plan=trial');
+    expect(resolveLoginNextPath({})).toBe('/app');
   });
 });

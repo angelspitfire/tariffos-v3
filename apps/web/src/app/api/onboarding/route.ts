@@ -160,93 +160,117 @@ export async function POST(request: Request): Promise<Response> {
           })))
     : null;
 
-  if (isTrialSelection && selectedPlan) {
-    const trialMeta = extractPlanFeaturesMeta(
-      (selectedPlan as { features?: unknown }).features,
-    );
-    const usedSeats =
-      (selectedPlan as { _count?: { tenants?: number } })._count?.tenants ?? 0;
-    const alreadyOnTrialPlan = existingMembership?.tenant?.planId === selectedPlan.id;
-    if (
-      trialMeta.maxTrialSeats !== undefined &&
-      !alreadyOnTrialPlan &&
-      usedSeats >= trialMeta.maxTrialSeats
-    ) {
-      invalidatePublicPlansCache();
-      return Response.json(
-        {
-          error:
-            'Los cupos de Prueba Gratis se agotaron por ahora. Selecciona Piloto Operativo o Agencia para continuar.',
-        },
-        { status: 409 },
-      );
-    }
-  }
+  const selectedPlanMeta = selectedPlan
+    ? extractPlanFeaturesMeta((selectedPlan as { features?: unknown }).features)
+    : null;
+  const seatLimit = selectedPlanMeta?.maxTrialSeats;
+  const alreadyOnSelectedPlan =
+    Boolean(selectedPlan) && existingMembership?.tenant?.planId === selectedPlan?.id;
+  const needsSeatLock =
+    Boolean(selectedPlan) &&
+    !internalPlan &&
+    seatLimit !== undefined &&
+    !alreadyOnSelectedPlan;
 
   const activateTrialOnExisting =
     isTrialSelection && existingMembership?.tenant?.billingStatus === 'PAST_DUE';
 
-  const tenant = existingMembership
-    ? await systemDb.tenant.update({
-        where: { id: existingMembership.tenantId },
-        data: {
-          name: data.companyName,
-          taxId: data.taxId,
-          countryCode: resolvedCountryCode,
-          ownerName: data.fullName,
-          ownerEmail: user.email ?? undefined,
-          isOnboarded: true,
-          onboardedAt: new Date(),
-          ...(selectedPlan?.id && !internalPlan ? { planId: selectedPlan.id } : {}),
-          ...(activateTrialOnExisting
-            ? {
-                billingStatus: 'TRIALING',
-                billingLimit: TRIAL_CLASSIFICATION_LIMIT,
-                allowOverage: false,
-              }
-            : {}),
-          ...(internalPlan
-            ? {
-                planId: internalPlan.id,
-                billingStatus: 'ACTIVE',
-                billingLimit: UNLIMITED_QUOTA_SENTINEL,
-                allowOverage: true,
-              }
-            : {}),
-        },
-      })
-    : await systemDb.tenant.create({
-        data: {
-          name: data.companyName,
-          taxId: data.taxId,
-          countryCode: resolvedCountryCode,
-          ownerName: data.fullName,
-          ownerEmail: user.email ?? undefined,
-          planId: internalPlan ? internalPlan.id : (selectedPlan?.id ?? null),
-          billingStatus: isPlatformAdmin
-            ? 'ACTIVE'
-            : isTrialSelection
-              ? 'TRIALING'
-              : 'PAST_DUE',
-          billingLimit: isPlatformAdmin
-            ? UNLIMITED_QUOTA_SENTINEL
-            : isTrialSelection
-              ? TRIAL_CLASSIFICATION_LIMIT
-              : 0,
-          allowOverage: isPlatformAdmin,
-          isOnboarded: true,
-          onboardedAt: new Date(),
-          memberships: {
-            create: {
-              userId: user.id,
-              role: 'OWNER',
-              email: user.email ?? null,
-              name: data.fullName,
-              position: data.role,
+  const persistTenant = async (tx: typeof systemDb) =>
+    existingMembership
+      ? tx.tenant.update({
+          where: { id: existingMembership.tenantId },
+          data: {
+            name: data.companyName,
+            taxId: data.taxId,
+            countryCode: resolvedCountryCode,
+            ownerName: data.fullName,
+            ownerEmail: user.email ?? undefined,
+            isOnboarded: true,
+            onboardedAt: new Date(),
+            ...(selectedPlan?.id && !internalPlan ? { planId: selectedPlan.id } : {}),
+            ...(activateTrialOnExisting
+              ? {
+                  billingStatus: 'TRIALING',
+                  billingLimit: TRIAL_CLASSIFICATION_LIMIT,
+                  allowOverage: false,
+                }
+              : {}),
+            ...(internalPlan
+              ? {
+                  planId: internalPlan.id,
+                  billingStatus: 'ACTIVE',
+                  billingLimit: UNLIMITED_QUOTA_SENTINEL,
+                  allowOverage: true,
+                }
+              : {}),
+          },
+        })
+      : tx.tenant.create({
+          data: {
+            name: data.companyName,
+            taxId: data.taxId,
+            countryCode: resolvedCountryCode,
+            ownerName: data.fullName,
+            ownerEmail: user.email ?? undefined,
+            planId: internalPlan ? internalPlan.id : (selectedPlan?.id ?? null),
+            billingStatus: isPlatformAdmin
+              ? 'ACTIVE'
+              : isTrialSelection
+                ? 'TRIALING'
+                : 'PAST_DUE',
+            billingLimit: isPlatformAdmin
+              ? UNLIMITED_QUOTA_SENTINEL
+              : isTrialSelection
+                ? TRIAL_CLASSIFICATION_LIMIT
+                : 0,
+            allowOverage: isPlatformAdmin,
+            isOnboarded: true,
+            onboardedAt: new Date(),
+            memberships: {
+              create: {
+                userId: user.id,
+                role: 'OWNER',
+                email: user.email ?? null,
+                name: data.fullName,
+                position: data.role,
+              },
             },
           },
-        },
-      });
+        });
+
+  let tenant: Awaited<ReturnType<typeof persistTenant>> | null = null;
+  let seatLimitExhausted = false;
+
+  if (needsSeatLock && selectedPlan && seatLimit !== undefined) {
+    const result = await systemDb.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM public."Plan" WHERE id = ${selectedPlan.id} FOR UPDATE`;
+      const usedSeats = await tx.tenant.count({ where: { planId: selectedPlan.id } });
+      if (usedSeats >= seatLimit) {
+        return { conflict: true as const, tenant: null };
+      }
+      const saved = await persistTenant(tx as unknown as typeof systemDb);
+      return { conflict: false as const, tenant: saved };
+    });
+    seatLimitExhausted = result.conflict;
+    tenant = result.tenant;
+  } else {
+    tenant = await persistTenant(systemDb);
+  }
+
+  if (seatLimitExhausted) {
+    invalidatePublicPlansCache();
+    return Response.json(
+      {
+        error:
+          'Los cupos de Prueba Gratis se agotaron por ahora. Selecciona Piloto Operativo o Agencia para continuar.',
+      },
+      { status: 409 },
+    );
+  }
+
+  if (needsSeatLock) {
+    invalidatePublicPlansCache();
+  }
 
   const skipPaymentActivation =
     isPlatformAdmin ||

@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { BrandMark } from '@/components/funnel/atoms/BrandMark';
 import { LoginCard } from '@/components/funnel/organisms/LoginCard';
 import { isGoogleOAuthFlagEnabled } from '@/lib/flags';
-import { sanitizeRelativeNextPath } from '@/lib/funnel/auth-origin';
+import { resolveLoginNextPath } from '@/lib/funnel/login-actions';
 import { resolvePostAuthCallbackRedirect } from '@/lib/funnel/server-account-gate';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { getAuthenticatedUser } from '@/lib/supabase/server';
@@ -12,6 +12,8 @@ interface LoginPageProps {
   searchParams: Promise<{
     next?: string;
     mode?: string;
+    plan?: string;
+    cycle?: string;
   }>;
 }
 
@@ -26,7 +28,7 @@ async function LoginContent({ searchParams }: LoginPageProps) {
   if (initialMode !== 'reset' && isCloudModeEnabled()) {
     const user = await getAuthenticatedUser();
     if (user) {
-      const nextPath = sanitizeRelativeNextPath(params.next) ?? '/app';
+      const nextPath = resolveLoginNextPath(params);
       const target = await resolvePostAuthCallbackRedirect({
         userId: user.id,
         userEmail: user.email ?? null,

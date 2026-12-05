@@ -22,6 +22,23 @@ export function resolveSafeNext(raw: string | null | undefined): string | null {
   return sanitizeRelativeNextPath(raw);
 }
 
+export function resolveLoginNextPath(params: {
+  next?: string;
+  plan?: string;
+  cycle?: string;
+}): string {
+  const safeNext = sanitizeRelativeNextPath(params.next);
+  if (safeNext) return safeNext;
+  if (params.plan) {
+    const cycleSuffix =
+      params.cycle === 'annual' || params.cycle === 'monthly'
+        ? `&cycle=${encodeURIComponent(params.cycle)}`
+        : '';
+    return `/onboarding?plan=${encodeURIComponent(params.plan)}${cycleSuffix}`;
+  }
+  return '/app';
+}
+
 export function parseBillingCycle(raw: string | null): SubscriptionBillingCycle {
   return raw === 'annual' ? 'annual' : 'monthly';
 }

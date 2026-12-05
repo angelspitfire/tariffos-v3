@@ -280,8 +280,58 @@ describe('ExpressOnboardingCard', () => {
     expect(screen.getByText(/Aduanas Bolívar C\.A\./i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Cambiar de cuenta/i }));
-    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(mockPush).toHaveBeenCalledWith('/login');
+  });
+
+  it('shows retryable error without navigating when local sign-out fails on Cambiar de cuenta', async () => {
+    const user = userEvent.setup();
+    mockSignOut.mockResolvedValueOnce({ error: { message: 'Network error' } });
+
+    render(<ExpressOnboardingCard cloudMode userEmail="agente@agencia.ve" />);
+
+    await user.click(screen.getByRole('button', { name: /Cambiar de cuenta/i }));
+
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/No se pudo cerrar la sesión/i);
+  });
+
+  it('omits / mes for one-time plans, shows A medida for custom plans, and flags exhausted trial as unavailable', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <ExpressOnboardingCard cloudMode={false} preselectedPlanId="pilot" />,
+    );
+    await user.type(screen.getByLabelText(/Nombre completo/i), 'María González');
+    await user.type(screen.getByLabelText(/Empresa o agencia/i), 'Aduanas Bolívar C.A.');
+    await user.click(screen.getByRole('button', { name: /Siguiente/i }));
+
+    expect(screen.getByText('250 clasificaciones')).toBeInTheDocument();
+    expect(screen.queryByText(/250 clasificaciones \/ mes/i)).not.toBeInTheDocument();
+    unmount();
+    window.localStorage.clear();
+
+    const { unmount: unmountEnterprise } = render(
+      <ExpressOnboardingCard cloudMode={false} preselectedPlanId="enterprise" />,
+    );
+    await user.type(screen.getByLabelText(/Nombre completo/i), 'María González');
+    await user.type(screen.getByLabelText(/Empresa o agencia/i), 'Aduanas Bolívar C.A.');
+    await user.click(screen.getByRole('button', { name: /Siguiente/i }));
+    expect(screen.getByText('A medida')).toBeInTheDocument();
+    expect(screen.queryByText('Gratis')).not.toBeInTheDocument();
+    unmountEnterprise();
+    window.localStorage.clear();
+
+    render(
+      <ExpressOnboardingCard cloudMode={false} preselectedPlanId="trial" plans={SAAS_PLANS} />,
+    );
+    await user.type(screen.getByLabelText(/Nombre completo/i), 'María González');
+    await user.type(screen.getByLabelText(/Empresa o agencia/i), 'Aduanas Bolívar C.A.');
+    await user.click(screen.getByRole('button', { name: /Siguiente/i }));
+    expect(screen.getByRole('status')).toHaveTextContent(/Prueba Gratis.*agotaron/i);
+    await user.click(screen.getByRole('button', { name: /Continuar a activación|Entrar al workspace/i }));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/Selecciona otro plan/i);
   });
 
   it('allows selecting free trial plan in step 2 and routes directly to /app', async () => {
