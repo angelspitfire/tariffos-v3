@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { UserProfileSettings } from '@tariffos/shared-types';
 
-const MIN_CHAT_PCT = 32;
+const MIN_CHAT_PCT = 26;
 const MAX_CHAT_PCT = 68;
+const DEFAULT_CHAT_PCT = 40;
+const DEFAULT_BATCH_CHAT_PCT = 30;
 const KEYBOARD_STEP_PCT = 4;
 const WIDE_VIEWPORT_PX = 1280;
 
@@ -23,6 +25,7 @@ const getWideViewportServerSnapshot = () => true;
 export function useWorkspaceShellLayout(params: {
   activeThreadId: string | null;
   hasCanvas: boolean;
+  isBatchCanvas?: boolean;
   autoOpenCanvas?: boolean;
   themePreference: UserProfileSettings['themePreference'];
   onSaveTheme: (theme: 'light' | 'dark') => void;
@@ -34,7 +37,25 @@ export function useWorkspaceShellLayout(params: {
   const [filesPanelOpen, setFilesPanelOpen] = useState(false);
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const [mobilePane, setMobilePane] = useState<'chat' | 'canvas'>('chat');
-  const [chatWidthPct, setChatWidthPct] = useState(46);
+
+  const splitWidthKey = `${params.activeThreadId ?? ''}:${params.isBatchCanvas ? 'batch' : 'std'}`;
+  const defaultChatWidthPct = params.isBatchCanvas ? DEFAULT_BATCH_CHAT_PCT : DEFAULT_CHAT_PCT;
+  const [chatWidthState, setChatWidthState] = useState<{ key: string; value: number } | null>(null);
+  const chatWidthPct =
+    chatWidthState?.key === splitWidthKey ? chatWidthState.value : defaultChatWidthPct;
+
+  const setChatWidthPct = useCallback(
+    (next: number | ((prev: number) => number)) => {
+      setChatWidthState((prev) => {
+        const current = prev?.key === splitWidthKey ? prev.value : defaultChatWidthPct;
+        return {
+          key: splitWidthKey,
+          value: typeof next === 'function' ? next(current) : next,
+        };
+      });
+    },
+    [splitWidthKey, defaultChatWidthPct],
+  );
 
   const canvasContextKey = `${params.activeThreadId ?? ''}:${params.hasCanvas ? '1' : '0'}:${params.autoOpenCanvas === false ? '0' : '1'}`;
   const defaultDismissed = params.autoOpenCanvas === false;

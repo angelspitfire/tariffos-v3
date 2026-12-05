@@ -82,6 +82,7 @@ export function useWorkspaceShellController() {
   const layout = useWorkspaceShellLayout({
     activeThreadId: view.visibleActiveThread?.id ?? ws.activeThreadId,
     hasCanvas: view.hasCanvas || forcedCanvasOpen,
+    isBatchCanvas: view.mobileCanvasLabel === 'Lote',
     autoOpenCanvas: ws.profile.autoOpenCanvas,
     themePreference: ws.profile.themePreference,
     onSaveTheme: (themePreference) => ws.updateProfile({ themePreference }),
