@@ -142,4 +142,43 @@ describe('AssistedOnboardingForm', () => {
     const postBody = JSON.parse((fetchMock.mock.calls[1]?.[1]?.body as string | undefined) ?? '{}');
     expect(postBody.planId).toBe('plan-uuid-pilot');
   });
+
+  it('renders 3 guided sections, lead conversion banner, country select, and billing status cards', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ plans: [] }), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            tenant: { id: 'ten-101', name: 'Aduanas Caribe' },
+            invited: true,
+          }),
+          { status: 201 },
+        ),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AssistedOnboardingForm />);
+
+    expect(screen.getByText(/Convirtiendo lead/i)).toBeInTheDocument();
+    expect(screen.getByText(/1\. Datos de la empresa/i)).toBeInTheDocument();
+    expect(screen.getByText(/2\. Propietario y acceso/i)).toBeInTheDocument();
+    expect(screen.getByText(/3\. Plan y facturación/i)).toBeInTheDocument();
+
+    const countrySelect = screen.getByLabelText(/País de operación/i);
+    await user.selectOptions(countrySelect, 'CO');
+
+    const trialingOption = screen.getByRole('radio', { name: /Piloto \/ Prueba/i });
+    await user.click(trialingOption);
+
+    await user.click(screen.getByRole('button', { name: /Crear tenant y enviar acceso/i }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+    const postBody = JSON.parse((fetchMock.mock.calls[1]?.[1]?.body as string | undefined) ?? '{}');
+    expect(postBody.countryCode).toBe('CO');
+    expect(postBody.billingStatus).toBe('TRIALING');
+  });
 });
