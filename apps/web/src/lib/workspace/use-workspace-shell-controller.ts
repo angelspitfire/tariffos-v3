@@ -21,6 +21,7 @@ import {
   deriveWorkspaceShellView,
   EMPTY_WORKSPACE_MESSAGES,
   findDossierComponentsForThread,
+  resolveThreadConsignee,
   resolveVisibleThreads,
   shouldShowInlineBatchBanner,
 } from './workspace-shell-helpers';
@@ -129,6 +130,18 @@ export function useWorkspaceShellController() {
   };
 
   usePendingQueryAutorun({ cloudMode: isCloudModeEnabled(), usageLoaded: cloudUsageLoaded, readOnlyReason, onRunQuery: (q) => void sendToAgent(q) });
+
+  const autoClientAppliedRef = useRef(new Set<string>());
+  const { updateThreadClientRef } = ws;
+  useEffect(() => {
+    const thread = view.visibleActiveThread;
+    if (!thread || thread.clientRef || view.showDemoFallback) return;
+    if (autoClientAppliedRef.current.has(thread.id)) return;
+    const consignee = resolveThreadConsignee(thread, canvasCtrl.activeComponents);
+    if (!consignee) return;
+    autoClientAppliedRef.current.add(thread.id);
+    updateThreadClientRef(thread.id, consignee);
+  }, [view.visibleActiveThread, view.showDemoFallback, canvasCtrl.activeComponents, updateThreadClientRef]);
 
   const { inlineActions, signature } = useWorkspaceThreadActions({
     ws, role: team.role, activeMessages: view.visibleActiveThread?.messages ?? [],

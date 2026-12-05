@@ -95,3 +95,32 @@ export function shouldShowInlineBatchBanner(
   if (!bannerState) return false;
   return !bannerState.threadId || bannerState.threadId === activeThreadId;
 }
+
+function findConsigneeInComponents(components: readonly A2UICanvasComponent[]): string | null {
+  for (const c of components) {
+    if (c.type === 'batch_manifest' && c.consignee?.trim()) return c.consignee.trim();
+  }
+  return null;
+}
+
+/** Extracts the most recent non-empty consignee from active Canvas or thread messages. */
+export function resolveThreadConsignee(
+  thread: WorkspaceThread | null,
+  activeComponents: readonly A2UICanvasComponent[],
+): string | null {
+  const fromCanvas = findConsigneeInComponents(activeComponents);
+  if (fromCanvas) return fromCanvas;
+  if (!thread) return null;
+  for (let i = thread.messages.length - 1; i >= 0; i--) {
+    const env = thread.messages[i]?.envelope;
+    if (!env) continue;
+    const canvasMatch = findConsigneeInComponents(env.canvasComponents);
+    if (canvasMatch) return canvasMatch;
+    for (const inline of env.inlineComponents) {
+      if (inline.type === 'document_summary' && inline.consignee?.trim()) {
+        return inline.consignee.trim();
+      }
+    }
+  }
+  return null;
+}
