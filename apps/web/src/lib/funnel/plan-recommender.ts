@@ -56,7 +56,7 @@ const TEAM_RANK: Record<RecommenderTeamSize, number> = {
 const TIER_ORDER = ['pilot', 'agencia', 'enterprise'] as const;
 
 const HEADLINE_BY_PLAN: Record<string, string> = {
-  pilot: 'Valida TariffOS con facturas reales y acredita el 100% al pasar a Agencia.',
+  pilot: 'Valida Haforis con facturas reales y acredita el 100% al pasar a Agencia.',
   agencia: 'Estación arancelaria completa para agencias activas con lotes y catálogo SKU.',
   enterprise: 'Despliegue a medida para grandes agencias, navieras y corporativos.',
 };
