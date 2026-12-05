@@ -130,6 +130,18 @@ export const ClassificationLinePayloadSchema = z.object({
       outputTokens: z.number().int().nonnegative(),
     })
     .optional(),
+  decisionTelemetry: z
+    .object({
+      provider: z.string(),
+      latencyMs: z.number().int().nonnegative(),
+      groundingDecision: z.enum([
+        'skipped_by_decision',
+        'triggered_by_decision',
+        'heuristic_fallback',
+      ]),
+      rgiComplexityRoute: z.enum(['standard_fast', 'deep_escalated', 'explicit_deep']),
+    })
+    .optional(),
 });
 
 export type ActiveExemption = z.infer<typeof ActiveExemptionSchema>;

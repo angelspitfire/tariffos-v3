@@ -129,6 +129,15 @@ export function LlmSettingsPanel() {
             </strong>
             {' · '}Embeddings bloqueados en{' '}
             <code className="font-mono">{s.data.embeddingLock.model}</code> ({s.data.embeddingLock.dims}d).
+            {s.data.decisionProvider ? (
+              <>
+                {' · '}Decision Model (System One):{' '}
+                <code className="font-mono">
+                  {s.data.decisionProvider.activeName ?? 'no configurado'}
+                </code>{' '}
+                ({s.data.decisionProvider.mode})
+              </>
+            ) : null}
           </p>
         </div>
         <span

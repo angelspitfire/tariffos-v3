@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { DecisionProvider } from '../decision/provider.js';
-import { runCompliancePreGate } from './pre-gate.js';
+import { runCompliancePreGate, runItemPreTriage } from './pre-gate.js';
 
 describe('runCompliancePreGate', () => {
   const item = {
@@ -46,5 +46,25 @@ describe('runCompliancePreGate', () => {
       confidence: 0,
       flag: null,
     });
+  });
+
+  it('evaluates compliance, groundingNeed, and rgiComplexity in one classifyMultiChoice call', async () => {
+    const multiProvider: DecisionProvider = {
+      name: 'typesafe-jev',
+      classifyChoice: vi.fn(),
+      classifyMultiChoice: vi.fn().mockResolvedValue({
+        compliance: { choice: 'allowed', confidence: 0.98 },
+        groundingNeed: { choice: 'brand_or_model_lookup', confidence: 0.91 },
+        rgiComplexity: { choice: 'ambiguous_notes', confidence: 0.87 },
+      }),
+    };
+
+    const triage = await runItemPreTriage(item, 'VE', multiProvider);
+    expect(multiProvider.classifyMultiChoice).toHaveBeenCalledTimes(1);
+    expect(triage.blocked).toBe(false);
+    expect(triage.groundingNeed).toBe('brand_or_model_lookup');
+    expect(triage.rgiComplexity).toBe('ambiguous_notes');
+    expect(triage.providerName).toBe('typesafe-jev');
+    expect(triage.latencyMs).toBeGreaterThanOrEqual(0);
   });
 });

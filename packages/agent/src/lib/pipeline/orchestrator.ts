@@ -9,7 +9,7 @@ import {
   buildTier2Payload, rescueCandidatesWithQueryRewrite, runTier2WithVerification,
 } from './orchestrator-tier2.js';
 import { runMerceologySufficiencyGate } from '../merceology-gate/hitl-payload.js';
-import { runCompliancePreGate } from './pre-gate.js';
+import { runItemPreTriage } from './pre-gate.js';
 import { auditTariffAgainstOfficialSchedule } from './tariff-validator.js';
 import {
   DEFAULT_MAX_WEB_GROUNDING_STANDARD,
@@ -30,17 +30,12 @@ async function classifyUniqueItem(
   options: PipelineRunOptions,
   budget: GroundingBudget,
 ): Promise<ClassificationLinePayload> {
-  // 1. Pre-Gate Compliance (System One)
+  // 1, 2 & 3. Run Pre-Gate Compliance (System One), Tier 0 SKU lookup, and Hybrid Retrieval concurrently
   options.onProgress?.({ stage: 'pre_gate', label: 'Validación Compliance Pre-Gate', progressPct: 15 });
-  const preGate = await runCompliancePreGate(item, options.countryCode, ports.decisionProvider);
-  if (preGate.blocked && preGate.flag) {
-    return buildProhibitedPayload(item, preGate.flag, preGate.confidence);
-  }
-
-  // 2 & 3. Run Tier 0 SKU lookup + Hybrid Retrieval concurrently
   options.onProgress?.({ stage: 'sku_lookup', label: 'Consultando precedentes SKU', progressPct: 30 });
   const precedentKey = item.sku?.trim() || item.description;
-  const [precedent, candidates] = await Promise.all([
+  const [preGate, precedent, candidates] = await Promise.all([
+    runItemPreTriage(item, options.countryCode, ports.decisionProvider),
     ports.findSkuPrecedent(options.tenantId, precedentKey),
     (async () => {
       options.onProgress?.({ stage: 'hybrid_retrieval', label: 'Recuperando candidatas NCM oficiales', progressPct: 50 });
@@ -48,11 +43,39 @@ async function classifyUniqueItem(
     })(),
   ]);
 
+  if (preGate.blocked && preGate.flag) {
+    return buildProhibitedPayload(item, preGate.flag, preGate.confidence);
+  }
+
+  const groundingDecision = preGate.groundingNeed
+    ? preGate.groundingNeed === 'skip' && !options.deepMode
+      ? ('skipped_by_decision' as const)
+      : ('triggered_by_decision' as const)
+    : ('heuristic_fallback' as const);
+
+  const rgiComplexityRoute = options.deepMode
+    ? ('explicit_deep' as const)
+    : preGate.rgiComplexity === 'ambiguous_notes' || preGate.rgiComplexity === 'multi_component_kit'
+      ? ('deep_escalated' as const)
+      : ('standard_fast' as const);
+
+  const decisionTelemetry = preGate.providerName
+    ? {
+        provider: preGate.providerName,
+        latencyMs: preGate.latencyMs,
+        groundingDecision,
+        rgiComplexityRoute,
+      }
+    : undefined;
+
+  const withTelemetry = (payload: ClassificationLinePayload): ClassificationLinePayload =>
+    decisionTelemetry ? { ...payload, decisionTelemetry } : payload;
+
   if (precedent?.approvedByBroker) {
     const verified = await ports.verifyHsCode(options.countryCode, precedent.hsCode);
     const audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: precedent.hsCode }, verified);
     if (verified && audit.codeDigitsMatch) {
-      return buildTier0Payload(item, precedent, verified, audit, options.countryCode);
+      return withTelemetry(buildTier0Payload(item, precedent, verified, audit, options.countryCode));
     }
   }
 
@@ -63,14 +86,14 @@ async function classifyUniqueItem(
     candidates,
     ports.evaluateMerceologyGate,
   );
-  if (pendingMerceology) return pendingMerceology;
+  if (pendingMerceology) return withTelemetry(pendingMerceology);
 
   const topCandidate = candidates[0];
   if (topCandidate && canUseTier1FastPath(candidates)) {
     const verified = await ports.verifyHsCode(options.countryCode, topCandidate.hsCode);
     const audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: topCandidate.hsCode }, verified);
     if (verified && audit.codeDigitsMatch) {
-      return buildTier1Payload(item, topCandidate, verified, audit, options.countryCode);
+      return withTelemetry(buildTier1Payload(item, topCandidate, verified, audit, options.countryCode));
     }
   }
 
@@ -82,11 +105,12 @@ async function classifyUniqueItem(
     options.countryCode,
   );
 
-  // 4b. Optional Web Grounding (bounded in Standard mode, skipped when specs are already attached)
+  // 4b. Optional Web Grounding (governed by Decision Model when available, else heuristic)
   let webContext: string | undefined;
-  const needsGrounding =
-    Boolean(options.deepMode) ||
-    (!hasRichAttachedSpecs(item.description) && isShortDescription(item.description));
+  const needsGrounding = preGate.groundingNeed
+    ? Boolean(options.deepMode) || preGate.groundingNeed !== 'skip'
+    : Boolean(options.deepMode) ||
+      (!hasRichAttachedSpecs(item.description) && isShortDescription(item.description));
   if (needsGrounding && ports.fetchWebSpecs && budget.remaining > 0) {
     budget.remaining -= 1;
     budget.used += 1;
@@ -105,24 +129,31 @@ async function classifyUniqueItem(
     topCandidates.map((c) => c.hsCode),
   );
 
+  const effectiveOptions: PipelineRunOptions =
+    rgiComplexityRoute === 'deep_escalated' && options.deepMode === undefined
+      ? { ...options, deepMode: true }
+      : options;
+
   const { rgi, verified, audit } = await runTier2WithVerification({
     item,
     rgiCandidates,
     notes,
     webContext,
     ports,
-    options,
+    options: effectiveOptions,
   });
 
-  return buildTier2Payload({
-    item,
-    rgi,
-    verified,
-    audit,
-    rgiCandidates,
-    countryCode: options.countryCode,
-    webContext,
-  });
+  return withTelemetry(
+    buildTier2Payload({
+      item,
+      rgi,
+      verified,
+      audit,
+      rgiCandidates,
+      countryCode: options.countryCode,
+      webContext,
+    }),
+  );
 }
 
 /**

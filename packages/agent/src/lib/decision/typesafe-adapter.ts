@@ -3,6 +3,8 @@ import type {
   ComplianceChoiceAnswer,
   ComplianceChoicePrompt,
   DecisionProvider,
+  MultiChoiceAnswers,
+  MultiChoicePrompt,
 } from './provider.js';
 
 /** TypeSafe Jev decision provider — encapsulates `@typesafe-ai/sdk`. */
@@ -40,9 +42,34 @@ function createTypesafeProvider(): DecisionProvider {
     };
   };
 
+  const classifyMultiChoice = async (
+    input: MultiChoicePrompt,
+  ): Promise<MultiChoiceAnswers> => {
+    const questions = Object.fromEntries(
+      Object.entries(input.questions).map(([key, q]) => [key, choice(q.prompt, q.categories)]),
+    );
+    const result = await getClient().systemOne({
+      state: input.state,
+      questions,
+    });
+    const out: MultiChoiceAnswers = {};
+    for (const [key, q] of Object.entries(input.questions)) {
+      const answer = result.answers[key] as
+        | { choice?: string; confidence?: number }
+        | undefined;
+      const fallback = 'allowed' in q.categories ? 'allowed' : (Object.keys(q.categories)[0] ?? '');
+      out[key] = {
+        choice: answer?.choice && answer.choice in q.categories ? answer.choice : fallback,
+        confidence: typeof answer?.confidence === 'number' ? answer.confidence : 0,
+      };
+    }
+    return out;
+  };
+
   return {
     name: 'typesafe-jev',
     classifyChoice,
+    classifyMultiChoice,
   };
 }
 

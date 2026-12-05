@@ -1,6 +1,7 @@
 import type {
   AdminAiQualityArtifactDetail,
   AdminAiQualityArtifactSummary,
+  AdminAiQualityDecisionStats,
   AdminAiQualityModelStat,
   AdminAuditLogItem,
   AdminLeadRecord,
@@ -75,6 +76,7 @@ export interface AdminAiQualityListResult {
   artifacts: AdminAiQualityArtifactSummary[];
   total: number;
   modelStats: AdminAiQualityModelStat[];
+  decisionStats?: AdminAiQualityDecisionStats;
 }
 
 export interface AdminEmailProviderStatus {

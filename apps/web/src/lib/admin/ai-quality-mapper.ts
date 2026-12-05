@@ -1,6 +1,7 @@
 import type {
   AdminAiQualityArtifactDetail,
   AdminAiQualityArtifactSummary,
+  AdminAiQualityDecisionStats,
   AdminAiQualityModelStat,
 } from '@tariffos/shared-types';
 import { estimateTokenCostUsd } from '@tariffos/runtime';
@@ -44,6 +45,7 @@ export function mapArtifactToSummary(row: RawDecisionArtifactRow): AdminAiQualit
   const decision = asRecord(row.finalDecision);
   const flags = Array.isArray(sustento.flags) ? sustento.flags : [];
   const modelUsed = asString(meta.modelUsed, 'unknown');
+  const decisionTelemetry = asRecord(meta.decisionTelemetry);
   const tokenUsage = asRecord(meta.tokenUsage);
   const inputTokens = Math.max(0, Math.round(asNumber(tokenUsage.inputTokens, 0)));
   const outputTokens = Math.max(0, Math.round(asNumber(tokenUsage.outputTokens, 0)));
@@ -70,6 +72,11 @@ export function mapArtifactToSummary(row: RawDecisionArtifactRow): AdminAiQualit
     confidenceLevel: asString(scores.confidenceLevel, 'Medio'),
     verifiedAgainstDb: Boolean(meta.verifiedAgainstDb),
     flagCount: flags.length,
+    decisionProvider: asString(decisionTelemetry.provider) || null,
+    decisionLatencyMs:
+      typeof decisionTelemetry.latencyMs === 'number' ? Math.round(decisionTelemetry.latencyMs) : null,
+    groundingDecision: asString(decisionTelemetry.groundingDecision) || null,
+    rgiComplexityRoute: asString(decisionTelemetry.rgiComplexityRoute) || null,
     inputTokens,
     outputTokens,
     estimatedCostUsd,
@@ -127,6 +134,30 @@ export function aggregateModelStats(
       avgCostUsd: b.count > 0 ? Number((b.costSum / b.count).toFixed(6)) : 0,
     }))
     .sort((a, b) => b.count - a.count);
+}
+
+export function aggregateDecisionStats(
+  items: AdminAiQualityArtifactSummary[],
+): AdminAiQualityDecisionStats {
+  let trackedCount = 0;
+  let latencySum = 0;
+  let groundingSkippedCount = 0;
+  let deepEscalatedCount = 0;
+
+  for (const item of items) {
+    if (!item.decisionProvider) continue;
+    trackedCount += 1;
+    latencySum += item.decisionLatencyMs ?? 0;
+    if (item.groundingDecision === 'skipped_by_decision') groundingSkippedCount += 1;
+    if (item.rgiComplexityRoute === 'deep_escalated') deepEscalatedCount += 1;
+  }
+
+  return {
+    trackedCount,
+    avgLatencyMs: trackedCount > 0 ? Math.round(latencySum / trackedCount) : 0,
+    groundingSkippedCount,
+    deepEscalatedCount,
+  };
 }
 
 export function createOfflineDecisionArtifacts(): AdminAiQualityArtifactDetail[] {

@@ -75,6 +75,7 @@ export async function persistClassificationOutcome(
           provider: provider ?? 'env',
           verifiedAgainstDb: line.verifiedAgainstDb,
           tokenUsage: line.tokenUsage ?? null,
+          decisionTelemetry: line.decisionTelemetry ?? null,
           estimatedCostUsd: line.tokenUsage
             ? estimateTokenCostUsd(
                 line.modelUsed,

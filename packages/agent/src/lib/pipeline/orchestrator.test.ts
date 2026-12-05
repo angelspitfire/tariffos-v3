@@ -65,6 +65,80 @@ describe('classifyInvoiceBatch', () => {
     expect(ports.runRgiReasoning).not.toHaveBeenCalled();
   });
 
+  it('runs Pre-Gate concurrently with Tier 0 SKU lookup and hybrid retrieval', async () => {
+    const events: string[] = [];
+    let resolvePreGate!: (value: { choice: string; confidence: number }) => void;
+    const preGatePromise = new Promise<{ choice: string; confidence: number }>((resolve) => {
+      resolvePreGate = resolve;
+    });
+
+    const decisionProvider: DecisionProvider = {
+      name: 'mock-system-one',
+      classifyChoice: vi.fn().mockImplementation(() => {
+        events.push('pre_gate_start');
+        return preGatePromise;
+      }),
+    };
+
+    const ports = createBasePorts({
+      decisionProvider,
+      findSkuPrecedent: vi.fn().mockImplementation(async () => {
+        events.push('sku_start');
+        return null;
+      }),
+      searchTariffCandidates: vi.fn().mockImplementation(async () => {
+        events.push('retrieval_start');
+        return [LAPTOP_TARIFF];
+      }),
+    });
+
+    const batchPromise = classifyInvoiceBatch(
+      [{ lineId: 'L1', description: 'Laptop computer 14 inch', originCountry: 'CN', cifValue: 1000 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    await vi.waitFor(() => {
+      expect(events).toContain('pre_gate_start');
+    });
+    expect(events).toContain('sku_start');
+    expect(events).toContain('retrieval_start');
+
+    resolvePreGate({ choice: 'allowed', confidence: 0.99 });
+    const result = await batchPromise;
+    expect(result.lines[0]?.tierUsed).not.toBe('pre_gate_blocked');
+  });
+
+  it('skips web grounding when DecisionProvider returns groundingNeed=skip and escalates deepMode on ambiguous_notes', async () => {
+    const decisionProvider: DecisionProvider = {
+      name: 'typesafe-jev',
+      classifyChoice: vi.fn(),
+      classifyMultiChoice: vi.fn().mockResolvedValue({
+        compliance: { choice: 'allowed', confidence: 0.99 },
+        groundingNeed: { choice: 'skip', confidence: 0.94 },
+        rgiComplexity: { choice: 'ambiguous_notes', confidence: 0.91 },
+      }),
+    };
+    const fetchWebSpecs = vi.fn().mockResolvedValue('extra specs');
+    const ports = createBasePorts({ decisionProvider, fetchWebSpecs });
+
+    const result = await classifyInvoiceBatch(
+      [{ lineId: 'L1', description: 'Laptop', originCountry: 'CN', cifValue: 1000 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(fetchWebSpecs).not.toHaveBeenCalled();
+    expect(ports.runRgiReasoning).toHaveBeenCalledWith(
+      expect.objectContaining({ deepMode: true }),
+    );
+    expect(result.lines[0]?.decisionTelemetry).toMatchObject({
+      provider: 'typesafe-jev',
+      groundingDecision: 'skipped_by_decision',
+      rgiComplexityRoute: 'deep_escalated',
+    });
+  });
+
   it('deduplicates identical invoice lines and computes deterministic duties per line CIF', async () => {
     const ports = createBasePorts();
 

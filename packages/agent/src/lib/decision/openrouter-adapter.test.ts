@@ -99,4 +99,34 @@ describe('openrouterDecisionProvider & decision provider routing', () => {
     expect(hasConfiguredDecisionProvider()).toBe(true);
     expect(defaultProvider().name).toBe('typesafe-jev');
   });
+
+  it('classifies multiple questions in one generateJson call via classifyMultiChoice', async () => {
+    vi.stubEnv('OPENROUTER_API_KEY', 'sk-or-test-123');
+    mocks.generateJson.mockResolvedValueOnce({
+      answers: {
+        compliance: { choice: 'allowed', confidence: 0.97 },
+        groundingNeed: { choice: 'brand_or_model_lookup', confidence: 0.88 },
+      },
+    });
+
+    const result = await openrouterDecisionProvider().classifyMultiChoice?.({
+      state: { product: 'iPhone 16 Pro Max 256GB' },
+      questions: {
+        compliance: {
+          prompt: 'Compliance check',
+          categories: { allowed: 'Allowed', prohibited_tariff: 'Blocked' },
+        },
+        groundingNeed: {
+          prompt: 'Grounding need',
+          categories: { skip: 'Skip', brand_or_model_lookup: 'Lookup' },
+        },
+      },
+    });
+
+    expect(mocks.generateJson).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({
+      compliance: { choice: 'allowed', confidence: 0.97 },
+      groundingNeed: { choice: 'brand_or_model_lookup', confidence: 0.88 },
+    });
+  });
 });

@@ -50,6 +50,14 @@ export interface AdminLlmProviderStatus {
   defaultBaseUrl: string | null;
 }
 
+export interface AdminDecisionProviderStatus {
+  mode: 'auto' | 'typesafe' | 'openrouter';
+  activeName: string | null;
+  configured: boolean;
+  typesafeConfigured: boolean;
+  openrouterConfigured: boolean;
+}
+
 export interface AdminLlmSettingsPayload {
   active: LlmRuntimeConfig & { canRunLive: boolean };
   source: 'database' | 'env';
@@ -61,6 +69,7 @@ export interface AdminLlmSettingsPayload {
     model: string;
     dims: number;
   };
+  decisionProvider?: AdminDecisionProviderStatus;
 }
 
 export interface AdminAiQualityModelStat {
@@ -71,6 +80,13 @@ export interface AdminAiQualityModelStat {
   verifiedRatePct: number;
   totalCostUsd: number;
   avgCostUsd: number;
+}
+
+export interface AdminAiQualityDecisionStats {
+  trackedCount: number;
+  avgLatencyMs: number;
+  groundingSkippedCount: number;
+  deepEscalatedCount: number;
 }
 
 export interface AdminAiQualityArtifactSummary {
@@ -88,6 +104,10 @@ export interface AdminAiQualityArtifactSummary {
   confidenceLevel: string;
   verifiedAgainstDb: boolean;
   flagCount: number;
+  decisionProvider?: string | null;
+  decisionLatencyMs?: number | null;
+  groundingDecision?: string | null;
+  rgiComplexityRoute?: string | null;
   inputTokens: number;
   outputTokens: number;
   estimatedCostUsd: number;
