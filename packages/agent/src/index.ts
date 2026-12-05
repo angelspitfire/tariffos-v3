@@ -111,11 +111,21 @@ export {
 export {
   defaultProvider,
   hasConfiguredDecisionProvider,
+  runMultiChoice,
   type ComplianceChoiceAnswer,
   type ComplianceChoicePrompt,
   type DecisionProvider,
   type DecisionProviderMode,
+  type MultiChoiceAnswers,
+  type MultiChoicePrompt,
+  type MultiChoiceQuestion,
 } from './lib/decision/provider.js';
+export {
+  runItemPreTriage,
+  type GroundingNeedChoice,
+  type ItemPreTriageResult,
+  type RgiComplexityChoice,
+} from './lib/pipeline/pre-gate.js';
 export { openrouterDecisionProvider } from './lib/decision/openrouter-adapter.js';
 export { typesafeProvider } from './lib/decision/typesafe-adapter.js';
 export {

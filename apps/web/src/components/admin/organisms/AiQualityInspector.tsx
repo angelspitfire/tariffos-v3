@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type {
   AdminAiQualityArtifactSummary,
+  AdminAiQualityDecisionStats,
   AdminAiQualityModelStat,
 } from '@tariffos/shared-types';
 import { FunnelCard } from '@/components/funnel/atoms/FunnelCard';
@@ -12,6 +13,7 @@ import { DecisionArtifactDrawer } from './DecisionArtifactDrawer';
 export function AiQualityInspector() {
   const [artifacts, setArtifacts] = useState<AdminAiQualityArtifactSummary[]>([]);
   const [modelStats, setModelStats] = useState<AdminAiQualityModelStat[]>([]);
+  const [decisionStats, setDecisionStats] = useState<AdminAiQualityDecisionStats | null>(null);
   const [queryFilter, setQueryFilter] = useState('');
   const [modelFilter, setModelFilter] = useState('');
   const [maxConfidence, setMaxConfidence] = useState('');
@@ -30,9 +32,11 @@ export function AiQualityInspector() {
         const json = (await res.json()) as {
           artifacts?: AdminAiQualityArtifactSummary[];
           modelStats?: AdminAiQualityModelStat[];
+          decisionStats?: AdminAiQualityDecisionStats;
         };
         setArtifacts(json.artifacts ?? []);
         setModelStats(json.modelStats ?? []);
+        setDecisionStats(json.decisionStats ?? null);
       }
     } finally {
       setLoading(false);
@@ -52,7 +56,7 @@ export function AiQualityInspector() {
         </p>
       </div>
 
-      <AiQualitySummaryCards stats={modelStats} />
+      <AiQualitySummaryCards stats={modelStats} decisionStats={decisionStats} />
 
       <div className="flex flex-wrap gap-2 text-xs">
         <input

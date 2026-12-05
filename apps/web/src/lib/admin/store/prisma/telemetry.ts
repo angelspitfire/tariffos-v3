@@ -1,6 +1,7 @@
 import { prisma } from '@tariffos/database';
 import type { AdminUsageRow, PlatformAdminAccountRole, PlatformAdminRecord } from '@tariffos/shared-types';
 import {
+  aggregateDecisionStats,
   aggregateModelStats,
   mapArtifactToDetail,
   mapArtifactToSummary,
@@ -117,7 +118,12 @@ export function createPrismaTelemetryHandlers(): Pick<
         if (q && !`${item.hsCode} ${item.query} ${item.tenantName} ${item.modelUsed}`.toLowerCase().includes(q)) return false;
         return true;
       });
-      return { artifacts: filtered.slice(0, limit), total: filtered.length, modelStats: aggregateModelStats(filtered) };
+      return {
+        artifacts: filtered.slice(0, limit),
+        total: filtered.length,
+        modelStats: aggregateModelStats(filtered),
+        decisionStats: aggregateDecisionStats(filtered),
+      };
     },
 
     async getAiQualityDetail(id) {
