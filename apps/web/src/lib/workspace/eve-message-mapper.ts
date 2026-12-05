@@ -1,6 +1,7 @@
 import type { A2UIEnvelope, ApprovalWorkflowMode } from '@tariffos/shared-types';
 import type { ToolActivityItem } from '@/components/workspace/molecules/ToolActivityList';
 import { applyApprovalPolicyToEnvelope } from './dossier-approval-policy';
+import { enrichEnvelopeDocumentMeta } from './eve-document-meta-fallback';
 import {
   extractPlainTextFromContent,
   projectEveMessageContent,
@@ -94,8 +95,9 @@ export function projectEveAssistantTurn(params: {
   envSig: string | null;
 } {
   const structural = projectEveMessageContent(params.content);
-  const { appliedEnvelope, envSig } = resolveAppliedEnvelopeVariant(structural, params.approvalWorkflowMode);
+  const { appliedEnvelope: rawAppliedEnvelope, envSig } = resolveAppliedEnvelopeVariant(structural, params.approvalWorkflowMode);
   const plainText = extractPlainTextFromContent(params.content);
+  const appliedEnvelope = enrichEnvelopeDocumentMeta(rawAppliedEnvelope, plainText);
   const text = plainText || (appliedEnvelope?.workflowState === 'needs_input' ? appliedEnvelope.assistantMessage : '');
 
   return {

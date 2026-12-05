@@ -23,15 +23,29 @@ const MODE_LABELS: Record<ApprovalWorkflowMode, string> = {
   always_review: 'Política: Revisión obligatoria',
 };
 
-function ApprovalTriggerNotice({ trigger }: { trigger: AgentReviewTrigger }) {
+export function ApprovalTriggerNotice({
+  trigger,
+  showMissingPills = true,
+  embedded = false,
+}: {
+  trigger: AgentReviewTrigger;
+  showMissingPills?: boolean;
+  embedded?: boolean;
+}) {
   return (
-    <div className="mt-2.5 rounded-lg border border-amber-500/25 bg-surface-panel/80 px-3 py-2 text-xs">
+    <div
+      className={
+        embedded
+          ? 'border-l-2 border-l-amber-500/80 bg-amber-500/[0.06] px-5 py-3 text-xs'
+          : 'mt-2.5 rounded-lg border border-amber-500/25 bg-surface-panel/80 px-3 py-2 text-xs'
+      }
+    >
       <div className="flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-300">
         <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>{trigger.invokedBySkill ?? 'Revisión técnica requerida'}</span>
       </div>
       <p className="mt-1 max-w-[72ch] text-ink-secondary">{trigger.reason}</p>
-      {trigger.missingFields && trigger.missingFields.length > 0 ? (
+      {showMissingPills && trigger.missingFields && trigger.missingFields.length > 0 ? (
         <div className="mt-1.5 flex flex-wrap gap-1">
           {trigger.missingFields.map((field) => (
             <span
@@ -86,16 +100,20 @@ export function DossierApprovalStatusPanels({
   trigger,
   complianceNote,
   approvalMeta,
+  showTriggerNotice = true,
 }: {
   dossier: A2UIDossierComponent;
   status: DossierReviewStatus;
   trigger?: AgentReviewTrigger;
   complianceNote?: string;
   approvalMeta?: A2UIDossierComponent['approvalMeta'];
+  showTriggerNotice?: boolean;
 }) {
   return (
     <>
-      {trigger && status !== 'approved' ? <ApprovalTriggerNotice trigger={trigger} /> : null}
+      {showTriggerNotice && trigger && status !== 'approved' ? (
+        <ApprovalTriggerNotice trigger={trigger} showMissingPills />
+      ) : null}
       {complianceNote && status === 'in_review' ? (
         <div className="mt-2.5 rounded-lg border border-amber-500/30 bg-surface-panel px-3 py-2 text-xs text-ink-primary">
           <span className="font-semibold text-amber-800 dark:text-amber-300">Nota de revisión: </span>

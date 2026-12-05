@@ -14,7 +14,11 @@ interface UseWorkspaceThreadActionsParams {
   clientRef?: string | null;
   onChangeClientRef?: (nextValue: string | null) => void;
   readOnlyReason: string | null;
-  showCanvasFor: (messageId: string | null, tab: CanvasTabType) => void;
+  showCanvasFor: (
+    messageId: string | null,
+    tab: CanvasTabType,
+    fallbackComponents?: readonly A2UICanvasComponent[],
+  ) => void;
   sendToAgent: (prompt: string) => void;
   handleExportPdf: (components?: readonly A2UICanvasComponent[]) => void;
 }

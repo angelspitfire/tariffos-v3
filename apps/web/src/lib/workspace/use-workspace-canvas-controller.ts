@@ -32,7 +32,11 @@ export function useWorkspaceCanvasController({
   onOpenCanvas, onCloseCanvas, pushToast,
 }: UseWorkspaceCanvasControllerParams) {
   const canvasArtifacts = useMemo(() => extractCanvasArtifacts(messages), [messages]);
-  const [tabOverride, setTabOverride] = useState<{ threadId: string | null; tab: CanvasTabType } | null>(null);
+  const [tabOverride, setTabOverride] = useState<{
+    threadId: string | null;
+    tab: CanvasTabType;
+    components?: readonly A2UICanvasComponent[];
+  } | null>(null);
   const openFromAppRef = useRef<(messageId: string | null, kind: CanvasArtifactKind) => void>(() => {});
 
   const tabs = useCanvasTabs({
@@ -56,13 +60,18 @@ export function useWorkspaceCanvasController({
   const activePending = tabs.activeArtifact?.pending
     ? (pendingArtifacts.find((p) => p.key === tabs.activeArtifact?.key) ?? null)
     : null;
+  const scopedOverrideObj =
+    tabOverride && (tabOverride.threadId === threadId || tabOverride.threadId === null)
+      ? tabOverride
+      : null;
   const activeComponents = useMemo(
-    () => (activeMessageId ? messages.find((m) => m.id === activeMessageId)?.envelope?.canvasComponents : undefined) ?? fallbackComponents,
-    [activeMessageId, fallbackComponents, messages],
+    () =>
+      scopedOverrideObj?.components ??
+      (activeMessageId ? messages.find((m) => m.id === activeMessageId)?.envelope?.canvasComponents : undefined) ??
+      fallbackComponents,
+    [activeMessageId, fallbackComponents, messages, scopedOverrideObj],
   );
-  const scopedOverride = tabOverride && (tabOverride.threadId === threadId || tabOverride.threadId === null)
-    ? tabOverride.tab
-    : null;
+  const scopedOverride = scopedOverrideObj?.tab ?? null;
   const activeTab = resolveEffectiveCanvasTab(
     activeComponents,
     scopedOverride ?? tabs.activeArtifact?.kind ?? resolveDefaultCanvasTab(activeComponents),
@@ -93,7 +102,11 @@ export function useWorkspaceCanvasController({
       setTabOverride(null);
       tabs.openArtifact(activeMessageId, kind);
     } else {
-      setTabOverride({ threadId, tab });
+      setTabOverride((prev) => ({
+        threadId,
+        tab,
+        ...(prev?.threadId === threadId && prev.components ? { components: prev.components } : {}),
+      }));
     }
   }, [activeMessageId, canvasArtifacts, tabs, threadId]);
 
@@ -105,9 +118,28 @@ export function useWorkspaceCanvasController({
     if (match) openFromApp(match.messageId, match.kind);
   }, [canvasArtifacts, openFromApp]);
 
-  const showCanvasFor = useCallback((messageId: string | null, tab: CanvasTabType) => {
-    openFromApp(messageId, mapCanvasTabToArtifactKind(tab));
-  }, [openFromApp]);
+  const showCanvasFor = useCallback(
+    (
+      messageId: string | null,
+      tab: CanvasTabType,
+      fallbackComps?: readonly A2UICanvasComponent[],
+    ) => {
+      const kind = mapCanvasTabToArtifactKind(tab);
+      const hasTarget =
+        (messageId ? canvasArtifacts.some((a) => a.messageId === messageId && a.kind === kind) : false) ||
+        canvasArtifacts.some((a) => a.kind === kind) ||
+        canvasArtifacts.length > 0;
+      if (hasTarget) {
+        openFromApp(messageId, kind);
+        return;
+      }
+      if (fallbackComps && fallbackComps.length > 0) {
+        setTabOverride({ threadId, tab, components: fallbackComps });
+        onOpenCanvas();
+      }
+    },
+    [canvasArtifacts, onOpenCanvas, openFromApp, threadId],
+  );
 
   const toggleFromHeader = useCallback(() => {
     if (canvasVisible) onCloseCanvas();

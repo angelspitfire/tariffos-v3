@@ -26,6 +26,7 @@ export interface DossierApprovalBarProps {
   onChangeStatus?: (status: DossierReviewStatus, complianceNote?: string) => void;
   onChangeWorkflowMode?: (mode: ApprovalWorkflowMode) => void;
   embedded?: boolean;
+  showTriggerNotice?: boolean;
 }
 
 const EMPTY_TEAM_MEMBERS: readonly AgencyMemberSummary[] = [];
@@ -39,7 +40,7 @@ function resolveSurfaceClass(embedded: boolean, isApproved: boolean): string {
 
 export function DossierApprovalBar({
   dossier, workflowMode, agencyRole = 'OWNER', teamMembers = EMPTY_TEAM_MEMBERS, assignedToUserId = null,
-  onApprove, onRequestReview, onChangeStatus, onChangeWorkflowMode, embedded = false,
+  onApprove, onRequestReview, onChangeStatus, onChangeWorkflowMode, embedded = false, showTriggerNotice = true,
 }: DossierApprovalBarProps) {
   const noteInputId = useId();
   const resolved = resolveInitialDossierReview(dossier, workflowMode);
@@ -108,6 +109,7 @@ export function DossierApprovalBar({
         trigger={resolved.agentReviewTrigger}
         complianceNote={resolved.approvalMeta?.complianceNotes}
         approvalMeta={resolved.approvalMeta}
+        showTriggerNotice={showTriggerNotice}
       />
       {reviewFormOpen ? (
         <DossierReviewForm

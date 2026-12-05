@@ -2,6 +2,7 @@
 
 import { AlertTriangle, ArrowRight, CheckCircle2, FileSpreadsheet, Layers } from 'lucide-react';
 import type { A2UIDocumentSummaryComponent } from '@tariffos/shared-types';
+import { isZeroDeclaredValue } from '@/lib/workspace/eve-document-meta-fallback';
 
 interface DocumentSummaryCardProps {
   component: A2UIDocumentSummaryComponent;
@@ -69,7 +70,7 @@ export function DocumentSummaryCard({
             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink-muted tabular-nums">
               <span>{component.itemsCount} ítems</span>
               {component.routeOrIncoterm ? <span>{component.routeOrIncoterm}</span> : null}
-              {component.totalDeclaredValue ? (
+              {component.totalDeclaredValue && !isZeroDeclaredValue(component.totalDeclaredValue) ? (
                 <span className="font-mono text-ink-secondary tabular-nums">{component.totalDeclaredValue}</span>
               ) : null}
               {component.grossWeight ? <span>{component.grossWeight}</span> : null}

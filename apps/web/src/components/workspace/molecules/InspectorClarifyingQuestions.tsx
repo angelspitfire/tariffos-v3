@@ -7,19 +7,28 @@ import type { A2UIBatchItem } from '@tariffos/shared-types';
 
 type ClarifyingQuestion = NonNullable<A2UIBatchItem['clarifyingQuestions']>[number];
 
+const YES_NO_QUESTION_RE = /^(confirmar|verificar|indicar si)\b/i;
+
+function resolveQuestionOptions(q: ClarifyingQuestion): readonly string[] | null {
+  if (q.options && q.options.length > 0) return q.options;
+  if (YES_NO_QUESTION_RE.test(q.question.trim())) return ['Sí', 'No'];
+  return null;
+}
+
 function QuestionOptionChips({
   lineNumber,
   q,
+  options,
   value,
   onChange,
 }: {
   lineNumber: number;
   q: ClarifyingQuestion;
+  options: readonly string[];
   value: string;
   onChange: (val: string) => void;
 }) {
   const [showCustom, setShowCustom] = useState(false);
-  const options = q.options ?? [];
 
   return (
     <div className="space-y-1.5">
@@ -93,13 +102,14 @@ export function InspectorClarifyingQuestions({
       </div>
       {questions.map((q) => {
         const inputId = `batch-q-${lineNumber}-${q.id}`;
-        const hasOptions = Boolean(q.options && q.options.length > 0);
-        if (hasOptions) {
+        const resolvedOptions = resolveQuestionOptions(q);
+        if (resolvedOptions) {
           return (
             <QuestionOptionChips
               key={q.id}
               lineNumber={lineNumber}
               q={q}
+              options={resolvedOptions}
               value={answers[q.id] ?? ''}
               onChange={(val) => onChangeAnswer(q.id, val)}
             />

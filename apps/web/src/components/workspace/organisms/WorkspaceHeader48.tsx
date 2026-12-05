@@ -9,7 +9,6 @@ import { useOptionalWorkspaceSession } from '../context/WorkspaceSessionContext'
 import { ProcessPresenceBadge } from '../atoms/ProcessPresenceBadge';
 import { BackgroundTasksPill } from '../molecules/BackgroundTasksPill';
 import { ClientRefInlineChip } from '../molecules/ClientRefInlineChip';
-import { JurisdictionPopoverSelector } from '../molecules/JurisdictionPopoverSelector';
 import { WorkspaceAccountStatusBanner } from '../molecules/WorkspaceAccountStatusBanner';
 
 export interface WorkspaceHeader48Props {
@@ -87,27 +86,25 @@ function resolveHeaderProps(
   s: ReturnType<typeof useOptionalWorkspaceSession>,
 ) {
   return {
-    jurisdiction: (props.jurisdiction ?? s?.jurisdiction)!,
     isDark: props.isDark ?? s?.isDark ?? false,
     filesCount: props.filesCount ?? s?.filesCount ?? 0,
     presencePeers: props.presencePeers ?? EMPTY_PRESENCE_PEERS,
     backgroundTasks: props.backgroundTasks ?? s?.backgroundTasks ?? EMPTY_BACKGROUND_TASKS,
     onSelectBackgroundTask: props.onSelectBackgroundTask ?? s?.onSelectBackgroundTask,
     onOpenMobileSidebar: props.onOpenMobileSidebar ?? (() => s?.setMobileDrawerOpen(true)),
-    onChangeJurisdiction: (props.onChangeJurisdiction ?? s?.onChangeJurisdiction)!,
     onToggleTheme: (props.onToggleTheme ?? s?.onToggleTheme)!,
     onOpenFilesPanel: props.onOpenFilesPanel ?? (s ? () => s.setFilesPanelOpen(true) : undefined),
     onNewThread: props.onNewThread ?? s?.onNewThread,
   };
 }
 
-/** 48px chat-column header matching mockup toolbar: jurisdiction pill popover, theme, files, and canvas toggle. */
+/** 48px chat-column header matching mockup toolbar: client ref, presence, theme, files, and canvas toggle. */
 export function WorkspaceHeader48(props: WorkspaceHeader48Props) {
   const s = useOptionalWorkspaceSession();
   const cloudUsage = useCloudUsageSnapshot();
   const {
-    jurisdiction, isDark, filesCount, presencePeers, backgroundTasks, onSelectBackgroundTask,
-    onOpenMobileSidebar, onChangeJurisdiction, onToggleTheme, onOpenFilesPanel, onNewThread,
+    isDark, filesCount, presencePeers, backgroundTasks, onSelectBackgroundTask,
+    onOpenMobileSidebar, onToggleTheme, onOpenFilesPanel, onNewThread,
   } = resolveHeaderProps(props, s);
   const { canvasAvailable, canvasVisible, canvasReadyCount = 0, canvasGenerating = false, clientRef, onChangeClientRef, onToggleCanvas } = props;
 
@@ -118,7 +115,6 @@ export function WorkspaceHeader48(props: WorkspaceHeader48Props) {
           <button type="button" onClick={onOpenMobileSidebar} aria-label="Alternar historial de tareas" className={`${ICON_BTN} lg:hidden`}>
             <PanelLeft className="h-4 w-4" aria-hidden="true" />
           </button>
-          <JurisdictionPopoverSelector jurisdiction={jurisdiction} onChangeJurisdiction={onChangeJurisdiction} />
           {onChangeClientRef ? <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} /> : null}
           <ProcessPresenceBadge peers={presencePeers} />
         </div>

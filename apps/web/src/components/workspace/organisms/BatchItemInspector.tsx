@@ -101,7 +101,9 @@ export function BatchItemInspector({
         <div>
           <div className="text-[11px] text-ink-muted">Cantidad / FOB</div>
           <div className="mt-1.5 font-mono text-ink-primary tabular-nums">
-            {item.quantityText} · {formatCurrencyAmount(item.currencyCode, item.fobValue)}
+            {item.fobValue > 0
+              ? `${item.quantityText} · ${formatCurrencyAmount(item.currencyCode, item.fobValue)}`
+              : item.quantityText}
           </div>
         </div>
         <div>
@@ -118,8 +120,6 @@ export function BatchItemInspector({
         </p>
       ) : null}
 
-      <BatchItemAlternativesPanel item={item} currentHsCode={hsCode} onApplyHsCode={handleApplyHsCode} />
-
       {hasQuestions ? (
         <InspectorClarifyingQuestions
           lineNumber={item.lineNumber}
@@ -131,6 +131,13 @@ export function BatchItemInspector({
           isReclassifying={isReclassifying}
         />
       ) : null}
+
+      <BatchItemAlternativesPanel
+        item={item}
+        currentHsCode={hsCode}
+        onApplyHsCode={handleApplyHsCode}
+        defaultExpanded={false}
+      />
 
       {!shouldShowSheet ? (
         <button

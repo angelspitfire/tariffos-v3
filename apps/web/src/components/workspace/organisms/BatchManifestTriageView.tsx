@@ -148,6 +148,15 @@ export function BatchManifestTriageView({
         totalCount={items.length}
         pendingCount={pendingItems.length}
         totalFob={totalFob}
+        documentMeta={{
+          documentReference: source.documentReference,
+          documentDate: source.documentDate,
+          shipper: source.shipper,
+          consignee: source.consignee,
+          countryOfOrigin: source.countryOfOrigin,
+          routeOrIncoterm: source.routeOrIncoterm,
+          totalDeclaredValue: source.totalDeclaredValue,
+        }}
         statusFilter={statusFilter}
         searchQuery={searchQuery}
         onStatusFilterChange={setStatusFilter}
@@ -185,7 +194,7 @@ export function BatchManifestTriageView({
         </div>
       ) : null}
 
-      {activeItem ? (
+      {triageMode && activeItem ? (
         <BatchItemInspector
           key={`${activeItem.lineNumber}-${activeItem.hsCode}-${activeItem.confidencePct ?? ''}`}
           item={activeItem}

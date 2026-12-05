@@ -271,18 +271,18 @@ describe('Canvas views and controls', () => {
     expect(screen.getByTestId('batch-inspector-header').textContent).toContain('SG-CAB6');
   });
 
-  it('BatchManifestTriageView collapses 7-attribute sheet on classified items, filters by status/search, and preserves selected row on CopyHsButton click', async () => {
+  it('BatchManifestTriageView filters by status/search and preserves selected row on CopyHsButton click', async () => {
     const user = userEvent.setup();
     render(<BatchManifestTriageView manifest={sampleBatch} />);
 
-    // Line 1 is classified with no clarifying questions: 7-attribute sheet is collapsed
-    expect(screen.getByTestId('batch-inspector-header').textContent).toContain('SG-INV5K');
-    expect(screen.queryByText(/Naturaleza y materia constitutiva/i)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Editar ficha merceológica de 7 atributos/i })).toBeInTheDocument();
+    // Default batch view shows the general table without inline inspector
+    expect(screen.queryByTestId('batch-inspector-header')).not.toBeInTheDocument();
+    const row1 = screen.getByText('SG-INV5K').closest('tr');
+    expect(row1).toHaveAttribute('aria-selected', 'true');
 
     // Clicking CopyHsButton on row 2 does not change selectedLine
     await user.click(screen.getByRole('button', { name: 'Copiar código 8541.43.00.00' }));
-    expect(screen.getByTestId('batch-inspector-header').textContent).toContain('SG-INV5K');
+    expect(row1).toHaveAttribute('aria-selected', 'true');
 
     // Filter by Pendientes shows only needs_review rows (2 rows)
     await user.click(screen.getByRole('button', { name: /^Pendientes/i }));
@@ -295,7 +295,7 @@ describe('Canvas views and controls', () => {
     expect(row3).not.toBeNull();
     row3!.focus();
     await user.keyboard('{Enter}');
-    expect(screen.getByTestId('batch-inspector-header').textContent).toContain('SG-CAB6');
+    expect(row3).toHaveAttribute('aria-selected', 'true');
   });
 
   it('DutyCalculatorView allows clearing numeric fields cleanly without leading zero and sets aria-pressed on Incoterms', async () => {
@@ -364,10 +364,21 @@ describe('Canvas views and controls', () => {
       ],
     };
 
-    render(<BatchManifestTriageView manifest={richBatch} />);
+    const richPendingBatch = {
+      ...richBatch,
+      items: [
+        { ...richBatch.items[0]!, status: 'needs_review' as const },
+        ...richBatch.items.slice(1),
+      ],
+    };
+    render(<BatchManifestTriageView manifest={richPendingBatch} />);
 
+    await user.click(screen.getByRole('button', { name: /Iniciar Triage rápido/i }));
     expect(screen.getAllByText(/92%/).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/Subpartida 8504\.40 por convertidor estático MPPT\./)).toBeInTheDocument();
+    expect(screen.queryByText('8504.40.10.00')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Códigos alternos y análisis RGI/i }));
     expect(screen.getByText('8504.40.10.00')).toBeInTheDocument();
     expect(screen.getByText('8504.21.00.00')).toBeInTheDocument();
 

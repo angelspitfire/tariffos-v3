@@ -21,6 +21,7 @@ import {
   deriveWorkspaceShellView,
   EMPTY_WORKSPACE_MESSAGES,
   findDossierComponentsForThread,
+  resolveThreadConsignee,
   resolveVisibleThreads,
   shouldShowInlineBatchBanner,
 } from './workspace-shell-helpers';
@@ -76,10 +77,15 @@ export function useWorkspaceShellController() {
     }),
   };
 
+  const activeThreadKey = view.visibleActiveThread?.id ?? ws.activeThreadId ?? null;
+  const [forcedCanvasThreadId, setForcedCanvasThreadId] = useState<string | null>(null);
+  const isForcedCanvas = forcedCanvasThreadId !== null && forcedCanvasThreadId === activeThreadKey;
   const threadsById = useMemo(() => new Map(view.visibleThreads.map((t) => [t.id, t])), [view.visibleThreads]);
   const layout = useWorkspaceShellLayout({
-    activeThreadId: view.visibleActiveThread?.id ?? ws.activeThreadId,
-    hasCanvas: view.hasCanvas,
+    activeThreadId: activeThreadKey,
+    hasCanvas: view.hasCanvas || isForcedCanvas,
+    forceOpenCanvas: isForcedCanvas,
+    isBatchCanvas: view.mobileCanvasLabel === 'Lote',
     autoOpenCanvas: ws.profile.autoOpenCanvas,
     themePreference: ws.profile.themePreference,
     onSaveTheme: (themePreference) => ws.updateProfile({ themePreference }),
@@ -99,6 +105,7 @@ export function useWorkspaceShellController() {
     exportWorkspaceDossierPdf(targetComponents, ws.profile, ws.pushToast);
 
   const closeCanvas = useCallback(() => {
+    setForcedCanvasThreadId(null);
     layout.setCanvasFullscreen(false);
     layout.setMobilePane('chat');
     if (typeof window === 'undefined' || window.innerWidth >= 1024) layout.setCanvasDismissed(true);
@@ -111,7 +118,11 @@ export function useWorkspaceShellController() {
     fallbackComponents: view.visibleCanvasComponents,
     canvasVisible: layout.showCanvas,
     autoOpenCanvas: ws.profile.autoOpenCanvas,
-    onOpenCanvas: () => { layout.setCanvasDismissed(false); layout.setMobilePane('canvas'); },
+    onOpenCanvas: () => {
+      setForcedCanvasThreadId(activeThreadKey);
+      layout.setCanvasDismissed(false);
+      layout.setMobilePane('canvas');
+    },
     onCloseCanvas: closeCanvas,
     pushToast: ws.pushToast,
   });
@@ -123,6 +134,18 @@ export function useWorkspaceShellController() {
   };
 
   usePendingQueryAutorun({ cloudMode: isCloudModeEnabled(), usageLoaded: cloudUsageLoaded, readOnlyReason, onRunQuery: (q) => void sendToAgent(q) });
+
+  const autoClientAppliedRef = useRef(new Set<string>());
+  const { updateThreadClientRef } = ws;
+  useEffect(() => {
+    const thread = view.visibleActiveThread;
+    if (!thread || thread.clientRef || view.showDemoFallback) return;
+    if (autoClientAppliedRef.current.has(thread.id)) return;
+    const consignee = resolveThreadConsignee(thread, canvasCtrl.activeComponents);
+    if (!consignee) return;
+    autoClientAppliedRef.current.add(thread.id);
+    updateThreadClientRef(thread.id, consignee);
+  }, [view.visibleActiveThread, view.showDemoFallback, canvasCtrl.activeComponents, updateThreadClientRef]);
 
   const { inlineActions, signature } = useWorkspaceThreadActions({
     ws, role: team.role, activeMessages: view.visibleActiveThread?.messages ?? [],

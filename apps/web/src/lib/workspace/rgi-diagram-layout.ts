@@ -49,15 +49,16 @@ export interface RgiSvgGraphLayout {
 
 const PAD_X = 20;
 const TOP_Y = 20;
-const STEP_W = 166;
-const STEP_H = 68;
+const STEP_W = 172;
+const STEP_H = 76;
 const TERMINAL_W = 188;
 const GAP_X = 44;
-const BRANCH_W = 152;
+const BRANCH_W = 160;
 const BRANCH_H = 48;
-const BRANCH_START_Y = TOP_Y + STEP_H + 34;
-const BRANCH_GAP_Y = 12;
-const BRANCH_INDENT_X = 14;
+const BRANCH_START_Y = TOP_Y + STEP_H + 28;
+const BRANCH_GAP_Y = 10;
+const BRANCH_INDENT_X = 22;
+const BRANCH_TRUNK_OFFSET_X = 10;
 const PAD_BOTTOM = 20;
 
 export function truncateSvgText(text: string, maxChars: number): string {
@@ -122,14 +123,13 @@ export function buildRgiSvgLayout(
         branch,
       });
 
-      const startX = x + 22;
+      const startX = x + BRANCH_TRUNK_OFFSET_X;
       const startY = y + STEP_H;
       const endX = bx;
       const endY = by + BRANCH_H / 2;
-      const ctrlY = Math.max(startY + 14, endY);
       edges.push({
         id: `div-${step.index}-${bIdx}`,
-        d: `M ${startX} ${startY} C ${startX} ${ctrlY}, ${startX} ${endY}, ${endX} ${endY}`,
+        d: `M ${startX} ${startY} L ${startX} ${endY} L ${endX} ${endY}`,
         isWinningPath: false,
       });
 

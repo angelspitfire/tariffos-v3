@@ -131,16 +131,16 @@ describe('useWorkspaceUrlSync & accessible split resizer (Plan 3.3 + 3.4)', () =
   it('adjusts chatWidthPct by ±4% via ArrowLeft/ArrowRight on role="separator"', () => {
     render(<ResizerHarness />);
     const sep = screen.getByRole('separator');
-    expect(screen.getByTestId('pct').textContent).toBe('46');
+    expect(screen.getByTestId('pct').textContent).toBe('40');
 
     act(() => {
       fireEvent.keyDown(sep, { key: 'ArrowRight' });
     });
-    expect(screen.getByTestId('pct').textContent).toBe('50');
+    expect(screen.getByTestId('pct').textContent).toBe('44');
 
     act(() => {
       fireEvent.keyDown(sep, { key: 'ArrowLeft' });
     });
-    expect(screen.getByTestId('pct').textContent).toBe('46');
+    expect(screen.getByTestId('pct').textContent).toBe('40');
   });
 });

@@ -1,5 +1,6 @@
 import {
   A2UIEnvelopeSchema,
+  type A2UIBatchManifestComponent,
   type A2UICalculatorComponent,
   type A2UIEnvelope,
   type EveToolResult,
@@ -86,13 +87,28 @@ export function finalizeEveEnvelope(acc: EveEnvelopeAccumulator): A2UIEnvelope |
   if (envelope && acc.latestBatchManifest) {
     const hasBatch = envelope.canvasComponents.some((c) => c.type === 'batch_manifest');
     const hasDoc = envelope.inlineComponents.some((c) => c.type === 'document_summary');
+    const docSummary =
+      acc.latestDocSummary ??
+      envelope.inlineComponents.find((c) => c.type === 'document_summary');
+    const enrichBatch = (comp: A2UIBatchManifestComponent): A2UIBatchManifestComponent => {
+      if (!docSummary || docSummary.type !== 'document_summary') return comp;
+      return {
+        ...comp,
+        documentReference: comp.documentReference ?? docSummary.documentReference,
+        shipper: comp.shipper ?? docSummary.shipper,
+        consignee: comp.consignee ?? docSummary.consignee,
+        routeOrIncoterm: comp.routeOrIncoterm ?? docSummary.routeOrIncoterm,
+        totalDeclaredValue: comp.totalDeclaredValue ?? docSummary.totalDeclaredValue,
+      };
+    };
     envelope = {
       ...envelope,
       inlineComponents:
         !hasDoc && acc.latestDocSummary ? [acc.latestDocSummary, ...envelope.inlineComponents] : envelope.inlineComponents,
-      canvasComponents: hasBatch
+      canvasComponents: (hasBatch
         ? envelope.canvasComponents
-        : [acc.latestBatchManifest, ...envelope.canvasComponents],
+        : [acc.latestBatchManifest, ...envelope.canvasComponents]
+      ).map((c) => (c.type === 'batch_manifest' ? enrichBatch(c) : c)),
     };
   }
   if (acc.latestCalculator) {

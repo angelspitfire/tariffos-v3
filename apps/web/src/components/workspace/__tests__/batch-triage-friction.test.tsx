@@ -150,6 +150,7 @@ describe('Batch triage friction & keyboard shortcuts', () => {
 
     render(<BatchManifestTriageView manifest={BATCH_MANIFEST} />);
 
+    await user.click(screen.getByRole("button", { name: /Iniciar Triage rápido/i }));
     const hsInput = screen.getByRole("textbox", { name: /Código HS/i });
     await user.clear(hsInput);
     await user.type(hsInput, "8481.80.10.00");
@@ -200,12 +201,43 @@ describe('Batch triage friction & keyboard shortcuts', () => {
     render(<BatchManifestTriageView manifest={BATCH_MANIFEST} />);
 
     const row1 = screen.getByText("SKU-1").closest("tr");
+    const row2 = screen.getByText("SKU-2").closest("tr");
     expect(row1).not.toBeNull();
+    expect(row2).not.toBeNull();
     row1!.focus();
     await user.keyboard("{ArrowDown}");
-    expect(screen.getByTestId("batch-inspector-header")).toHaveTextContent("Línea #2");
+    expect(row2).toHaveAttribute("aria-selected", "true");
 
     await user.keyboard("{ArrowUp}");
-    expect(screen.getByTestId("batch-inspector-header")).toHaveTextContent("Línea #1");
+    expect(row1).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("keeps BatchItemInspector out of the default batch manifest view and opens full item dossier on click", async () => {
+    const user = userEvent.setup();
+    const onOpenItemDossier = vi.fn();
+    const manifestNoFob: A2UIBatchManifestComponent = {
+      ...BATCH_MANIFEST,
+      documentReference: "FACT-2026NVB076",
+      consignee: "Casa de Representación 2N, C. A.",
+      countryOfOrigin: "China",
+      routeOrIncoterm: "CIF Shanghai–La Guaira",
+      totalDeclaredValue: "USD 30,020.00",
+      items: BATCH_MANIFEST.items.map((item) => ({ ...item, fobValue: 0 })),
+    };
+
+    render(
+      <BatchManifestTriageView manifest={manifestNoFob} onOpenItemDossier={onOpenItemDossier} />,
+    );
+
+    expect(screen.queryByTestId("batch-inspector-header")).toBeNull();
+    expect(screen.queryByText(/USD 0/)).toBeNull();
+    expect(screen.getByText("FACT-2026NVB076")).toBeInTheDocument();
+    expect(screen.getByText("Casa de Representación 2N, C. A.")).toBeInTheDocument();
+    expect(screen.getByText("China")).toBeInTheDocument();
+    expect(screen.getByText("CIF Shanghai–La Guaira")).toBeInTheDocument();
+    expect(screen.getByText("USD 30,020.00")).toBeInTheDocument();
+
+    await user.click(screen.getByText("SKU-1"));
+    expect(onOpenItemDossier).toHaveBeenCalledWith(1);
   });
 });

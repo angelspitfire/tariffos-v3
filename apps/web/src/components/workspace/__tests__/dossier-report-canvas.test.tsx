@@ -76,11 +76,11 @@ const compressorDossier: A2UIDossierComponent = {
 };
 
 describe('DossierView visual report & Canvas RGI routing', () => {
-  it('renders the RGI SVG diagram, compliance flags, rejected alternatives, and unresolved checklist', async () => {
+  it('shows verdict, alerts, and approval before collapsed questions and technical alternatives', async () => {
     const user = userEvent.setup();
     const onOpenRgi = vi.fn();
 
-    render(
+    const { container } = render(
       <DossierView
         dossier={compressorDossier}
         profile={sampleProfile}
@@ -91,14 +91,39 @@ describe('DossierView visual report & Canvas RGI routing', () => {
       />,
     );
 
-    expect(screen.getByRole('img', { name: /Diagrama de decisión RGI/i })).toBeInTheDocument();
+    // Verdict, alerts, approval, and RGI classification diagram are immediately visible
+    const approveBtn = screen.getByRole('button', { name: /Aprobar y sellar/i });
+    expect(approveBtn).toBeInTheDocument();
     expect(screen.getByText('Salvaguardias / AD')).toBeInTheDocument();
     expect(screen.getByText(/Verificar medidas antidumping/i)).toBeInTheDocument();
-    expect(screen.getAllByText('8414.30.99.00').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/Confirmar ausencia de chasis remolcable/i)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Diagrama de decisión RGI/i })).toBeInTheDocument();
+
+    // Questions and secondary technical/alternatives details are collapsed by default
+    const techToggle = screen.getByRole('button', { name: /Sustento técnico, alternativas y notas legales/i });
+    const questionsToggle = screen.getByRole('button', { name: /Dudas por confirmar \(2\)/i });
+    expect(techToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(questionsToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(/Alternativas Rechazadas/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Confirmar ausencia de chasis remolcable/i)).not.toBeInTheDocument();
+
+    // Review warning & status appear at the top before RGI diagram & approval bar
+    const html = container.innerHTML;
+    expect(html.indexOf('Agente Clasificador (RGI)')).toBeLessThan(html.indexOf('Diagrama de decisión RGI'));
+    expect(html.indexOf('Diagrama de decisión RGI')).toBeLessThan(html.indexOf('Aprobar y sellar'));
+    expect(html.indexOf('Aprobar y sellar')).toBeLessThan(html.indexOf('Sustento técnico, alternativas y notas legales'));
+    expect(html.indexOf('Aprobar y sellar')).toBeLessThan(html.indexOf('Dudas por confirmar'));
 
     await user.click(screen.getByRole('button', { name: /Ver comparador completo/i }));
     expect(onOpenRgi).toHaveBeenCalledTimes(1);
+
+    // Expanding technical details reveals rejected alternatives table
+    await user.click(techToggle);
+    expect(screen.getByText(/Alternativas Rechazadas/i)).toBeInTheDocument();
+    expect(screen.getAllByText('8414.30.99.00').length).toBeGreaterThanOrEqual(1);
+
+    // Expanding questions reveals the pending checklist
+    await user.click(questionsToggle);
+    expect(screen.getByText(/Confirmar ausencia de chasis remolcable/i)).toBeInTheDocument();
   });
 
   it('uses an explicit select for sealing policy and shifts primary CTA to Descargar PDF once approved', async () => {
@@ -279,7 +304,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     expect(stamp).toHaveTextContent('Lic. SENIAT-420');
   });
 
-  it('collapses secondary RGI, specs, and legal details by default on clean draft_ai dossiers to reduce friction', async () => {
+  it('shows RGI diagram while collapsing secondary specs, alternatives, and legal details by default', async () => {
     const user = userEvent.setup();
     render(
       <DossierView
@@ -293,9 +318,95 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     );
 
     expect(screen.getByRole('button', { name: /Aprobar y sellar/i })).toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: /Diagrama de decisión RGI/i })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: /Sustento técnico, RGI y notas legales/i }));
     expect(screen.getByRole('img', { name: /Diagrama de decisión RGI/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Alternativas Rechazadas/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Sustento técnico, alternativas y notas legales/i }));
+    expect(screen.getByText(/Alternativas Rechazadas/i)).toBeInTheDocument();
+  });
+
+  it('shows a visible pending-questions indicator in the classification header and deduplicates OGA Permit flags', async () => {
+    const user = userEvent.setup();
+    const dossierWithDuplicatePermitFlag: A2UIDossierComponent = {
+      ...compressorDossier,
+      permits: [{ code: 'RL-5', name: 'Certificado Sanitario', organism: 'MPPS (Salud)' }],
+      flags: [
+        { type: 'warn', title: 'OGA Permit: RL-5 (MPPS (Salud)): Certificado Sanitario', text: 'Requisito previo al despacho.' },
+        { type: 'warn', title: 'Salvaguardias / AD', text: 'Verificar medidas antidumping.' },
+      ],
+    };
+
+    render(
+      <DossierView
+        dossier={dossierWithDuplicatePermitFlag}
+        profile={sampleProfile}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+      />,
+    );
+
+    // OGA permit appears in Permisos y controles OGA, not duplicated in Flags de medidas y cumplimiento
+    expect(screen.getByText(/Permisos y controles OGA \(1\)/i)).toBeInTheDocument();
+    expect(screen.queryByText(/OGA Permit: RL-5/i)).not.toBeInTheDocument();
+    expect(screen.getByText('Salvaguardias / AD')).toBeInTheDocument();
+
+    // Visible indicator right in the header where the classification is shown
+    const headerQuestionsBadge = screen.getByRole('button', { name: /2 dudas por confirmar/i });
+    expect(headerQuestionsBadge).toBeInTheDocument();
+    expect(screen.queryByText(/Confirmar ausencia de chasis remolcable/i)).not.toBeInTheDocument();
+
+    await user.click(headerQuestionsBadge);
+    expect(screen.getByText(/Confirmar ausencia de chasis remolcable/i)).toBeInTheDocument();
+  });
+
+  it('filters out internal tariff-schedule verification checks from Dudas por confirmar', () => {
+    const dossierWithInternalChecks: A2UIDossierComponent = {
+      ...compressorDossier,
+      unresolved: [
+        'Confirmar vigencia exacta de los 2 dígitos nacionales (.20) y requisitos de Régimen Legal Importación 5,6,12 en el arancel oficial de Venezuela (Decreto 4.944 y reformas activas).',
+        'País de origen de la mercancía',
+      ],
+    };
+
+    render(
+      <DossierView
+        dossier={dossierWithInternalChecks}
+        profile={sampleProfile}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /1 duda por confirmar/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /2 dudas por confirmar/i })).not.toBeInTheDocument();
+  });
+
+  it('provides a collapsible 7-attribute merceological sheet in DossierView that re-evaluates on submit', async () => {
+    const user = userEvent.setup();
+    const onReevaluateSpecs = vi.fn();
+
+    render(
+      <DossierView
+        dossier={compressorDossier}
+        profile={sampleProfile}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+        onReevaluateSpecs={onReevaluateSpecs}
+      />,
+    );
+
+    const sheetToggle = screen.getByRole('button', { name: /Ficha merceológica y análisis morfológico/i });
+    expect(sheetToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(/Naturaleza \/ Materia constitutiva/i)).not.toBeInTheDocument();
+
+    await user.click(sheetToggle);
+    expect(sheetToggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/Naturaleza \/ Materia constitutiva/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Confirmar ficha y clasificar/i }));
+    expect(onReevaluateSpecs).toHaveBeenCalledTimes(1);
   });
 });
