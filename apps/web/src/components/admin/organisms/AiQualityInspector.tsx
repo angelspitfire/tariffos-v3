@@ -109,6 +109,21 @@ export function AiQualityInspector() {
                     <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${item.verifiedAgainstDb ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
                       {item.tierUsed === 'pending_merceology' ? 'Pendiente Merceología' : item.verifiedAgainstDb ? 'Verificado' : 'Sin verificar'}
                     </span>
+                    {item.rgiComplexityRoute === 'deep_escalated' && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-400">
+                        Jev: Deep
+                      </span>
+                    )}
+                    {item.rgiComplexityRoute === 'standard_fast' && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-500/15 text-sky-400">
+                        Jev: Fast
+                      </span>
+                    )}
+                    {item.groundingDecision === 'skipped_by_decision' && (
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400">
+                        Grounding omitido
+                      </span>
+                    )}
                   </div>
                   <div className="text-[11px] text-ink-muted flex flex-wrap gap-2">
                     <span>{item.tenantName}</span>

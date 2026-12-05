@@ -46,6 +46,11 @@ function ArtifactDetailBody({
           <span>Modelo: <strong>{detail.provider}/{detail.modelUsed}</strong></span>
           <span>Tokens: <strong>{(detail.inputTokens ?? 0).toLocaleString('en-US')} in / {(detail.outputTokens ?? 0).toLocaleString('en-US')} out</strong></span>
           <span>Costo IA: <strong className="text-accent-ink">${(detail.estimatedCostUsd ?? 0).toFixed(5)}</strong></span>
+          {detail.decisionProvider && (
+            <span>
+              Jev: <strong>{detail.decisionProvider}</strong> ({detail.rgiComplexityRoute ?? 'n/a'} · {detail.decisionLatencyMs ?? 0}ms · {detail.groundingDecision ?? 'n/a'})
+            </span>
+          )}
           <span>Tenant: <strong>{detail.tenantName}</strong></span>
         </div>
         {detail.officialDescription && (

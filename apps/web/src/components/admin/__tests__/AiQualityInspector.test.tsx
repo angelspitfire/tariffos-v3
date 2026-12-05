@@ -27,6 +27,10 @@ describe('AiQualityInspector', () => {
               confidenceLevel: 'Alto',
               verifiedAgainstDb: true,
               flagCount: 0,
+              decisionProvider: 'typesafe-jev',
+              decisionLatencyMs: 92,
+              groundingDecision: 'skipped_by_decision',
+              rgiComplexityRoute: 'deep_escalated',
               inputTokens: 4000,
               outputTokens: 1000,
               estimatedCostUsd: 0.0037,
@@ -57,5 +61,7 @@ describe('AiQualityInspector', () => {
     });
     expect(screen.getByText(/5,000 tok/i)).toBeInTheDocument();
     expect(screen.getAllByText(/\$0\.0037/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/Jev: Deep/i)).toBeInTheDocument();
+    expect(screen.getByText(/Grounding omitido/i)).toBeInTheDocument();
   });
 });
