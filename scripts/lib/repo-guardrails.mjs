@@ -18,7 +18,10 @@ const JS_EXT_RE = /\.(?:js|jsx|mjs|cjs)$/i;
 const RAW_DIALOG_RE = /\b(?:role=["']dialog["']|aria-modal\b)/;
 const MACHINE_LOCAL_PATH_RE = /(?:['"`](?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)|\.gemini\/antigravity\/brain\/)/;
 const IMPORT_SPECIFIER_RE = /(?:from\s+|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g;
-const FORBIDDEN_ATOMIC_TARGET_RE = /(?:^|\/)(?:organisms|templates)(?:\/|$)/;
+const FORBIDDEN_ATOMIC_TARGETS_BY_LAYER = {
+  atoms: /(?:^|\/)(?:molecules|organisms|templates)(?:\/|$)/,
+  molecules: /(?:^|\/)(?:organisms|templates)(?:\/|$)/,
+};
 
 /**
  * Validates tracked and changed repository paths against two hard rules:
@@ -134,8 +137,9 @@ export function checkDuplicateCssTokens(file, rawCss) {
 }
 
 /**
- * Enforces Atomic Design boundaries: files under `components/<domain>/molecules/`
- * must not import from `organisms/` or `templates/`.
+ * Enforces Atomic Design boundaries:
+ * - `atoms/` must not import from `molecules/`, `organisms/`, or `templates/`
+ * - `molecules/` must not import from `organisms/` or `templates/`
  *
  * @param {Array<{ file: string, content: string }>} entries
  * @returns {Array<{ level: 'error', code: 'atomic_design_inversion', file: string, message: string }>}
@@ -144,13 +148,18 @@ export function checkAtomicDesignInversions(entries) {
   const issues = [];
   for (const entry of entries) {
     const file = entry.file.replaceAll('\\', '/');
+    const layerMatch = /\/components\/.+\/(atoms|molecules)\/[^/]+\.(?:ts|tsx)$/.exec(file);
     if (
-      !/\/components\/.+\/molecules\/[^/]+\.(?:ts|tsx)$/.test(file) ||
+      !layerMatch ||
       /\.(?:test|spec)\.(?:ts|tsx)$/.test(file) ||
       file.includes('/__tests__/')
     ) {
       continue;
     }
+    const layer = layerMatch[1];
+    const forbiddenTargetRe = FORBIDDEN_ATOMIC_TARGETS_BY_LAYER[layer];
+    if (!forbiddenTargetRe) continue;
+
     const lines = entry.content.split('\n');
     for (let idx = 0; idx < lines.length; idx += 1) {
       const line = lines[idx] ?? '';
@@ -158,12 +167,12 @@ export function checkAtomicDesignInversions(entries) {
       let match;
       while ((match = IMPORT_SPECIFIER_RE.exec(line)) !== null) {
         const spec = match[1] ?? '';
-        if (FORBIDDEN_ATOMIC_TARGET_RE.test(spec)) {
+        if (forbiddenTargetRe.test(spec)) {
           issues.push({
             level: 'error',
             code: 'atomic_design_inversion',
             file,
-            message: `${file}:${idx + 1}: molecule must not import organism/template "${spec}"`,
+            message: `${file}:${idx + 1}: ${layer.slice(0, -1)} must not import higher-layer module "${spec}"`,
           });
         }
       }
