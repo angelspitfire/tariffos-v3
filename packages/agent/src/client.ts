@@ -1,4 +1,13 @@
 export {
+  DETERMINISTIC_ENGINE_VERSION,
+  resolveDeterministicTariffBatch,
+  type DeterministicTariffBatchInput,
+  type DeterministicTariffBatchItemInput,
+  type DeterministicTariffBatchItemResult,
+  type DeterministicTariffBatchResult,
+  type DeterministicTariffBatchTotals,
+} from './lib/pipeline/deterministic-tariff-batch.js';
+export {
   calculateDeterministicDuties,
   calculateFullDuties,
   calculateCustomsDuties,

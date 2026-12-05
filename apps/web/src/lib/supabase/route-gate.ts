@@ -1,5 +1,5 @@
 const PROTECTED_PREFIXES = ['/app', '/onboarding', '/activate-plan', '/admin'] as const;
-const PUBLIC_EXACT_OR_PREFIX = ['/', '/login', '/api/inngest'] as const;
+const PUBLIC_EXACT_OR_PREFIX = ['/', '/login', '/scanner', '/api/inngest'] as const;
 
 export function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(
