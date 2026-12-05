@@ -117,9 +117,18 @@ export function useWorkspaceShellLayout(params: {
 
   const handleToggleTheme = () => {
     const nextDark = !isDark;
-    setThemeOverride({ base: params.themePreference, dark: nextDark });
-    document.documentElement.classList.toggle('dark', nextDark);
-    params.onSaveTheme(nextDark ? 'dark' : 'light');
+    const apply = () => {
+      setThemeOverride({ base: params.themePreference, dark: nextDark });
+      document.documentElement.classList.toggle('dark', nextDark);
+      params.onSaveTheme(nextDark ? 'dark' : 'light');
+    };
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (typeof doc.startViewTransition === 'function' && !reduceMotion) {
+      doc.startViewTransition(apply);
+      return;
+    }
+    apply();
   };
 
   const handleStartResize = (event: React.PointerEvent<HTMLElement>) => {

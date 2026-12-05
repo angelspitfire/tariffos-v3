@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { Camera, FilePlus2, Globe, PanelRightOpen, Search } from 'lucide-react';
 import type { UserProfileSettings } from '@tariffos/shared-types';
 import { JURISDICTIONS } from '@/lib/workspace/jurisdictions';
@@ -42,13 +43,24 @@ export function ComposerMenus({
     setPasteShortcut(isApple ? '⌘\u00A0V' : 'Ctrl\u00A0V');
   }, []);
 
+  const reduceMotion = useReducedMotion();
+  const popoverMotion = {
+    initial: reduceMotion ? false : { opacity: 0, y: 4, scale: 0.96 },
+    animate: { opacity: 1, y: 0, scale: 1 },
+    exit: reduceMotion ? undefined : { opacity: 0, y: 4, scale: 0.96 },
+    transition: { duration: reduceMotion ? 0 : 0.15, ease: [0.16, 1, 0.3, 1] as const },
+  };
+
   if (menu === 'attach') {
     return (
-      <div
-        role="menu"
-        aria-label="Adjuntar o capturar"
-        className="tos-popover-up origin-bottom-left absolute bottom-full left-0 z-30 mb-2 w-[min(18rem,calc(100%-0.5rem))] rounded-xl border border-border-subtle bg-surface-panel p-1.5 shadow-xl"
-      >
+      <AnimatePresence>
+        <m.div
+          key="composer-menu-attach"
+          role="menu"
+          aria-label="Adjuntar o capturar"
+          {...popoverMotion}
+          className="origin-bottom-left absolute bottom-full left-0 z-30 mb-2 w-[min(18rem,calc(100%-0.5rem))] rounded-xl border border-border-subtle bg-surface-panel p-1.5 shadow-xl"
+        >
         <button
           type="button"
           role="menuitem"
@@ -84,7 +96,8 @@ export function ComposerMenus({
         <div className="mt-1 border-t border-border-hairline px-2.5 pt-1.5 pb-1 text-[10px] text-ink-subtle">
           También puedes arrastrar archivos o pegar (<span className="font-mono">{pasteShortcut}</span>) directo en la tarea.
         </div>
-      </div>
+        </m.div>
+      </AnimatePresence>
     );
   }
 
@@ -99,11 +112,14 @@ export function ComposerMenus({
   ] as const;
 
   return (
-    <div
-      role="menu"
-      aria-label="Opciones del chat"
-      className="tos-popover-up origin-bottom-left absolute bottom-full left-0 z-30 mb-2 max-h-[65vh] w-[min(19.5rem,calc(100%-0.25rem))] space-y-3 overflow-y-auto rounded-xl border border-border-subtle bg-surface-panel p-3 shadow-xl"
-    >
+    <AnimatePresence>
+      <m.div
+        key="composer-menu-tools"
+        role="menu"
+        aria-label="Opciones del chat"
+        {...popoverMotion}
+        className="origin-bottom-left absolute bottom-full left-0 z-30 mb-2 max-h-[65vh] w-[min(19.5rem,calc(100%-0.25rem))] space-y-3 overflow-y-auto rounded-xl border border-border-subtle bg-surface-panel p-3 shadow-xl"
+      >
       <div className="text-xs font-semibold text-ink-primary">Opciones de análisis en chat</div>
 
       {toggles.map((item) => {
@@ -191,6 +207,7 @@ export function ComposerMenus({
           </select>
         </div>
       ) : null}
-    </div>
+      </m.div>
+    </AnimatePresence>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { AlertCircle, CheckCircle2, ChevronDown, Loader2 } from 'lucide-react';
 import { getEveToolActivity } from '@/lib/workspace/eve-message-mapper';
 import { buildAgentThinkingSummary } from '@/lib/workspace/eve-turn-helpers';
@@ -134,6 +135,7 @@ export function AgentThinkingChain({
   hasVisibleText,
 }: AgentThinkingChainProps) {
   const [expanded, setExpanded] = useState(false);
+  const reduceMotion = useReducedMotion();
   const elapsedSec = useElapsedSeconds(isRunning);
   const { stepItems, errorItems, hasReasoning, canExpand, statusLabel, singleCompletedDetail } =
     buildAgentThinkingSummary({ isRunning, reasoningText, toolItems, hasVisibleText });
@@ -169,9 +171,19 @@ export function AgentThinkingChain({
               pillClasses={pillClasses}
             />
           )}
-          {expanded && canExpand ? (
-            <ThinkingDetailsPanel hasReasoning={hasReasoning} reasoningText={reasoningText} stepItems={stepItems} />
-          ) : null}
+          <AnimatePresence initial={false}>
+            {expanded && canExpand ? (
+              <m.div
+                key="thinking-details"
+                initial={reduceMotion ? false : { opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+                transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <ThinkingDetailsPanel hasReasoning={hasReasoning} reasoningText={reasoningText} stepItems={stepItems} />
+              </m.div>
+            ) : null}
+          </AnimatePresence>
         </div>
       ) : null}
 
