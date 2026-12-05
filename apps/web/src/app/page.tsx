@@ -1,47 +1,41 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { LandingPageTemplate } from '@/components/funnel/templates/LandingPageTemplate';
-import {
-  getDefaultLandingCountryFlag,
-  isCountrySwitcherFlagEnabled,
-} from '@/lib/flags';
 import {
   buildLandingMetadata,
   getCountryLandingBySlug,
   resolveRootLandingConfig,
 } from '@/lib/funnel/country-landings';
 import { loadPublicPlans } from '@/lib/funnel/public-plans';
+import {
+  getDefaultLandingCountry,
+  isCountrySwitcherEnabled,
+} from '@/lib/runtime-config';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const defaultCountry = await getDefaultLandingCountryFlag();
+export function generateMetadata(): Metadata {
+  const defaultCountry = getDefaultLandingCountry();
   const config = resolveRootLandingConfig(defaultCountry);
   return buildLandingMetadata(config);
 }
 
 export default async function HomePage() {
-  const defaultCountry = await getDefaultLandingCountryFlag();
+  const defaultCountry = getDefaultLandingCountry();
   const pinnedCountry =
     defaultCountry !== 'global' ? getCountryLandingBySlug(defaultCountry) : null;
   if (pinnedCountry) {
     redirect(pinnedCountry.canonicalPath);
   }
 
-  const [plans, reqHeaders, showCountrySwitcher] = await Promise.all([
-    loadPublicPlans(),
-    headers(),
-    isCountrySwitcherFlagEnabled(),
-  ]);
+  const plans = await loadPublicPlans();
   const config = resolveRootLandingConfig(defaultCountry);
-  const detectedCountryCode = reqHeaders.get('x-vercel-ip-country');
+  const showCountrySwitcher = isCountrySwitcherEnabled();
 
   return (
     <LandingPageTemplate
       plans={plans}
       config={config}
-      detectedCountryCode={detectedCountryCode}
       showCountrySwitcher={showCountrySwitcher}
     />
   );
