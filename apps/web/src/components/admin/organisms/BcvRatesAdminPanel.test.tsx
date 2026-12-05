@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
   adminFetchJson: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
@@ -45,8 +45,11 @@ describe('BcvRatesAdminPanel', () => {
 
     render(<BcvRatesAdminPanel />);
 
-    const matches = await screen.findAllByText('Bs. 52.4500');
-    expect(matches.length).toBeGreaterThanOrEqual(1);
+    const usdLabel = await screen.findByText('USD/VES');
+    const usdCard = usdLabel.parentElement;
+    expect(usdCard).not.toBeNull();
+    expect(within(usdCard as HTMLElement).getByText('Bs. 52.4500')).toBeInTheDocument();
+    expect(screen.getAllByText('Bs. 52.4500')).toHaveLength(2);
     expect(screen.getByText('Bs. 55.1234')).toBeInTheDocument();
     expect(screen.getByText('Últimos registros')).toBeInTheDocument();
   });
