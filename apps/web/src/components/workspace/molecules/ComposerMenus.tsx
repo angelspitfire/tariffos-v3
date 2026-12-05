@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { Camera, FilePlus2, Globe, PanelRightOpen, Search } from 'lucide-react';
 import type { UserProfileSettings } from '@tariffos/shared-types';
+import { JURISDICTIONS } from '@/lib/workspace/jurisdictions';
+import { useOptionalWorkspaceSession } from '../context/WorkspaceSessionContext';
 
 export type ComposerMenuKind = 'attach' | 'tools' | null;
 
@@ -12,6 +14,8 @@ const FOCUS_RING =
 export interface ComposerMenusProps {
   menu: ComposerMenuKind;
   profile: UserProfileSettings;
+  jurisdictionId?: string;
+  onChangeJurisdiction?: (jurisdictionId: string) => void;
   onClose: () => void;
   onTriggerUpload: () => void;
   onUpdateProfile: (patch: Partial<UserProfileSettings>) => void;
@@ -21,11 +25,16 @@ export interface ComposerMenusProps {
 export function ComposerMenus({
   menu,
   profile,
+  jurisdictionId,
+  onChangeJurisdiction,
   onClose,
   onTriggerUpload,
   onUpdateProfile,
   onOpenCamera,
 }: ComposerMenusProps) {
+  const session = useOptionalWorkspaceSession();
+  const activeJurisdictionId = jurisdictionId ?? session?.jurisdiction.id;
+  const handleJurisdictionChange = onChangeJurisdiction ?? session?.onChangeJurisdiction;
   const [pasteShortcut, setPasteShortcut] = useState('Ctrl\u00A0V');
 
   useEffect(() => {
@@ -161,6 +170,27 @@ export function ComposerMenus({
           ))}
         </div>
       </div>
+
+      {activeJurisdictionId && handleJurisdictionChange ? (
+        <div className="space-y-1.5 border-t border-border-hairline pt-2">
+          <label htmlFor="composer-jurisdiction-select" className="block text-[11px] font-medium text-ink-secondary">
+            País / Arancel
+          </label>
+          <select
+            id="composer-jurisdiction-select"
+            aria-label="País / Arancel"
+            value={activeJurisdictionId}
+            onChange={(e) => handleJurisdictionChange(e.target.value)}
+            className={`w-full cursor-pointer rounded-lg border border-border-subtle bg-surface-subtle px-2.5 py-1.5 text-xs font-medium text-ink-primary ${FOCUS_RING}`}
+          >
+            {JURISDICTIONS.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.country} ({item.authority})
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
     </div>
   );
 }

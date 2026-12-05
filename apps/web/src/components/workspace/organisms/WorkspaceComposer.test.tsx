@@ -9,6 +9,7 @@ import {
 } from '@assistant-ui/react';
 import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
 import { DEFAULT_USER_PROFILE, type WorkspaceAttachment } from '@/lib/workspace/types';
+import { ComposerMenus } from '../molecules/ComposerMenus';
 import { WorkspaceComposer } from './WorkspaceComposer';
 import { WorkspaceThreadShell } from './WorkspaceThreadShell';
 
@@ -106,6 +107,28 @@ describe('WorkspaceThreadShell & WorkspaceComposer tools', () => {
     const fobRadio = screen.getByRole('menuitemradio', { name: 'FOB' });
     await user.click(fobRadio);
     expect(onUpdateProfile).toHaveBeenCalledWith({ defaultIncoterm: 'FOB' });
+  });
+
+  it('allows selecting País / Arancel inside Herramientas menu', async () => {
+    const user = userEvent.setup();
+    const onChangeJurisdiction = vi.fn();
+    render(
+      <ComposerMenus
+        menu="tools"
+        profile={DEFAULT_USER_PROFILE}
+        jurisdictionId="ve-seniat"
+        onChangeJurisdiction={onChangeJurisdiction}
+        onClose={vi.fn()}
+        onTriggerUpload={vi.fn()}
+        onUpdateProfile={vi.fn()}
+        onOpenCamera={vi.fn()}
+      />,
+    );
+
+    const countrySelect = screen.getByLabelText('País / Arancel');
+    expect(countrySelect).toHaveValue('ve-seniat');
+    await user.selectOptions(countrySelect, 'co-dian');
+    expect(onChangeJurisdiction).toHaveBeenCalledWith('co-dian');
   });
 
   it('re-enables predictive SKU suggestions after dismissal when composer text changes and opens camera modal', async () => {
