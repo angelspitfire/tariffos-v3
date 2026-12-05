@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, CheckCircle2, Download, FileText, Search, Zap } from 'lucide-react';
+import { isZeroDeclaredValue } from '@/lib/workspace/eve-document-meta-fallback';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
 
 export type BatchStatusFilter = 'all' | 'needs_review' | 'classified';
@@ -60,7 +61,7 @@ export function BatchTriageToolbar({
     documentMeta?.shipper ? { label: 'Exportador', value: documentMeta.shipper } : null,
     documentMeta?.countryOfOrigin ? { label: 'Origen', value: documentMeta.countryOfOrigin } : null,
     documentMeta?.routeOrIncoterm ? { label: 'Incoterm / Ruta', value: documentMeta.routeOrIncoterm } : null,
-    documentMeta?.totalDeclaredValue && !/\b0(?:[.,]0+)?\s*$/i.test(documentMeta.totalDeclaredValue.trim())
+    documentMeta?.totalDeclaredValue && !isZeroDeclaredValue(documentMeta.totalDeclaredValue)
       ? { label: 'Total declarado', value: documentMeta.totalDeclaredValue }
       : null,
   ].filter((item): item is { label: string; value: string } => Boolean(item));

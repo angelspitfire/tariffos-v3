@@ -27,7 +27,10 @@ export function extractDocumentMetaFromText(text: string): ExtractedDocumentMeta
   const shipperMatch = /\b(?:exportador|shipper|remitente)\s+([^,.\n]+)/i.exec(text);
   const originMatch = /\b(?:de\s+|con\s+)?origen\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)(?=\s+y\s+destino|\s*\(|,|\.|$)/i.exec(text);
   const incotermMatch = /\bIncoterm\s+([^,.\n]+?)(?=\s+y\s+total|\s*,|\s*\.|$)/i.exec(text);
-  const totalMatch = /\btotal\s+(?:declarado\s+de\s+)?((?:US\$|USD|EUR)\s*\d[\d.,]*\d)/i.exec(text);
+  const totalMatches = Array.from(
+    text.matchAll(/\btotal\s+(?:declarado\s+de\s+)?((?:US\$|USD|EUR)\s*\d+(?:[.,]\d+)*)/gi),
+  );
+  const totalMatch = totalMatches.length === 1 ? totalMatches[0] : null;
 
   return {
     ...(cleanMatch(invoiceMatch?.[1]) ? { documentReference: cleanMatch(invoiceMatch?.[1]) } : {}),
@@ -40,8 +43,20 @@ export function extractDocumentMetaFromText(text: string): ExtractedDocumentMeta
   };
 }
 
-function isZeroDeclaredValue(val: string | undefined): boolean {
-  return Boolean(val && /\b0(?:[.,]0+)?\s*$/i.test(val.trim()));
+export function isZeroDeclaredValue(val: string | undefined): boolean {
+  return Boolean(val && /^[^\d]*0+(?:[.,]0+)?\s*$/i.test(val.trim()));
+}
+
+function isFilenameReference(ref: string | undefined): boolean {
+  return Boolean(ref && /\.(pdf|xlsx?|csv|docx?|png|jpe?g)$/i.test(ref.trim()));
+}
+
+function isProseTotalForManifest(
+  compRef: string | undefined,
+  proseRef: string | undefined,
+): boolean {
+  if (!compRef?.trim() || isFilenameReference(compRef) || !proseRef?.trim()) return true;
+  return compRef.trim().toLowerCase() === proseRef.trim().toLowerCase();
 }
 
 /** Backfills missing batch_manifest & document_summary header fields from turn prose. */
@@ -87,7 +102,10 @@ export function enrichEnvelopeDocumentMeta(
     canvasComponents: envelope.canvasComponents.map((comp) => {
       if (comp.type !== 'batch_manifest') return comp;
       const existingTotal = isZeroDeclaredValue(comp.totalDeclaredValue) ? undefined : comp.totalDeclaredValue;
-      const isFilenameRef = Boolean(comp.documentReference && /\.(pdf|xlsx?|csv|docx?|png|jpe?g)$/i.test(comp.documentReference.trim()));
+      const isFilenameRef = isFilenameReference(comp.documentReference);
+      const fallbackTotal = isProseTotalForManifest(comp.documentReference, proseMeta.documentReference)
+        ? meta.totalDeclaredValue
+        : undefined;
       return {
         ...comp,
         documentReference: (isFilenameRef ? meta.documentReference : comp.documentReference) ?? meta.documentReference ?? comp.documentReference,
@@ -96,7 +114,7 @@ export function enrichEnvelopeDocumentMeta(
         consignee: comp.consignee ?? meta.consignee,
         countryOfOrigin: comp.countryOfOrigin ?? meta.countryOfOrigin,
         routeOrIncoterm: comp.routeOrIncoterm ?? meta.routeOrIncoterm,
-        totalDeclaredValue: existingTotal ?? meta.totalDeclaredValue,
+        totalDeclaredValue: existingTotal ?? fallbackTotal ?? comp.totalDeclaredValue,
       };
     }),
   };
