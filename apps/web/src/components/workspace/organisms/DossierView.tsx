@@ -41,6 +41,7 @@ export interface DossierViewProps {
   onSaveSignature?: (payload: { fullName: string; brokerLicense: string; signatureDataUrl: string }) => void;
   onExportPdf?: () => void;
   onOpenRgi?: () => void;
+  onDecideFiscalProposal?: (proposalId: string, decision: 'approved' | 'rejected') => void | boolean | Promise<void | boolean>;
 }
 
 const INTERNAL_TARIFF_CHECK_RE =
@@ -88,7 +89,7 @@ function DossierAlertsAndPermits({ dossier }: { dossier: A2UIDossierComponent })
 
 export function DossierView({
   dossier, profile, workflowMode, agencyRole, teamMembers, assignedToUserId, processEvents,
-  onApprove, onRequestReview, onChangeWorkflowMode, onReevaluateSpecs, onSaveSku, onSaveSignature, onExportPdf, onOpenRgi,
+  onApprove, onRequestReview, onChangeWorkflowMode, onReevaluateSpecs, onSaveSku, onSaveSignature, onExportPdf, onOpenRgi, onDecideFiscalProposal,
 }: DossierViewProps) {
   const [signatureOpen, setSignatureOpen] = useState(false);
   const [questionsExpanded, setQuestionsExpanded] = useState(false);
@@ -148,7 +149,11 @@ export function DossierView({
           embedded
         />
         <DossierAlertsAndPermits dossier={dossier} />
-        <DossierFiscalProposalsSection proposals={dossier.fiscalProposals ?? []} />
+        <DossierFiscalProposalsSection
+          key={dossier.id}
+          proposals={dossier.fiscalProposals ?? []}
+          onDecide={onDecideFiscalProposal}
+        />
         <DossierApprovalBar
           dossier={dossier} workflowMode={workflowMode} agencyRole={agencyRole} teamMembers={teamMembers}
           assignedToUserId={assignedToUserId} onApprove={onApprove} onRequestReview={onRequestReview}

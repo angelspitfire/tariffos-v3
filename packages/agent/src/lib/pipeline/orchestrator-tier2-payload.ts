@@ -6,6 +6,7 @@ import {
 } from '@tariffos/shared-types';
 import { calculateDeterministicDuties } from './duties.js';
 import { buildMerceologicalSheet } from './merceological-hitl.js';
+import { filterExemptPermitFlags } from './orchestrator-enrichment.js';
 import {
   UNVERIFIED_CONFIDENCE_CAP,
   appendAuditUnresolved,
@@ -42,16 +43,19 @@ export function buildTier2Payload(params: {
     countryCode,
     originCountry: item.originCountry,
   });
-  const flags = isVerified
-    ? baseFlags
-    : [
-        ...baseFlags,
-        {
-          type: 'warn' as const,
-          title: 'Código no verificado en Arancel Oficial',
-          text: `El código ${formattedHsCode} no fue encontrado en la tabla oficial vigente (${countryCode}). Requiere selección manual antes de declarar.`,
-        },
-      ];
+  const flags = filterExemptPermitFlags(
+    isVerified
+      ? baseFlags
+      : [
+          ...baseFlags,
+          {
+            type: 'warn' as const,
+            title: 'Código no verificado en Arancel Oficial',
+            text: `El código ${formattedHsCode} no fue encontrado en la tabla oficial vigente (${countryCode}). Requiere selección manual antes de declarar.`,
+          },
+        ],
+    ntmRequirements,
+  );
   return {
     lineId: item.lineId,
     product: item.description,

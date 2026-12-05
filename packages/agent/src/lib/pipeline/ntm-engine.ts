@@ -5,7 +5,7 @@ const PROHIBITED_PERMIT_CODES = new Set(['RL-1', 'RL-2']);
 const OGA_RADAR_MIN_CONFIDENCE = 0.8;
 
 const CONDITIONAL_NTM_PATTERN =
-  /\b(solo|solamente|únicamente|unicamente|cuando|excepto|salvo|si\s+se\s+destin|uso\s+humano|uso\s+industrial|uso\s+veterinario|excede|inferior\s+a|superior\s+a|siempre\s+que|con\s+excepci[oó]n)\b/i;
+  /\b(solo|solamente|unicamente|cuando|excepto|salvo|si\s+se\s+destin(?:a|an|e|en)?|uso\s+humano|uso\s+industrial|uso\s+veterinario|excede|inferior\s+a|superior\s+a|siempre\s+que|con\s+excepcion)\b/i;
 
 const OGA_DOMAIN_LABELS: Record<string, { organism: string; action: string }> = {
   telecom_conatel: {
@@ -60,7 +60,8 @@ export interface EvaluateNtmInput {
 /** Detects conditional triggers or exceptions in legal regime notes requiring LLM disambiguation. */
 export function hasConditionalNtmLanguage(note?: string | null): boolean {
   if (!note) return false;
-  return CONDITIONAL_NTM_PATTERN.test(note);
+  const normalized = note.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return CONDITIONAL_NTM_PATTERN.test(normalized);
 }
 
 function buildDefaultAction(permit: A2UIPermitItem, applicability: NtmApplicability): string {
@@ -129,13 +130,15 @@ export async function evaluateNtmRequirements(input: EvaluateNtmInput): Promise<
         permits: [fallbackItem],
         ogaDomain,
       });
-      return assessed.length > 0 ? [mergeAssessment(fallbackItem, assessed[0])] : [fallbackItem];
+      const ogaCheck = assessed.find((a) => a.code === 'OGA-CHECK');
+      return ogaCheck ? [mergeAssessment(fallbackItem, ogaCheck)] : [fallbackItem];
     } catch {
       return [fallbackItem];
     }
   }
 
-  const conditional = hasConditionalNtmLanguage(input.legalRegimeNote);
+  const conditional =
+    hasConditionalNtmLanguage(input.legalRegimeNote) || input.rawPermits.some(hasConditionalNtmLanguage);
   const nonProhibited = parsed.filter((p) => !input.prohibited && !PROHIBITED_PERMIT_CODES.has(p.code));
 
   if (!conditional || nonProhibited.length === 0) {

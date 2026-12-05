@@ -16,7 +16,7 @@ const KIND_LABELS: Record<FiscalProposalKind, string> = {
 
 export interface DossierFiscalProposalsSectionProps {
   proposals: FiscalOptimizationProposal[];
-  onDecide?: (proposalId: string, decision: 'approved' | 'rejected') => void;
+  onDecide?: (proposalId: string, decision: 'approved' | 'rejected') => void | boolean | Promise<void | boolean>;
 }
 
 export function DossierFiscalProposalsSection({
@@ -24,12 +24,22 @@ export function DossierFiscalProposalsSection({
   onDecide,
 }: DossierFiscalProposalsSectionProps) {
   const [decisions, setDecisions] = useState<Record<string, FiscalProposalStatus>>({});
+  const [pendingIds, setPendingIds] = useState<Record<string, boolean>>({});
 
   if (proposals.length === 0) return null;
 
-  const handleDecision = (id: string, status: 'approved' | 'rejected') => {
-    setDecisions((prev) => ({ ...prev, [id]: status }));
-    onDecide?.(id, status);
+  const handleDecision = async (id: string, status: 'approved' | 'rejected') => {
+    if (pendingIds[id]) return;
+    setPendingIds((prev) => ({ ...prev, [id]: true }));
+    try {
+      const result = await onDecide?.(id, status);
+      if (result === false) return;
+      setDecisions((prev) => ({ ...prev, [id]: status }));
+    } catch {
+      // Keep proposal pending if persistence fails so the user can retry.
+    } finally {
+      setPendingIds((prev) => ({ ...prev, [id]: false }));
+    }
   };
 
   return (
@@ -80,16 +90,18 @@ export function DossierFiscalProposalsSection({
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => handleDecision(proposal.id, 'approved')}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-700"
+                      disabled={Boolean(pendingIds[proposal.id])}
+                      onClick={() => void handleDecision(proposal.id, 'approved')}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Check className="h-3 w-3" aria-hidden="true" />
                       Aprobar propuesta
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDecision(proposal.id, 'rejected')}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-surface-panel px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover"
+                      disabled={Boolean(pendingIds[proposal.id])}
+                      onClick={() => void handleDecision(proposal.id, 'rejected')}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-surface-panel px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <X className="h-3 w-3" aria-hidden="true" />
                       Descartar

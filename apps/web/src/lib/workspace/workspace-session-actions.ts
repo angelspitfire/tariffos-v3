@@ -136,5 +136,15 @@ export function buildWorkspaceSessionActions(deps: SessionActionsDeps) {
       const next = dispatch({ type: 'UPDATE_DOSSIER_SHEET', threadId, targetMessageId: explicitMsgId, sheet });
       if (next !== prev) { persistChangedThread(next, threadId); pushToast('Ficha merceológica actualizada en el dictamen.', 'success'); }
     },
+    decideFiscalProposal: (proposalId: string, decision: 'approved' | 'rejected', explicitMsgId?: string | null): boolean => {
+      const threadId = getState().activeThreadId;
+      if (!threadId) return false;
+      const prev = getState();
+      const next = dispatch({ type: 'DECIDE_FISCAL_PROPOSAL', threadId, targetMessageId: explicitMsgId, proposalId, decision });
+      if (next === prev) return false;
+      persistChangedThread(next, threadId);
+      pushToast(decision === 'approved' ? 'Propuesta fiscal aprobada.' : 'Propuesta fiscal descartada.', 'success');
+      return true;
+    },
   };
 }

@@ -138,4 +138,91 @@ describe('evaluateNtmRequirements (Hybrid SQL + LLM NTM Engine)', () => {
       applicability: 'verify_with_broker',
     });
   });
+
+  it('recognizes accented únicamente at start of note and full verb forms like si se destina', async () => {
+    const disambiguate = vi.fn().mockResolvedValue([
+      {
+        code: 'RL-3',
+        applicability: 'conditional_exempt',
+        rationale: 'Uso industrial excluido.',
+        preShipmentAction: 'Declarar uso industrial.',
+      },
+    ]);
+
+    await evaluateNtmRequirements({
+      hsCode: '2918.14.00.00',
+      productDescription: 'Ácido cítrico industrial',
+      originCountry: 'CN',
+      countryCode: 'VE',
+      rawPermits: ['RL-3 (MPPS (Salud)): Permiso Sanitario'],
+      legalRegimeNote: 'Únicamente cuando sea para consumo humano.',
+      disambiguate,
+    });
+    expect(disambiguate).toHaveBeenCalledTimes(1);
+
+    await evaluateNtmRequirements({
+      hsCode: '2918.14.00.00',
+      productDescription: 'Ácido cítrico industrial',
+      originCountry: 'CN',
+      countryCode: 'VE',
+      rawPermits: ['RL-3 (MPPS (Salud)): Permiso Sanitario'],
+      legalRegimeNote: 'RL-3 si se destina a preparación farmacéutica',
+      disambiguate,
+    });
+    expect(disambiguate).toHaveBeenCalledTimes(2);
+  });
+
+  it('selects OGA-CHECK assessment by code instead of assessed[0] and keeps fallbackItem when absent', async () => {
+    const disambiguate = vi.fn().mockResolvedValue([
+      {
+        code: 'OTHER-CODE',
+        applicability: 'conditional_exempt',
+        rationale: 'Should be ignored.',
+        preShipmentAction: 'Ignore.',
+      },
+      {
+        code: 'OGA-CHECK',
+        applicability: 'conditional_applies',
+        rationale: 'Equipo Wi-Fi requiere homologación CONATEL.',
+        preShipmentAction: 'Solicitar homologación CONATEL.',
+      },
+    ]);
+
+    const matched = await evaluateNtmRequirements({
+      hsCode: '8517.62.90.00',
+      productDescription: 'Router Wi-Fi 6',
+      originCountry: 'CN',
+      countryCode: 'VE',
+      rawPermits: [],
+      ogaHint: { domain: 'telecom_conatel', confidence: 0.91 },
+      disambiguate,
+    });
+    expect(matched[0]).toMatchObject({
+      code: 'OGA-CHECK',
+      applicability: 'conditional_applies',
+      preShipmentAction: 'Solicitar homologación CONATEL.',
+    });
+
+    const disambiguateNoMatch = vi.fn().mockResolvedValue([
+      {
+        code: 'RL-3',
+        applicability: 'conditional_exempt',
+        rationale: 'Unrelated code.',
+        preShipmentAction: 'Ignore.',
+      },
+    ]);
+    const fallback = await evaluateNtmRequirements({
+      hsCode: '8517.62.90.00',
+      productDescription: 'Router Wi-Fi 6',
+      originCountry: 'CN',
+      countryCode: 'VE',
+      rawPermits: [],
+      ogaHint: { domain: 'telecom_conatel', confidence: 0.91 },
+      disambiguate: disambiguateNoMatch,
+    });
+    expect(fallback[0]).toMatchObject({
+      code: 'OGA-CHECK',
+      applicability: 'verify_with_broker',
+    });
+  });
 });

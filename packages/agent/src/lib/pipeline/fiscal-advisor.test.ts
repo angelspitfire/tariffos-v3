@@ -51,8 +51,8 @@ describe('evaluateFiscalProposals (Post-Classification HITL Specialist)', () => 
         programCode: 'EX-5197',
         title: 'Exoneración Bienes de Capital',
         decreeRef: 'Decreto N° 5.197',
-        exemptAdValoremPct: 0,
-        exemptVatPct: 0,
+        exemptAdValoremPct: 100,
+        exemptVatPct: 100,
         requiredPermitCode: 'RL-9',
         validToDate: '2026-12-31',
       },
@@ -121,5 +121,61 @@ describe('evaluateFiscalProposals (Post-Classification HITL Specialist)', () => 
     });
     expect(fallback).toHaveLength(1);
     expect(fallback[0]?.kind).toBe('trade_agreement');
+  });
+
+  it('maps US and MX destinations to us-htsus and mx-tigie for USMCA / T-MEC proposals', async () => {
+    const usProposals = await evaluateFiscalProposals({
+      hsCode: '8471.30.00.00',
+      productDescription: 'Industrial laptop',
+      originCountry: 'MX',
+      countryCode: 'US',
+      adValoremRate: 5,
+      ivaRate: 0,
+    });
+    expect(usProposals).toHaveLength(1);
+    expect(usProposals[0]).toMatchObject({
+      kind: 'trade_agreement',
+      referenceCode: 'USMCA (Column 1 Special)',
+      potentialAdValoremPercent: 0,
+    });
+
+    const mxProposals = await evaluateFiscalProposals({
+      hsCode: '8471.30.00.00',
+      productDescription: 'Industrial laptop',
+      originCountry: 'US',
+      countryCode: 'MX',
+      adValoremRate: 15,
+      ivaRate: 16,
+    });
+    expect(mxProposals).toHaveLength(1);
+    expect(mxProposals[0]).toMatchObject({
+      kind: 'trade_agreement',
+      referenceCode: 'T-MEC (USMCA)',
+      potentialAdValoremPercent: 0,
+    });
+  });
+
+  it('converts exemption shares (exemptAdValoremPct / exemptVatPct) into resulting tax rates', async () => {
+    const proposals = await evaluateFiscalProposals({
+      hsCode: '8421.21.00.00',
+      productDescription: 'Filtro industrial',
+      originCountry: 'CN',
+      countryCode: 'VE',
+      adValoremRate: 20,
+      ivaRate: 16,
+      activeExemption: {
+        programCode: 'EX-5197',
+        title: 'Exoneración Parcial',
+        decreeRef: 'Decreto N° 5.197',
+        exemptAdValoremPct: 90,
+        exemptVatPct: 50,
+      },
+    });
+
+    expect(proposals[0]).toMatchObject({
+      kind: 'exemption_decree',
+      potentialAdValoremPercent: 2,
+      potentialVatPercent: 8,
+    });
   });
 });

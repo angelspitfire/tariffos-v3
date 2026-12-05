@@ -37,9 +37,9 @@ export interface EvaluateFiscalProposalsInput {
 function mapCountryToJurisdictionId(countryCode: string): string {
   const normalized = countryCode.trim().toUpperCase();
   if (normalized === 'VE') return 've-seniat';
-  if (normalized === 'US') return 'us-cbp';
+  if (normalized === 'US') return 'us-htsus';
   if (normalized === 'CO') return 'co-dian';
-  if (normalized === 'MX') return 'mx-sat';
+  if (normalized === 'MX') return 'mx-tigie';
   if (normalized === 'CL') return 'cl-aduana';
   return normalized.toLowerCase();
 }
@@ -96,10 +96,10 @@ export async function evaluateFiscalProposals(
       title: ex.title,
       referenceCode: ex.decreeRef,
       ...(typeof ex.exemptAdValoremPct === 'number'
-        ? { potentialAdValoremPercent: ex.exemptAdValoremPct }
+        ? { potentialAdValoremPercent: computeDiscountedRate(input.adValoremRate, ex.exemptAdValoremPct) }
         : {}),
       ...(typeof ex.exemptVatPct === 'number'
-        ? { potentialVatPercent: ex.exemptVatPct }
+        ? { potentialVatPercent: computeDiscountedRate(input.ivaRate, ex.exemptVatPct) }
         : {}),
       requiredDocument: doc,
       rationale:

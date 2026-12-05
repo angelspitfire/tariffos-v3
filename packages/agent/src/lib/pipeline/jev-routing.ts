@@ -69,7 +69,7 @@ export function buildOgaPreventiveFlag(preTriage: ItemPreTriageResult): Complian
   return {
     type: 'warn',
     title: `Radar OGA Preventivo (${label})`,
-    text: `System One detectó posible dominio regulado (${pct}% confianza). Se omitió Fast-Path para validar permisos y notas legales.`,
+    text: `System One detectó posible dominio regulado (${pct}% confianza). Validar permisos y notas legales aplicables antes del despacho.`,
   };
 }
 

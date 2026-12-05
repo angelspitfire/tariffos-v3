@@ -38,6 +38,7 @@ export interface WorkspaceCanvasPaneProps {
   onExportPdf?: () => void;
   onConfirmBatchItem?: (lineNumber: number, update: BatchItemConfirmation) => void;
   onAdoptCandidate?: (candidate: A2UIComparisonCandidate) => void;
+  onDecideFiscalProposal?: (proposalId: string, decision: 'approved' | 'rejected') => void | boolean | Promise<void | boolean>;
   onChangeWorkflowMode?: (mode: ApprovalWorkflowMode) => void;
   onReevaluateSpecs?: (updatedSpecs: TechnicalSpecItem[]) => void;
   artifacts?: readonly ThreadArtifactSummary[];
@@ -154,6 +155,7 @@ function resolveCanvasPaneProps(
       onExportPdf: (props.onExportPdf ?? c?.onExportPdf)!,
       onConfirmBatchItem: (props.onConfirmBatchItem ?? c?.onConfirmBatchItem)!,
       onAdoptCandidate: props.onAdoptCandidate ?? c?.onAdoptCandidate,
+      onDecideFiscalProposal: props.onDecideFiscalProposal ?? c?.onDecideFiscalProposal,
       onOpenRgi: () => (onOpenFromDrawer ? onOpenFromDrawer(activeArtifactMsgId, 'rgi_comparator') : onSelectTab?.('rgi_comparator')),
     },
   };

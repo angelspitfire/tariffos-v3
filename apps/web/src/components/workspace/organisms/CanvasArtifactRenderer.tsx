@@ -77,6 +77,7 @@ export interface CanvasArtifactRendererProps {
   onExportPdf: () => void;
   onConfirmBatchItem: (lineNumber: number, update: BatchItemConfirmation) => void;
   onAdoptCandidate?: (candidate: A2UIComparisonCandidate) => void;
+  onDecideFiscalProposal?: (proposalId: string, decision: 'approved' | 'rejected') => void | boolean | Promise<void | boolean>;
   onOpenRgi: () => void;
 }
 
@@ -122,7 +123,7 @@ export function CanvasArtifactRenderer({
   renderKey, activeTab, pendingArtifact = null, components, messages, activeArtifactId, jurisdiction, profile, workflowMode,
   agencyRole, teamMembers, assignedToUserId, processEvents,
   onApproveDossier, onRequestDossierReview, onChangeWorkflowMode, onReevaluateSpecs,
-  onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onAdoptCandidate, onOpenRgi,
+  onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onAdoptCandidate, onDecideFiscalProposal, onOpenRgi,
 }: CanvasArtifactRendererProps) {
   const reduceMotion = useReducedMotion();
   const [inspectedBatchLine, setInspectedBatchLine] = useState<{ batchId: string; lineNumber: number } | null>(null);
@@ -162,7 +163,7 @@ export function CanvasArtifactRenderer({
           teamMembers={teamMembers} assignedToUserId={assignedToUserId} processEvents={processEvents}
           onApprove={onApproveDossier} onRequestReview={onRequestDossierReview} onChangeWorkflowMode={onChangeWorkflowMode}
           onReevaluateSpecs={onReevaluateSpecs} onSaveSku={onSaveSku} onSaveSignature={onSaveSignature}
-          onExportPdf={onExportPdf} onOpenRgi={onOpenRgi}
+          onExportPdf={onExportPdf} onOpenRgi={onOpenRgi} onDecideFiscalProposal={onDecideFiscalProposal}
         />
       ) : null}
 

@@ -1018,4 +1018,70 @@ describe('classifyInvoiceBatch', () => {
     expect(result.stats.uniqueItems).toBe(2);
     expect(runRgiReasoning).toHaveBeenCalledTimes(2);
   });
+
+  it('clamps Tier 1 confidencePct to 100 after SA boost and runs NTM + fiscal enrichment on Tier 0 and Tier 1', async () => {
+    const decisionProvider: DecisionProvider = {
+      name: 'typesafe-jev',
+      classifyChoice: vi.fn(),
+      classifyMultiChoice: vi.fn().mockResolvedValue({
+        compliance: { choice: 'allowed', confidence: 0.99 },
+        groundingNeed: { choice: 'skip', confidence: 0.95 },
+        rgiComplexity: { choice: 'simple_direct', confidence: 0.95 },
+        merceologySufficiency: { choice: 'sufficient_for_rgi', confidence: 0.96 },
+        saSectionHint: { choice: 'machinery_84_85', confidence: 0.95 },
+        likelyOgaDomain: { choice: 'none', confidence: 0.99 },
+      }),
+    };
+    const highScoreCandidate: TariffCandidateRecord = {
+      ...LAPTOP_TARIFF,
+      score: 0.98,
+      permits: ['RL-5 (MPPS (Salud)): Permiso Sanitario'],
+      legalRegime: 'RL-5 solo uso humano',
+    };
+    const evaluateNtmPermits = vi.fn().mockResolvedValue([
+      {
+        code: 'RL-5',
+        applicability: 'conditional_exempt',
+        rationale: 'Uso industrial excluido.',
+        preShipmentAction: 'Declarar uso industrial.',
+      },
+    ]);
+    const ports = createBasePorts({
+      decisionProvider,
+      evaluateNtmPermits,
+      searchTariffCandidates: vi.fn().mockResolvedValue([highScoreCandidate]),
+      verifyHsCode: vi.fn().mockResolvedValue(highScoreCandidate),
+    });
+
+    const tier1Result = await classifyInvoiceBatch(
+      [{ lineId: 'L-T1', description: 'Servidor industrial 2U Xeon 64GB RAM', originCountry: 'BR', cifValue: 1000 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    const line1 = tier1Result.lines[0];
+    expect(line1?.tierUsed).toBe('tier1_fast');
+    expect(line1?.confidencePct).toBe(100);
+    expect(line1?.fiscalProposals?.[0]?.kind).toBe('trade_agreement');
+    expect(line1?.ntmRequirements?.[0]?.applicability).toBe('conditional_exempt');
+    expect(line1?.flags.some((f) => /^OGA Permit:/i.test(f.title))).toBe(false);
+
+    const tier0Ports = createBasePorts({
+      decisionProvider,
+      findSkuPrecedent: vi.fn().mockResolvedValue({
+        hsCode: '8471.30.90.90',
+        officialDescription: LAPTOP_TARIFF.description,
+        confidencePct: 99,
+        approvedByBroker: true,
+      }),
+      verifyHsCode: vi.fn().mockResolvedValue(LAPTOP_TARIFF),
+    });
+    const tier0Result = await classifyInvoiceBatch(
+      [{ lineId: 'L-T0', sku: 'SRV-2U', description: 'Servidor industrial 2U', originCountry: 'BR', cifValue: 1000 }],
+      tier0Ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+    expect(tier0Result.lines[0]?.tierUsed).toBe('tier0_sku');
+    expect(tier0Result.lines[0]?.fiscalProposals?.[0]?.kind).toBe('trade_agreement');
+  });
 });

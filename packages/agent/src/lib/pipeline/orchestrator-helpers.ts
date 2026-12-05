@@ -120,7 +120,7 @@ export function buildTier1Payload(
     officialDescription: verified.description,
     originCountry: item.originCountry,
     confidenceLevel: 'Alto',
-    confidencePct: Math.round((topCandidate.score ?? 0.9) * 100),
+    confidencePct: Math.min(100, Math.round((topCandidate.score ?? 0.9) * 100)),
     confidenceReason: 'Clear retrieval match verified against national tariff.',
     rgiSteps: [
       { rule: 'RGI 1', note: 'Direct tariff text match', items: [verified.description], conclusion: formattedCode },

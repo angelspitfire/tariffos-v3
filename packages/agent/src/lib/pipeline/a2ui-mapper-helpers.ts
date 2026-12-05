@@ -55,14 +55,15 @@ export function buildLegalNoticeComponent(
   permits: A2UIPermitItem[],
   options: MapPayloadToA2UIOptions,
 ): A2UILegalNoticeComponent | null {
+  const activePermits = permits.filter((p) => p.applicability !== 'conditional_exempt');
   const hasBlocking = payload.flags.some((f) => f.type === 'blocking');
   const hasWarn = payload.flags.some((f) => f.type === 'warn');
   const hasLegalRegime = Boolean(options.legalRegimeCode && options.legalRegimeCode !== 'General');
-  if (!hasBlocking && !hasWarn && permits.length === 0 && !hasLegalRegime) return null;
+  if (!hasBlocking && !hasWarn && activePermits.length === 0 && !hasLegalRegime) return null;
 
   const severity: A2UILegalNoticeComponent['severity'] = hasBlocking
     ? 'restricted'
-    : hasWarn || permits.length > 0
+    : hasWarn || activePermits.length > 0
       ? 'warning'
       : 'info';
   const primaryFlag = payload.flags[0];
@@ -73,7 +74,7 @@ export function buildLegalNoticeComponent(
     authority: options.authority ?? 'SENIAT / OGA',
     title: primaryFlag?.title ?? `Régimen Legal (${options.legalRegimeCode ?? 'OGA'})`,
     summary: primaryFlag?.text ?? options.legalRegimeSummary ?? `Verificación regulatoria para ${formatHsCode(payload.hsCode)}.`,
-    requiredPermits: permits,
+    requiredPermits: activePermits,
   };
 }
 

@@ -52,6 +52,7 @@ export interface CanvasActionsContextValue {
   onExportPdf: () => void;
   onConfirmBatchItem: (lineNumber: number, update: BatchItemConfirmation) => void;
   onAdoptCandidate: (candidate: A2UIComparisonCandidate) => void;
+  onDecideFiscalProposal?: (proposalId: string, decision: 'approved' | 'rejected') => boolean;
 }
 
 const CanvasActionsContext = createContext<CanvasActionsContextValue | null>(null);

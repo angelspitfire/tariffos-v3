@@ -48,7 +48,7 @@ export function createFiscalAdvisor(
   injectedProvider?: LlmProviderPort,
 ): FiscalAdvisorPort {
   return async (input: FiscalAdvisorLlmInput): Promise<FiscalProposalEnrichment[]> => {
-    if (!injectedProvider && runtimeLlm && !canRunLiveLlmForProvider(runtimeLlm.provider)) {
+    if (!injectedProvider && runtimeLlm && !canRunLiveLlmForProvider(runtimeLlm.provider, runtimeLlm.baseUrl)) {
       return [];
     }
     try {

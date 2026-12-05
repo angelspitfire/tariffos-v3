@@ -17,8 +17,7 @@ import {
   shouldBypassMerceologyLlm,
   shouldSkipQueryRewrite,
 } from './jev-routing.js';
-import { evaluateFiscalProposals } from './fiscal-advisor.js';
-import { evaluateNtmRequirements } from './ntm-engine.js';
+import { enrichVerifiedLine } from './orchestrator-enrichment.js';
 import { runItemPreTriage } from './pre-gate.js';
 import { auditTariffAgainstOfficialSchedule } from './tariff-validator.js';
 import {
@@ -73,7 +72,10 @@ async function classifyUniqueItem(
     const verified = await ports.verifyHsCode(options.countryCode, precedent.hsCode);
     const audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: precedent.hsCode }, verified);
     if (verified && audit.codeDigitsMatch) {
-      return decoratePayload(buildTier0Payload(item, precedent, verified, audit, options.countryCode));
+      const payload = buildTier0Payload(item, precedent, verified, audit, options.countryCode);
+      return decoratePayload(
+        await enrichVerifiedLine({ payload, item, verified, preGate, ports, countryCode: options.countryCode }),
+      );
     }
   }
 
@@ -91,7 +93,10 @@ async function classifyUniqueItem(
     const verified = await ports.verifyHsCode(options.countryCode, topCandidate.hsCode);
     const audit = auditTariffAgainstOfficialSchedule({ proposedHsCode: topCandidate.hsCode }, verified);
     if (verified && audit.codeDigitsMatch) {
-      return decoratePayload(buildTier1Payload(item, topCandidate, verified, audit, options.countryCode));
+      const payload = buildTier1Payload(item, topCandidate, verified, audit, options.countryCode);
+      return decoratePayload(
+        await enrichVerifiedLine({ payload, item, verified, preGate, ports, countryCode: options.countryCode }),
+      );
     }
   }
 
@@ -143,47 +148,24 @@ async function classifyUniqueItem(
     options: effectiveOptions,
   });
 
-  const [ntmRequirements, fiscalProposals] = await Promise.all([
-    evaluateNtmRequirements({
-      hsCode: verified?.hsCode ?? rgi.hsCode,
-      productDescription: item.description,
-      originCountry: item.originCountry,
-      countryCode: options.countryCode,
-      rawPermits: verified?.permits ?? [],
-      legalRegimeNote: verified?.legalRegime,
-      prohibited: verified?.prohibited,
-      ogaHint: preGate.likelyOgaDomain
-        ? { domain: preGate.likelyOgaDomain, confidence: preGate.ogaConfidence }
-        : undefined,
-      disambiguate: ports.evaluateNtmPermits,
-    }),
-    verified
-      ? evaluateFiscalProposals({
-          hsCode: verified.hsCode,
-          productDescription: item.description,
-          originCountry: item.originCountry,
-          countryCode: options.countryCode,
-          adValoremRate: verified.adValoremRate,
-          ivaRate: verified.ivaRate,
-          isBK: verified.isBK,
-          isBIT: verified.isBIT,
-          activeExemption: verified.activeExemption,
-          advise: ports.adviseFiscal,
-        })
-      : Promise.resolve([]),
-  ]);
+  const tier2Payload = buildTier2Payload({
+    item,
+    rgi,
+    verified,
+    audit,
+    rgiCandidates,
+    countryCode: options.countryCode,
+    webContext,
+  });
 
   return decoratePayload(
-    buildTier2Payload({
+    await enrichVerifiedLine({
+      payload: tier2Payload,
       item,
-      rgi,
       verified,
-      audit,
-      rgiCandidates,
+      preGate,
+      ports,
       countryCode: options.countryCode,
-      webContext,
-      ntmRequirements,
-      fiscalProposals,
     }),
   );
 }

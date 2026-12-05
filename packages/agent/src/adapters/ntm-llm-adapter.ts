@@ -50,7 +50,7 @@ export function createNtmDisambiguator(
   injectedProvider?: LlmProviderPort,
 ): NtmDisambiguator {
   return async (input: NtmDisambiguationInput): Promise<NtmPermitAssessment[]> => {
-    if (!injectedProvider && runtimeLlm && !canRunLiveLlmForProvider(runtimeLlm.provider)) {
+    if (!injectedProvider && runtimeLlm && !canRunLiveLlmForProvider(runtimeLlm.provider, runtimeLlm.baseUrl)) {
       return [];
     }
     try {
