@@ -15,6 +15,8 @@ let mockSearchParams = new URLSearchParams();
 const mockSignInWithOAuth = vi.fn();
 const mockSignInWithPassword = vi.fn();
 const mockSignUp = vi.fn();
+const mockUpdateUser = vi.fn();
+const mockResend = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
@@ -27,6 +29,8 @@ vi.mock('@/lib/supabase/client', () => ({
       signInWithOAuth: mockSignInWithOAuth,
       signInWithPassword: mockSignInWithPassword,
       signUp: mockSignUp,
+      updateUser: mockUpdateUser,
+      resend: mockResend,
     },
   }),
 }));
@@ -40,6 +44,8 @@ describe('LoginCard', () => {
     mockSignInWithOAuth.mockReset();
     mockSignInWithPassword.mockReset();
     mockSignUp.mockReset();
+    mockUpdateUser.mockReset();
+    mockResend.mockReset();
     mockSearchParams = new URLSearchParams();
   });
 
@@ -242,6 +248,46 @@ describe('LoginCard', () => {
     await user.type(screen.getByLabelText(/^Contraseña$/i), 'SuperClave!2026');
     await user.click(screen.getByRole('button', { name: /Ingresar con correo/i }));
 
+    expect(mockPush).toHaveBeenCalledWith('/app');
+  });
+
+  it('offers resend confirmation action when signin fails with Email not confirmed', async () => {
+    const user = userEvent.setup();
+    mockSignInWithPassword.mockResolvedValue({
+      data: { user: null, session: null },
+      error: { message: 'Email not confirmed' },
+    });
+    mockResend.mockResolvedValue({ data: {}, error: null });
+
+    render(<LoginCard cloudMode />);
+
+    await user.type(screen.getByLabelText(/Correo electrónico/i), 'pendiente@agencia.ve');
+    await user.type(screen.getByLabelText(/^Contraseña$/i), 'Aduanas!2026');
+    await user.click(screen.getByRole('button', { name: /Ingresar con correo/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/no ha sido confirmado/i);
+    const resendBtn = screen.getByRole('button', { name: /Reenviar correo de confirmación/i });
+    await user.click(resendBtn);
+
+    expect(mockResend).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'signup', email: 'pendiente@agencia.ve' }),
+    );
+    expect(screen.getByText(/Reenviamos el enlace de confirmación/i)).toBeInTheDocument();
+  });
+
+  it('renders password recovery update form when ?mode=reset is active', async () => {
+    const user = userEvent.setup();
+    mockSearchParams = new URLSearchParams('mode=reset');
+    mockUpdateUser.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+
+    render(<LoginCard cloudMode />);
+
+    expect(screen.getByRole('heading', { name: /Nueva contraseña/i })).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Nueva contraseña$/i), 'NuevaClave!2026');
+    await user.type(screen.getByLabelText(/Confirmar contraseña/i), 'NuevaClave!2026');
+    await user.click(screen.getByRole('button', { name: /Guardar nueva contraseña/i }));
+
+    expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'NuevaClave!2026' });
     expect(mockPush).toHaveBeenCalledWith('/app');
   });
 });

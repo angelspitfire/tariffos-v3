@@ -377,4 +377,78 @@ describe('POST /api/onboarding', () => {
     const updateArg = mocks.tenantUpdate.mock.calls[0]?.[0] as { data: Record<string, unknown> };
     expect(updateArg.data.planId).toBeUndefined();
   });
+
+  it('creates new cloud tenant in TRIALING mode with 10-classification limit and skipPaymentActivation when trial plan is selected', async () => {
+    process.env.NEXT_PUBLIC_CLOUD_MODE = 'true';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
+
+    mocks.getAuthenticatedUser.mockResolvedValue({ id: 'usr-trial', email: 'trial@agencia.ve' });
+    mocks.platformAdminFindUnique.mockResolvedValue(null);
+    mocks.userProfileUpsert.mockResolvedValue({ id: 'usr-trial', fullName: 'Luis Prueba' });
+    mocks.membershipFindFirst.mockResolvedValue(null);
+    mocks.planFindUnique.mockResolvedValue(null);
+    mocks.tenantCreate.mockResolvedValue({
+      id: 'ten-trial',
+      name: 'Prueba C.A.',
+      billingStatus: 'TRIALING',
+      billingLimit: 10,
+      isOnboarded: true,
+    });
+
+    const req = new Request('http://localhost/api/onboarding', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Luis Prueba',
+        companyName: 'Prueba C.A.',
+        selectedPlanId: 'trial',
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { skipPaymentActivation: boolean; tenant: { billingStatus: string } };
+    expect(body.skipPaymentActivation).toBe(true);
+    expect(mocks.tenantCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          billingStatus: 'TRIALING',
+          billingLimit: 10,
+          allowOverage: false,
+        }),
+      }),
+    );
+  });
+
+  it('returns 409 when trial global seats are exhausted', async () => {
+    process.env.NEXT_PUBLIC_CLOUD_MODE = 'true';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
+
+    mocks.getAuthenticatedUser.mockResolvedValue({ id: 'usr-full', email: 'full@agencia.ve' });
+    mocks.platformAdminFindUnique.mockResolvedValue(null);
+    mocks.userProfileUpsert.mockResolvedValue({ id: 'usr-full', fullName: 'Pedro Tope' });
+    mocks.membershipFindFirst.mockResolvedValue(null);
+    mocks.planFindUnique.mockResolvedValue({
+      id: 'plan-trial-id',
+      classificationLimit: 10,
+      features: { isPublic: true, maxTrialSeats: 20 },
+      _count: { tenants: 20 },
+    });
+
+    const req = new Request('http://localhost/api/onboarding', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Pedro Tope',
+        companyName: 'Tope C.A.',
+        selectedPlanId: 'trial',
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(409);
+    expect(mocks.tenantCreate).not.toHaveBeenCalled();
+  });
 });

@@ -151,6 +151,7 @@ describe('PATCH /api/admin/plans/[id]', () => {
       allowOverage: false,
       isPublic: true,
       isArchived: true,
+      maxTrialSeats: null,
       features: ['250 clasificaciones'],
       tenantCount: 3,
     });

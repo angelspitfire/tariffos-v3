@@ -161,8 +161,27 @@ describe('plan-features-codec', () => {
       allowOverage: false,
       isPublic: true,
       isArchived: true,
+      maxTrialSeats: null,
       features: ['250 clasificaciones'],
       tenantCount: 4,
     });
+  });
+
+  it('persists and clears maxTrialSeats in plan features JSON', () => {
+    const withCap = mergePlanFeaturesJson(
+      { displayName: 'Prueba Gratis' },
+      { maxTrialSeats: 25 },
+      { name: 'trial', basePrice: 0 },
+    );
+    expect(withCap.maxTrialSeats).toBe(25);
+    expect(parsePlanFeatures(withCap).maxTrialSeats).toBe(25);
+
+    const cleared = mergePlanFeaturesJson(
+      withCap,
+      { maxTrialSeats: null },
+      { name: 'trial', basePrice: 0 },
+    );
+    expect('maxTrialSeats' in cleared).toBe(false);
+    expect(parsePlanFeatures(cleared).maxTrialSeats).toBeUndefined();
   });
 });

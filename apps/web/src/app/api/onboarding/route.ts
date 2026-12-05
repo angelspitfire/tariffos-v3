@@ -4,7 +4,13 @@ import {
   isInternalTariffosPlanSlug,
   UNLIMITED_QUOTA_SENTINEL,
 } from '@tariffos/database';
-import { isPlatformAdminRole, normalizePlatformRole } from '@tariffos/runtime';
+import {
+  isPlatformAdminRole,
+  normalizePlatformRole,
+} from '@tariffos/runtime';
+import { TRIAL_CLASSIFICATION_LIMIT } from '@tariffos/shared-types';
+import { extractPlanFeaturesMeta } from '@/lib/admin/http-helpers';
+import { invalidatePublicPlansCache } from '@/lib/funnel/public-plans';
 import {
   ExpressOnboardingSchema,
   isBootstrapAdminEmail,
@@ -123,6 +129,8 @@ export async function POST(request: Request): Promise<Response> {
     ? 'pilot'
     : data.selectedPlanId;
 
+  const isTrialSelection = !isPlatformAdmin && safeRequestedSlug === 'trial';
+
   const shouldResolvePlan =
     !isPlatformAdmin &&
     (!existingMembership ||
@@ -132,13 +140,51 @@ export async function POST(request: Request): Promise<Response> {
   const selectedPlan = shouldResolvePlan
     ? ((await systemDb.plan?.findUnique({
         where: { name: safeRequestedSlug },
-        select: { id: true, classificationLimit: true },
+        select: {
+          id: true,
+          classificationLimit: true,
+          features: true,
+          _count: { select: { tenants: true } },
+        },
       })) ??
-      (await systemDb.plan?.findUnique({
-        where: { name: 'pilot' },
-        select: { id: true, classificationLimit: true },
-      })))
+      (isTrialSelection
+        ? null
+        : await systemDb.plan?.findUnique({
+            where: { name: 'pilot' },
+            select: {
+              id: true,
+              classificationLimit: true,
+              features: true,
+              _count: { select: { tenants: true } },
+            },
+          })))
     : null;
+
+  if (isTrialSelection && selectedPlan) {
+    const trialMeta = extractPlanFeaturesMeta(
+      (selectedPlan as { features?: unknown }).features,
+    );
+    const usedSeats =
+      (selectedPlan as { _count?: { tenants?: number } })._count?.tenants ?? 0;
+    const alreadyOnTrialPlan = existingMembership?.tenant?.planId === selectedPlan.id;
+    if (
+      trialMeta.maxTrialSeats !== undefined &&
+      !alreadyOnTrialPlan &&
+      usedSeats >= trialMeta.maxTrialSeats
+    ) {
+      invalidatePublicPlansCache();
+      return Response.json(
+        {
+          error:
+            'Los cupos de Prueba Gratis se agotaron por ahora. Selecciona Piloto Operativo o Agencia para continuar.',
+        },
+        { status: 409 },
+      );
+    }
+  }
+
+  const activateTrialOnExisting =
+    isTrialSelection && existingMembership?.tenant?.billingStatus === 'PAST_DUE';
 
   const tenant = existingMembership
     ? await systemDb.tenant.update({
@@ -152,6 +198,13 @@ export async function POST(request: Request): Promise<Response> {
           isOnboarded: true,
           onboardedAt: new Date(),
           ...(selectedPlan?.id && !internalPlan ? { planId: selectedPlan.id } : {}),
+          ...(activateTrialOnExisting
+            ? {
+                billingStatus: 'TRIALING',
+                billingLimit: TRIAL_CLASSIFICATION_LIMIT,
+                allowOverage: false,
+              }
+            : {}),
           ...(internalPlan
             ? {
                 planId: internalPlan.id,
@@ -170,8 +223,16 @@ export async function POST(request: Request): Promise<Response> {
           ownerName: data.fullName,
           ownerEmail: user.email ?? undefined,
           planId: internalPlan ? internalPlan.id : (selectedPlan?.id ?? null),
-          billingStatus: isPlatformAdmin ? 'ACTIVE' : 'PAST_DUE',
-          billingLimit: isPlatformAdmin ? UNLIMITED_QUOTA_SENTINEL : 0,
+          billingStatus: isPlatformAdmin
+            ? 'ACTIVE'
+            : isTrialSelection
+              ? 'TRIALING'
+              : 'PAST_DUE',
+          billingLimit: isPlatformAdmin
+            ? UNLIMITED_QUOTA_SENTINEL
+            : isTrialSelection
+              ? TRIAL_CLASSIFICATION_LIMIT
+              : 0,
           allowOverage: isPlatformAdmin,
           isOnboarded: true,
           onboardedAt: new Date(),

@@ -81,9 +81,9 @@ export function OnboardingStepIdentity({
         <FunnelInput
           label="RIF / Tax ID (opcional)"
           placeholder="Ej. J-30192837-4"
-          className="font-mono"
+          className="font-mono uppercase"
           value={taxId}
-          onChange={(e) => onChangeTaxId(e.target.value)}
+          onChange={(e) => onChangeTaxId(e.target.value.toUpperCase())}
         />
       </div>
     </div>

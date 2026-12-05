@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ONBOARDING_TRIAL_PLAN, SAAS_PLANS } from '@tariffos/shared-types';
 import { ExpressOnboardingCard } from './ExpressOnboardingCard';
 import {
   readMockProfile,
@@ -11,11 +12,21 @@ import {
 } from '@/lib/funnel/funnel-storage';
 
 const mockPush = vi.fn();
+const mockRefresh = vi.fn();
+const mockSignOut = vi.fn().mockResolvedValue({ error: null });
 let mockSearchParams = new URLSearchParams();
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => ({ push: mockPush, refresh: mockRefresh }),
   useSearchParams: () => mockSearchParams,
+}));
+
+vi.mock('@/lib/supabase/client', () => ({
+  createSupabaseBrowserClient: () => ({
+    auth: {
+      signOut: mockSignOut,
+    },
+  }),
 }));
 
 describe('ExpressOnboardingCard', () => {
@@ -23,6 +34,9 @@ describe('ExpressOnboardingCard', () => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     mockPush.mockReset();
+    mockRefresh.mockReset();
+    mockSignOut.mockReset();
+    mockSignOut.mockResolvedValue({ error: null });
     mockSearchParams = new URLSearchParams();
   });
 
@@ -238,5 +252,58 @@ describe('ExpressOnboardingCard', () => {
       'href',
       '/login?next=/onboarding',
     );
+  });
+
+  it('normalizes RIF/Tax ID to uppercase, shows station summary in step 2, and allows switching accounts', async () => {
+    const user = userEvent.setup();
+    mockSearchParams = new URLSearchParams('plan=pilot&cycle=monthly');
+
+    render(
+      <ExpressOnboardingCard
+        cloudMode
+        userId="usr-1"
+        userEmail="agente@agencia.ve"
+        initialFullName="María González"
+      />,
+    );
+
+    expect(screen.getByText(/agente@agencia\.ve/i)).toBeInTheDocument();
+
+    const taxInput = screen.getByLabelText(/RIF \/ Tax ID/i);
+    await user.type(taxInput, 'j-30192837-4');
+    expect(taxInput).toHaveValue('J-30192837-4');
+
+    await user.type(screen.getByLabelText(/Empresa o agencia/i), 'Aduanas Bolívar C.A.');
+    await user.click(screen.getByRole('button', { name: /Siguiente/i }));
+
+    expect(screen.getByText(/Resumen de tu estación/i)).toBeInTheDocument();
+    expect(screen.getByText(/Aduanas Bolívar C\.A\./i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Cambiar de cuenta/i }));
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/login');
+  });
+
+  it('allows selecting free trial plan in step 2 and routes directly to /app', async () => {
+    const user = userEvent.setup();
+    render(
+      <ExpressOnboardingCard
+        cloudMode={false}
+        plans={[ONBOARDING_TRIAL_PLAN, ...SAAS_PLANS]}
+      />,
+    );
+
+    await user.type(screen.getByLabelText(/Nombre completo/i), 'Sofía Prueba');
+    await user.type(screen.getByLabelText(/Empresa o agencia/i), 'Importadora Sol');
+    await user.click(screen.getByRole('button', { name: /Siguiente/i }));
+
+    const trialCard = screen.getByRole('button', { name: /Prueba Gratis/i });
+    await user.click(trialCard);
+
+    const submitBtn = screen.getByRole('button', { name: /Entrar al workspace/i });
+    await user.click(submitBtn);
+
+    expect(readMockProfile()?.selectedPlanId).toBe('trial');
+    expect(mockPush).toHaveBeenCalledWith('/app');
   });
 });

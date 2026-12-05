@@ -17,12 +17,14 @@ export interface LoginEmailFormProps {
   isLoading: boolean;
   error: string | null;
   info: string | null;
+  showResendConfirmation?: boolean;
   onFullNameChange: (value: string) => void;
   onEmailChange: (value: string) => void;
   onPasswordChange: (value: string) => void;
   onConfirmPasswordChange: (value: string) => void;
   onSubmit: (event: FormEvent) => void;
   onPasswordReset: () => void;
+  onResendConfirmation?: () => void;
 }
 
 export function LoginEmailForm({
@@ -34,12 +36,14 @@ export function LoginEmailForm({
   isLoading,
   error,
   info,
+  showResendConfirmation = false,
   onFullNameChange,
   onEmailChange,
   onPasswordChange,
   onConfirmPasswordChange,
   onSubmit,
   onPasswordReset,
+  onResendConfirmation,
 }: LoginEmailFormProps) {
   const [showPassword, setShowPassword] = useState(false);
   const isSignup = tab === 'signup';
@@ -167,6 +171,19 @@ export function LoginEmailForm({
         <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/35 dark:text-emerald-300">
           {info}
         </p>
+      ) : null}
+
+      {showResendConfirmation && onResendConfirmation ? (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={onResendConfirmation}
+            className="cursor-pointer text-[11px] font-semibold text-accent-ink hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Reenviar correo de confirmación
+          </button>
+        </div>
       ) : null}
 
       <FunnelButton

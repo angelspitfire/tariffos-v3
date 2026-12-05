@@ -1,7 +1,12 @@
 import { Suspense } from 'react';
+import { redirect } from 'next/navigation';
 import { BrandMark } from '@/components/funnel/atoms/BrandMark';
 import { LoginCard } from '@/components/funnel/organisms/LoginCard';
 import { isGoogleOAuthFlagEnabled } from '@/lib/flags';
+import { sanitizeRelativeNextPath } from '@/lib/funnel/auth-origin';
+import { resolvePostAuthCallbackRedirect } from '@/lib/funnel/server-account-gate';
+import { isCloudModeEnabled } from '@/lib/runtime-config';
+import { getAuthenticatedUser } from '@/lib/supabase/server';
 
 interface LoginPageProps {
   searchParams: Promise<{
@@ -15,7 +20,22 @@ async function LoginContent({ searchParams }: LoginPageProps) {
     searchParams,
     isGoogleOAuthFlagEnabled(),
   ]);
-  const initialMode = params.mode === 'signup' ? 'signup' : 'signin';
+  const initialMode =
+    params.mode === 'signup' ? 'signup' : params.mode === 'reset' ? 'reset' : 'signin';
+
+  if (initialMode !== 'reset' && isCloudModeEnabled()) {
+    const user = await getAuthenticatedUser();
+    if (user) {
+      const nextPath = sanitizeRelativeNextPath(params.next) ?? '/app';
+      const target = await resolvePostAuthCallbackRedirect({
+        userId: user.id,
+        userEmail: user.email ?? null,
+        nextPath,
+      });
+      redirect(target);
+    }
+  }
+
   return (
     <Suspense fallback={null}>
       <LoginCard

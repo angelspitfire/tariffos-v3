@@ -11,6 +11,7 @@ export interface PlanFeaturesMeta {
   internalOnly: boolean;
   creditableDays?: number;
   maxUsers: number;
+  maxTrialSeats?: number;
   sortOrder?: number;
   isPublic: boolean;
   isArchived: boolean;
@@ -29,6 +30,7 @@ export interface PlanFeaturesPatch {
   internalOnly?: boolean;
   creditableDays?: number;
   maxUsers?: number;
+  maxTrialSeats?: number | null;
   sortOrder?: number;
   isPublic?: boolean;
   isArchived?: boolean;
@@ -83,6 +85,10 @@ export function parsePlanFeatures(features: unknown): PlanFeaturesMeta {
     internalOnly: Boolean(features.internalOnly),
     creditableDays: typeof features.creditableDays === 'number' ? features.creditableDays : undefined,
     maxUsers: typeof features.maxUsers === 'number' && features.maxUsers > 0 ? features.maxUsers : 1,
+    maxTrialSeats:
+      typeof features.maxTrialSeats === 'number' && features.maxTrialSeats > 0
+        ? Math.floor(features.maxTrialSeats)
+        : undefined,
     sortOrder: typeof features.sortOrder === 'number' ? features.sortOrder : undefined,
     isPublic: features.isPublic === undefined ? true : Boolean(features.isPublic),
     isArchived: Boolean(features.isArchived),
@@ -127,6 +133,14 @@ export function mergePlanFeaturesJson(
   if (sortOrder !== undefined) {
     merged.sortOrder = sortOrder;
   }
+  if (patch.maxTrialSeats === null) {
+    delete merged.maxTrialSeats;
+  } else {
+    const resolvedMaxTrialSeats = patch.maxTrialSeats ?? prev.maxTrialSeats;
+    if (resolvedMaxTrialSeats !== undefined) {
+      merged.maxTrialSeats = resolvedMaxTrialSeats;
+    }
+  }
 
   return merged;
 }
@@ -149,6 +163,7 @@ export function mapCloudPlanRow(row: CloudPlanRow): AdminPlanRecord {
     allowOverage: row.allowOverage,
     isPublic: meta.isPublic,
     isArchived: meta.isArchived,
+    maxTrialSeats: meta.maxTrialSeats ?? null,
     features: meta.items,
     tenantCount: row._count?.tenants ?? 0,
   };

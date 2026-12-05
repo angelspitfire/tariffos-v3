@@ -17,12 +17,19 @@ export interface PlanCardProps {
 function resolvePlanBadge(
   isRecommended: boolean,
   isPopular: boolean,
+  isFree: boolean,
+  remainingTrialSeats: number | undefined,
   oneTime: boolean,
   customPricing: boolean,
   annualOnly: boolean,
 ): { variant: FunnelBadgeVariant; label: string } | null {
   if (isRecommended) return { variant: 'accent', label: 'Recomendado' };
   if (isPopular) return { variant: 'accent', label: 'Más popular' };
+  if (isFree) {
+    return remainingTrialSeats !== undefined
+      ? { variant: 'success', label: `Quedan ${remainingTrialSeats} cupos` }
+      : { variant: 'success', label: 'Sin tarjeta' };
+  }
   if (oneTime) return { variant: 'success', label: '100% acreditable' };
   if (customPricing) return { variant: 'neutral', label: 'Corporativo' };
   if (annualOnly) return { variant: 'neutral', label: 'Solo anual' };
@@ -35,14 +42,24 @@ function buildPlanCardViewModel(
   isRecommended: boolean,
 ) {
   const offer = resolvePlanOffer(plan, billingCycle);
-  const { isCustomPricing: customPricing, isOneTime: oneTime, isAnnualOnly: annualOnly } = offer;
+  const { isCustomPricing: customPricing, isOneTime: oneTime, isAnnualOnly: annualOnly, isFree } = offer;
   const isPopular = plan.planId === 'agencia';
-  const badge = resolvePlanBadge(isRecommended, isPopular, oneTime, customPricing, annualOnly);
+  const badge = resolvePlanBadge(
+    isRecommended,
+    isPopular,
+    isFree,
+    plan.remainingTrialSeats,
+    oneTime,
+    customPricing,
+    annualOnly,
+  );
   const ctaLabel = customPricing
     ? 'Contactar'
-    : oneTime
-      ? `Activar ${plan.name}`
-      : `Elegir ${plan.name}`;
+    : isFree
+      ? `Empezar con ${plan.name}`
+      : oneTime
+        ? `Activar ${plan.name}`
+        : `Elegir ${plan.name}`;
   const isFlagship = isPopular || isRecommended;
   const cardBorder = isFlagship
     ? 'border-2 border-accent-brand haforis-navy-lit haforis-card-interactive text-ink-on-inverted'
@@ -50,7 +67,9 @@ function buildPlanCardViewModel(
 
   return {
     customPricing,
+    isFree,
     oneTime,
+    maxUsers: plan.maxUsers ?? 1,
     priceText: offer.priceText,
     priceSuffix: offer.priceSuffix,
     quotaText: plan.monthlyQuota.toLocaleString('en-US'),
@@ -67,6 +86,17 @@ function buildPlanCardViewModel(
 }
 
 function PlanQuotaSummary({ vm }: { vm: ReturnType<typeof buildPlanCardViewModel> }) {
+  if (vm.isFree) {
+    return (
+      <>
+        <span>{vm.quotaText} clasif. incluidas</span>
+        <span aria-hidden="true" className="h-3 w-px bg-border-subtle" />
+        <span>
+          {vm.maxUsers} {vm.maxUsers === 1 ? 'usuario' : 'usuarios'}
+        </span>
+      </>
+    );
+  }
   if (vm.oneTime) {
     return (
       <>

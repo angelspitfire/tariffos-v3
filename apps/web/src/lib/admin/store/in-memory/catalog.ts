@@ -40,7 +40,7 @@ export function createInMemoryCatalogHandlers(): Pick<
         annualOnly: input.annualOnly, classificationLimit: input.classificationLimit,
         maxTokens: input.maxTokens, maxUsers: input.maxUsers, overagePrice: input.overagePrice,
         allowOverage: input.allowOverage, isPublic: input.isPublic, isArchived: false,
-        features: input.features, tenantCount: 0,
+        maxTrialSeats: input.maxTrialSeats ?? null, features: input.features, tenantCount: 0,
       };
       state.plans.push(plan);
       appendOfflineAudit({
@@ -70,6 +70,7 @@ export function createInMemoryCatalogHandlers(): Pick<
         allowOverage: input.allowOverage ?? prev.allowOverage,
         isPublic: input.isPublic ?? prev.isPublic,
         isArchived: input.isArchived ?? prev.isArchived,
+        maxTrialSeats: input.maxTrialSeats !== undefined ? input.maxTrialSeats : prev.maxTrialSeats,
         features: input.features ?? prev.features,
       };
       state.plans[index] = updated;
