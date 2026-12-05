@@ -20,7 +20,7 @@ export function batchItemToDossier(
   const hasValueSpec = baseSpecs.some((s) => /fob|cif|valor/i.test(s.key));
   const economicSpecs = [
     ...baseSpecs,
-    ...(!hasQtySpec && item.quantityText ? [{ key: 'Cantidad', value: item.quantityText }] : []),
+    ...(!hasQtySpec && item.quantityText.trim() ? [{ key: 'Cantidad', value: item.quantityText.trim() }] : []),
     ...(!hasValueSpec && item.fobValue > 0
       ? [{ key: 'Valor FOB / Factura', value: `${item.currencyCode} ${item.fobValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` }]
       : []),

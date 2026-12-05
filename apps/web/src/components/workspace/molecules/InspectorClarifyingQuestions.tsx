@@ -7,7 +7,7 @@ import type { A2UIBatchItem } from '@tariffos/shared-types';
 
 type ClarifyingQuestion = NonNullable<A2UIBatchItem['clarifyingQuestions']>[number];
 
-const YES_NO_QUESTION_RE = /^(confirmar|verificar|indicar si|¿)/i;
+const YES_NO_QUESTION_RE = /^(confirmar|verificar|indicar si)\b/i;
 
 function resolveQuestionOptions(q: ClarifyingQuestion): readonly string[] | null {
   if (q.options && q.options.length > 0) return q.options;

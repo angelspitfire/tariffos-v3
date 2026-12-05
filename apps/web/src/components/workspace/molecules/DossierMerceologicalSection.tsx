@@ -47,22 +47,35 @@ export function DossierMerceologicalSection({
 
       {expanded ? (
         <div className="border-t border-border-hairline px-5 py-4">
-          <MerceologicalSheetCard
-            component={{
-              type: 'merceological_sheet',
-              id: `dossier-sheet-${dossier.id}`,
-              mode: 'hitl_validation',
-              title: 'Ficha Merceológica (7 atributos)',
-              sheet,
-            }}
-            onSubmit={(updatedSheet) => {
-              const specs: TechnicalSpecItem[] = updatedSheet.attributes
-                .filter((attr) => attr.value.trim().length > 0)
-                .map((attr) => ({ key: attr.label, value: attr.value.trim() }));
-              onReevaluateSpecs?.(specs);
-              setExpanded(false);
-            }}
-          />
+          {onReevaluateSpecs ? (
+            <MerceologicalSheetCard
+              component={{
+                type: 'merceological_sheet',
+                id: `dossier-sheet-${dossier.id}`,
+                mode: 'hitl_validation',
+                title: 'Ficha Merceológica (7 atributos)',
+                sheet,
+              }}
+              onSubmit={(updatedSheet) => {
+                const specs: TechnicalSpecItem[] = updatedSheet.attributes
+                  .filter((attr) => attr.value.trim().length > 0)
+                  .map((attr) => ({ key: attr.label, value: attr.value.trim() }));
+                onReevaluateSpecs(specs);
+                setExpanded(false);
+              }}
+            />
+          ) : (
+            <dl className="grid gap-2.5 sm:grid-cols-2">
+              {sheet.attributes.map((attr) => (
+                <div key={attr.key} className="rounded-lg border border-border-hairline bg-surface-subtle/60 px-3 py-2 text-xs">
+                  <dt className="text-[11px] font-medium text-ink-muted">{attr.label}</dt>
+                  <dd className="mt-0.5 font-medium text-ink-primary">
+                    {attr.value.trim() || <span className="text-ink-subtle">Sin especificar</span>}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
       ) : null}
     </section>

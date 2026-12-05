@@ -8,7 +8,7 @@ export const MAX_INLINE_MANIFEST_ITEMS = 25;
 const ManifestItemSchema = z.object({
   sku: z.string().trim().optional(),
   description: z.string().trim().min(2),
-  originCountry: z.string().trim().default('CN'),
+  originCountry: z.string().trim().optional(),
   quantityText: z.string().trim().optional().describe('Quantity and unit from invoice line, e.g. "500 cajas" or "1,000 u"'),
   quantity: z.number().nonnegative().optional().describe('Numeric quantity from invoice line if stated'),
   unitPrice: z.number().nonnegative().optional().describe('Unit price from invoice line if stated'),
@@ -51,11 +51,56 @@ export interface AnalyzeInvoiceManifestSnapshot {
   error?: string;
 }
 
+const HEADER_ORIGIN_TO_ISO2: Record<string, string> = {
+  china: 'CN',
+  'estados unidos': 'US',
+  usa: 'US',
+  eeuu: 'US',
+  espana: 'ES',
+  españa: 'ES',
+  colombia: 'CO',
+  mexico: 'MX',
+  méxico: 'MX',
+  brasil: 'BR',
+  brazil: 'BR',
+  alemania: 'DE',
+  germany: 'DE',
+  italia: 'IT',
+  italy: 'IT',
+  india: 'IN',
+  japon: 'JP',
+  japón: 'JP',
+  japan: 'JP',
+  panama: 'PA',
+  panamá: 'PA',
+};
+
+function resolveHeaderOriginCode(countryOfOrigin?: string): string | undefined {
+  const trimmed = countryOfOrigin?.trim();
+  if (!trimmed) return undefined;
+  const mapped = HEADER_ORIGIN_TO_ISO2[trimmed.toLowerCase()];
+  if (mapped) return mapped;
+  return /^[A-Za-z]{2}$/.test(trimmed) ? trimmed.toUpperCase() : trimmed;
+}
+
 export async function* executeAnalyzeInvoiceManifest(
   input: AnalyzeInvoiceManifestInput,
   options?: { auth?: MinimalSessionAuth },
 ): AsyncGenerator<AnalyzeInvoiceManifestSnapshot, void, unknown> {
   const totalItems = input.items.length;
+  const normalizedCurrency = input.currencyCode?.trim().toUpperCase();
+  if (normalizedCurrency && normalizedCurrency !== 'USD') {
+    yield {
+      phase: 'Moneda no soportada en lote',
+      documentReference: input.documentReference,
+      totalItems,
+      completedItems: 0,
+      stats: null,
+      envelope: null,
+      error: `Solo se admite valoración en USD en el cálculo en lote por ahora (recibido: ${normalizedCurrency}).`,
+    };
+    return;
+  }
 
   yield {
     phase: `Analizando manifiesto ${input.documentReference} (${totalItems} líneas)…`,
@@ -75,6 +120,7 @@ export async function* executeAnalyzeInvoiceManifest(
   const tenantId = await resolveToolTenantId(options?.auth);
   const useCloudLive = runtimePkg.isCloudModeEnabled() && tenantId !== 'eve-local-dev';
 
+  const headerOriginCode = resolveHeaderOriginCode(input.countryOfOrigin);
   const quantityTextByLineId: Record<string, string> = {};
   const lineInputs = input.items.map((item, idx) => {
     const lineId = `line-${idx + 1}`;
@@ -87,16 +133,16 @@ export async function* executeAnalyzeInvoiceManifest(
         ? Math.round(item.unitPrice * parsedQty * 100) / 100
         : 0;
     const lineAmount =
-      item.fobValue && item.fobValue > 0
-        ? item.fobValue
-        : item.cifValue > 0
-          ? item.cifValue
+      item.cifValue > 0
+        ? item.cifValue
+        : item.fobValue && item.fobValue > 0
+          ? item.fobValue
           : derivedFromUnit;
     return {
       lineId,
       sku: item.sku,
       description: item.description,
-      originCountry: item.originCountry,
+      originCountry: item.originCountry || headerOriginCode || 'CN',
       cifValue: lineAmount,
     };
   });
@@ -136,7 +182,7 @@ export async function* executeAnalyzeInvoiceManifest(
   }
 
   const derivedOrigins = Array.from(
-    new Set(input.items.map((item) => item.originCountry.trim()).filter(Boolean)),
+    new Set(lineInputs.map((item) => item.originCountry.trim()).filter(Boolean)),
   );
   const resolvedOrigin = input.countryOfOrigin || (derivedOrigins.length > 0 ? derivedOrigins.join(', ') : undefined);
 

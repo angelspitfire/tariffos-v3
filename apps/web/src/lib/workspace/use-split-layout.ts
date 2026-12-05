@@ -25,6 +25,7 @@ const getWideViewportServerSnapshot = () => true;
 export function useWorkspaceShellLayout(params: {
   activeThreadId: string | null;
   hasCanvas: boolean;
+  forceOpenCanvas?: boolean;
   isBatchCanvas?: boolean;
   autoOpenCanvas?: boolean;
   themePreference: UserProfileSettings['themePreference'];
@@ -76,7 +77,7 @@ export function useWorkspaceShellLayout(params: {
     [canvasContextKey, defaultDismissed],
   );
 
-  const showCanvas = params.hasCanvas && !canvasDismissed;
+  const showCanvas = (params.hasCanvas && !canvasDismissed) || Boolean(params.forceOpenCanvas);
   const isWideViewport = useSyncExternalStore(
     subscribeViewport,
     getWideViewportSnapshot,

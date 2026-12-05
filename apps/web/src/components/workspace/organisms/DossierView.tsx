@@ -141,7 +141,13 @@ export function DossierView({
         {resolvedReview.agentReviewTrigger && !isApproved ? (
           <ApprovalTriggerNotice
             trigger={resolvedReview.agentReviewTrigger}
-            showMissingPills={false}
+            showMissingPills={(() => {
+              if (pendingQuestions.length === 0) return true;
+              const pendingSet = new Set(pendingQuestions);
+              return (resolvedReview.agentReviewTrigger.missingFields ?? []).some(
+                (field) => !pendingSet.has(field),
+              );
+            })()}
             embedded
           />
         ) : null}

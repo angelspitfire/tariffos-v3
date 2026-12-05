@@ -77,11 +77,14 @@ export function useWorkspaceShellController() {
     }),
   };
 
-  const [forcedCanvasOpen, setForcedCanvasOpen] = useState(false);
+  const activeThreadKey = view.visibleActiveThread?.id ?? ws.activeThreadId ?? null;
+  const [forcedCanvasThreadId, setForcedCanvasThreadId] = useState<string | null>(null);
+  const isForcedCanvas = forcedCanvasThreadId !== null && forcedCanvasThreadId === activeThreadKey;
   const threadsById = useMemo(() => new Map(view.visibleThreads.map((t) => [t.id, t])), [view.visibleThreads]);
   const layout = useWorkspaceShellLayout({
-    activeThreadId: view.visibleActiveThread?.id ?? ws.activeThreadId,
-    hasCanvas: view.hasCanvas || forcedCanvasOpen,
+    activeThreadId: activeThreadKey,
+    hasCanvas: view.hasCanvas || isForcedCanvas,
+    forceOpenCanvas: isForcedCanvas,
     isBatchCanvas: view.mobileCanvasLabel === 'Lote',
     autoOpenCanvas: ws.profile.autoOpenCanvas,
     themePreference: ws.profile.themePreference,
@@ -102,7 +105,7 @@ export function useWorkspaceShellController() {
     exportWorkspaceDossierPdf(targetComponents, ws.profile, ws.pushToast);
 
   const closeCanvas = useCallback(() => {
-    setForcedCanvasOpen(false);
+    setForcedCanvasThreadId(null);
     layout.setCanvasFullscreen(false);
     layout.setMobilePane('chat');
     if (typeof window === 'undefined' || window.innerWidth >= 1024) layout.setCanvasDismissed(true);
@@ -116,7 +119,7 @@ export function useWorkspaceShellController() {
     canvasVisible: layout.showCanvas,
     autoOpenCanvas: ws.profile.autoOpenCanvas,
     onOpenCanvas: () => {
-      setForcedCanvasOpen(true);
+      setForcedCanvasThreadId(activeThreadKey);
       layout.setCanvasDismissed(false);
       layout.setMobilePane('canvas');
     },

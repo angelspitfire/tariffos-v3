@@ -60,7 +60,7 @@ export async function* executeClassifyItem(
     import('@tariffos/runtime'),
   ]);
   const tenantId = await resolveToolTenantId(options?.auth);
-  const resolvedValue = input.cifValue > 0 ? input.cifValue : (input.fobValue ?? 0);
+  const resolvedValue = input.cifValue > 0 ? input.cifValue : 0;
   const item = {
     lineId: input.lineId,
     sku: input.sku,

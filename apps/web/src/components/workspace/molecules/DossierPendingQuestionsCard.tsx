@@ -37,8 +37,10 @@ function PendingQuestionRow({
   value: string;
   onChange: (nextVal: string) => void;
 }) {
-  const [showCustom, setShowCustom] = useState(false);
   const quickOptions = inferQuickOptions(question);
+  const [showCustom, setShowCustom] = useState(
+    () => Boolean(value.trim() && quickOptions && !quickOptions.includes(value)),
+  );
   const inputId = `dossier-pending-q-${idx}`;
 
   if (!quickOptions) {

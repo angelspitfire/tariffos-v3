@@ -34,7 +34,7 @@ export interface MapBatchToA2UIOptions {
 
 const IMPERATIVE_PREFIX = /^(verificar|confirmar|validar|adjuntar|indicar|aclarar|revisar|comprobar)\b/i;
 const INTERNAL_REGULATORY_CHECK_RE =
-  /arancel oficial|decreto\s*4\.?944|d[ií]gitos nacionales|r[eé]gimen legal.*importaci[oó]n|registro sanitario|normas t[eé]cnicas|Verify .+ in official national tariff|Unknown\s*[—-]\s*requerido/i;
+  /arancel oficial|decreto\s*4\.?944|d[ií]gitos nacionales|r[eé]gimen legal.*importaci[oó]n|Verify .+ in official national tariff|Unknown\s*[—-]\s*requerido/i;
 
 function buildItemQuestions(
   line: ClassificationLinePayload,
@@ -84,7 +84,7 @@ function mapLineToBatchItem(
     lineNumber: index + 1,
     description: line.product,
     sourceDoc: options.sourceDoc ?? options.documentReference ?? 'Factura Comercial',
-    quantityText: options.quantityTextByLineId?.[line.lineId] ?? `1 ${line.duties.unit}`,
+    quantityText: options.quantityTextByLineId?.[line.lineId] ?? '',
     fobValue: line.duties.cif,
     currencyCode: options.currencyCode ?? 'USD',
     hsCode: formatHsCode(line.hsCode),

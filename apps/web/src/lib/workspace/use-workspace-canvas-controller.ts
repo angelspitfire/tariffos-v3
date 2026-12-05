@@ -102,7 +102,11 @@ export function useWorkspaceCanvasController({
       setTabOverride(null);
       tabs.openArtifact(activeMessageId, kind);
     } else {
-      setTabOverride({ threadId, tab });
+      setTabOverride((prev) => ({
+        threadId,
+        tab,
+        ...(prev?.threadId === threadId && prev.components ? { components: prev.components } : {}),
+      }));
     }
   }, [activeMessageId, canvasArtifacts, tabs, threadId]);
 

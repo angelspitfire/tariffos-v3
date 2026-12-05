@@ -109,11 +109,10 @@ export function DossierApprovalStatusPanels({
   approvalMeta?: A2UIDossierComponent['approvalMeta'];
   showTriggerNotice?: boolean;
 }) {
-  const hasUnresolvedChecklist = (dossier.unresolved?.some((q) => q.trim().length > 0) ?? false);
   return (
     <>
       {showTriggerNotice && trigger && status !== 'approved' ? (
-        <ApprovalTriggerNotice trigger={trigger} showMissingPills={!hasUnresolvedChecklist} />
+        <ApprovalTriggerNotice trigger={trigger} showMissingPills />
       ) : null}
       {complianceNote && status === 'in_review' ? (
         <div className="mt-2.5 rounded-lg border border-amber-500/30 bg-surface-panel px-3 py-2 text-xs text-ink-primary">
