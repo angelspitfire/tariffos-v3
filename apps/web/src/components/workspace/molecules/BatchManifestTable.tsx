@@ -1,13 +1,15 @@
 'use client';
 
-import type { KeyboardEvent } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import { AlertTriangle, ChevronRight } from 'lucide-react';
 import type { A2UIBatchItem } from '@tariffos/shared-types';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
 import { CopyHsButton } from '../atoms/CopyHsButton';
 import { ConfidenceBadge } from '../atoms/ConfidenceBadge';
 import { StatusPill } from '../atoms/StatusPill';
+import { TablePaginationBar } from './TablePaginationBar';
 
+const DEFAULT_PAGE_SIZE = 10;
 const VIRTUALIZE_ROW_THRESHOLD = 50;
 
 function getMissingCount(item: A2UIBatchItem): number {
@@ -26,9 +28,19 @@ export function BatchManifestTable({
   onSelectLine: (lineNumber: number) => void;
   onOpenDossier?: (lineNumber: number) => void;
 }) {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const pagedItems = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return items.slice(start, start + pageSize);
+  }, [items, safePage, pageSize]);
+
   const hasAnyFob = items.some((item) => item.fobValue > 0);
   const rowContentVisibility =
-    items.length > VIRTUALIZE_ROW_THRESHOLD
+    pagedItems.length > VIRTUALIZE_ROW_THRESHOLD
       ? '[content-visibility:auto] [contain-intrinsic-size:auto_48px]'
       : '';
 
@@ -38,16 +50,16 @@ export function BatchManifestTable({
       onSelectLine(lineNumber);
       return;
     }
-    if (e.key === 'ArrowDown' && index < items.length - 1) {
+    if (e.key === 'ArrowDown' && index < pagedItems.length - 1) {
       e.preventDefault();
-      const next = items[index + 1];
+      const next = pagedItems[index + 1];
       if (next) onSelectLine(next.lineNumber);
       (e.currentTarget.nextElementSibling as HTMLElement | null)?.focus();
       return;
     }
     if (e.key === 'ArrowUp' && index > 0) {
       e.preventDefault();
-      const prev = items[index - 1];
+      const prev = pagedItems[index - 1];
       if (prev) onSelectLine(prev.lineNumber);
       (e.currentTarget.previousElementSibling as HTMLElement | null)?.focus();
     }
@@ -70,7 +82,7 @@ export function BatchManifestTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-border-hairline">
-            {items.map((item, index) => {
+            {pagedItems.map((item, index) => {
               const isSelected = selectedLine === item.lineNumber;
               const missingCount = getMissingCount(item);
               const hasAlert = Boolean(
@@ -156,6 +168,16 @@ export function BatchManifestTable({
           </tbody>
         </table>
       </div>
+      <TablePaginationBar
+        totalItems={items.length}
+        page={safePage}
+        pageSize={pageSize}
+        onPageChange={setPage}
+        onPageSizeChange={(nextSize) => {
+          setPageSize(nextSize);
+          setPage(1);
+        }}
+      />
     </section>
   );
 }
