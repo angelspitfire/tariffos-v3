@@ -52,8 +52,8 @@ export function AdminShellTemplate({
         </div>
       </header>
 
-      <div className="flex-1 flex max-w-[1440px] w-full mx-auto">
-        <aside className="hidden lg:block w-56 shrink-0 border-r border-border-subtle bg-surface-panel/60 p-4">
+      <div className="flex-1 flex w-full">
+        <aside className="hidden lg:flex lg:flex-col w-56 shrink-0 border-r border-border-subtle bg-surface-panel/60 p-3 lg:sticky lg:top-12 lg:h-[calc(100vh-3rem)] lg:overflow-y-auto">
           <AdminSidebarNav />
         </aside>
 
@@ -77,7 +77,7 @@ export function AdminShellTemplate({
           </div>
         )}
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6">{children}</main>
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:px-8 lg:py-6">{children}</main>
       </div>
     </div>
   );
