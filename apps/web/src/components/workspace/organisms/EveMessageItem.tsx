@@ -111,7 +111,7 @@ function EveAssistantTurn({
       : undefined;
 
   return (
-    <MessagePrimitive.Root className="mx-auto flex w-full max-w-2xl items-start gap-3">
+    <MessagePrimitive.Root className="tos-msg-in mx-auto flex w-full max-w-2xl items-start gap-3">
       <HaforisSealAvatar state={isRunning ? 'thinking' : 'idle'} size="sm" className="mt-0.5" />
       <div className="min-w-0 flex-1 space-y-2.5">
         <div className="flex items-center gap-2 text-xs text-ink-muted">

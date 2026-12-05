@@ -1,5 +1,6 @@
 'use client';
 
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import type { SkuPrecedent } from '@tariffos/shared-types';
 
@@ -20,13 +21,20 @@ export function PredictiveSkuList({
   onSelect,
   onDismiss,
 }: PredictiveSkuListProps) {
-  if (suggestions.length === 0) return null;
+  const reduceMotion = useReducedMotion();
 
   return (
-    <section
-      aria-label="Búsqueda predictiva arancelaria"
-      className="mb-2 overflow-hidden rounded-xl border border-border-subtle bg-surface-panel shadow-lg"
-    >
+    <AnimatePresence>
+      {suggestions.length > 0 ? (
+        <m.section
+          key="predictive-sku-list"
+          aria-label="Búsqueda predictiva arancelaria"
+          initial={reduceMotion ? false : { opacity: 0, y: 4, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0, y: 4, scale: 0.98 }}
+          transition={{ duration: reduceMotion ? 0 : 0.15, ease: [0.16, 1, 0.3, 1] }}
+          className="origin-bottom mb-2 overflow-hidden rounded-xl border border-border-subtle bg-surface-panel shadow-lg"
+        >
       <div className="flex items-center justify-between gap-3 border-b border-border-hairline bg-surface-muted px-3.5 py-2 text-[11px] text-ink-muted">
         <span className="truncate font-medium text-ink-primary">
           Precedentes SKU para «{query.trim()}»
@@ -78,6 +86,8 @@ export function PredictiveSkuList({
           );
         })}
       </div>
-    </section>
+        </m.section>
+      ) : null}
+    </AnimatePresence>
   );
 }

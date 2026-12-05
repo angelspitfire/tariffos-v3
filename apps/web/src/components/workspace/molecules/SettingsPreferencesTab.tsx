@@ -33,7 +33,7 @@ export function SettingsPreferencesTab({
             className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-xs text-ink-primary"
           >
             {jurisdictions.map((jur) => (
-              <option key={jur.id} value={jur.id}>
+              <option key={jur.id} value={jur.id} className="bg-surface-panel text-ink-primary">
                 {jur.country} ({jur.authority}, {jur.nomenclature})
               </option>
             ))}
@@ -47,10 +47,10 @@ export function SettingsPreferencesTab({
             onChange={(e) => onChange({ defaultIncoterm: e.target.value as IncotermCode })}
             className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-xs text-ink-primary"
           >
-            <option value="FOB">FOB (Free On Board)</option>
-            <option value="CIF">CIF (Cost, Insurance & Freight)</option>
-            <option value="EXW">EXW (Ex Works)</option>
-            <option value="DDP">DDP (Delivered Duty Paid)</option>
+            <option value="FOB" className="bg-surface-panel text-ink-primary">FOB (Free On Board)</option>
+            <option value="CIF" className="bg-surface-panel text-ink-primary">CIF (Cost, Insurance & Freight)</option>
+            <option value="EXW" className="bg-surface-panel text-ink-primary">EXW (Ex Works)</option>
+            <option value="DDP" className="bg-surface-panel text-ink-primary">DDP (Delivered Duty Paid)</option>
           </select>
         </label>
 
@@ -61,8 +61,8 @@ export function SettingsPreferencesTab({
             onChange={(e) => onChange({ preferredCurrency: e.target.value as 'USD' | 'EUR' })}
             className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-xs text-ink-primary"
           >
-            <option value="USD">USD (Dólar estadounidense)</option>
-            <option value="EUR">EUR (Euro)</option>
+            <option value="USD" className="bg-surface-panel text-ink-primary">USD (Dólar estadounidense)</option>
+            <option value="EUR" className="bg-surface-panel text-ink-primary">EUR (Euro)</option>
           </select>
         </label>
       </div>

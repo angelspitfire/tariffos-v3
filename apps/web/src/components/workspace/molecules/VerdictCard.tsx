@@ -164,12 +164,12 @@ export function VerdictCard({
                     ) ?? document.querySelector<HTMLTextAreaElement>(composerSelector);
                   textarea?.focus();
                 }}
-                className={`inline-flex cursor-pointer items-center rounded-full bg-accent-brand px-3 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] ${FOCUS_RING}`}
+                className={`tos-tactile inline-flex cursor-pointer items-center rounded-full bg-accent-brand px-3 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] ${FOCUS_RING}`}
               >
                 Responder en chat
               </button>
               {onOpenDossier ? (
-                <button type="button" onClick={onOpenDossier} className={`inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover ${FOCUS_RING}`}>
+                <button type="button" onClick={onOpenDossier} className={`tos-tactile inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-hover ${FOCUS_RING}`}>
                   Ver borrador
                 </button>
               ) : null}

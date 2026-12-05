@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { m, useReducedMotion } from 'framer-motion';
 import { Bell, BellRing, CreditCard, Database, KeyRound, SlidersHorizontal, User, Users, X } from 'lucide-react';
 import { canConfigureApprovalPolicy, canManageAgencyTeam, type AgencyRole, type JurisdictionConfig, type UserProfileSettings } from '@tariffos/shared-types';
 import type { WorkspacePlanStatus } from '@/lib/workspace/plan-status';
@@ -53,6 +54,7 @@ export function WorkspaceSettingsModal({
   const dirtyRef = useRef(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [regPrefs, setRegPrefs] = useState<RegulatoryPrefsState>(() => readRegulatoryPrefs(profile.email, profile.defaultJurisdictionId));
+  const reduceMotion = useReducedMotion();
 
   const tabs = BASE_TABS.filter((t) => !t.ownerOnly || (team && canManageAgencyTeam(agencyRole)));
   const patchDraft = (patch: Partial<UserProfileSettings>) => { setDraft((prev) => ({ ...prev, ...patch })); dirtyRef.current = true; setConfirmDiscard(false); };
@@ -96,6 +98,12 @@ export function WorkspaceSettingsModal({
           </nav>
 
           <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            <m.div
+              key={activeTab}
+              initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.14, ease: [0.16, 1, 0.3, 1] }}
+            >
             {activeTab === 'profile' ? <SettingsProfileTab draft={draft} onChange={patchDraft} /> : null}
             {activeTab === 'security' ? <SettingsSecurityTab /> : null}
             {activeTab === 'preferences' ? (
@@ -126,6 +134,7 @@ export function WorkspaceSettingsModal({
             ) : null}
             {activeTab === 'billing' ? <SettingsBillingTab plan={plan} onClose={onClose} /> : null}
             {activeTab === 'local_data' ? <SettingsLocalDataTab threadsCount={threadsCount} skuCount={skuCount} onExportBackup={onExportBackup} onClearLocalData={onClearLocalData} /> : null}
+            </m.div>
           </div>
         </div>
 

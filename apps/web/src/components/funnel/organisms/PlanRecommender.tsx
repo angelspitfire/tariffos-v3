@@ -83,7 +83,11 @@ export function PlanRecommender({
           className="inline-flex items-center gap-1.5 px-4 min-h-[40px] rounded-full border border-border-strong bg-surface-app hover:bg-surface-hover text-xs font-medium text-accent-ink shrink-0 whitespace-nowrap transition-colors cursor-pointer"
         >
           <span>{isOpen ? 'Ocultar' : 'Recomendar plan'}</span>
-          {isOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          {isOpen ? (
+            <ChevronUp className="w-4 h-4" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="w-4 h-4" aria-hidden="true" />
+          )}
         </button>
       </div>
 
@@ -99,6 +103,7 @@ export function PlanRecommender({
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={monthlyVolume === opt.id}
                     onClick={() => setMonthlyVolume(opt.id)}
                     className={`px-3 min-h-[40px] rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                       monthlyVolume === opt.id

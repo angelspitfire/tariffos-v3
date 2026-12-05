@@ -29,6 +29,10 @@ function mapProfileRow(
     brokerLicense: string | null;
     approvalWorkflowMode: string | null;
     autoOpenCanvas?: boolean | null;
+    themePreference?: string | null;
+    defaultJurisdictionId?: string | null;
+    predictiveSearchEnabled?: boolean | null;
+    webEnrichmentEnabled?: boolean | null;
     defaultIncoterm: string | null;
     preferredCurrency: string | null;
     detailLevel: string | null;
@@ -40,6 +44,8 @@ function mapProfileRow(
   brokerSignatureDataUrl?: string,
   tenantApprovalWorkflowMode?: string | null,
 ): UserProfileSettings {
+  const themePreference =
+    row.themePreference === 'dark' || row.themePreference === 'system' ? row.themePreference : 'light';
   return UserProfileSettingsSchema.parse({
     ...DEFAULT_USER_PROFILE,
     email: email ?? DEFAULT_USER_PROFILE.email,
@@ -48,9 +54,13 @@ function mapProfileRow(
     brokerLicense: row.brokerLicense ?? DEFAULT_USER_PROFILE.brokerLicense,
     ...(brokerSignatureDataUrl ? { brokerSignatureDataUrl } : {}),
     role: resolveDisplayJobTitle(row.position, row.role),
+    themePreference,
+    defaultJurisdictionId: row.defaultJurisdictionId ?? DEFAULT_USER_PROFILE.defaultJurisdictionId,
     approvalWorkflowMode:
       tenantApprovalWorkflowMode ?? row.approvalWorkflowMode ?? DEFAULT_USER_PROFILE.approvalWorkflowMode,
     autoOpenCanvas: row.autoOpenCanvas ?? DEFAULT_USER_PROFILE.autoOpenCanvas,
+    predictiveSearchEnabled: row.predictiveSearchEnabled ?? DEFAULT_USER_PROFILE.predictiveSearchEnabled,
+    webEnrichmentEnabled: row.webEnrichmentEnabled ?? DEFAULT_USER_PROFILE.webEnrichmentEnabled,
     defaultIncoterm: row.defaultIncoterm ?? DEFAULT_USER_PROFILE.defaultIncoterm,
     preferredCurrency: row.preferredCurrency === 'EUR' ? 'EUR' : 'USD',
     detailLevel:
@@ -117,7 +127,11 @@ export async function PUT(request: Request): Promise<Response> {
     fullName: p.fullName,
     companyName: p.companyName,
     brokerLicense: p.brokerLicense,
+    themePreference: p.themePreference,
+    defaultJurisdictionId: p.defaultJurisdictionId,
     autoOpenCanvas: p.autoOpenCanvas,
+    predictiveSearchEnabled: p.predictiveSearchEnabled ?? true,
+    webEnrichmentEnabled: p.webEnrichmentEnabled ?? true,
     defaultIncoterm: p.defaultIncoterm,
     preferredCurrency: p.preferredCurrency,
     detailLevel: p.detailLevel,

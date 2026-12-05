@@ -254,4 +254,81 @@ describe('/api/workspace/profile', () => {
     expect('approvalWorkflowMode' in analystCall.update).toBe(false);
     expect(analystCall.create.approvalWorkflowMode).toBe('agent_decides');
   });
+
+  it('persists and returns themePreference, defaultJurisdictionId, predictiveSearchEnabled, and webEnrichmentEnabled', async () => {
+    mocks.findUnique.mockResolvedValueOnce({
+      fullName: 'Erika Peña',
+      companyName: 'Aduanas Venezuela',
+      brokerLicense: 'SENIAT-881',
+      themePreference: 'system',
+      defaultJurisdictionId: 'co-dian',
+      approvalWorkflowMode: 'agent_decides',
+      autoOpenCanvas: true,
+      predictiveSearchEnabled: false,
+      webEnrichmentEnabled: false,
+      defaultIncoterm: 'CIF',
+      preferredCurrency: 'EUR',
+      detailLevel: 'exhaustive',
+      role: 'user',
+      position: 'Agente de Aduanas',
+      signatureStorageKey: null,
+      updatedAt: new Date('2026-12-05T00:00:00Z'),
+    });
+
+    const getRes = await GET();
+    expect(getRes.status).toBe(200);
+    const getJson = (await getRes.json()) as {
+      profile: {
+        themePreference: string;
+        defaultJurisdictionId: string;
+        predictiveSearchEnabled?: boolean;
+        webEnrichmentEnabled?: boolean;
+      };
+    };
+    expect(getJson.profile.themePreference).toBe('system');
+    expect(getJson.profile.defaultJurisdictionId).toBe('co-dian');
+    expect(getJson.profile.predictiveSearchEnabled).toBe(false);
+    expect(getJson.profile.webEnrichmentEnabled).toBe(false);
+
+    const putRes = await PUT(
+      new Request('http://localhost/api/workspace/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: 'Erika Peña',
+          email: 'erika@tariffos.ve',
+          role: 'Agente de Aduanas',
+          companyName: 'Aduanas Venezuela',
+          brokerLicense: 'SENIAT-881',
+          themePreference: 'dark',
+          defaultJurisdictionId: 'pa-ana',
+          defaultIncoterm: 'CIF',
+          preferredCurrency: 'EUR',
+          detailLevel: 'exhaustive',
+          approvalWorkflowMode: 'agent_decides',
+          autoOpenCanvas: true,
+          predictiveSearchEnabled: false,
+          webEnrichmentEnabled: false,
+          updatedAt: '2026-12-05T00:00:00Z',
+        }),
+      }),
+    );
+    expect(putRes.status).toBe(200);
+    expect(mocks.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({
+          themePreference: 'dark',
+          defaultJurisdictionId: 'pa-ana',
+          predictiveSearchEnabled: false,
+          webEnrichmentEnabled: false,
+        }),
+        create: expect.objectContaining({
+          themePreference: 'dark',
+          defaultJurisdictionId: 'pa-ana',
+          predictiveSearchEnabled: false,
+          webEnrichmentEnabled: false,
+        }),
+      }),
+    );
+  });
 });

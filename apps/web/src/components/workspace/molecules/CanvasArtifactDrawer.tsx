@@ -98,7 +98,18 @@ export function CanvasArtifactDrawer({
             />
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3">
               {visible.length === 0 ? (
-                <p className="py-6 text-center text-xs text-ink-muted">Ningún artefacto coincide con el filtro.</p>
+                <div className="py-6 text-center">
+                  <p className="text-xs text-ink-muted">Ningún artefacto coincide con el filtro.</p>
+                  {filter || kindFilter !== 'all' ? (
+                    <button
+                      type="button"
+                      onClick={() => { setFilter(''); setKindFilter('all'); }}
+                      className="tos-tactile mt-2 inline-flex cursor-pointer items-center rounded-full border border-border-subtle bg-surface-muted px-3 py-1 text-[11px] font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+                    >
+                      Limpiar filtros
+                    </button>
+                  ) : null}
+                </div>
               ) : (
                 visible.map((art) => (
                   <DrawerArtifactRow

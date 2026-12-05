@@ -9,7 +9,7 @@ export interface AssistantMessageActionsProps {
 }
 
 const ICON_BTN =
-  'inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
+  'tos-tactile inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-ink-subtle hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
 const COPY_SUCCESS_RESET_MS = 1800;
 const COPY_ERROR_RESET_MS = 2400;
@@ -69,7 +69,7 @@ export function AssistantMessageActions({ text, onRetry }: AssistantMessageActio
           className={ICON_BTN}
         >
           {copyStatus === 'copied' ? (
-            <Check className="h-3.5 w-3.5 text-[var(--color-success)]" aria-hidden="true" />
+            <Check className="tos-stamp h-3.5 w-3.5 text-[var(--color-success)]" aria-hidden="true" />
           ) : copyStatus === 'error' ? (
             <AlertCircle className="h-3.5 w-3.5 text-[var(--color-error)]" aria-hidden="true" />
           ) : (

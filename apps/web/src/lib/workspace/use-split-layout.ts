@@ -2,6 +2,13 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { UserProfileSettings } from '@tariffos/shared-types';
+import {
+  getSystemPrefersDark,
+  readStoredThemePreference,
+  resolveThemeIsDark,
+  subscribeSystemPrefersDark,
+  writeStoredThemePreference,
+} from '@/lib/theme-storage';
 
 const MIN_CHAT_PCT = 26;
 const MAX_CHAT_PCT = 68;
@@ -29,6 +36,7 @@ export function useWorkspaceShellLayout(params: {
   isBatchCanvas?: boolean;
   autoOpenCanvas?: boolean;
   themePreference: UserProfileSettings['themePreference'];
+  profileHydrated?: boolean;
   onSaveTheme: (theme: 'light' | 'dark') => void;
 }) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -102,24 +110,48 @@ export function useWorkspaceShellLayout(params: {
     [sidebarContextKey, defaultSidebarOpen],
   );
 
+  const systemDark = useSyncExternalStore(
+    subscribeSystemPrefersDark,
+    getSystemPrefersDark,
+    () => false,
+  );
+  const isProfileHydrated = params.profileHydrated !== false;
+  const effectiveThemePref = isProfileHydrated
+    ? params.themePreference
+    : (readStoredThemePreference() ?? params.themePreference);
   const [themeOverride, setThemeOverride] = useState<{
     base: UserProfileSettings['themePreference'];
     dark: boolean;
   } | null>(null);
+  const resolvedDark = resolveThemeIsDark(effectiveThemePref, systemDark);
   const isDark =
-    themeOverride?.base === params.themePreference
+    themeOverride?.base === effectiveThemePref
       ? themeOverride.dark
-      : params.themePreference === 'dark';
+      : resolvedDark;
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
-  }, [isDark]);
+    if (isProfileHydrated) {
+      writeStoredThemePreference(params.themePreference);
+    }
+  }, [isDark, isProfileHydrated, params.themePreference]);
 
   const handleToggleTheme = () => {
     const nextDark = !isDark;
-    setThemeOverride({ base: params.themePreference, dark: nextDark });
-    document.documentElement.classList.toggle('dark', nextDark);
-    params.onSaveTheme(nextDark ? 'dark' : 'light');
+    const nextPref = nextDark ? 'dark' : 'light';
+    const apply = () => {
+      setThemeOverride({ base: params.themePreference, dark: nextDark });
+      document.documentElement.classList.toggle('dark', nextDark);
+      writeStoredThemePreference(nextPref);
+      params.onSaveTheme(nextPref);
+    };
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (typeof doc.startViewTransition === 'function' && !reduceMotion) {
+      doc.startViewTransition(apply);
+      return;
+    }
+    apply();
   };
 
   const handleStartResize = (event: React.PointerEvent<HTMLElement>) => {

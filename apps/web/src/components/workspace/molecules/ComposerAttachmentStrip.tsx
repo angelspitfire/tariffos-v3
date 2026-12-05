@@ -19,7 +19,7 @@ export function ComposerAttachmentStrip({
         return (
           <div
             key={att.id}
-            className={`inline-flex items-center gap-2 rounded-lg border p-1.5 pl-2.5 ${
+            className={`tos-stamp inline-flex items-center gap-2 rounded-lg border p-1.5 pl-2.5 ${
               isExtracting
                 ? 'border-accent-border bg-accent-soft/50 text-accent-ink'
                 : 'border-border-subtle bg-surface-muted text-ink-primary'

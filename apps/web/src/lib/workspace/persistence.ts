@@ -172,6 +172,10 @@ export class DualWritePersistence implements IPersistence {
     if (!this.cloud) return localProfile;
     try {
       const remoteProfile = await this.cloud.loadUserProfile();
+      if (localProfile && remoteProfile && localProfile.updatedAt > remoteProfile.updatedAt) {
+        await bestEffort(() => this.cloud!.saveUserProfile(localProfile));
+        return localProfile;
+      }
       if (remoteProfile) await bestEffort(() => this.local.saveUserProfile(remoteProfile));
       return remoteProfile ?? localProfile;
     } catch {

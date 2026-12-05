@@ -120,4 +120,31 @@ describe('WorkspaceSettingsModal', () => {
     await user.click(screen.getByRole('button', { name: /Confirmar borrado local/i }));
     expect(onClearLocalData).toHaveBeenCalledTimes(1);
   });
+
+  it('allows switching themePreference between light, dark, and system and passes it to onSave', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn<(patch: Record<string, unknown>) => void>();
+
+    render(
+      <WorkspaceSettingsModal
+        open
+        profile={DEFAULT_USER_PROFILE}
+        jurisdictions={JURISDICTIONS}
+        plan={computePlanStatus([], 'trial')}
+        threadsCount={1}
+        skuCount={0}
+        onClose={vi.fn()}
+        onSave={onSave}
+      />,
+    );
+
+    await user.click(screen.getByRole('radio', { name: /Oscuro/i }));
+    expect(screen.getByText('Modo oscuro')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: /Sistema/i }));
+    expect(screen.getByText('Automático')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Guardar cambios/i }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ themePreference: 'system' }));
+  });
 });

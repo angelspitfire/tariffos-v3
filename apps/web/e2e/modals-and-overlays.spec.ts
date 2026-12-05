@@ -38,15 +38,13 @@ test.describe('Modals, Radix Stacking & Dirty-Guard', () => {
     // Open Settings and verify dirty-guard warning on unsaved changes
     await page.getByRole('button', { name: /Cuenta y ajustes/i }).click();
     await page.getByRole('button', { name: /^Configuración$/i }).click();
+    await page.waitForURL(/\/app\/settings/);
 
-    const settingsDialog = page.getByRole('dialog', { name: /Configuración del workspace/i });
-    await expect(settingsDialog).toBeVisible();
+    await page.getByLabel(/Nombre completo/i).fill('Agente Modificado E2E');
+    await page.getByRole('button', { name: /Volver al workspace/i }).click();
+    await expect(page.getByText(/Hay cambios sin guardar/i)).toBeVisible();
 
-    await settingsDialog.getByLabel(/Nombre completo/i).fill('Agente Modificado E2E');
-    await settingsDialog.getByRole('button', { name: /^Cancelar$/i }).click();
-    await expect(settingsDialog.getByText(/Hay cambios sin guardar/i)).toBeVisible();
-
-    await settingsDialog.getByRole('button', { name: /Descartar cambios/i }).click();
-    await expect(settingsDialog).not.toBeVisible();
+    await page.getByRole('button', { name: /Descartar y volver/i }).click();
+    await page.waitForURL(/\/app$/);
   });
 });

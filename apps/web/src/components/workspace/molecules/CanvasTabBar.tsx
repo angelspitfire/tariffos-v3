@@ -64,7 +64,7 @@ export function CanvasTabBar({
         <span className="rounded-full bg-surface-panel px-1.5 font-mono text-[10px] text-ink-primary tabular-nums">{totalArtifactsCount}</span>
       </button>
 
-      <div className="relative flex h-full min-w-0 flex-1 items-center overflow-x-auto [scrollbar-gutter:stable]">
+      <div className="relative flex h-full min-w-0 flex-1 items-center overflow-x-auto [scrollbar-gutter:stable] [mask-image:linear-gradient(90deg,black_calc(100%-12px),transparent)]">
         {openTabs.length > 0 ? (
           <>
             <div

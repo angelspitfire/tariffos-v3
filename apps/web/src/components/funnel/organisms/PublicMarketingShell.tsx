@@ -4,8 +4,14 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Moon, Sun } from 'lucide-react';
-import { useHasMockSession } from '@/lib/funnel/use-funnel-storage';
+import { useHasActiveSession } from '@/lib/funnel/use-funnel-storage';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
+import {
+  getSystemPrefersDark,
+  readStoredThemePreference,
+  resolveThemeIsDark,
+  writeStoredThemePreference,
+} from '@/lib/theme-storage';
 import { BrandMark } from '../atoms/BrandMark';
 import { CountryEditionSwitcher } from '../molecules/CountryEditionSwitcher';
 import { LandingSectionNav } from '../molecules/LandingSectionNav';
@@ -26,9 +32,15 @@ export function PublicMarketingShell({
   const showSwitcher = showCountrySwitcher ?? isCountrySwitcherEnabled();
   const [isDark, setIsDark] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const hasSession = useHasMockSession();
+  const hasSession = useHasActiveSession();
 
   useEffect(() => {
+    const stored = readStoredThemePreference();
+    const initialDark = stored
+      ? resolveThemeIsDark(stored, getSystemPrefersDark())
+      : document.documentElement.classList.contains('dark');
+    document.documentElement.classList.toggle('dark', initialDark);
+    setIsDark(initialDark);
     const onScroll = () => setIsScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -39,6 +51,7 @@ export function PublicMarketingShell({
     const root = document.documentElement;
     const nextDark = !root.classList.contains('dark');
     root.classList.toggle('dark', nextDark);
+    writeStoredThemePreference(nextDark ? 'dark' : 'light');
     setIsDark(nextDark);
   };
 
@@ -80,6 +93,7 @@ export function PublicMarketingShell({
             {hasSession ? (
               <Link
                 href="/app"
+                prefetch={false}
                 className="px-4 min-h-[44px] inline-flex items-center gap-1.5 rounded-full text-sm font-medium border border-border-strong bg-surface-panel hover:bg-surface-hover text-ink-primary transition-colors whitespace-nowrap"
               >
                 <span>Ir al workspace</span>

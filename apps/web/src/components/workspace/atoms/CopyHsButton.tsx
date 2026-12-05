@@ -38,13 +38,13 @@ export function CopyHsButton({ hsCode, size = 'md', className = '' }: CopyHsButt
       type="button"
       onClick={handleCopy}
       aria-label={`Copiar código ${formattedCode}`}
-      className={`group inline-flex max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-muted font-mono font-semibold tracking-tight text-ink-primary transition-colors hover:border-accent-border hover:bg-accent-soft hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${SIZE_CLASSES[size]} ${className}`}
+      className={`tos-tactile group inline-flex max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-muted font-mono font-semibold tracking-tight text-ink-primary hover:border-accent-border hover:bg-accent-soft hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${SIZE_CLASSES[size]} ${className}`}
     >
       <span translate="no" className="truncate">
         {formattedCode}
       </span>
       {copied ? (
-        <span className="inline-flex shrink-0 items-center gap-0.5 font-sans text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+        <span className="tos-stamp inline-flex shrink-0 items-center gap-0.5 font-sans text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
           <Check className="h-3.5 w-3.5" aria-hidden="true" />
           Copiado
         </span>

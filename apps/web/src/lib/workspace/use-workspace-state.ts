@@ -81,9 +81,9 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
     }
   }, [dispatch, persistence]);
 
-  const updateProfile = useCallback((patch: Partial<UserProfileSettings>) => {
+  const updateProfile = useCallback((patch: Partial<UserProfileSettings>): Promise<void> => {
     const next = dispatch({ type: 'UPDATE_PROFILE', patch, now: new Date().toISOString() });
-    void persistence.saveUserProfile(next.profile);
+    return persistence.saveUserProfile(next.profile);
   }, [dispatch, persistence]);
 
   const saveSku = useCallback((precedent: SkuPrecedent) => {
@@ -138,7 +138,7 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
 
   return {
     threads: state.threads, threadsLoading: state.threadsLoading, activeThread, activeThreadId: state.activeThreadId,
-    jurisdiction, skuPrecedents: state.skuPrecedents, profile: state.profile, toast: state.toast, ...attachments,
+    jurisdiction, skuPrecedents: state.skuPrecedents, profile: state.profile, profileHydrated: state.profileHydrated, toast: state.toast, ...attachments,
     ...actions,
     setActiveThreadId: useCallback((threadId: string | null) => dispatch({ type: 'SET_ACTIVE_THREAD', threadId }), [dispatch]),
     setJurisdictionId: useCallback((id: string) => updateProfile({ defaultJurisdictionId: id }), [updateProfile]),

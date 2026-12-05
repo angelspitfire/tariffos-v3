@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertCircle, MessageCircle, Send } from 'lucide-react';
+import { AlertCircle, Loader2, MessageCircle, Send } from 'lucide-react';
 import { buildWhatsAppSupportUrl } from '@/lib/funnel/payment-methods';
 import {
   SELECT_LEAD_INTENT_EVENT,
@@ -36,7 +36,7 @@ export function LandingLeadCaptureSection({
     'Hola, quiero agendar una demo o activar Haforis Venezuela.',
   );
   const submitLabel = form.submitting
-    ? 'Enviando...'
+    ? 'Enviando…'
     : form.showEnterpriseFields && !form.values.intents.includes('demo')
       ? 'Solicitar cotización Enterprise'
       : 'Solicitar contacto';
@@ -124,7 +124,11 @@ export function LandingLeadCaptureSection({
                   disabled={form.submitting}
                   className="inline-flex items-center gap-2 rounded-full bg-accent-brand px-6 min-h-[48px] text-sm font-semibold text-ink-on-accent hover:bg-accent-brand-hover disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer transition-colors active:translate-y-px whitespace-nowrap"
                 >
-                  <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {form.submitting ? (
+                    <Loader2 className="w-4 h-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  )}
                   <span>{submitLabel}</span>
                 </button>
               </div>

@@ -60,3 +60,67 @@ describe('useWorkspaceShellLayout default split width', () => {
     expect(result.current.chatWidthPct).toBe(40);
   });
 });
+
+describe('useWorkspaceShellLayout theme resolution', () => {
+  it('resolves system themePreference from prefers-color-scheme and reacts to OS changes', () => {
+    let matches = true;
+    const listeners = new Set<() => void>();
+    const matchMediaMock = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(prefers-color-scheme: dark)' ? matches : false,
+      media: query,
+      addEventListener: (_event: string, cb: () => void) => listeners.add(cb),
+      removeEventListener: (_event: string, cb: () => void) => listeners.delete(cb),
+    }));
+    vi.stubGlobal('matchMedia', matchMediaMock);
+
+    try {
+      const onSaveTheme = vi.fn();
+      const { result } = renderHook(() =>
+        useWorkspaceShellLayout({
+          activeThreadId: 't-1',
+          hasCanvas: false,
+          themePreference: 'system',
+          onSaveTheme,
+        }),
+      );
+
+      expect(result.current.isDark).toBe(true);
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+      act(() => {
+        matches = false;
+        listeners.forEach((cb) => cb());
+      });
+
+      expect(result.current.isDark).toBe(false);
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('preserves stored dark theme while profileHydrated is false instead of clobbering localStorage with light', () => {
+    window.localStorage.setItem('tariffos-theme-preference', 'dark');
+    document.documentElement.classList.add('dark');
+
+    const { result, rerender } = renderHook(
+      ({ hydrated, pref }: { hydrated: boolean; pref: 'light' | 'dark' | 'system' }) =>
+        useWorkspaceShellLayout({
+          activeThreadId: 't-1',
+          hasCanvas: false,
+          themePreference: pref,
+          profileHydrated: hydrated,
+          onSaveTheme: vi.fn(),
+        }),
+      { initialProps: { hydrated: false, pref: 'light' } },
+    );
+
+    expect(result.current.isDark).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(window.localStorage.getItem('tariffos-theme-preference')).toBe('dark');
+
+    rerender({ hydrated: true, pref: 'dark' });
+    expect(result.current.isDark).toBe(true);
+    expect(window.localStorage.getItem('tariffos-theme-preference')).toBe('dark');
+  });
+});

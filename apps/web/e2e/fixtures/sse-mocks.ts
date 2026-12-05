@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { A2UIEnvelope } from '@tariffos/shared-types';
 import { buildEveNdjsonBody, extractPromptText } from './eve-mock-stream';
 
@@ -225,13 +225,26 @@ export async function mockClassifyStreamRoute(
   });
 }
 
-export async function enableAutoOpenCanvas(page: Page): Promise<void> {
+export async function setAutoOpenCanvas(page: Page, enabled: boolean): Promise<void> {
   await page.getByRole('button', { name: /Cuenta y ajustes/i }).click();
   await page.getByRole('button', { name: /Configuración/i }).click();
+  await page.waitForURL(/\/app\/settings/);
   await page.getByRole('button', { name: /Preferencias/i }).click();
-  await page.getByLabel(/Abrir Canvas automáticamente/i).check();
+  const checkbox = page.getByLabel(/Abrir Canvas automáticamente/i);
+  if (enabled) {
+    await checkbox.check();
+  } else {
+    await checkbox.uncheck();
+  }
   await page.getByRole('button', { name: /Guardar cambios/i }).click();
-  await page.getByRole('dialog', { name: /Configuración del workspace/i }).waitFor({ state: 'hidden' });
+  await expect(page.getByText('Configuración guardada.')).toBeVisible();
+  await page.getByRole('button', { name: /Volver al workspace/i }).click();
+  await page.waitForURL(/\/app$/);
+  await expect(page.getByText('Cargando conversaciones…')).toBeHidden({ timeout: 15_000 });
+}
+
+export async function enableAutoOpenCanvas(page: Page): Promise<void> {
+  await setAutoOpenCanvas(page, true);
 }
 
 export async function mockBatchUploadRoute(

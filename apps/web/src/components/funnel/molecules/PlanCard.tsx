@@ -130,7 +130,7 @@ export function PlanCard({
         <div>
           {vm.customPricing ? (
             <>
-              <div className={`text-4xl font-extrabold tracking-tight ${primaryInk}`}>A medida</div>
+              <div className={`font-display text-4xl font-semibold tracking-tight ${primaryInk}`}>A medida</div>
               <div className={`text-[11px] mt-1 ${mutedInk}`}>
                 Volumen, usuarios y sucursales según tu operación
               </div>
@@ -138,7 +138,7 @@ export function PlanCard({
           ) : (
             <>
               <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
-                <span className={`text-4xl font-extrabold tracking-tight ${primaryInk}`}>{vm.priceText}</span>
+                <span className={`font-display text-4xl font-semibold tracking-tight ${primaryInk}`}>{vm.priceText}</span>
                 <span className={`text-xs ${mutedInk}`}>{vm.priceSuffix}</span>
               </div>
               <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-mono tabular-nums mt-1 ${mutedInk}`}>
@@ -153,7 +153,7 @@ export function PlanCard({
         <ul className={`space-y-2 pt-3 border-t ${dividerClass}`}>
           {plan.features.map((feat) => (
             <li key={feat} className={`flex items-start gap-2 text-xs ${bodyInk}`}>
-              <Check className="w-3.5 h-3.5 text-accent-brand shrink-0 mt-0.5" />
+              <Check className="w-3.5 h-3.5 text-accent-brand shrink-0 mt-0.5" aria-hidden="true" />
               <span>{feat}</span>
             </li>
           ))}

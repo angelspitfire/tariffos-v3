@@ -7,7 +7,6 @@ import {
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 import { serializeSafeJsonLd } from '@/lib/security/safe-json-ld';
 import { ScrollProgressBar } from '../atoms/ScrollProgressBar';
-import { SectionReveal } from '../atoms/SectionReveal';
 import { GeoCountrySuggestionBanner } from '../molecules/GeoCountrySuggestionBanner';
 import { PublicMarketingShell } from '../organisms/PublicMarketingShell';
 import { LandingHero } from '../organisms/LandingHero';
@@ -51,13 +50,9 @@ export function LandingPageTemplate({
       <div aria-hidden="true" className="haforis-section-seam" />
       <LandingPinnedJourney />
       <div aria-hidden="true" className="haforis-section-seam" />
-      <SectionReveal variant="scale">
-        <LandingCapabilitiesRows />
-      </SectionReveal>
+      <LandingCapabilitiesRows />
       <div aria-hidden="true" className="haforis-section-seam" />
-      <SectionReveal variant="scale">
-        <PricingSection plans={plans} />
-      </SectionReveal>
+      <PricingSection plans={plans} />
       <div aria-hidden="true" className="haforis-section-seam" />
       <LandingFaqFooter
         config={config}
@@ -65,12 +60,10 @@ export function LandingPageTemplate({
         beforeFooter={
           <>
             <div aria-hidden="true" className="haforis-section-seam" />
-            <SectionReveal variant="glide">
-              <LandingLeadCaptureSection
-                defaultCountry={config.countryCode ?? 'VE'}
-                landingPath={config.canonicalPath}
-              />
-            </SectionReveal>
+            <LandingLeadCaptureSection
+              defaultCountry={config.countryCode ?? 'VE'}
+              landingPath={config.canonicalPath}
+            />
           </>
         }
       />

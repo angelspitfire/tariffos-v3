@@ -20,10 +20,10 @@ export interface WorkspaceEmptyStateProps {
 }
 
 const WORKFLOW_CARD =
-  'tos-rise group cursor-pointer space-y-1.5 rounded-surface border border-border-subtle bg-surface-panel p-3 text-left shadow-elev-1 transition-colors hover:border-accent-brand focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
+  'tos-rise tos-card-lift group cursor-pointer space-y-1.5 rounded-surface border border-border-subtle bg-surface-panel p-3 text-left motion-safe:active:scale-[0.985] focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
 const QUICK_CHIP =
-  'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-panel px-3 py-1 text-xs text-ink-secondary transition-colors hover:border-accent-brand hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
+  'tos-tactile inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-panel px-3 py-1 text-xs text-ink-secondary motion-safe:hover:-translate-y-px hover:border-accent-brand hover:text-accent-ink hover:shadow-xs focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
 export function WorkspaceEmptyState({
   emptyQueue,
@@ -57,10 +57,10 @@ export function WorkspaceEmptyState({
       </div>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-        <button type="button" onClick={onFocusComposer} className={WORKFLOW_CARD}>
+        <button type="button" onClick={onFocusComposer} className={`${WORKFLOW_CARD} tos-stagger-1`}>
           <div className="flex items-center justify-between gap-2">
             <Scale className="h-4 w-4 shrink-0 text-accent-ink" aria-hidden="true" />
-            <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle group-hover:text-accent-ink" aria-hidden="true" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 group-hover:text-accent-ink" aria-hidden="true" />
           </div>
           <div className="text-xs font-semibold text-ink-primary">Clasificar producto</div>
           <p className="text-[11px] leading-relaxed text-ink-muted">
@@ -68,10 +68,10 @@ export function WorkspaceEmptyState({
           </p>
         </button>
 
-        <button type="button" onClick={onTriggerUpload} className={WORKFLOW_CARD}>
+        <button type="button" onClick={onTriggerUpload} className={`${WORKFLOW_CARD} tos-stagger-2`}>
           <div className="flex items-center justify-between gap-2">
             <UploadCloud className="h-4 w-4 shrink-0 text-accent-ink" aria-hidden="true" />
-            <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle group-hover:text-accent-ink" aria-hidden="true" />
+            <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 group-hover:text-accent-ink" aria-hidden="true" />
           </div>
           <div className="text-xs font-semibold text-ink-primary">Factura, Excel, B/L o PDF</div>
           <p className="text-[11px] leading-relaxed text-ink-muted">
@@ -83,11 +83,11 @@ export function WorkspaceEmptyState({
           <button
             type="button"
             onClick={() => onRunBatchSample(firstBatch)}
-            className={WORKFLOW_CARD}
+            className={`${WORKFLOW_CARD} tos-stagger-3`}
           >
             <div className="flex items-center justify-between gap-2">
               <FileSpreadsheet className="h-4 w-4 shrink-0 text-accent-ink" aria-hidden="true" />
-              <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle group-hover:text-accent-ink" aria-hidden="true" />
+              <ArrowUpRight className="h-3.5 w-3.5 text-ink-subtle transition-transform duration-200 motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5 group-hover:text-accent-ink" aria-hidden="true" />
             </div>
             <div className="text-xs font-semibold text-ink-primary">Probar lote manifiesto</div>
             <p className="text-[11px] leading-relaxed text-ink-muted">{firstBatch.label}</p>

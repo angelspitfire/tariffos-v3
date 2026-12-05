@@ -46,7 +46,10 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
     let rafId = 0;
     let width = 0;
     let height = 0;
+    let heroTop = 0;
+    let heroSpan = 0;
     let isMobile = false;
+    let isVisible = true;
     let particles: ConvergingParticle[] = [];
 
     const rebuild = () => {
@@ -56,6 +59,13 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
       width = parent.clientWidth;
       height = parent.clientHeight;
       isMobile = width <= 960;
+      if (!isMobile && heroRef?.current) {
+        heroTop = heroRef.current.getBoundingClientRect().top + window.scrollY;
+        heroSpan = Math.max(0, heroRef.current.offsetHeight - window.innerHeight);
+      } else {
+        heroTop = 0;
+        heroSpan = 0;
+      }
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -65,10 +75,8 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
     };
 
     const getScrollProgress = () => {
-      if (isMobile || !heroRef?.current) return 0;
-      const rect = heroRef.current.getBoundingClientRect();
-      const span = heroRef.current.offsetHeight - window.innerHeight;
-      return span > 0 ? clamp01(-rect.top / span) : 0;
+      if (isMobile || heroSpan <= 0) return 0;
+      return clamp01((window.scrollY - heroTop) / heroSpan);
     };
 
     let lastMorphStr = '';
@@ -158,20 +166,47 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
     rebuild();
     drawFrame(performance.now());
 
+    const tick = (now: number) => {
+      if (!isVisible) {
+        rafId = 0;
+        return;
+      }
+      drawFrame(now);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    const startLoop = () => {
+      if (prefersReducedMotion || rafId || !isVisible) return;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(rebuild) : null;
     if (observer && canvas.parentElement) observer.observe(canvas.parentElement);
 
-    if (!prefersReducedMotion) {
-      const tick = (now: number) => {
-        drawFrame(now);
-        rafId = window.requestAnimationFrame(tick);
-      };
-      rafId = window.requestAnimationFrame(tick);
-    }
+    const visibilityTarget = heroRef?.current ?? canvas;
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([entry]) => {
+              if (!entry) return;
+              isVisible = entry.isIntersecting;
+              if (isVisible) startLoop();
+              else if (rafId) {
+                window.cancelAnimationFrame(rafId);
+                rafId = 0;
+              }
+            },
+            { threshold: 0.01 },
+          )
+        : null;
+    io?.observe(visibilityTarget);
+
+    startLoop();
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
       observer?.disconnect();
+      io?.disconnect();
     };
   }, [heroRef, morphTargetRef, prefersReducedMotion]);
 

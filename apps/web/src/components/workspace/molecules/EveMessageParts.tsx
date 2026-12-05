@@ -17,7 +17,7 @@ export function EveUserBubble({
   dateTime?: string;
 }) {
   return (
-    <MessagePrimitive.Root className="mx-auto flex w-full max-w-2xl justify-end">
+    <MessagePrimitive.Root className="tos-msg-in mx-auto flex w-full max-w-2xl justify-end">
       <div className="max-w-[85%] space-y-2 rounded-[22px] rounded-br-md bg-surface-inverted px-4 py-3 text-ink-on-inverted shadow-sm dark:border dark:border-border-subtle">
         {authorName ? (
           <div className="text-[10px] font-semibold tracking-wide text-ink-on-inverted/75">{authorName}</div>

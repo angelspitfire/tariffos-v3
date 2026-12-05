@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Pause, Play } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 
 const CLARIFICATION_QUESTIONS = [
@@ -43,22 +44,37 @@ const RIGHT_REGIMES = [
 export function QuestionCycleDemo() {
   const prefersReducedMotion = useReducedMotion();
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
-    if (prefersReducedMotion) return;
+    if (prefersReducedMotion || isPaused) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % CLARIFICATION_QUESTIONS.length);
     }, 2200);
     return () => window.clearInterval(timer);
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, isPaused]);
 
   return (
     <div className="haforis-surface-lit rounded-[24px] border border-border-subtle p-6 sm:p-7 space-y-4">
-      <div>
-        <div className="text-xs text-ink-muted">Línea 05 · faltan 2 datos</div>
-        <div className="font-display text-lg font-medium text-ink-primary mt-0.5">
-          “Repuesto industrial”
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="text-xs text-ink-muted">Línea 05 · faltan 2 datos</div>
+          <div className="font-display text-lg font-medium text-ink-primary mt-0.5">
+            “Repuesto industrial”
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setIsPaused((prev) => !prev)}
+          aria-label={isPaused ? 'Reanudar rotación' : 'Pausar rotación'}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-surface-muted text-ink-secondary hover:text-ink-primary hover:border-border-strong transition-colors cursor-pointer"
+        >
+          {isPaused ? (
+            <Play className="w-3.5 h-3.5" aria-hidden="true" />
+          ) : (
+            <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+          )}
+        </button>
       </div>
       <div className="space-y-2.5">
         {CLARIFICATION_QUESTIONS.map((item, idx) => {
@@ -67,8 +83,11 @@ export function QuestionCycleDemo() {
             <button
               key={item.q}
               type="button"
-              onClick={() => setActiveIndex(idx)}
-              className={`w-full text-left rounded-xl border px-4 py-3 transition-all duration-200 cursor-pointer ${
+              onClick={() => {
+                setIsPaused(true);
+                setActiveIndex(idx);
+              }}
+              className={`w-full text-left rounded-xl border px-4 py-3 transition-[border-color,background-color,transform] duration-200 cursor-pointer ${
                 isActive
                   ? 'border-accent-brand bg-accent-soft translate-x-1'
                   : 'border-border-hairline bg-surface-muted hover:border-border-strong'
@@ -85,12 +104,16 @@ export function QuestionCycleDemo() {
 }
 
 export function RegimeMarqueeDemo() {
+  const [isPaused, setIsPaused] = useState(false);
+
   return (
     <div className="haforis-surface-lit rounded-[24px] border border-border-subtle p-6 sm:p-7 space-y-5">
-      <div
-        aria-label="Regímenes legales y exoneraciones verificadas"
-        className="haforis-marquee-shell relative overflow-hidden rounded-full border border-border-hairline bg-surface-muted h-[56px] flex items-center"
-      >
+      <div className="flex items-center gap-2">
+        <div
+          aria-label="Regímenes legales y exoneraciones verificadas"
+          data-paused={isPaused ? 'true' : 'false'}
+          className="haforis-marquee-shell relative flex-1 min-w-0 overflow-hidden rounded-full border border-border-hairline bg-surface-muted h-[56px] flex items-center"
+        >
         <div aria-hidden="true" className="haforis-marquee-track haforis-marquee-left">
           <div className="flex gap-2">
             {[...LEFT_REGIMES, ...LEFT_REGIMES].map((tag, i) => (
@@ -120,6 +143,19 @@ export function RegimeMarqueeDemo() {
             ))}
           </div>
         </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsPaused((prev) => !prev)}
+          aria-label={isPaused ? 'Reanudar carrusel' : 'Pausar carrusel'}
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-subtle bg-surface-muted text-ink-secondary hover:text-ink-primary hover:border-border-strong transition-colors cursor-pointer"
+        >
+          {isPaused ? (
+            <Play className="w-3.5 h-3.5" aria-hidden="true" />
+          ) : (
+            <Pause className="w-3.5 h-3.5" aria-hidden="true" />
+          )}
+        </button>
       </div>
 
       <dl className="grid grid-cols-3 gap-3 pt-1">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { ChevronDown, ArrowUpRight } from 'lucide-react';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
 
@@ -12,6 +13,7 @@ export interface BackgroundTasksPillProps {
 /** Compact header indicator showing running background tasks (Eve + Inngest batches) with quick jump menu. */
 export function BackgroundTasksPill({ tasks, onSelectTask }: BackgroundTasksPillProps) {
   const [open, setOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const isOpen = open && tasks.length > 0;
 
@@ -45,15 +47,21 @@ export function BackgroundTasksPill({ tasks, onSelectTask }: BackgroundTasksPill
       >
         <span className="h-2 w-2 shrink-0 rounded-full bg-accent-brand tos-live-dot" aria-hidden="true" />
         <span className="tabular-nums">{tasks.length} en curso</span>
-        <ChevronDown className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+        <ChevronDown className={`h-3 w-3 shrink-0 opacity-75 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
-      {isOpen ? (
-        <div
-          role="menu"
-          aria-label="Tareas activas en segundo plano"
-          className="absolute top-full right-0 z-40 mt-1.5 w-72 rounded-card border border-border-subtle bg-surface-panel p-1.5 shadow-elev-2"
-        >
+      <AnimatePresence>
+        {isOpen ? (
+          <m.div
+            key="background-tasks-menu"
+            role="menu"
+            aria-label="Tareas activas en segundo plano"
+            initial={reduceMotion ? false : { opacity: 0, y: -4, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -4, scale: 0.96 }}
+            transition={{ duration: reduceMotion ? 0 : 0.15, ease: [0.16, 1, 0.3, 1] }}
+            className="origin-top-right absolute top-full right-0 z-40 mt-1.5 w-72 rounded-card border border-border-subtle bg-surface-panel p-1.5 shadow-elev-2"
+          >
           <p className="px-2.5 py-1 text-[10px] font-semibold tracking-wide text-ink-subtle uppercase">
             En ejecución
           </p>
@@ -81,8 +89,9 @@ export function BackgroundTasksPill({ tasks, onSelectTask }: BackgroundTasksPill
               </span>
             </button>
           ))}
-        </div>
-      ) : null}
+          </m.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

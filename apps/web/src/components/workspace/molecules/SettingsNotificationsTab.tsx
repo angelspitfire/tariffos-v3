@@ -30,9 +30,32 @@ export function SettingsNotificationsTab({
       notifications.pushEnabled ? 'Push' : null,
       notifications.emailEnabled ? 'Email' : null,
     ].filter(Boolean);
-    setTestPreview(
-      `Vista previa enviada (${channels.length > 0 ? channels.join(' + ') : 'Solo in-app'}) · ${new Date().toLocaleTimeString()}`,
-    );
+    const summary = `Vista previa enviada (${channels.length > 0 ? channels.join(' + ') : 'Solo in-app'}) · ${new Date().toLocaleTimeString()}`;
+    setTestPreview(summary);
+    if (
+      notifications.pushEnabled &&
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'granted'
+    ) {
+      try {
+        new Notification('Haforis · Alerta normativa', { body: summary });
+      } catch {
+        // Ignore Notification constructor errors in restricted browser contexts.
+      }
+    }
+  };
+
+  const handleTogglePush = (enabled: boolean) => {
+    onUpdateNotifications({ pushEnabled: enabled });
+    if (
+      enabled &&
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'default'
+    ) {
+      void Notification.requestPermission().catch(() => {});
+    }
   };
 
   return (
@@ -90,7 +113,7 @@ export function SettingsNotificationsTab({
           <input
             type="checkbox"
             checked={notifications.pushEnabled}
-            onChange={(e) => onUpdateNotifications({ pushEnabled: e.target.checked })}
+            onChange={(e) => handleTogglePush(e.target.checked)}
             className="h-4 w-4 rounded border-border-subtle accent-accent-brand"
           />
         </label>

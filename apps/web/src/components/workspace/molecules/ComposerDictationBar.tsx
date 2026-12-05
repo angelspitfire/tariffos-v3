@@ -18,7 +18,7 @@ export function ComposerDictationBar({
   onChangeSpeechLang,
 }: ComposerDictationBarProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline bg-surface-muted/60 px-3.5 py-2 text-xs">
+    <div className="tos-disclosure-in flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline bg-surface-muted/60 px-3.5 py-2 text-xs">
       <div
         role="status"
         aria-live="polite"
