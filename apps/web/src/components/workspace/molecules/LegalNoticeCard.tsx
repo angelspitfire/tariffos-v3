@@ -27,16 +27,17 @@ const SEVERITY_META = {
 } as const;
 
 function resolveNoticeMeta(component: A2UILegalNoticeComponent, defaultCollapsed?: boolean) {
-  const hasMandatoryPermit = component.requiredPermits.some((p) => p.mandatory);
+  const activePermits = component.requiredPermits.filter((p) => p.applicability !== 'conditional_exempt');
+  const hasMandatoryPermit = activePermits.some((p) => p.mandatory);
   const startsCollapsed =
     defaultCollapsed ?? (component.severity === 'info' && !hasMandatoryPermit);
   const { Icon, toneBorder } = SEVERITY_META[component.severity] ?? SEVERITY_META.info;
   const collapsedLabel =
-    component.requiredPermits.length > 0
-      ? `Recaudos previos (${component.requiredPermits.length}): ${component.requiredPermits.map((p) => p.code).join(', ')}`
+    activePermits.length > 0
+      ? `Recaudos previos (${activePermits.length}): ${activePermits.map((p) => p.code).join(', ')}`
       : component.title;
   const keyedPermits = withStableKeys(
-    component.requiredPermits,
+    activePermits,
     (permit) => `${permit.code}:${permit.name}`,
   );
   return { startsCollapsed, Icon, toneBorder, collapsedLabel, keyedPermits };

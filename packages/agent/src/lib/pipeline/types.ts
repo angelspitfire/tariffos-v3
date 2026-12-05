@@ -11,6 +11,8 @@ import type {
   UnresolvedItem,
 } from '@tariffos/shared-types';
 import type { DecisionProvider } from '../decision/provider.js';
+import type { FiscalAdvisorPort } from './fiscal-advisor.js';
+import type { NtmDisambiguator } from './ntm-engine.js';
 export { HIGH_CONFIDENCE_THRESHOLD, MEDIUM_CONFIDENCE_THRESHOLD } from './thresholds.js';
 
 export const DEFAULT_MAX_WEB_GROUNDING_STANDARD = 12;
@@ -113,6 +115,8 @@ export interface PipelinePorts {
   }) => Promise<RgiModelOutput>;
   fetchWebSpecs?: (query: string) => Promise<string | null>;
   evaluateMerceologyGate?: (prompt: string) => Promise<unknown>;
+  evaluateNtmPermits?: NtmDisambiguator;
+  adviseFiscal?: FiscalAdvisorPort;
 }
 
 export interface PipelineRunOptions {

@@ -49,6 +49,7 @@ export type WorkspaceSessionAction =
   | { type: 'REQUEST_DOSSIER_REVIEW'; threadId: string; targetMessageId?: string | null; approvalMeta: DossierApprovalMeta; assignedToUserId?: string | null; targetName?: string; note: string; actorName: string }
   | { type: 'ADOPT_CANDIDATE'; threadId: string; targetMessageId?: string | null; candidate: A2UIComparisonCandidate }
   | { type: 'UPDATE_DOSSIER_SHEET'; threadId: string; targetMessageId?: string | null; sheet: A2UIMerceologicalSheet }
+  | { type: 'DECIDE_FISCAL_PROPOSAL'; threadId: string; targetMessageId?: string | null; proposalId: string; decision: 'approved' | 'rejected'; lineNumber?: number }
   | { type: 'CONFIRM_BATCH_ITEM'; threadId: string; targetMessageId?: string | null; lineNumber: number; confirmation: BatchItemConfirmation }
   | { type: 'UPDATE_PROFILE'; patch: Partial<UserProfileSettings>; now: string }
   | { type: 'SAVE_SKU'; precedent: SkuPrecedent }
@@ -151,6 +152,7 @@ export function workspaceSessionReducer(state: WorkspaceSessionState, action: Wo
     case 'REQUEST_DOSSIER_REVIEW':
     case 'ADOPT_CANDIDATE':
     case 'UPDATE_DOSSIER_SHEET':
+    case 'DECIDE_FISCAL_PROPOSAL':
     case 'CONFIRM_BATCH_ITEM':
       return applyWorkspaceCanvasAction(state, action);
     case 'UPDATE_PROFILE':

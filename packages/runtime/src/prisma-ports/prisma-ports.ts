@@ -1,5 +1,7 @@
 import {
+  createFiscalAdvisor,
   createMerceologyGateEvaluator,
+  createNtmDisambiguator,
   createQueryRewriter,
   createRgiLlmRunner,
   createWebSpecsFetcher,
@@ -48,6 +50,8 @@ export function createPrismaPipelinePortsWithAdapters(
     rewriteQueryForTariff: createQueryRewriter(runtimeLlm, { rethrowOnError: options?.rethrowRewriteErrors }),
     runRgiReasoning: runtimeLlm ? createRgiLlmRunner(runtimeLlm) : runRgiWithLlm,
     evaluateMerceologyGate: createMerceologyGateEvaluator(runtimeLlm),
+    evaluateNtmPermits: createNtmDisambiguator(runtimeLlm),
+    adviseFiscal: createFiscalAdvisor(runtimeLlm),
   };
 }
 

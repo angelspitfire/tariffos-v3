@@ -253,6 +253,29 @@ describe('Inline A2UI cards', () => {
     expect(screen.getByText(/Registro Sanitario/)).toBeInTheDocument();
   });
 
+  it('omits conditional_exempt NTM assessments from LegalNoticeCard pre-dispatch checklist', () => {
+    const exemptNotice: A2UILegalNoticeComponent = {
+      type: 'legal_notice',
+      id: 'legal-exempt-1',
+      severity: 'info',
+      authority: 'SENIAT / OGA',
+      title: 'Régimen Legal (General)',
+      summary: 'Permiso RL-5 exento por uso industrial.',
+      requiredPermits: [
+        {
+          code: 'RL-5',
+          organism: 'MPPS',
+          name: 'Permiso Sanitario',
+          mandatory: false,
+          applicability: 'conditional_exempt',
+        },
+      ],
+    };
+    render(<LegalNoticeCard component={exemptNotice} defaultCollapsed={false} />);
+    expect(screen.queryByText(/Recaudos previos al despacho/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
   it('DocumentSummaryCard shows batch open CTA when isBatch is true', async () => {
     const user = userEvent.setup();
     const onOpenBatch = vi.fn();

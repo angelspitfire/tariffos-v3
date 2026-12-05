@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ShieldAlert } from 'lucide-react';
 import type {
   A2UIDossierComponent,
   AgencyMemberSummary,
@@ -14,9 +13,11 @@ import { resolveInitialDossierReview } from '@/lib/workspace/dossier-approval-po
 import { DossierApprovalBar } from '../molecules/DossierApprovalBar';
 import { ApprovalTriggerNotice } from '../molecules/DossierApprovalStatusPanels';
 import { DossierComplianceSection } from '../molecules/DossierComplianceSection';
+import { DossierFiscalProposalsSection } from '../molecules/DossierFiscalProposalsSection';
 import { DossierHeaderSection } from '../molecules/DossierHeaderSection';
 import { DossierMerceologicalSection } from '../molecules/DossierMerceologicalSection';
 import { DossierPendingQuestionsCard } from '../molecules/DossierPendingQuestionsCard';
+import { DossierPermitsSection } from '../molecules/DossierPermitsSection';
 import { DossierTechnicalDetails } from '../molecules/DossierTechnicalDetails';
 import type { TechnicalSpecItem } from '../molecules/MerceologicalSpecsCard';
 import { OfficialScheduleAuditBar } from '../molecules/OfficialScheduleAuditBar';
@@ -40,6 +41,7 @@ export interface DossierViewProps {
   onSaveSignature?: (payload: { fullName: string; brokerLicense: string; signatureDataUrl: string }) => void;
   onExportPdf?: () => void;
   onOpenRgi?: () => void;
+  onDecideFiscalProposal?: (proposalId: string, decision: 'approved' | 'rejected') => void | boolean | Promise<void | boolean>;
 }
 
 const INTERNAL_TARIFF_CHECK_RE =
@@ -67,22 +69,7 @@ function DossierAlertsAndPermits({ dossier }: { dossier: A2UIDossierComponent })
 
   return (
     <>
-      {dossier.permits.length > 0 ? (
-        <section className="border-l-2 border-l-amber-500/70 bg-amber-500/[0.04] px-5 py-3.5">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
-            <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-            Permisos y controles OGA ({dossier.permits.length})
-          </h3>
-          <ul className="mt-2 space-y-1.5">
-            {dossier.permits.map((permit) => (
-              <li key={`${permit.code}-${permit.organism}`} className="flex items-center justify-between gap-2 rounded-lg bg-surface-muted/60 px-3 py-1.5 text-xs ring-1 ring-border-subtle">
-                <span><span className="font-mono font-semibold text-ink-primary">{permit.code}</span> <span className="text-ink-secondary">{permit.name}</span></span>
-                <span className="text-[11px] font-medium text-ink-muted">{permit.organism}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <DossierPermitsSection permits={dossier.permits} />
 
       {warnFlags.length > 0 ? (
         <div className="px-5 py-3.5">
@@ -102,7 +89,7 @@ function DossierAlertsAndPermits({ dossier }: { dossier: A2UIDossierComponent })
 
 export function DossierView({
   dossier, profile, workflowMode, agencyRole, teamMembers, assignedToUserId, processEvents,
-  onApprove, onRequestReview, onChangeWorkflowMode, onReevaluateSpecs, onSaveSku, onSaveSignature, onExportPdf, onOpenRgi,
+  onApprove, onRequestReview, onChangeWorkflowMode, onReevaluateSpecs, onSaveSku, onSaveSignature, onExportPdf, onOpenRgi, onDecideFiscalProposal,
 }: DossierViewProps) {
   const [signatureOpen, setSignatureOpen] = useState(false);
   const [questionsExpanded, setQuestionsExpanded] = useState(false);
@@ -162,6 +149,11 @@ export function DossierView({
           embedded
         />
         <DossierAlertsAndPermits dossier={dossier} />
+        <DossierFiscalProposalsSection
+          key={dossier.id}
+          proposals={dossier.fiscalProposals ?? []}
+          onDecide={onDecideFiscalProposal}
+        />
         <DossierApprovalBar
           dossier={dossier} workflowMode={workflowMode} agencyRole={agencyRole} teamMembers={teamMembers}
           assignedToUserId={assignedToUserId} onApprove={onApprove} onRequestReview={onRequestReview}

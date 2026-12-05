@@ -1,10 +1,12 @@
 import { z } from 'zod';
+import { A2UIPermitItemSchema } from './a2ui-inline.js';
 import { A2UIMerceologicalSheetSchema } from './a2ui-merceology.js';
 import {
   A2UIClassificationFlagSchema,
   A2UIRejectedAlternativeSchema,
   A2UIRgiPathStepSchema,
   BatchItemCandidateSchema,
+  FiscalOptimizationProposalSchema,
   HitlClarifyingQuestionSchema,
   type A2UIClassificationFlag,
   type A2UIRejectedAlternative,
@@ -15,9 +17,11 @@ import {
 
 export {
   A2UIClassificationFlagSchema,
+  A2UIPermitItemSchema,
   A2UIRejectedAlternativeSchema,
   A2UIRgiPathStepSchema,
   BatchItemCandidateSchema,
+  FiscalOptimizationProposalSchema,
   HitlClarifyingQuestionSchema,
   type A2UIClassificationFlag,
   type A2UIRejectedAlternative,
@@ -57,6 +61,8 @@ export const A2UIBatchItemSchema = z.object({
   legalNotes: z.array(z.string()).optional(),
   technicalSpecs: z.array(z.object({ key: z.string(), value: z.string() })).optional(),
   permits: z.array(z.object({ code: z.string(), name: z.string(), organism: z.string() })).optional(),
+  ntmRequirements: z.array(A2UIPermitItemSchema).optional(),
+  fiscalProposals: z.array(FiscalOptimizationProposalSchema).optional(),
   unresolved: z.array(z.string()).optional(),
 });
 

@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { A2UIPermitItemSchema } from './a2ui-inline.js';
 import { A2UIMerceologicalSheetSchema } from './a2ui-merceology.js';
+import { FiscalOptimizationProposalSchema } from './a2ui-shared.js';
 
 export const RgiStepSchema = z.object({
   rule: z.string(),
@@ -140,8 +142,13 @@ export const ClassificationLinePayloadSchema = z.object({
         'heuristic_fallback',
       ]),
       rgiComplexityRoute: z.enum(['standard_fast', 'deep_escalated', 'explicit_deep']),
+      saSectionHint: z.string().optional(),
+      likelyOgaDomain: z.string().optional(),
+      merceologyBypassed: z.boolean().optional(),
     })
     .optional(),
+  ntmRequirements: z.array(A2UIPermitItemSchema).optional(),
+  fiscalProposals: z.array(FiscalOptimizationProposalSchema).optional(),
 });
 
 export type ActiveExemption = z.infer<typeof ActiveExemptionSchema>;
