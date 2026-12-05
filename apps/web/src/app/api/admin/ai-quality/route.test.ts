@@ -59,7 +59,12 @@ describe('GET /api/admin/ai-quality', () => {
         lineId: 'l-2',
         retrievalTrace: { query: 'Válvula', tierUsed: 'tier2_rgi_llm' },
         promptSnapshot: { query: 'Válvula' },
-        modelMetadata: { modelUsed: 'gemini-2.5-flash', provider: 'google', verifiedAgainstDb: false },
+        modelMetadata: {
+          modelUsed: 'gemini-2.5-flash',
+          provider: 'google',
+          verifiedAgainstDb: false,
+          tokenUsage: { inputTokens: 4000, outputTokens: 1000 },
+        },
         rerankingScores: { confidencePct: 68, confidenceLevel: 'Medio' },
         sustento: { rgiSteps: [], flags: [{ type: 'warn' }] },
         finalDecision: { hsCode: '8481.80.99.00', officialDescription: 'Válvulas' },
@@ -73,19 +78,37 @@ describe('GET /api/admin/ai-quality', () => {
     );
     expect(res.status).toBe(200);
     const json = (await res.json()) as {
-      artifacts: Array<{ id: string; flagCount: number }>;
-      modelStats: Array<{ model: string; count: number; avgConfidencePct: number; verifiedRatePct: number }>;
+      artifacts: Array<{
+        id: string;
+        flagCount: number;
+        inputTokens: number;
+        outputTokens: number;
+        estimatedCostUsd: number;
+      }>;
+      modelStats: Array<{
+        model: string;
+        count: number;
+        avgConfidencePct: number;
+        verifiedRatePct: number;
+        totalCostUsd: number;
+        avgCostUsd: number;
+      }>;
     };
 
     expect(json.artifacts).toHaveLength(1);
     expect(json.artifacts[0]?.id).toBe('art-2');
     expect(json.artifacts[0]?.flagCount).toBe(1);
+    expect(json.artifacts[0]?.inputTokens).toBe(4000);
+    expect(json.artifacts[0]?.outputTokens).toBe(1000);
+    expect(json.artifacts[0]?.estimatedCostUsd).toBe(0.0037);
     expect(json.modelStats[0]).toEqual({
       model: 'gemini-2.5-flash',
       provider: 'google',
       count: 1,
       avgConfidencePct: 68,
       verifiedRatePct: 0,
+      totalCostUsd: 0.0037,
+      avgCostUsd: 0.0037,
     });
   });
 });

@@ -93,6 +93,7 @@ export interface AdminUsageRow {
   outputTokens: number;
   avgTokensPerClassification?: number;
   estimatedCostUsd?: number;
+  avgCostPerClassificationUsd?: number;
   activeBatchJobs: number;
   failedBatchJobs: number;
 }

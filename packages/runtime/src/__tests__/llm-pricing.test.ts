@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ADMIN_LLM_PRESETS } from '../llm-catalog.js';
 import {
   computeAvgTokensPerClassification,
   estimateTokenCostUsd,
@@ -19,5 +20,17 @@ describe('llm-pricing', () => {
   it('computes average tokens per classification safely (zero-safe)', () => {
     expect(computeAvgTokensPerClassification(4000, 1000, 0)).toBe(0);
     expect(computeAvgTokensPerClassification(12000, 3000, 3)).toBe(5000);
+  });
+
+  it('prices Gemini 4 family models accurately and exposes them in Google/OpenRouter presets', () => {
+    expect(estimateTokenCostUsd('gemini-4-hydrogen', 1_000_000, 1_000_000)).toBeCloseTo(9.0, 4);
+    expect(estimateTokenCostUsd('google/gemini-4-neon', 1_000_000, 1_000_000)).toBeCloseTo(18.0, 4);
+    expect(estimateTokenCostUsd('gemini-4-argon', 1_000_000, 1_000_000)).toBeCloseTo(24.0, 4);
+    expect(estimateTokenCostUsd('google/gemini-4-carbon', 1_000_000, 1_000_000)).toBeCloseTo(24.0, 4);
+
+    const googleIds = ADMIN_LLM_PRESETS.google.map((p) => p.id);
+    expect(googleIds).toContain('gemini-4-hydrogen');
+    expect(googleIds).toContain('gemini-4-neon');
+    expect(googleIds).not.toContain('gemini-2.5-flash');
   });
 });

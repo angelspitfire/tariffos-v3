@@ -23,6 +23,10 @@ export function AiQualitySummaryCards({ stats }: { stats: AdminAiQualityModelSta
             <span>Confianza media: <strong>{stat.avgConfidencePct}%</strong></span>
             <span>Verificado DB: <strong>{stat.verifiedRatePct}%</strong></span>
           </div>
+          <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted border-t border-border-hairline pt-1.5">
+            <span>Prom: <strong className="text-ink-primary">${(stat.avgCostUsd ?? 0).toFixed(4)}</strong>/clasif.</span>
+            <span>Total: <strong className="text-ink-primary">${(stat.totalCostUsd ?? 0).toFixed(4)}</strong></span>
+          </div>
         </FunnelCard>
       ))}
     </div>

@@ -69,6 +69,8 @@ export interface AdminAiQualityModelStat {
   count: number;
   avgConfidencePct: number;
   verifiedRatePct: number;
+  totalCostUsd: number;
+  avgCostUsd: number;
 }
 
 export interface AdminAiQualityArtifactSummary {
@@ -86,6 +88,9 @@ export interface AdminAiQualityArtifactSummary {
   confidenceLevel: string;
   verifiedAgainstDb: boolean;
   flagCount: number;
+  inputTokens: number;
+  outputTokens: number;
+  estimatedCostUsd: number;
   createdAt: string;
 }
 

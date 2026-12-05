@@ -75,12 +75,14 @@ export function createPrismaTelemetryHandlers(): Pick<
         const percentUsed = isUnlimited ? 0 : limit > 0 ? Math.round((used / limit) * 100) : 0;
         const inputTokens = usage?.inputTokens ?? 0;
         const outputTokens = usage?.outputTokens ?? 0;
+        const estimatedCostUsd = estimateTokenCostUsd(activeModelId, inputTokens, outputTokens);
         return {
           tenantId: t.id, tenantName: t.name, ownerEmail: t.ownerEmail,
           planName: meta.displayName ?? t.plan?.name ?? 'Sin plan', billingStatus: t.billingStatus,
           used, limit, percentUsed, nearLimit: percentUsed >= 80, inputTokens, outputTokens,
           avgTokensPerClassification: computeAvgTokensPerClassification(inputTokens, outputTokens, used),
-          estimatedCostUsd: estimateTokenCostUsd(activeModelId, inputTokens, outputTokens),
+          estimatedCostUsd,
+          avgCostPerClassificationUsd: used > 0 ? Number((estimatedCostUsd / used).toFixed(6)) : 0,
           activeBatchJobs: t.batchJobs.filter((j) => j.status === 'PENDING' || j.status === 'PROCESSING').length,
           failedBatchJobs: t.batchJobs.filter((j) => j.status === 'FAILED').length,
         };

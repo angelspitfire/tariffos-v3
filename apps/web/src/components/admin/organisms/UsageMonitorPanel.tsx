@@ -116,6 +116,9 @@ export function UsageMonitorPanel() {
                       <div className="text-ink-primary font-semibold">
                         ${(r.estimatedCostUsd ?? 0).toFixed(4)}
                       </div>
+                      <div className="text-[11px] text-ink-muted">
+                        ${(r.avgCostPerClassificationUsd ?? (r.used > 0 ? (r.estimatedCostUsd ?? 0) / r.used : 0)).toFixed(4)}/clasif.
+                      </div>
                     </td>
                     <td className="py-3 px-4 font-mono tabular-nums">
                       <span className="text-ink-primary">{r.activeBatchJobs}</span>

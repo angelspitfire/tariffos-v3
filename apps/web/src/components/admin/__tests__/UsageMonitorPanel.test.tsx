@@ -26,6 +26,7 @@ describe('UsageMonitorPanel', () => {
               outputTokens: 35000,
               avgTokensPerClassification: 431,
               estimatedCostUsd: 0.0345,
+              avgCostPerClassificationUsd: 0.000096,
               activeBatchJobs: 1,
               failedBatchJobs: 0,
             },
@@ -45,5 +46,6 @@ describe('UsageMonitorPanel', () => {
     expect(screen.getByText(/Cerca o sobre el límite/i)).toBeInTheDocument();
     expect(screen.getByText(/120,000/)).toBeInTheDocument();
     expect(screen.getByText(/\$0\.0345/)).toBeInTheDocument();
+    expect(screen.getByText(/\$0\.0001\/clasif\./)).toBeInTheDocument();
   });
 });

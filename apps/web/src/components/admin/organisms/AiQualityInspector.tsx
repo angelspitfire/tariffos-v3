@@ -110,11 +110,15 @@ export function AiQualityInspector() {
                     <span>{item.tenantName}</span>
                     <span>·</span>
                     <span className="font-mono">{item.provider}/{item.modelUsed}</span>
+                    <span>·</span>
+                    <span className="font-mono">{((item.inputTokens ?? 0) + (item.outputTokens ?? 0)).toLocaleString('en-US')} tok</span>
                     {item.flagCount > 0 && <span>· {item.flagCount} flags</span>}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="font-mono font-bold text-ink-primary">{item.confidencePct}%</div>
+                  <div className="font-mono font-bold text-ink-primary">
+                    {item.confidencePct}% · <span className="text-accent-ink">${(item.estimatedCostUsd ?? 0).toFixed(4)}</span>
+                  </div>
                   <div className="text-[10px] text-ink-subtle">
                     {new Date(item.createdAt).toLocaleString('es-VE')}
                   </div>

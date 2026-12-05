@@ -44,6 +44,8 @@ function ArtifactDetailBody({
           <span>HS: <strong className="text-accent-ink">{detail.hsCode}</strong></span>
           <span>Confianza: <strong>{detail.confidencePct}% ({detail.confidenceLevel})</strong></span>
           <span>Modelo: <strong>{detail.provider}/{detail.modelUsed}</strong></span>
+          <span>Tokens: <strong>{(detail.inputTokens ?? 0).toLocaleString('en-US')} in / {(detail.outputTokens ?? 0).toLocaleString('en-US')} out</strong></span>
+          <span>Costo IA: <strong className="text-accent-ink">${(detail.estimatedCostUsd ?? 0).toFixed(5)}</strong></span>
           <span>Tenant: <strong>{detail.tenantName}</strong></span>
         </div>
         {detail.officialDescription && (
