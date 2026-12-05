@@ -159,14 +159,14 @@ export function LandingHeroPreview({
                   className="font-mono text-3xl sm:text-5xl font-medium tracking-tight text-ink-primary tabular-nums break-words"
                 />
                 <p className="text-sm text-ink-secondary">{activeCase.hsDescription}</p>
-                <div className="flex flex-wrap gap-1.5 pt-1 text-[11px] font-mono">
-                  <span className="px-2.5 py-1 rounded-lg bg-surface-muted border border-border-subtle text-ink-primary">
+                <div className="mt-2 inline-flex flex-wrap items-center divide-x divide-border-subtle rounded-xl border border-border-subtle bg-surface-muted/60 text-[11px] font-mono tabular-nums">
+                  <span className="px-3 py-1.5 text-ink-primary">
                     UF: {activeCase.unitOfMeasure}
                   </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-surface-muted border border-border-subtle text-ink-primary">
+                  <span className="px-3 py-1.5 text-ink-primary">
                     Condición: {activeCase.conditionLabel}
                   </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-accent-soft border border-accent-border text-accent-ink font-semibold">
+                  <span className="px-3 py-1.5 text-accent-ink font-semibold">
                     {activeCase.legalRegime}
                   </span>
                 </div>

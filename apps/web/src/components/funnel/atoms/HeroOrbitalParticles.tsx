@@ -180,13 +180,6 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
       rafId = window.requestAnimationFrame(tick);
     };
 
-    const stopLoop = () => {
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
-    };
-
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(rebuild) : null;
     if (observer && canvas.parentElement) observer.observe(canvas.parentElement);
 
@@ -194,14 +187,13 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
     const io =
       typeof IntersectionObserver !== 'undefined'
         ? new IntersectionObserver(
-            (entries) => {
-              const entry = entries[0];
+            ([entry]) => {
               if (!entry) return;
               isVisible = entry.isIntersecting;
-              if (isVisible) {
-                startLoop();
-              } else {
-                stopLoop();
+              if (isVisible) startLoop();
+              else if (rafId) {
+                window.cancelAnimationFrame(rafId);
+                rafId = 0;
               }
             },
             { threshold: 0.01 },
@@ -212,7 +204,7 @@ export function HeroOrbitalParticles({ heroRef, morphTargetRef }: HeroOrbitalPar
     startLoop();
 
     return () => {
-      stopLoop();
+      if (rafId) window.cancelAnimationFrame(rafId);
       observer?.disconnect();
       io?.disconnect();
     };

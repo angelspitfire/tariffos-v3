@@ -79,7 +79,7 @@ export function LandingHero({
     <div className="bg-surface-app border-b border-border-hairline">
       <section
         ref={heroStageRef}
-        className="dark relative -mt-[74px] bg-surface-app text-ink-primary haforis-hero-light lg:h-[155vh] border-b border-border-hairline"
+        className="dark relative -mt-[74px] bg-surface-app text-ink-primary haforis-hero-light lg:h-[132vh] border-b border-border-hairline"
       >
         <div
           ref={heroStickyRef}
