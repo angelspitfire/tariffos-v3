@@ -35,7 +35,7 @@ export function WorkspaceDialogShell({
       <Dialog.Portal>
         <Dialog.Overlay
           className={cn(
-            'no-print fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[1px]',
+            'no-print tos-fade fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[1px]',
             isDrawer ? 'bg-slate-950/40' : 'bg-slate-950/50',
           )}
         />
@@ -59,8 +59,8 @@ export function WorkspaceDialogShell({
           className={cn(
             'no-print fixed z-50 flex flex-col overflow-hidden overscroll-contain border-border-subtle bg-surface-panel text-ink-primary shadow-elev-2 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none',
             isDrawer
-              ? 'inset-y-0 right-0 h-full w-full max-w-md border-l'
-              : 'top-1/2 left-1/2 max-h-[88vh] w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 rounded-surface border',
+              ? 'tos-drawer-right-in inset-y-0 right-0 h-full w-full max-w-md border-l'
+              : 'tos-modal-in top-1/2 left-1/2 max-h-[88vh] w-[calc(100%-1.5rem)] -translate-x-1/2 -translate-y-1/2 rounded-surface border',
             maxWidthClassName,
             contentClassName,
           )}

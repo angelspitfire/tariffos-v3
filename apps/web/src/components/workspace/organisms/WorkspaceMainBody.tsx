@@ -1,6 +1,7 @@
 'use client';
 
 import { memo, type CSSProperties } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import type { WorkspaceAttachment, WorkspaceMessage } from '@/lib/workspace/types';
 import { useCanvasActions } from '../context/CanvasActionsContext';
 import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
@@ -104,10 +105,18 @@ function WorkspaceSplitChatColumn() {
 
 function WorkspaceSplitCanvasColumn() {
   const c = useCanvasActions();
+  const reduceMotion = useReducedMotion();
   const mobileVisible = c.mobilePane === 'canvas';
 
   return (
-    <>
+    <m.div
+      key="workspace-canvas-column"
+      initial={reduceMotion ? false : { opacity: 0, x: 24 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={reduceMotion ? undefined : { opacity: 0, x: 24 }}
+      transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+      className={`flex min-h-0 min-w-0 flex-1 ${mobileVisible ? 'flex' : 'hidden lg:flex'}`}
+    >
       {!c.canvasFullscreen ? (
         <div
           role="separator" aria-orientation="vertical" aria-label="Redimensionar panel de tarea y dictamen"
@@ -121,11 +130,11 @@ function WorkspaceSplitCanvasColumn() {
           c.canvasFullscreen
             ? 'fixed inset-0 z-40 h-full lg:static lg:z-auto lg:h-auto lg:overflow-hidden lg:border-l lg:border-border-subtle'
             : 'h-full overflow-hidden lg:h-auto lg:border-l lg:border-border-subtle'
-        } ${mobileVisible ? 'block' : 'hidden lg:block'}`}
+        }`}
       >
         <WorkspaceCanvasPane />
       </section>
-    </>
+    </m.div>
   );
 }
 
@@ -140,7 +149,9 @@ export const WorkspaceMainBody = memo(function WorkspaceMainBody() {
     <main id="workspace-main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
       <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <WorkspaceSplitChatColumn />
-        {c.showCanvas ? <WorkspaceSplitCanvasColumn /> : null}
+        <AnimatePresence initial={false}>
+          {c.showCanvas ? <WorkspaceSplitCanvasColumn /> : null}
+        </AnimatePresence>
       </div>
       {c.hasCanvas && !c.canvasFullscreen ? (
         <WorkspaceMobilePaneTabs

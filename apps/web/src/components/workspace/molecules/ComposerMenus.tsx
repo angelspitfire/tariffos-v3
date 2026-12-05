@@ -47,7 +47,7 @@ export function ComposerMenus({
       <div
         role="menu"
         aria-label="Adjuntar o capturar"
-        className="absolute bottom-full left-0 z-30 mb-2 w-[min(18rem,calc(100%-0.5rem))] rounded-xl border border-border-subtle bg-surface-panel p-1.5 shadow-xl"
+        className="tos-popover-up origin-bottom-left absolute bottom-full left-0 z-30 mb-2 w-[min(18rem,calc(100%-0.5rem))] rounded-xl border border-border-subtle bg-surface-panel p-1.5 shadow-xl"
       >
         <button
           type="button"
@@ -102,7 +102,7 @@ export function ComposerMenus({
     <div
       role="menu"
       aria-label="Opciones del chat"
-      className="absolute bottom-full left-0 z-30 mb-2 max-h-[65vh] w-[min(19.5rem,calc(100%-0.25rem))] space-y-3 overflow-y-auto rounded-xl border border-border-subtle bg-surface-panel p-3 shadow-xl"
+      className="tos-popover-up origin-bottom-left absolute bottom-full left-0 z-30 mb-2 max-h-[65vh] w-[min(19.5rem,calc(100%-0.25rem))] space-y-3 overflow-y-auto rounded-xl border border-border-subtle bg-surface-panel p-3 shadow-xl"
     >
       <div className="text-xs font-semibold text-ink-primary">Opciones de análisis en chat</div>
 

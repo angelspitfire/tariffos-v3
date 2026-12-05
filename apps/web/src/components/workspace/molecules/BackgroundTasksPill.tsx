@@ -45,14 +45,14 @@ export function BackgroundTasksPill({ tasks, onSelectTask }: BackgroundTasksPill
       >
         <span className="h-2 w-2 shrink-0 rounded-full bg-accent-brand tos-live-dot" aria-hidden="true" />
         <span className="tabular-nums">{tasks.length} en curso</span>
-        <ChevronDown className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+        <ChevronDown className={`h-3 w-3 shrink-0 opacity-75 transition-transform duration-150 ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
       {isOpen ? (
         <div
           role="menu"
           aria-label="Tareas activas en segundo plano"
-          className="absolute top-full right-0 z-40 mt-1.5 w-72 rounded-card border border-border-subtle bg-surface-panel p-1.5 shadow-elev-2"
+          className="tos-popover-down origin-top-right absolute top-full right-0 z-40 mt-1.5 w-72 rounded-card border border-border-subtle bg-surface-panel p-1.5 shadow-elev-2"
         >
           <p className="px-2.5 py-1 text-[10px] font-semibold tracking-wide text-ink-subtle uppercase">
             En ejecución

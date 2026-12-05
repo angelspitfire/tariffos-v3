@@ -134,15 +134,15 @@ export function FollowUpChips(props: FollowUpChipsProps) {
 
   return (
     <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-label="Acciones sugeridas">
-      {chips.slice(0, 2).map((chip) => (
+      {chips.slice(0, 2).map((chip, idx) => (
         <button
           key={chip.id}
           type="button"
           onClick={chip.action}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-surface-panel px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:border-accent-border hover:bg-accent-soft/50 hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+          className={`tos-msg-in tos-tactile group inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-subtle bg-surface-panel px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:border-accent-border hover:bg-accent-soft/50 hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${idx === 1 ? 'tos-stagger-1' : ''}`}
         >
           <span>{chip.label}</span>
-          <ArrowRight className="h-3 w-3 opacity-65" aria-hidden="true" />
+          <ArrowRight className="h-3 w-3 opacity-65 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
         </button>
       ))}
     </div>

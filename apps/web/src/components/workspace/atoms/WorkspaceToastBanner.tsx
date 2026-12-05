@@ -31,14 +31,14 @@ export function WorkspaceToastBanner({ toast }: WorkspaceToastBannerProps) {
       aria-live="polite"
       data-workspace-toast="true"
       style={{ pointerEvents: 'auto' }}
-      className="no-print pointer-events-auto fixed right-4 bottom-[max(3.75rem,env(safe-area-inset-bottom))] z-[500] flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-inverted px-3.5 py-2 text-xs font-medium text-ink-on-inverted shadow-lg lg:bottom-4"
+      className="no-print tos-toast-in pointer-events-auto fixed right-4 bottom-[max(3.75rem,env(safe-area-inset-bottom))] z-[500] flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-inverted px-3.5 py-2 text-xs font-medium text-ink-on-inverted shadow-lg lg:bottom-4"
     >
       <span>{toast.title}</span>
       {toast.actionLabel && toast.onAction ? (
         <button
           type="button"
           onClick={toast.onAction}
-          className="cursor-pointer rounded-md bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-ink-on-inverted transition-colors hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+          className="tos-tactile cursor-pointer rounded-md bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-ink-on-inverted hover:bg-white/25 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
         >
           {toast.actionLabel}
         </button>

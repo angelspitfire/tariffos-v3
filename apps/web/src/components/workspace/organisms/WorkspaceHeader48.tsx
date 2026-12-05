@@ -33,7 +33,7 @@ export interface WorkspaceHeader48Props {
 }
 
 const ICON_BTN =
-  'relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
+  'tos-tactile relative inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-muted hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
 const EMPTY_PRESENCE_PEERS: readonly ProcessPresencePeer[] = [];
 const EMPTY_BACKGROUND_TASKS: readonly UnifiedLiveTask[] = [];
@@ -62,7 +62,7 @@ function HeaderCanvasButton({
       onClick={onToggle}
       aria-pressed={visible}
       aria-label={resolveCanvasToggleLabel(visible, generating, readyCount)}
-      className={`relative inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+      className={`tos-tactile relative inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
         visible
           ? 'border-accent-border bg-accent-soft text-accent-ink'
           : 'border-border-subtle bg-surface-panel text-ink-secondary hover:bg-surface-hover hover:text-ink-primary'
@@ -121,8 +121,12 @@ export function WorkspaceHeader48(props: WorkspaceHeader48Props) {
 
         <div className="flex shrink-0 items-center gap-1.5">
           <BackgroundTasksPill tasks={backgroundTasks} onSelectTask={onSelectBackgroundTask} />
-          <button type="button" onClick={onToggleTheme} aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'} className={ICON_BTN}>
-            {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+          <button type="button" onClick={onToggleTheme} aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'} className={`${ICON_BTN} group`}>
+            {isDark ? (
+              <Sun className="h-4 w-4 transition-transform duration-200 motion-safe:group-hover:rotate-12" aria-hidden="true" />
+            ) : (
+              <Moon className="h-4 w-4 transition-transform duration-200 motion-safe:group-hover:-rotate-12" aria-hidden="true" />
+            )}
           </button>
           {onOpenFilesPanel ? (
             <button type="button" onClick={onOpenFilesPanel} aria-label={`Archivos de la tarea (${filesCount})`} className={ICON_BTN}>
@@ -138,7 +142,7 @@ export function WorkspaceHeader48(props: WorkspaceHeader48Props) {
             <HeaderCanvasButton visible={canvasVisible} readyCount={canvasReadyCount} generating={canvasGenerating} onToggle={onToggleCanvas} />
           ) : null}
           {onNewThread ? (
-            <button type="button" onClick={onNewThread} aria-label="Nueva tarea" className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-surface-inverted px-3 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none lg:hidden">
+            <button type="button" onClick={onNewThread} aria-label="Nueva tarea" className="tos-tactile inline-flex h-8 cursor-pointer items-center gap-1 rounded-full bg-surface-inverted px-3 text-xs font-semibold text-ink-on-inverted hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none lg:hidden">
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Nueva
             </button>

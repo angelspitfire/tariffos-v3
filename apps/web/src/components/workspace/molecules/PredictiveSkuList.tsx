@@ -25,7 +25,7 @@ export function PredictiveSkuList({
   return (
     <section
       aria-label="Búsqueda predictiva arancelaria"
-      className="mb-2 overflow-hidden rounded-xl border border-border-subtle bg-surface-panel shadow-lg"
+      className="tos-popover-up origin-bottom mb-2 overflow-hidden rounded-xl border border-border-subtle bg-surface-panel shadow-lg"
     >
       <div className="flex items-center justify-between gap-3 border-b border-border-hairline bg-surface-muted px-3.5 py-2 text-[11px] text-ink-muted">
         <span className="truncate font-medium text-ink-primary">

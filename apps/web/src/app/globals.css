@@ -132,6 +132,94 @@
   }
 }
 
+@keyframes tos-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tos-drawer-right-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tos-drawer-left-in {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tos-canvas-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tos-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tos-popover-down {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tos-popover-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tos-disclosure-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @layer utilities {
   .tos-rise {
     animation: tos-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -143,6 +231,55 @@
 
   .tos-stamp {
     animation: tos-stamp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-modal-in {
+    animation: tos-modal-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-drawer-right-in {
+    animation: tos-drawer-right-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-drawer-left-in {
+    animation: tos-drawer-left-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-canvas-in {
+    animation: tos-canvas-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-toast-in {
+    animation: tos-toast-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-msg-in {
+    animation: tos-rise 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-popover-down {
+    animation: tos-popover-down 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-popover-up {
+    animation: tos-popover-up 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-disclosure-in {
+    animation: tos-disclosure-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .tos-tactile {
+    transition:
+      transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  .tos-tactile:active {
+    transform: scale(0.97);
   }
 
   .tos-stagger-1 { animation-delay: 40ms; }
@@ -470,6 +607,15 @@
   .tos-rise,
   .tos-fade,
   .tos-stamp,
+  .tos-modal-in,
+  .tos-drawer-right-in,
+  .tos-drawer-left-in,
+  .tos-canvas-in,
+  .tos-toast-in,
+  .tos-msg-in,
+  .tos-popover-down,
+  .tos-popover-up,
+  .tos-disclosure-in,
   .tos-live-dot {
     animation: none;
   }
@@ -479,6 +625,7 @@
     animation: none;
     display: none;
   }
+  .tos-tactile:active,
   .tos-card-lift:hover,
   .tos-btn-glow:hover,
   .haforis-btn-lit:hover,

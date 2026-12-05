@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, Loader2 } from 'lucide-react';
 import { getEveToolActivity } from '@/lib/workspace/eve-message-mapper';
 import { buildAgentThinkingSummary } from '@/lib/workspace/eve-turn-helpers';
 import { useElapsedSeconds } from '@/lib/workspace/use-elapsed-seconds';
@@ -48,11 +48,7 @@ function ExpandableThinkingPill({
       {elapsedSec > 0 ? (
         <span className="font-mono text-[10px] text-ink-subtle tabular-nums">{elapsedSec}s</span>
       ) : null}
-      {expanded ? (
-        <ChevronUp className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
-      ) : (
-        <ChevronDown className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
-      )}
+      <ChevronDown className={`h-3 w-3 shrink-0 opacity-70 transition-transform duration-150 ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
     </button>
   );
 }
@@ -98,7 +94,7 @@ function ThinkingDetailsPanel({
   stepItems: readonly ToolActivityItem[];
 }) {
   return (
-    <div className="max-w-lg space-y-2 rounded-card border border-border-hairline bg-surface-panel/90 px-3 py-2.5 text-[11px] shadow-xs">
+    <div className="tos-disclosure-in max-w-lg space-y-2 rounded-card border border-border-hairline bg-surface-panel/90 px-3 py-2.5 text-[11px] shadow-xs">
       {hasReasoning ? (
         <div className="space-y-1">
           <div className="text-[10px] font-semibold tracking-wide text-ink-muted uppercase">Cadena de pensamiento</div>

@@ -1,12 +1,14 @@
 'use client';
 
 import { memo, useEffect } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
 import { ThreadSidebar } from './ThreadSidebar';
 
 /** Renders the persistent desktop sidebar (expanded or rail) and the mobile slide-over drawer. */
 export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
   const s = useWorkspaceSession();
+  const reduceMotion = useReducedMotion();
   const closeMobile = () => s.setMobileDrawerOpen(false);
 
   useEffect(() => {
@@ -54,31 +56,43 @@ export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
         />
       </div>
 
-      {s.mobileDrawerOpen ? (
-        <div
-          aria-label="Tareas de despacho"
-          className="fixed inset-0 z-40 flex lg:hidden"
-        >
-          <div className="h-full shadow-2xl">
-            <ThreadSidebar
-              {...shared}
-              open
-              drawer
-              onToggle={closeMobile}
-              onNewThread={() => { s.onNewThread(); closeMobile(); }}
-              onSelectThread={(id) => { s.onSelectThread(id); closeMobile(); }}
-              onOpenDashboard={() => { openDashboard(); closeMobile(); }}
-              onOpenSkuCatalog={() => { openSkuCatalog(); closeMobile(); }}
+      <AnimatePresence>
+        {s.mobileDrawerOpen ? (
+          <div
+            aria-label="Tareas de despacho"
+            className="fixed inset-0 z-40 flex lg:hidden"
+          >
+            <m.div
+              initial={reduceMotion ? false : { x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={reduceMotion ? undefined : { x: '-100%' }}
+              transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 h-full shadow-2xl"
+            >
+              <ThreadSidebar
+                {...shared}
+                open
+                drawer
+                onToggle={closeMobile}
+                onNewThread={() => { s.onNewThread(); closeMobile(); }}
+                onSelectThread={(id) => { s.onSelectThread(id); closeMobile(); }}
+                onOpenDashboard={() => { openDashboard(); closeMobile(); }}
+                onOpenSkuCatalog={() => { openSkuCatalog(); closeMobile(); }}
+              />
+            </m.div>
+            <m.button
+              type="button"
+              aria-label="Cerrar historial"
+              onClick={closeMobile}
+              initial={reduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={reduceMotion ? undefined : { opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18 }}
+              className="flex-1 bg-slate-950/40 backdrop-blur-[1px]"
             />
           </div>
-          <button
-            type="button"
-            aria-label="Cerrar historial"
-            onClick={closeMobile}
-            className="flex-1 bg-slate-950/40 backdrop-blur-[1px]"
-          />
-        </div>
-      ) : null}
+        ) : null}
+      </AnimatePresence>
     </>
   );
 });

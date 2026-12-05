@@ -118,7 +118,7 @@ export function LegalNoticeCard({ component, defaultCollapsed }: LegalNoticeCard
   }
 
   return (
-    <section className={`rounded-card border p-4 shadow-card ${meta.toneBorder}`}>
+    <section className={`tos-msg-in rounded-card border p-4 shadow-card ${meta.toneBorder}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2.5">
           <Icon className="mt-0.5 h-4 w-4 shrink-0 text-ink-primary" aria-hidden="true" />

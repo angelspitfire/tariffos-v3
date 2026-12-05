@@ -42,14 +42,14 @@ export function JurisdictionPopoverSelector({
         <Globe className="h-3.5 w-3.5 shrink-0 text-accent-ink" aria-hidden="true" />
         <span className="truncate font-semibold text-ink-primary">{jurisdiction.country}</span>
         <span className="hidden truncate text-ink-muted md:inline">{jurisdiction.authority}</span>
-        <ChevronDown className="h-3 w-3 shrink-0 opacity-60" aria-hidden="true" />
+        <ChevronDown className={`h-3 w-3 shrink-0 opacity-60 transition-transform duration-150 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
       {open ? (
         <div
           role="listbox"
           aria-label="Seleccionar jurisdicción aduanera"
-          className="absolute top-full left-0 z-40 mt-1.5 w-72 rounded-card border border-border-subtle bg-surface-panel p-1.5 shadow-elev-2"
+          className="tos-popover-down origin-top-left absolute top-full left-0 z-40 mt-1.5 w-72 rounded-card border border-border-subtle bg-surface-panel p-1.5 shadow-elev-2"
         >
           {JURISDICTIONS.map((item) => {
             const active = item.id === jurisdiction.id;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { m, useReducedMotion } from 'framer-motion';
 import { BookmarkCheck, Layers, PanelLeftClose, Plus, X } from 'lucide-react';
 import type { AgencyRole, ApprovalWorkflowMode, UserProfileSettings } from '@tariffos/shared-types';
 import { BrandMark } from '@/components/funnel/atoms/BrandMark';
@@ -39,7 +40,17 @@ export interface ThreadSidebarProps {
 }
 
 const NAV_BTN =
-  'flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-left text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
+  'tos-tactile flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-left text-xs font-medium focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
+
+const SIDEBAR_EASE = [0.16, 1, 0.3, 1] as const;
+
+function buildSidebarMotion(reduceMotion: boolean | null, fromX: number) {
+  return {
+    initial: reduceMotion ? false : { x: fromX, opacity: 0.4 },
+    animate: { x: 0, opacity: 1 },
+    transition: { duration: reduceMotion ? 0 : 0.2, ease: SIDEBAR_EASE },
+  };
+}
 
 export function ThreadSidebar({
   open, drawer = false, threads, threadsLoading = false, activeThreadId, liveTaskByThreadId, agencyRole = 'OWNER',
@@ -47,27 +58,32 @@ export function ThreadSidebar({
   onOpenSkuCatalog, onOpenSettings, onChangeApprovalMode, onSearchRemote,
 }: ThreadSidebarProps) {
   const sidebarGroups = useMemo(() => groupThreadsForSidebar(threads), [threads]);
+  const reduceMotion = useReducedMotion();
 
   if (!open && !drawer) {
     return (
-      <SidebarRail
-        threadCount={sidebarGroups.activeCount}
-        runningTasksCount={liveTaskByThreadId?.size ?? 0}
-        skuCount={skuCount}
-        dashboardActive={dashboardActive}
-        initials={getInitials(profile.fullName)}
-        plan={plan}
-        onExpand={onToggle}
-        onNewThread={onNewThread}
-        onOpenDashboard={onOpenDashboard}
-        onOpenSkuCatalog={onOpenSkuCatalog}
-        onOpenSettings={onOpenSettings}
-      />
+      <m.div key="sidebar-rail" {...buildSidebarMotion(reduceMotion, 16)} className="no-print h-full shrink-0">
+        <SidebarRail
+          threadCount={sidebarGroups.activeCount}
+          runningTasksCount={liveTaskByThreadId?.size ?? 0}
+          skuCount={skuCount}
+          dashboardActive={dashboardActive}
+          initials={getInitials(profile.fullName)}
+          plan={plan}
+          onExpand={onToggle}
+          onNewThread={onNewThread}
+          onOpenDashboard={onOpenDashboard}
+          onOpenSkuCatalog={onOpenSkuCatalog}
+          onOpenSettings={onOpenSettings}
+        />
+      </m.div>
     );
   }
 
   return (
-    <aside
+    <m.aside
+      key={drawer ? 'sidebar-drawer' : 'sidebar-expanded'}
+      {...(drawer ? {} : buildSidebarMotion(reduceMotion, -24))}
       aria-label="Historial y navegación"
       className="no-print flex h-full w-64 shrink-0 flex-col border-r border-border-subtle bg-surface-panel"
     >
@@ -88,7 +104,7 @@ export function ThreadSidebar({
         <button
           type="button"
           onClick={onNewThread}
-          className="relative mb-2 flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-surface-inverted px-3.5 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
+          className="tos-tactile relative mb-2 flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-surface-inverted px-3.5 text-xs font-semibold text-ink-on-inverted hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Nueva tarea</span>
@@ -155,6 +171,6 @@ export function ThreadSidebar({
         onChangeApprovalMode={onChangeApprovalMode}
         onOpenSettings={onOpenSettings}
       />
-    </aside>
+    </m.aside>
   );
 }
