@@ -36,16 +36,16 @@ test.describe('Multi-Role Team Collaboration & Process Activity', () => {
 
     await page.getByRole('button', { name: /Cuenta y ajustes/i }).click();
     await page.getByRole('button', { name: /^Configuración$/i }).click();
+    await page.waitForURL(/\/app\/settings/);
 
-    const settingsDialog = page.getByRole('dialog', { name: /Configuración del workspace/i });
-    await expect(settingsDialog).toBeVisible();
-    await settingsDialog.getByRole('button', { name: /^Equipo$/i }).click();
-    await settingsDialog.getByLabel(/Correo del colaborador/i).fill('analista@agencia.ve');
-    await settingsDialog.getByLabel(/Rol de invitación/i).selectOption('ANALYST');
-    await settingsDialog.getByRole('button', { name: /Enviar invitación/i }).click();
-    await expect(settingsDialog.getByText(/Invitación enviada a analista@agencia\.ve/i)).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(settingsDialog).not.toBeVisible();
+    await page.getByRole('button', { name: /^Equipo$/i }).click();
+    await page.getByLabel(/Correo del colaborador/i).fill('analista@agencia.ve');
+    await page.getByLabel(/Rol de invitación/i).selectOption('ANALYST');
+    await page.getByRole('button', { name: /Enviar invitación/i }).click();
+    await expect(page.getByText(/Invitación enviada a analista@agencia\.ve/i)).toBeVisible();
+    await page.getByRole('button', { name: /Volver al workspace/i }).click();
+    await page.waitForURL(/\/app$/);
+    await expect(page.getByText('Cargando conversaciones…')).toBeHidden({ timeout: 15_000 });
 
     const promptBox = page.getByLabel(/Consulta arancelaria o descripción de mercancía/i);
     await promptBox.fill('Inversor solar híbrido 5 kW 48V MPPT');

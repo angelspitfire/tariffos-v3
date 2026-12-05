@@ -1,5 +1,5 @@
 import { buildEndCommit, buildStartCommit, installControllableEveStream } from './fixtures/controllable-eve-stream';
-import { buildZeroCifEnvelope, enableAutoOpenCanvas, mockExchangeRatesRoute } from './fixtures/sse-mocks';
+import { buildZeroCifEnvelope, enableAutoOpenCanvas, mockExchangeRatesRoute, setAutoOpenCanvas } from './fixtures/sse-mocks';
 import { expect, test } from './fixtures/strict-page';
 
 test.describe('Living Canvas in Streaming (C2)', () => {
@@ -76,13 +76,7 @@ test.describe('Living Canvas in Streaming (C2)', () => {
     await expect(tablist).not.toBeVisible();
 
     // Scenario C: autoOpenCanvas=false keeps Canvas collapsed, pulses header while generating, and alerts with "Abrir"
-    await page.getByRole('button', { name: /Cuenta y ajustes/i }).click();
-    await page.getByRole('button', { name: /Configuración/i }).click();
-    await expect(page.getByRole('dialog', { name: /Configuración del workspace/i })).toBeVisible();
-    await page.getByRole('button', { name: /Preferencias/i }).click();
-    await page.getByLabel(/Abrir Canvas automáticamente/i).uncheck();
-    await page.getByRole('button', { name: /Guardar cambios/i }).click();
-    await expect(page.getByRole('dialog', { name: /Configuración del workspace/i })).toBeHidden();
+    await setAutoOpenCanvas(page, false);
 
     await page.getByRole('button', { name: /Nueva tarea/i }).click();
     await promptBox.fill('Inversor solar híbrido 5 kW 48V MPPT');
