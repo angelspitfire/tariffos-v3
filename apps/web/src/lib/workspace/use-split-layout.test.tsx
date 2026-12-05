@@ -98,4 +98,29 @@ describe('useWorkspaceShellLayout theme resolution', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('preserves stored dark theme while profileHydrated is false instead of clobbering localStorage with light', () => {
+    window.localStorage.setItem('tariffos-theme-preference', 'dark');
+    document.documentElement.classList.add('dark');
+
+    const { result, rerender } = renderHook(
+      ({ hydrated, pref }: { hydrated: boolean; pref: 'light' | 'dark' | 'system' }) =>
+        useWorkspaceShellLayout({
+          activeThreadId: 't-1',
+          hasCanvas: false,
+          themePreference: pref,
+          profileHydrated: hydrated,
+          onSaveTheme: vi.fn(),
+        }),
+      { initialProps: { hydrated: false, pref: 'light' } },
+    );
+
+    expect(result.current.isDark).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(window.localStorage.getItem('tariffos-theme-preference')).toBe('dark');
+
+    rerender({ hydrated: true, pref: 'dark' });
+    expect(result.current.isDark).toBe(true);
+    expect(window.localStorage.getItem('tariffos-theme-preference')).toBe('dark');
+  });
 });

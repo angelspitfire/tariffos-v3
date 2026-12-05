@@ -88,6 +88,7 @@ export function useWorkspaceShellController() {
     isBatchCanvas: view.mobileCanvasLabel === 'Lote',
     autoOpenCanvas: ws.profile.autoOpenCanvas,
     themePreference: ws.profile.themePreference,
+    profileHydrated: ws.profileHydrated,
     onSaveTheme: (themePreference) => ws.updateProfile({ themePreference }),
   });
 

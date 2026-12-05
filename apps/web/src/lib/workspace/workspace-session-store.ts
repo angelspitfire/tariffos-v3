@@ -19,6 +19,7 @@ export interface WorkspaceSessionState {
   overlay: WorkspaceOverlayState;
   skuPrecedents: SkuPrecedent[];
   profile: UserProfileSettings;
+  profileHydrated: boolean;
   toast: WorkspaceToastState | null;
   cloudSynced: { threads: boolean; skus: boolean; profile: boolean };
 }
@@ -60,7 +61,7 @@ export type WorkspaceSessionAction =
 export function createInitialWorkspaceSessionState(): WorkspaceSessionState {
   return {
     threads: [], threadsLoading: true, activeThreadId: null, overlay: {},
-    skuPrecedents: [], profile: DEFAULT_USER_PROFILE, toast: null,
+    skuPrecedents: [], profile: DEFAULT_USER_PROFILE, profileHydrated: false, toast: null,
     cloudSynced: { threads: false, skus: false, profile: false },
   };
 }
@@ -77,6 +78,7 @@ export function workspaceSessionReducer(state: WorkspaceSessionState, action: Wo
         threadsLoading: canThreads ? false : state.threadsLoading,
         skuPrecedents: canSkus ? action.skuPrecedents : state.skuPrecedents,
         profile: canProfile && action.profile ? action.profile : state.profile,
+        profileHydrated: state.profileHydrated || Boolean(action.profile),
       };
     }
     case 'HYDRATE_CLOUD_THREADS': {
@@ -90,7 +92,7 @@ export function workspaceSessionReducer(state: WorkspaceSessionState, action: Wo
     case 'HYDRATE_CLOUD_SKUS':
       return { ...state, skuPrecedents: action.skuPrecedents, cloudSynced: { ...state.cloudSynced, skus: true } };
     case 'HYDRATE_CLOUD_PROFILE':
-      return { ...state, profile: action.profile ?? state.profile, cloudSynced: { ...state.cloudSynced, profile: true } };
+      return { ...state, profile: action.profile ?? state.profile, profileHydrated: true, cloudSynced: { ...state.cloudSynced, profile: true } };
     case 'SET_ACTIVE_THREAD':
       return { ...state, activeThreadId: action.threadId };
     case 'UPSERT_THREAD':
@@ -142,7 +144,7 @@ export function workspaceSessionReducer(state: WorkspaceSessionState, action: Wo
     case 'CONFIRM_BATCH_ITEM':
       return applyWorkspaceCanvasAction(state, action);
     case 'UPDATE_PROFILE':
-      return { ...state, profile: { ...state.profile, ...action.patch, updatedAt: action.now } };
+      return { ...state, profile: { ...state.profile, ...action.patch, updatedAt: action.now }, profileHydrated: true };
     case 'SAVE_SKU':
       return { ...state, skuPrecedents: [action.precedent, ...state.skuPrecedents.filter((p) => p.id !== action.precedent.id)] };
     case 'REMOVE_SKU':

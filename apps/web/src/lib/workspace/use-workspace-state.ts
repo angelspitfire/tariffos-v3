@@ -138,7 +138,7 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
 
   return {
     threads: state.threads, threadsLoading: state.threadsLoading, activeThread, activeThreadId: state.activeThreadId,
-    jurisdiction, skuPrecedents: state.skuPrecedents, profile: state.profile, toast: state.toast, ...attachments,
+    jurisdiction, skuPrecedents: state.skuPrecedents, profile: state.profile, profileHydrated: state.profileHydrated, toast: state.toast, ...attachments,
     ...actions,
     setActiveThreadId: useCallback((threadId: string | null) => dispatch({ type: 'SET_ACTIVE_THREAD', threadId }), [dispatch]),
     setJurisdictionId: useCallback((id: string) => updateProfile({ defaultJurisdictionId: id }), [updateProfile]),

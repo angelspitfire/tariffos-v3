@@ -2,16 +2,17 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Bell, BellRing, CreditCard, Database, KeyRound, SlidersHorizontal, User, Users } from 'lucide-react';
+import { ArrowLeft, Bell, BellRing, CreditCard, Database, KeyRound, Moon, SlidersHorizontal, Sun, User, Users } from 'lucide-react';
 import { canConfigureApprovalPolicy, canManageAgencyTeam, type UserProfileSettings } from '@tariffos/shared-types';
 import { useSelectedPlanId } from '@/lib/funnel/use-funnel-storage';
-import { getSystemPrefersDark, resolveThemeIsDark, subscribeSystemPrefersDark, writeStoredThemePreference } from '@/lib/theme-storage';
+import { getSystemPrefersDark, readStoredThemePreference, resolveThemeIsDark, subscribeSystemPrefersDark, writeStoredThemePreference } from '@/lib/theme-storage';
 import { JURISDICTIONS } from '@/lib/workspace/jurisdictions';
 import { computePlanStatus, mergeCloudUsageIntoPlanStatus } from '@/lib/workspace/plan-status';
 import { readRegulatoryPrefs, saveRegulatoryPrefs, SEED_REGULATORY_ALERTS, type NotificationChannelPrefs, type RegulatoryPrefsState } from '@/lib/workspace/regulatory-alerts';
 import { useAgencyTeam } from '@/lib/workspace/use-agency-team';
 import { useCloudUsageState } from '@/lib/workspace/use-cloud-usage';
 import { useWorkspaceState } from '@/lib/workspace/use-workspace-state';
+import { BrandWordmark } from '../atoms/BrandWordmark';
 import { WorkspaceToastBanner } from '../atoms/WorkspaceToastBanner';
 import { SettingsAlertsTab } from '../molecules/SettingsAlertsTab';
 import { SettingsBillingTab, SettingsLocalDataTab } from '../molecules/SettingsBillingDataTab';
@@ -50,7 +51,8 @@ export function WorkspaceSettingsPage() {
     readRegulatoryPrefs(ws.profile.email, ws.profile.defaultJurisdictionId),
   );
 
-  const draft = dirtyDraft ?? ws.profile;
+  const hydratedTheme = ws.profileHydrated ? ws.profile.themePreference : (readStoredThemePreference() ?? ws.profile.themePreference);
+  const draft = dirtyDraft ?? { ...ws.profile, themePreference: hydratedTheme };
   const isDirty = dirtyDraft !== null;
   const systemDark = useSyncExternalStore(subscribeSystemPrefersDark, getSystemPrefersDark, () => false);
   const isDark = resolveThemeIsDark(draft.themePreference, systemDark);
@@ -61,7 +63,7 @@ export function WorkspaceSettingsPage() {
 
   const tabs = BASE_TABS.filter((t) => !t.ownerOnly || canManageAgencyTeam(agencyRole));
   const patchDraft = (patch: Partial<UserProfileSettings>) => {
-    setDirtyDraft((prev) => ({ ...(prev ?? ws.profile), ...patch }));
+    setDirtyDraft((prev) => ({ ...(prev ?? draft), ...patch }));
     setConfirmDiscard(false);
   };
   const updateRegPrefs = (updater: (prev: RegulatoryPrefsState) => RegulatoryPrefsState) => {
@@ -96,58 +98,68 @@ export function WorkspaceSettingsPage() {
   const alerts = SEED_REGULATORY_ALERTS.map((item) => ({ ...item, read: regPrefs.readAlertIds.includes(item.id) }));
 
   return (
-    <div className="min-h-screen bg-surface-app text-ink-primary">
+    <div className="haforis-landing flex h-dvh flex-col overflow-hidden bg-surface-app text-ink-primary">
       <WorkspaceToastBanner toast={ws.toast} />
-      <form onSubmit={handleSubmit}>
-        <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface-panel/90 backdrop-blur-md">
-          <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-            <div className="flex items-center gap-3">
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <header className="relative z-20 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface-panel px-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <BrandWordmark href="/app" size="sm" />
+            <span className="hidden h-4 w-px bg-border-subtle sm:block" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={handleBack}
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-muted px-3 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Volver al workspace</span>
+            </button>
+            <h1 className="truncate text-sm font-semibold text-ink-primary">Configuración</h1>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => patchDraft({ themePreference: isDark ? 'light' : 'dark' })}
+              aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            >
+              {isDark ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+            </button>
+            {isDirty ? (
               <button
                 type="button"
-                onClick={handleBack}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary"
+                onClick={() => { setDirtyDraft(null); setConfirmDiscard(false); }}
+                className="inline-flex h-8 cursor-pointer items-center rounded-full border border-border-subtle bg-surface-panel px-3 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover"
               >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                Volver al workspace
+                Descartar
               </button>
-              <div>
-                <h1 className="text-base font-semibold text-ink-primary">Configuración</h1>
-                <p className="text-xs text-ink-muted">Identidad aduanera, preferencias, equipo, alertas normativas y datos</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {isDirty ? (
-                <button
-                  type="button"
-                  onClick={() => { setDirtyDraft(null); setConfirmDiscard(false); }}
-                  className="cursor-pointer rounded-full border border-border-subtle bg-surface-panel px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover"
-                >
-                  Descartar
-                </button>
-              ) : null}
-              <button
-                type="submit"
-                className="cursor-pointer rounded-full bg-surface-inverted px-4 py-1.5 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover"
-              >
-                Guardar cambios
-              </button>
-            </div>
+            ) : null}
+            <button
+              type="submit"
+              className="inline-flex h-8 cursor-pointer items-center rounded-full bg-surface-inverted px-3.5 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover"
+            >
+              Guardar cambios
+            </button>
           </div>
-          {confirmDiscard ? (
-            <div role="alert" className="border-t border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs">
-              <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
-                <span className="font-medium text-amber-900 dark:text-amber-200">Hay cambios sin guardar.</span>
-                <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => setConfirmDiscard(false)} className="cursor-pointer rounded-full border border-border-subtle bg-surface-panel px-3 py-1 text-xs font-medium text-ink-secondary">Seguir editando</button>
-                  <button type="button" onClick={() => router.push('/app')} className="cursor-pointer rounded-full bg-rose-600 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-700">Descartar y volver</button>
-                </div>
-              </div>
-            </div>
-          ) : null}
         </header>
 
-        <main id="workspace-main" className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row">
-          <nav aria-label="Secciones de configuración" className="flex shrink-0 gap-1 overflow-x-auto pb-1 lg:w-56 lg:flex-col lg:pb-0">
+        {confirmDiscard ? (
+          <div role="alert" className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs">
+            <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
+              <span className="font-medium text-amber-900 dark:text-amber-200">Hay cambios sin guardar.</span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={() => setConfirmDiscard(false)} className="cursor-pointer rounded-full border border-border-subtle bg-surface-panel px-3 py-1 text-xs font-medium text-ink-secondary">Seguir editando</button>
+                <button type="button" onClick={() => router.push('/app')} className="cursor-pointer rounded-full bg-rose-600 px-3 py-1 text-xs font-semibold text-white hover:bg-rose-700">Descartar y volver</button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+          <nav aria-label="Secciones de configuración" className="flex shrink-0 gap-1 overflow-x-auto border-b border-border-subtle bg-surface-panel/70 p-2 lg:w-60 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-b-0 lg:p-3">
+            <span className="hidden px-3 py-1.5 text-[10px] font-semibold tracking-wider text-ink-subtle uppercase lg:block">
+              Ajustes del workspace
+            </span>
             {tabs.map(({ id, label, icon: Icon }) => {
               const active = activeTab === id;
               return (
@@ -167,38 +179,40 @@ export function WorkspaceSettingsPage() {
             })}
           </nav>
 
-          <section className="min-w-0 flex-1 rounded-card border border-border-subtle bg-surface-panel p-5 sm:p-6">
-            {activeTab === 'profile' ? <SettingsProfileTab draft={draft} onChange={patchDraft} /> : null}
-            {activeTab === 'security' ? <SettingsSecurityTab /> : null}
-            {activeTab === 'preferences' ? (
-              <SettingsPreferencesTab draft={draft} jurisdictions={JURISDICTIONS} canEditApprovalPolicy={canConfigureApprovalPolicy(agencyRole)} onChange={patchDraft} />
-            ) : null}
-            {activeTab === 'team' ? (
-              <SettingsTeamTab
-                currentUserId={team.currentUser?.userId} members={team.members} invitations={team.invitations}
-                onInvite={team.inviteMember} onUpdateRole={team.updateMemberRole} onRevokeInvitation={team.revokeInvitation}
-              />
-            ) : null}
-            {activeTab === 'alerts' && activeJurisdiction ? (
-              <SettingsAlertsTab
-                activeJurisdiction={activeJurisdiction} jurisdictions={JURISDICTIONS} alerts={alerts}
-                subscribedJurisdictions={regPrefs.subscribedJurisdictions} onGoToNotifications={() => setActiveTab('notifications')}
-                onToggleRead={(alertId) => updateRegPrefs((prev) => ({ ...prev, readAlertIds: prev.readAlertIds.includes(alertId) ? prev.readAlertIds.filter((i) => i !== alertId) : [...prev.readAlertIds, alertId] }))}
-                onMarkAllRead={() => updateRegPrefs((prev) => ({ ...prev, readAlertIds: SEED_REGULATORY_ALERTS.map((a) => a.id) }))}
-                onRefreshAlerts={() => updateRegPrefs((prev) => ({ ...prev }))}
-              />
-            ) : null}
-            {activeTab === 'notifications' ? (
-              <SettingsNotificationsTab
-                profileEmail={draft.email} jurisdictions={JURISDICTIONS} subscribedJurisdictions={regPrefs.subscribedJurisdictions} notifications={regPrefs.notifications}
-                onUpdateNotifications={(patch: Partial<NotificationChannelPrefs>) => updateRegPrefs((prev) => ({ ...prev, notifications: { ...prev.notifications, ...patch } }))}
-                onToggleJurisdictionSub={(jurId) => updateRegPrefs((prev) => ({ ...prev, subscribedJurisdictions: { ...prev.subscribedJurisdictions, [jurId]: !prev.subscribedJurisdictions[jurId] } }))}
-              />
-            ) : null}
-            {activeTab === 'billing' ? <SettingsBillingTab plan={plan} onClose={() => router.push('/app')} /> : null}
-            {activeTab === 'local_data' ? <SettingsLocalDataTab threadsCount={ws.threads.length} skuCount={ws.skuPrecedents.length} onExportBackup={handleExportBackup} onClearLocalData={ws.clearLocalData} /> : null}
-          </section>
-        </main>
+          <main id="workspace-main" className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+            <section className="mx-auto max-w-3xl rounded-card border border-border-subtle bg-surface-panel p-5 shadow-xs sm:p-6">
+              {activeTab === 'profile' ? <SettingsProfileTab draft={draft} onChange={patchDraft} /> : null}
+              {activeTab === 'security' ? <SettingsSecurityTab /> : null}
+              {activeTab === 'preferences' ? (
+                <SettingsPreferencesTab draft={draft} jurisdictions={JURISDICTIONS} canEditApprovalPolicy={canConfigureApprovalPolicy(agencyRole)} onChange={patchDraft} />
+              ) : null}
+              {activeTab === 'team' ? (
+                <SettingsTeamTab
+                  currentUserId={team.currentUser?.userId} members={team.members} invitations={team.invitations}
+                  onInvite={team.inviteMember} onUpdateRole={team.updateMemberRole} onRevokeInvitation={team.revokeInvitation}
+                />
+              ) : null}
+              {activeTab === 'alerts' && activeJurisdiction ? (
+                <SettingsAlertsTab
+                  activeJurisdiction={activeJurisdiction} jurisdictions={JURISDICTIONS} alerts={alerts}
+                  subscribedJurisdictions={regPrefs.subscribedJurisdictions} onGoToNotifications={() => setActiveTab('notifications')}
+                  onToggleRead={(alertId) => updateRegPrefs((prev) => ({ ...prev, readAlertIds: prev.readAlertIds.includes(alertId) ? prev.readAlertIds.filter((i) => i !== alertId) : [...prev.readAlertIds, alertId] }))}
+                  onMarkAllRead={() => updateRegPrefs((prev) => ({ ...prev, readAlertIds: SEED_REGULATORY_ALERTS.map((a) => a.id) }))}
+                  onRefreshAlerts={() => updateRegPrefs((prev) => ({ ...prev }))}
+                />
+              ) : null}
+              {activeTab === 'notifications' ? (
+                <SettingsNotificationsTab
+                  profileEmail={draft.email} jurisdictions={JURISDICTIONS} subscribedJurisdictions={regPrefs.subscribedJurisdictions} notifications={regPrefs.notifications}
+                  onUpdateNotifications={(patch: Partial<NotificationChannelPrefs>) => updateRegPrefs((prev) => ({ ...prev, notifications: { ...prev.notifications, ...patch } }))}
+                  onToggleJurisdictionSub={(jurId) => updateRegPrefs((prev) => ({ ...prev, subscribedJurisdictions: { ...prev.subscribedJurisdictions, [jurId]: !prev.subscribedJurisdictions[jurId] } }))}
+                />
+              ) : null}
+              {activeTab === 'billing' ? <SettingsBillingTab plan={plan} onClose={() => router.push('/app')} /> : null}
+              {activeTab === 'local_data' ? <SettingsLocalDataTab threadsCount={ws.threads.length} skuCount={ws.skuPrecedents.length} onExportBackup={handleExportBackup} onClearLocalData={ws.clearLocalData} /> : null}
+            </section>
+          </main>
+        </div>
       </form>
     </div>
   );

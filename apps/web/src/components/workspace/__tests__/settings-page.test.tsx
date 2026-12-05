@@ -24,6 +24,7 @@ vi.mock('next/link', () => ({
 vi.mock('@/lib/workspace/use-workspace-state', () => ({
   useWorkspaceState: () => ({
     profile: DEFAULT_USER_PROFILE,
+    profileHydrated: true,
     threads: [{ id: 't-1', messages: [] }],
     skuPrecedents: [],
     toast: null,

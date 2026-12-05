@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { UserProfileSettings } from '@tariffos/shared-types';
 import {
   getSystemPrefersDark,
+  readStoredThemePreference,
   resolveThemeIsDark,
   subscribeSystemPrefersDark,
   writeStoredThemePreference,
@@ -35,6 +36,7 @@ export function useWorkspaceShellLayout(params: {
   isBatchCanvas?: boolean;
   autoOpenCanvas?: boolean;
   themePreference: UserProfileSettings['themePreference'];
+  profileHydrated?: boolean;
   onSaveTheme: (theme: 'light' | 'dark') => void;
 }) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -113,20 +115,26 @@ export function useWorkspaceShellLayout(params: {
     getSystemPrefersDark,
     () => false,
   );
+  const isProfileHydrated = params.profileHydrated !== false;
+  const effectiveThemePref = isProfileHydrated
+    ? params.themePreference
+    : (readStoredThemePreference() ?? params.themePreference);
   const [themeOverride, setThemeOverride] = useState<{
     base: UserProfileSettings['themePreference'];
     dark: boolean;
   } | null>(null);
-  const resolvedDark = resolveThemeIsDark(params.themePreference, systemDark);
+  const resolvedDark = resolveThemeIsDark(effectiveThemePref, systemDark);
   const isDark =
-    themeOverride?.base === params.themePreference
+    themeOverride?.base === effectiveThemePref
       ? themeOverride.dark
       : resolvedDark;
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
-    writeStoredThemePreference(params.themePreference);
-  }, [isDark, params.themePreference]);
+    if (isProfileHydrated) {
+      writeStoredThemePreference(params.themePreference);
+    }
+  }, [isDark, isProfileHydrated, params.themePreference]);
 
   const handleToggleTheme = () => {
     const nextDark = !isDark;
