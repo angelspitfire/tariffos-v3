@@ -10,6 +10,7 @@ const ManifestItemSchema = z.object({
   description: z.string().trim().min(2),
   originCountry: z.string().trim().default('CN'),
   quantityText: z.string().trim().optional().describe('Quantity and unit from invoice line, e.g. "500 cajas" or "1,000 u"'),
+  quantity: z.number().nonnegative().optional().describe('Numeric quantity from invoice line if stated'),
   unitPrice: z.number().nonnegative().optional().describe('Unit price from invoice line if stated'),
   fobValue: z.number().nonnegative().optional().describe('Line total FOB/invoice amount in document currency (required whenever line total is present in the invoice)'),
   cifValue: z.number().nonnegative().default(0).describe('Line total CIF/customs value if stated, or line total amount'),
@@ -78,12 +79,19 @@ export async function* executeAnalyzeInvoiceManifest(
   const lineInputs = input.items.map((item, idx) => {
     const lineId = `line-${idx + 1}`;
     if (item.quantityText) quantityTextByLineId[lineId] = item.quantityText;
+    const parsedQty =
+      item.quantity ??
+      (item.quantityText ? Number(item.quantityText.replace(/,/g, '').match(/\d+(?:\.\d+)?/)?.[0] ?? 0) : 0);
+    const derivedFromUnit =
+      item.unitPrice && item.unitPrice > 0 && parsedQty > 0
+        ? Math.round(item.unitPrice * parsedQty * 100) / 100
+        : 0;
     const lineAmount =
       item.fobValue && item.fobValue > 0
         ? item.fobValue
         : item.cifValue > 0
           ? item.cifValue
-          : 0;
+          : derivedFromUnit;
     return {
       lineId,
       sku: item.sku,
