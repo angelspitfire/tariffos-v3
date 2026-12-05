@@ -1,0 +1,87 @@
+import type { A2UIEnvelope } from '@tariffos/shared-types';
+
+export interface ExtractedDocumentMeta {
+  documentReference?: string;
+  documentDate?: string;
+  shipper?: string;
+  consignee?: string;
+  countryOfOrigin?: string;
+  routeOrIncoterm?: string;
+  totalDeclaredValue?: string;
+}
+
+function cleanMatch(value: string | undefined): string | undefined {
+  const trimmed = value?.replace(/\s+/g, ' ').trim();
+  return trimmed && trimmed.length > 0 ? trimmed : undefined;
+}
+
+/**
+ * Extracts invoice/manifest metadata from the assistant's prose when older or
+ * partial tool outputs omitted structured header fields.
+ */
+export function extractDocumentMetaFromText(text: string): ExtractedDocumentMeta {
+  if (!text.trim()) return {};
+  const invoiceMatch = /\bfactura\s+(?:N[º°o.]?|#)?\s*([A-Z0-9][A-Z0-9-]{3,})/i.exec(text);
+  const dateMatch = /\bfactura\b[^.\n]*?\((\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\)/i.exec(text);
+  const consigneeMatch = /\bconsignatario\s+([^\n]+?)(?=\s+en\s+[A-ZÁÉÍÓÚ]|,\s*(?:Incoterm|total)|(?<!\b[A-Z])\.\s|$)/i.exec(text);
+  const shipperMatch = /\b(?:exportador|shipper|remitente)\s+([^,.\n]+)/i.exec(text);
+  const originMatch = /\b(?:de\s+|con\s+)?origen\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)(?=\s+y\s+destino|\s*\(|,|\.|$)/i.exec(text);
+  const incotermMatch = /\bIncoterm\s+([^,.\n]+?)(?=\s+y\s+total|\s*,|\s*\.|$)/i.exec(text);
+  const totalMatch = /\btotal\s+(?:declarado\s+de\s+)?((?:US\$|USD|EUR)\s*\d[\d.,]*\d)/i.exec(text);
+
+  return {
+    ...(cleanMatch(invoiceMatch?.[1]) ? { documentReference: cleanMatch(invoiceMatch?.[1]) } : {}),
+    ...(cleanMatch(dateMatch?.[1]) ? { documentDate: cleanMatch(dateMatch?.[1]) } : {}),
+    ...(cleanMatch(shipperMatch?.[1]) ? { shipper: cleanMatch(shipperMatch?.[1]) } : {}),
+    ...(cleanMatch(consigneeMatch?.[1]) ? { consignee: cleanMatch(consigneeMatch?.[1]) } : {}),
+    ...(cleanMatch(originMatch?.[1]) ? { countryOfOrigin: cleanMatch(originMatch?.[1]) } : {}),
+    ...(cleanMatch(incotermMatch?.[1]) ? { routeOrIncoterm: cleanMatch(incotermMatch?.[1]) } : {}),
+    ...(cleanMatch(totalMatch?.[1]) ? { totalDeclaredValue: cleanMatch(totalMatch?.[1]) } : {}),
+  };
+}
+
+function isZeroDeclaredValue(val: string | undefined): boolean {
+  return Boolean(val && /\b0(?:[.,]0+)?\s*$/i.test(val.trim()));
+}
+
+/** Backfills missing batch_manifest & document_summary header fields from turn prose. */
+export function enrichEnvelopeDocumentMeta(
+  envelope: A2UIEnvelope | null,
+  plainText: string,
+): A2UIEnvelope | null {
+  if (!envelope || !plainText.trim()) return envelope;
+  const hasBatch = envelope.canvasComponents.some((c) => c.type === 'batch_manifest');
+  const hasDoc = envelope.inlineComponents.some((c) => c.type === 'document_summary');
+  if (!hasBatch && !hasDoc) return envelope;
+
+  const meta = extractDocumentMetaFromText(plainText);
+  if (Object.keys(meta).length === 0) return envelope;
+
+  return {
+    ...envelope,
+    inlineComponents: envelope.inlineComponents.map((comp) => {
+      if (comp.type !== 'document_summary') return comp;
+      const existingTotal = isZeroDeclaredValue(comp.totalDeclaredValue) ? undefined : comp.totalDeclaredValue;
+      return {
+        ...comp,
+        shipper: comp.shipper ?? meta.shipper,
+        consignee: comp.consignee ?? meta.consignee,
+        routeOrIncoterm: comp.routeOrIncoterm ?? meta.routeOrIncoterm,
+        totalDeclaredValue: existingTotal ?? meta.totalDeclaredValue,
+      };
+    }),
+    canvasComponents: envelope.canvasComponents.map((comp) => {
+      if (comp.type !== 'batch_manifest') return comp;
+      const existingTotal = isZeroDeclaredValue(comp.totalDeclaredValue) ? undefined : comp.totalDeclaredValue;
+      return {
+        ...comp,
+        documentDate: comp.documentDate ?? meta.documentDate,
+        shipper: comp.shipper ?? meta.shipper,
+        consignee: comp.consignee ?? meta.consignee,
+        countryOfOrigin: comp.countryOfOrigin ?? meta.countryOfOrigin,
+        routeOrIncoterm: comp.routeOrIncoterm ?? meta.routeOrIncoterm,
+        totalDeclaredValue: existingTotal ?? meta.totalDeclaredValue,
+      };
+    }),
+  };
+}
