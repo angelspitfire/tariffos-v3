@@ -38,7 +38,7 @@ export interface WorkspaceCanvasPaneProps {
   onExportPdf?: () => void;
   onConfirmBatchItem?: (lineNumber: number, update: BatchItemConfirmation) => void;
   onAdoptCandidate?: (candidate: A2UIComparisonCandidate) => void;
-  onDecideFiscalProposal?: (proposalId: string, decision: 'approved' | 'rejected') => void | boolean | Promise<void | boolean>;
+  onDecideFiscalProposal?: (proposalId: string, decision: 'approved' | 'rejected', lineNumber?: number) => void | boolean | Promise<void | boolean>;
   onChangeWorkflowMode?: (mode: ApprovalWorkflowMode) => void;
   onReevaluateSpecs?: (updatedSpecs: TechnicalSpecItem[]) => void;
   artifacts?: readonly ThreadArtifactSummary[];

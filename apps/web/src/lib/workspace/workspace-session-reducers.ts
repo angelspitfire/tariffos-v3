@@ -2,6 +2,7 @@ import { findDossierMessage } from './seal-state';
 import {
   appendProcessEventToThread,
   mergeSyncedMessagesIntoThread,
+  updateBatchItemFiscalProposalInThread,
   updateBatchItemInThread,
   updateDossierInThread,
 } from './thread-mutations';
@@ -66,12 +67,21 @@ export function applyWorkspaceCanvasAction(state: WorkspaceSessionState, action:
     }
     case 'DECIDE_FISCAL_PROPOSAL': {
       if (!target) return state;
-      const updated = updateDossierInThread(target, action.targetMessageId ?? null, (d) => ({
-        ...d,
-        fiscalProposals: (d.fiscalProposals ?? []).map((p) =>
-          p.id === action.proposalId ? { ...p, status: action.decision } : p,
-        ),
-      }));
+      const updated =
+        action.lineNumber !== undefined
+          ? updateBatchItemFiscalProposalInThread(
+              target,
+              action.lineNumber,
+              action.proposalId,
+              action.decision,
+              action.targetMessageId ?? null,
+            )
+          : updateDossierInThread(target, action.targetMessageId ?? null, (d) => ({
+              ...d,
+              fiscalProposals: (d.fiscalProposals ?? []).map((p) =>
+                p.id === action.proposalId ? { ...p, status: action.decision } : p,
+              ),
+            }));
       if (updated === target) return state;
       return { ...state, threads: upsertSortedSessionThread(state.threads, updated) };
     }
