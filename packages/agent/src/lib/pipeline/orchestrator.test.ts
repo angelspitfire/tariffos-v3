@@ -179,6 +179,57 @@ describe('classifyInvoiceBatch', () => {
     });
   });
 
+  it('reorders candidates using saSectionHint boost and skips query rewrite on missing_physical_specs', async () => {
+    const decisionProvider: DecisionProvider = {
+      name: 'typesafe-jev',
+      classifyChoice: vi.fn(),
+      classifyMultiChoice: vi.fn().mockResolvedValue({
+        compliance: { choice: 'allowed', confidence: 0.99 },
+        groundingNeed: { choice: 'missing_physical_specs', confidence: 0.9 },
+        rgiComplexity: { choice: 'standard_fast', confidence: 0.9 },
+        merceologySufficiency: { choice: 'missing_material', confidence: 0.88 },
+        saSectionHint: { choice: 'machinery_84_85', confidence: 0.95 },
+        likelyOgaDomain: { choice: 'none', confidence: 0.99 },
+      }),
+    };
+    const metalCandidate: TariffCandidateRecord = {
+      hsCode: '7318.15.00.00',
+      description: 'Steel fasteners',
+      adValoremRate: 15,
+      ivaRate: 16,
+      unit: 'kg',
+      permits: [],
+      score: 0.75,
+    };
+    const machineCandidate: TariffCandidateRecord = {
+      ...LAPTOP_TARIFF,
+      score: 0.72,
+    };
+    const rewriteQueryForTariff = vi.fn();
+    const ports = createBasePorts({
+      decisionProvider,
+      rewriteQueryForTariff,
+      searchTariffCandidates: vi.fn().mockResolvedValue([metalCandidate, machineCandidate]),
+    });
+
+    await classifyInvoiceBatch(
+      [{ lineId: 'L1', description: 'Equipo electrónico industrial', originCountry: 'CN', cifValue: 500 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(rewriteQueryForTariff).not.toHaveBeenCalled();
+    expect(ports.runRgiReasoning).toHaveBeenCalledWith(
+      expect.objectContaining({
+        candidates: expect.arrayContaining([
+          expect.objectContaining({ hsCode: '8471.30.90.90' }),
+        ]),
+      }),
+    );
+    const rgiCall = vi.mocked(ports.runRgiReasoning!).mock.calls[0]?.[0];
+    expect(rgiCall?.candidates[0]?.hsCode).toBe('8471.30.90.90');
+  });
+
   it('deduplicates identical invoice lines and computes deterministic duties per line CIF', async () => {
     const ports = createBasePorts();
 
