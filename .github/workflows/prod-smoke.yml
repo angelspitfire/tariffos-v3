@@ -15,7 +15,7 @@ jobs:
       contents: read
 
     env:
-      PROD_URL: https://tariffos.app
+      PROD_URL: https://haforis.com
 
     steps:
       - uses: actions/checkout@v6

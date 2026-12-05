@@ -101,7 +101,7 @@ Uso: pnpm admin:users <comando> [opciones]
 Comandos:
   list
       Lista los correos administradores en platform_admins.
-  provision <email> [--name "Nombre"] [--company "TariffOS"] [--role super_admin|ops_billing|support] [--password "..."]
+  provision <email> [--name "Nombre"] [--company "Haforis"] [--role super_admin|ops_billing|support] [--password "..."]
       Crea/actualiza el usuario en Supabase Auth con clave temporal, asigna el plan infinito
       exclusivo "tariffos_internal" sin paso de pago y envía las credenciales por correo.
   grant <email> [--role ${VALID_PLATFORM_ADMIN_ROLES.join('|')}] [--notes "texto"]
@@ -134,11 +134,11 @@ async function main(): Promise<void> {
 
     if (command === 'provision' || command === 'create') {
       const rawEmail = rest[0];
-      if (!rawEmail || rawEmail.startsWith('--')) throw new Error('Debes indicar el correo. Ej: pnpm admin:users provision admin@tariffos.app');
+      if (!rawEmail || rawEmail.startsWith('--')) throw new Error('Debes indicar el correo. Ej: pnpm admin:users provision admin@haforis.com');
       const email = normalizeAdminEmail(rawEmail);
       const role = getFlagValue(rest, '--role') ?? 'super_admin';
       const fullName = getFlagValue(rest, '--name') ?? email.split('@')[0] ?? 'Super Admin';
-      const companyName = getFlagValue(rest, '--company') ?? 'TariffOS';
+      const companyName = getFlagValue(rest, '--company') ?? 'Haforis';
       const explicitPassword = getFlagValue(rest, '--password');
       const temporaryPassword = explicitPassword ?? generateTemporaryAdminPassword();
 

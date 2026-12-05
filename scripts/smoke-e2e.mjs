@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Read-only HTTP Smoke Gate for TariffOS v3 (local dev or production URL).
+ * Read-only HTTP Smoke Gate for Haforis (local dev or production URL).
  *
  * Usage:
  *   pnpm smoke:e2e
- *   pnpm smoke:e2e -- --url https://tariffos.app
- *   node scripts/smoke-e2e.mjs --url https://tariffos.app --strict
+ *   pnpm smoke:e2e -- --url https://haforis.com
+ *   node scripts/smoke-e2e.mjs --url https://haforis.com --strict
  */
 
 const args = process.argv.slice(2);
@@ -18,7 +18,7 @@ const rawBase =
 const baseUrl = rawBase.replace(/\/+$/, '');
 const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
 
-console.log(`TariffOS HTTP Smoke E2E -> ${baseUrl} (strict=${strictMode})\n`);
+console.log(`Haforis HTTP Smoke E2E -> ${baseUrl} (strict=${strictMode})\n`);
 
 let failures = 0;
 let warnings = 0;
@@ -58,7 +58,7 @@ await runCheck('GET / (Landing & B2B pricing)', async () => {
   const res = await fetchTimed('/');
   if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
   const html = await res.text();
-  if (!html.includes('TariffOS')) throw new Error('Missing "TariffOS" text');
+  if (!html.includes('Haforis')) throw new Error('Missing "Haforis" text');
   if (!html.includes('Piloto Operativo')) throw new Error('Missing "Piloto Operativo" plan');
   return { detail: 'HTTP 200, pricing rendered' };
 });
@@ -89,7 +89,7 @@ await runCheck('GET /login (Auth surface)', async () => {
   const res = await fetchTimed('/login');
   if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
   const html = await res.text();
-  if (!html.includes('Inicia sesión en TariffOS')) throw new Error('Missing login heading');
+  if (!html.includes('Inicia sesión en Haforis')) throw new Error('Missing login heading');
   return { detail: 'HTTP 200' };
 });
 

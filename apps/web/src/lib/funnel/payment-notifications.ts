@@ -11,7 +11,7 @@ function parseAdminEmails(): string[] {
 
 export async function notifyPaymentSubmitted(payment: ManualPaymentRecord): Promise<void> {
   const webhookUrl = process.env.BILLING_WEBHOOK_URL || process.env.LEADS_WEBHOOK_URL;
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://tariffos.app').replace(/\/$/, '');
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://haforis.com').replace(/\/$/, '');
   const reviewUrl = `${siteUrl}/admin/billing`;
 
   const tasks: Promise<unknown>[] = [];

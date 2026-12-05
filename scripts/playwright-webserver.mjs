@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Isolated Playwright webserver launcher for TariffOS web app.
+ * Isolated Playwright webserver launcher for Haforis web app.
  * Builds an offline production bundle into `.next-e2e` (protecting `tsconfig.json`)
  * and serves it over `http://localhost:<PLAYWRIGHT_PORT>` via `next start`.
  */

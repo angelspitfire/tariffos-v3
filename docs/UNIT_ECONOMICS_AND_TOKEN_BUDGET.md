@@ -5,7 +5,7 @@
 
 ---
 
-## 1. Presupuesto de Tokens por Clasificación en TariffOS v3
+## 1. Presupuesto de Tokens por Clasificación en Haforis
 
 ### 1.1 Desglose real del pipeline actual (`packages/agent`)
 En [orchestrator.ts](file:///Users/afernandez/projects/tariffos-v3/packages/agent/src/lib/pipeline/orchestrator.ts) y [rgi-llm-adapter.ts](file:///Users/afernandez/projects/tariffos-v3/packages/agent/src/adapters/rgi-llm-adapter.ts):
@@ -53,11 +53,11 @@ $$\text{Costo}_{1000} = (1 - \text{HitRate}_{T0/T1}) \times 1000 \times \left(\f
 
 ---
 
-## 3. Comparativa de Costos: TariffOS v3 vs. Wrapper Chat + RAG Básico (ej. TARS)
+## 3. Comparativa de Costos: Haforis vs. Wrapper Chat + RAG Básico (ej. TARS)
 
-Un competidor construido como **chat conversacional con RAG básico** (como suele operar un producto tipo *TARS Chat* cubriendo 13 países) sufre 5 penalizaciones estructurales de costo que TariffOS evita por arquitectura:
+Un competidor construido como **chat conversacional con RAG básico** (como suele operar un producto tipo *TARS Chat* cubriendo 13 países) sufre 5 penalizaciones estructurales de costo que Haforis evita por arquitectura:
 
-| Factor de costo | Wrapper Chat + RAG Básico (estimado TARS) | TariffOS v3 (Pipeline Multi-Tier) | Diferencia |
+| Factor de costo | Wrapper Chat + RAG Básico (estimado TARS) | Haforis (Pipeline Multi-Tier) | Diferencia |
 | :--- | :--- | :--- | :---: |
 | **Impuesto conversacional (multi-turno)** | Aclarar atributos requiere 2–4 turnos de chat; cada turno re-envía todo el historial + chunks RAG (**12k–30k tokens in** por caso) | HITL merceológico en código puro (**0 tokens**); **1 sola llamada** estructurada (~4k tokens in) | **3× a 7× menos input** |
 | **Redacción de informe / cálculos** | El LLM escribe prosa larga e informes técnico-legales + cálculos de impuestos (**2,000–4,000 tokens out**) | El LLM solo devuelve JSON compacto (~1,000 out); cálculos CIF y PDF se generan en TypeScript (**0 tokens**) | **2× a 4× menos output** |
@@ -67,10 +67,10 @@ Un competidor construido como **chat conversacional con RAG básico** (como suel
 
 ### Impacto directo en una eventual guerra de precios
 - **Costo estimado de TARS para atender su plan Enterprise (1,500 consultas/mes por \$350):** entre **\$45 y \$150 USD/mes por cliente** si usan modelos comerciales con chat multi-turno e informe largo (sin contar el desgaste de trials de 3 requests y planes de \$30).
-- **Costo de TariffOS para atender 1,500 clasificaciones/mes:** **~\$2.50 – \$4.00 USD/mes** en stack recomendado (o ~\$14 con Gemini Flash/Pro).
+- **Costo de Haforis para atender 1,500 clasificaciones/mes:** **~\$2.50 – \$4.00 USD/mes** en stack recomendado (o ~\$14 con Gemini Flash/Pro).
 - **Ventaja estratégica resultante:**
   1. **No necesitas regalar el precio:** mantienes tu piso en **\$300/mes** por ofrecer mucho más valor operativo (lotes, CIF, SKU, PDF firmable).
-  2. **Capacidad de aplastamiento táctico:** si un competidor intenta bajar precios, TariffOS puede **duplicar la cuota incluida** (ej. 2,000–3,000 clasificaciones por \$299/mes a un costo marginal de \$2–\$4) o igualar puntualmente \$250/mes en contratos anuales manteniendo **>97% de margen bruto**, algo financieramente muy doloroso para un wrapper sin optimización.
+  2. **Capacidad de aplastamiento táctico:** si un competidor intenta bajar precios, Haforis puede **duplicar la cuota incluida** (ej. 2,000–3,000 clasificaciones por \$299/mes a un costo marginal de \$2–\$4) o igualar puntualmente \$250/mes en contratos anuales manteniendo **>97% de margen bruto**, algo financieramente muy doloroso para un wrapper sin optimización.
 
 ---
 

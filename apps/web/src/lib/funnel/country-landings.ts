@@ -161,7 +161,7 @@ export function buildLandingMetadata(config: LandingEditionConfig) {
 }
 
 export function buildLandingJsonLd(config: LandingEditionConfig) {
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://tariffos.app').replace(/\/+$/, '');
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://haforis.com').replace(/\/+$/, '');
   return {
     '@context': 'https://schema.org',
     '@graph': [

@@ -1,4 +1,4 @@
-# Plan de Evaluación Empírica: System 1 + System 2 — TariffOS v3
+# Plan de Evaluación Empírica: System 1 + System 2 — Haforis
 
 **Fecha:** 27 de noviembre de 2026  
 **Estado:** Borrador para análisis y validación  
@@ -8,7 +8,7 @@
 
 ## 1. Objetivo
 
-Medir con datos reales de TariffOS v3 la **precisión arancelaria (10 dígitos NCM / Decreto 4.944)**, **estabilidad de JSON**, **latencia** y **costo efectivo por clasificación** de nuestra arquitectura **System 1 + System 2**, antes de fijar el stack definitivo de producción.
+Medir con datos reales de Haforis la **precisión arancelaria (10 dígitos NCM / Decreto 4.944)**, **estabilidad de JSON**, **latencia** y **costo efectivo por clasificación** de nuestra arquitectura **System 1 + System 2**, antes de fijar el stack definitivo de producción.
 
 Las preguntas clave que este eval debe responder:
 1. **System 1 (`DecisionProvider`):** ¿Qué tan bien rinden `typesafe-jev` vs. `Google Decisions API` (`gemini-decision-1`) tanto en el pre-gate (`runCompliancePreGate`) como en un eventual routing `standard` vs. `deepMode`?

@@ -158,7 +158,7 @@ export type PlatformAdminRecord = z.infer<typeof PlatformAdminRecordSchema>;
 export const CreatePlatformAdminInputSchema = z.object({
   email: z.string().trim().email(),
   fullName: z.string().trim().min(2).max(120),
-  companyName: z.string().trim().min(2).max(120).default('TariffOS'),
+  companyName: z.string().trim().min(2).max(120).default('Haforis'),
   role: PlatformAdminAccountRoleSchema.default('super_admin'),
   password: z.string().min(8).max(72).optional(),
 });

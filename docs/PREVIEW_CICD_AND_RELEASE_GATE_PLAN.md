@@ -1,4 +1,4 @@
-# Plan de CI/CD con Ambiente Preview y Compuertas de Release — TariffOS v3
+# Plan de CI/CD con Ambiente Preview y Compuertas de Release — Haforis
 
 **Fecha:** 27 de noviembre de 2026  
 **Estado:** Listo para ejecutar  
@@ -12,7 +12,7 @@ Pasar del esquema actual (push directo a `main` con validación manual) a un **p
 1. Se valide estática y funcionalmente en **GitHub Actions** al abrir un Pull Request.
 2. Se despliegue automáticamente en un **Ambiente Preview real de Vercel** (que gracias a [vercel.ts](file:///Users/afernandez/projects/tariffos-v3/vercel.ts) levanta **tanto `web` como `eve` en el mismo dominio Preview**).
 3. Ejecute automáticamente las **pruebas de subida en Preview** (HTTP smoke + Playwright UI + 1 smoke vivo de Eve + aislamiento multi-tenant) **antes** de permitir el merge a `main` (Producción).
-4. Ejecute un **Smoke Read-Only Post-Deploy** sobre `https://tariffos.app` tras promover a producción.
+4. Ejecute un **Smoke Read-Only Post-Deploy** sobre `https://haforis.com` tras promover a producción.
 
 ---
 
@@ -26,7 +26,7 @@ flowchart LR
   C --> D
   D --> E["Revisión rápida opcional\n(Humano / Agente IA en URL Preview)"]
   E --> F["Merge a main\nDeploy Producción"]
-  F --> G["Gate 3: Prod Smoke\nRead-Only sobre tariffos.app\n(<30s + rollback si falla)"]
+  F --> G["Gate 3: Prod Smoke\nRead-Only sobre haforis.com\n(<30s + rollback si falla)"]
 ```
 
 ---
@@ -72,17 +72,17 @@ Se dispara automáticamente cuando Vercel notifica `deployment_status` con `stat
 | **2.5 Teardown Garantizado (`if: always()`)** | Ejecuta el script de limpieza E2E borrando `DecisionArtifact`, sesiones, membresías, tenant `@tariffos.internal` y usuarios efímeros de Supabase Auth aunque haya fallado algún paso previo. | ~3s · \$0 |
 
 > [!IMPORTANT]
-> **Branch Protection en GitHub (`main`):** configurar `main` para exigir que pasen **Compuerta 1 (`verify`)** y **Compuerta 2 (`preview-e2e`)** antes de habilitar el botón *Squash and merge*. Así ningún commit roto llega a `https://tariffos.app`.
+> **Branch Protection en GitHub (`main`):** configurar `main` para exigir que pasen **Compuerta 1 (`verify`)** y **Compuerta 2 (`preview-e2e`)** antes de habilitar el botón *Squash and merge*. Así ningún commit roto llega a `https://haforis.com`.
 
 ---
 
 ### Compuerta 3 — Post-Deploy en Producción (`.github/workflows/prod-smoke.yml`)
-Se dispara cuando Vercel termina el deploy de `Production` (`https://tariffos.app`).  
+Se dispara cuando Vercel termina el deploy de `Production` (`https://haforis.com`).  
 **Regla absoluta en Producción: 100% Read-Only (cero creación/borrado de usuarios ni escrituras en BD).**
 
-1. **Smoke HTTP estricto:** `node scripts/smoke-e2e.mjs --url https://tariffos.app --strict` (con soporte de header bypass si aplica o directo sobre dominio público).
+1. **Smoke HTTP estricto:** `node scripts/smoke-e2e.mjs --url https://haforis.com --strict` (con soporte de header bypass si aplica o directo sobre dominio público).
 2. **Playwright Headless Read-Only (`prod-readonly.spec.ts`):**
-   - Abre `https://tariffos.app/` y `https://tariffos.app/login` en Desktop y Mobile.
+   - Abre `https://haforis.com/` y `https://haforis.com/login` en Desktop y Mobile.
    - Verifica `0 console.error`, `0 pageerror`, fuentes cargadas (`200`), CSS compilado (`200`), `PlanRecommender` interactivo y redirección limpia de `/app` → `/login`.
 3. **Alerta + Rollback rápido:**
    - Si cualquier check falla en producción, el workflow marca fallo crítico (notificación GitHub/Slack/email) e imprime el comando inmediato `pnpm dlx vercel rollback --yes` para revertir al deployment previo en segundos.

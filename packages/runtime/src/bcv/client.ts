@@ -28,7 +28,7 @@ async function fetchFromPrimaryBcv(
 ): Promise<BcvRateQuote[]> {
   const res = await fetchImpl(primaryUrl, {
     method: 'GET',
-    headers: { 'User-Agent': 'TariffOS/1.0 (+https://tariffos.app)' },
+    headers: { 'User-Agent': 'Haforis/1.0 (+https://haforis.com)' },
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     cache: 'no-store',
   });

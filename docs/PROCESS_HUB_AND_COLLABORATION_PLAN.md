@@ -1,4 +1,4 @@
-# Plan de Centro de Procesos, Auto-Triage con System 1 (Jev) y Colaboración Multi-Rol — TariffOS v3
+# Plan de Centro de Procesos, Auto-Triage con System 1 (Jev) y Colaboración Multi-Rol — Haforis
 
 **Fecha:** 28 de noviembre de 2026  
 **Estado:** Listo para ejecutar (Fase A prioritaria; Fase B preparada desde el modelo de datos)  

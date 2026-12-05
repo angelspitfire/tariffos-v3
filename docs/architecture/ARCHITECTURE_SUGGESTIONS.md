@@ -1,4 +1,4 @@
-# TariffOS v3 — Sugerencias de Arquitectura (Archivo Vivo)
+# Haforis — Sugerencias de Arquitectura (Archivo Vivo)
 
 - **Última actualización:** 2026-11-29 (verificado contra código en `@tariffos/database` y `@tariffos/agent`)
 - **Documentos relacionados:** [STACK_AND_ARCHITECTURE.md](./STACK_AND_ARCHITECTURE.md) · [PRODUCT_EXPANSION_AND_AGENT_STRATEGY.md](./PRODUCT_EXPANSION_AND_AGENT_STRATEGY.md)
