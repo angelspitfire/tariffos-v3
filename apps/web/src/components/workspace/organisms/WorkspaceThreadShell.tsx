@@ -117,7 +117,7 @@ export function WorkspaceThreadShell({
           ) : null}
         </AnimatePresence>
 
-        <ThreadPrimitive.Viewport className="flex min-w-0 flex-1 flex-col gap-7 overflow-x-hidden overflow-y-auto [scrollbar-gutter:stable] px-4 pt-6 pb-10 sm:px-6">
+        <ThreadPrimitive.Viewport className="flex min-w-0 flex-1 flex-col gap-7 overflow-x-hidden overflow-y-auto [contain:layout_style] [scrollbar-gutter:stable] px-4 pt-6 pb-10 sm:px-6">
           {!hasExternalMessages ? (
             <AuiIf condition={(s) => s.thread.isEmpty}>
               <WorkspaceEmptyState

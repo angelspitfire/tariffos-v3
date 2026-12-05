@@ -1,6 +1,6 @@
 'use client';
 
-import { memo, type CSSProperties } from 'react';
+import { memo, useCallback, useMemo, type CSSProperties } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import type { WorkspaceAttachment, WorkspaceMessage } from '@/lib/workspace/types';
 import { useCanvasActions } from '../context/CanvasActionsContext';
@@ -42,20 +42,82 @@ function WorkspaceAnalyticsMain() {
   );
 }
 
+const ThreadSlotItem = memo(function ThreadSlotItem({
+  slotKey, isActive, eveSessionId, persistedMessages, banner, emptyQueue,
+}: {
+  slotKey: string;
+  isActive: boolean;
+  eveSessionId: string | null;
+  persistedMessages: readonly WorkspaceMessage[];
+  banner: ReturnType<typeof BatchProgressBanner> | null;
+  emptyQueue: Parameters<typeof EveThreadSurface>[0]['emptyQueue'];
+}) {
+  const s = useWorkspaceSession();
+  const handleSessionId = useCallback((sid: string) => s.onSessionIdDiscovered(slotKey, sid), [s, slotKey]);
+  const handleSync = useCallback(
+    (msgs: WorkspaceMessage[], latestId: string | null) => s.onSyncChatMessages(slotKey, msgs, latestId),
+    [s, slotKey],
+  );
+  const handleStatus = useCallback(
+    (report: Parameters<typeof s.onRuntimeStatus>[1]) => s.onRuntimeStatus(slotKey, report),
+    [s, slotKey],
+  );
+  const handleErrorToast = useCallback((msg: string) => s.onToast(msg, 'warning'), [s]);
+
+  return (
+    <div
+      data-active-thread-slot={isActive ? 'true' : undefined}
+      aria-hidden={isActive ? undefined : true}
+      className={isActive ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}
+    >
+      <EveThreadSurface
+        eveSessionId={eveSessionId} jurisdictionId={s.jurisdiction.id} countryCode={s.jurisdiction.countryCode}
+        approvalWorkflowMode={s.profile.approvalWorkflowMode} defaultIncoterm={s.profile.defaultIncoterm}
+        deepMode={s.profile.detailLevel === 'exhaustive'} persistedMessages={persistedMessages}
+        skuPrecedents={s.skuPrecedents} pendingAttachments={isActive ? s.pendingAttachments : EMPTY_ATTACHMENTS}
+        profile={s.profile} inlineActions={s.inlineActions} readOnlyReason={s.readOnlyReason}
+        batchBanner={isActive ? banner : null} emptyQueue={isActive ? emptyQueue : undefined}
+        onAddFiles={s.onAddFiles} onRemoveAttachment={s.onRemoveAttachment}
+        onConsumeAttachments={isActive ? s.onConsumeAttachments : NOOP_CONSUME}
+        onRunSample={s.onRunSample} onRunBatchSample={s.onRunBatchSample} onUpdateProfile={s.onUpdateProfile}
+        onSessionIdDiscovered={handleSessionId}
+        onSyncMessages={handleSync}
+        onRuntimeStatus={handleStatus}
+        onRegisterSend={isActive ? s.onRegisterAgentSend : NOOP_REGISTER_SEND}
+        onErrorToast={handleErrorToast}
+      />
+    </div>
+  );
+});
+
 function WorkspaceSplitChatColumn() {
   const s = useWorkspaceSession();
   const c = useCanvasActions();
   const chatStyle = c.showCanvas && !c.canvasFullscreen ? ({ '--chat-w': `${c.chatWidthPct}%` } as CSSProperties) : undefined;
-  const banner = s.showInlineBatchBanner && s.batchBanner ? (
-    <BatchProgressBanner
-      fileName={s.batchBanner.fileName} totalItems={s.batchBanner.totalItems}
-      connectionStatus={s.batchBanner.connectionStatus} progress={s.batchBanner.progress}
-      onDismiss={s.onDismissBatchBanner}
-    />
-  ) : null;
-  const emptyQueue = s.showDemoFallback
-    ? undefined
-    : { threads: s.visibleThreads, agencyRole: s.agencyRole, currentUserId: s.team.currentUser?.userId, onSelectThread: s.onSelectThread, onOpenProcessHub: () => s.setAnalyticsOpen(true) };
+  const banner = useMemo(
+    () =>
+      s.showInlineBatchBanner && s.batchBanner ? (
+        <BatchProgressBanner
+          fileName={s.batchBanner.fileName} totalItems={s.batchBanner.totalItems}
+          connectionStatus={s.batchBanner.connectionStatus} progress={s.batchBanner.progress}
+          onDismiss={s.onDismissBatchBanner}
+        />
+      ) : null,
+    [s.showInlineBatchBanner, s.batchBanner, s.onDismissBatchBanner],
+  );
+  const emptyQueue = useMemo(
+    () =>
+      s.showDemoFallback
+        ? undefined
+        : {
+            threads: s.visibleThreads,
+            agencyRole: s.agencyRole,
+            currentUserId: s.team.currentUser?.userId,
+            onSelectThread: s.onSelectThread,
+            onOpenProcessHub: () => s.setAnalyticsOpen(true),
+          },
+    [s.showDemoFallback, s.visibleThreads, s.agencyRole, s.team.currentUser?.userId, s.onSelectThread, s.setAnalyticsOpen],
+  );
 
   return (
     <div style={chatStyle} className={resolveChatColumnClass(c.showCanvas, c.canvasFullscreen, c.mobilePane)}>
@@ -74,29 +136,15 @@ function WorkspaceSplitChatColumn() {
         const persistedMessages = isActive && s.showDemoFallback ? s.demoThread.messages : (thread?.messages ?? EMPTY_MESSAGES);
         const eveSessionId = isActive && s.showDemoFallback ? null : (thread?.eveSessionId ?? slot.eveSessionId ?? null);
         return (
-          <div
+          <ThreadSlotItem
             key={slot.slotKey}
-            data-active-thread-slot={isActive ? 'true' : undefined}
-            aria-hidden={isActive ? undefined : true}
-            className={isActive ? 'flex min-h-0 flex-1 flex-col' : 'hidden'}
-          >
-            <EveThreadSurface
-              eveSessionId={eveSessionId} jurisdictionId={s.jurisdiction.id} countryCode={s.jurisdiction.countryCode}
-              approvalWorkflowMode={s.profile.approvalWorkflowMode} defaultIncoterm={s.profile.defaultIncoterm}
-              deepMode={s.profile.detailLevel === 'exhaustive'} persistedMessages={persistedMessages}
-              skuPrecedents={s.skuPrecedents} pendingAttachments={isActive ? s.pendingAttachments : EMPTY_ATTACHMENTS}
-              profile={s.profile} inlineActions={s.inlineActions} readOnlyReason={s.readOnlyReason}
-              batchBanner={isActive ? banner : null} emptyQueue={isActive ? emptyQueue : undefined}
-              onAddFiles={s.onAddFiles} onRemoveAttachment={s.onRemoveAttachment}
-              onConsumeAttachments={isActive ? s.onConsumeAttachments : NOOP_CONSUME}
-              onRunSample={s.onRunSample} onRunBatchSample={s.onRunBatchSample} onUpdateProfile={s.onUpdateProfile}
-              onSessionIdDiscovered={(sid) => s.onSessionIdDiscovered(slot.slotKey, sid)}
-              onSyncMessages={(msgs, latestId) => s.onSyncChatMessages(slot.slotKey, msgs, latestId)}
-              onRuntimeStatus={(report) => s.onRuntimeStatus(slot.slotKey, report)}
-              onRegisterSend={isActive ? s.onRegisterAgentSend : NOOP_REGISTER_SEND}
-              onErrorToast={(msg) => s.onToast(msg, 'warning')}
-            />
-          </div>
+            slotKey={slot.slotKey}
+            isActive={isActive}
+            eveSessionId={eveSessionId}
+            persistedMessages={persistedMessages}
+            banner={banner}
+            emptyQueue={emptyQueue}
+          />
         );
       })}
     </div>
@@ -113,9 +161,9 @@ function WorkspaceSplitCanvasColumn() {
       key="workspace-canvas-column"
       initial={reduceMotion ? false : { opacity: 0, x: 24 }}
       animate={{ opacity: 1, x: 0 }}
-      exit={reduceMotion ? undefined : { opacity: 0, x: 24 }}
-      transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
-      className={`flex min-h-0 min-w-0 flex-1 ${mobileVisible ? 'flex' : 'hidden lg:flex'}`}
+      exit={reduceMotion ? undefined : { opacity: 0, x: 20 }}
+      transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
+      className={`flex min-h-0 min-w-0 flex-1 will-change-[transform,opacity] ${mobileVisible ? 'flex' : 'hidden lg:flex'}`}
     >
       {!c.canvasFullscreen ? (
         <div
