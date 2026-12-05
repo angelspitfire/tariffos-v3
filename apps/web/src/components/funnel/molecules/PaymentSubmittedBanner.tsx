@@ -37,6 +37,7 @@ export function PaymentSubmittedBanner({ payment }: PaymentSubmittedBannerProps)
         <FunnelBadge variant="warning">Pendiente de verificación</FunnelBadge>
         <Link
           href="/app"
+          prefetch={false}
           className="px-3 py-1.5 rounded-lg bg-ink-primary text-ink-on-inverted text-xs font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
         >
           Ir al workspace
