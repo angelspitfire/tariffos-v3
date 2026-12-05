@@ -36,7 +36,7 @@ export function LandingLeadCaptureSection({
     'Hola, quiero agendar una demo o activar Haforis Venezuela.',
   );
   const submitLabel = form.submitting
-    ? 'Enviando...'
+    ? 'Enviando…'
     : form.showEnterpriseFields && !form.values.intents.includes('demo')
       ? 'Solicitar cotización Enterprise'
       : 'Solicitar contacto';

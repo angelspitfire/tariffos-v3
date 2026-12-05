@@ -8,7 +8,6 @@ import {
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 import { BrandMark } from '../atoms/BrandMark';
 import { BrandSealIcon } from '../atoms/BrandSealIcon';
-import { SectionReveal } from '../atoms/SectionReveal';
 import { CountryEditionSwitcher } from '../molecules/CountryEditionSwitcher';
 
 export function LandingFaqFooter({
@@ -25,30 +24,28 @@ export function LandingFaqFooter({
 
   return (
     <>
-      <SectionReveal variant="glide">
-        <section id="faq" className="py-[var(--section-gap)] border-t border-border-hairline bg-surface-app">
-          <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 space-y-12">
-            <div className="text-center max-w-2xl mx-auto">
-              <h2 className="haforis-section-title text-ink-primary [text-wrap:balance] mx-auto">
-                Todo lo que necesitas saber antes de activar
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 border-t border-border-hairline">
-              {faqItems.map((item) => (
-                <div key={item.q} className="py-6 border-b border-border-hairline space-y-2">
-                  <h3 className="text-lg font-semibold text-ink-primary leading-snug">
-                    {item.q}
-                  </h3>
-                  <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-[68ch]">
-                    {item.a}
-                  </p>
-                </div>
-              ))}
-            </div>
+      <section id="faq" className="py-[var(--section-gap)] border-t border-border-hairline bg-surface-app">
+        <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-5 lg:px-8 xl:px-10 space-y-12">
+          <div className="text-center max-w-2xl mx-auto">
+            <h2 className="haforis-section-title text-ink-primary [text-wrap:balance] mx-auto">
+              Todo lo que necesitas saber antes de activar
+            </h2>
           </div>
-        </section>
-      </SectionReveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 border-t border-border-hairline">
+            {faqItems.map((item) => (
+              <div key={item.q} className="py-6 border-b border-border-hairline space-y-2">
+                <h3 className="text-lg font-semibold text-ink-primary leading-snug">
+                  {item.q}
+                </h3>
+                <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-[68ch]">
+                  {item.a}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {beforeFooter}
 

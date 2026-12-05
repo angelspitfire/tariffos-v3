@@ -31,16 +31,13 @@ export function HeroQuickTryBar({ onSelectSample, onFocusInput }: HeroQuickTryBa
               {primarySample.merchandise}
             </span>
           </button>
-          <a
-            href="#demo"
-            onClick={(e) => {
-              e.preventDefault();
-              onSelectSample(primarySample);
-            }}
-            className="shrink-0 rounded-full bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-ink hover:bg-accent-brand hover:text-ink-on-accent transition-colors whitespace-nowrap"
+          <button
+            type="button"
+            onClick={() => onSelectSample(primarySample)}
+            className="shrink-0 rounded-full bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-ink hover:bg-accent-brand hover:text-ink-on-accent transition-colors whitespace-nowrap cursor-pointer"
           >
             Ver dictamen en vivo
-          </a>
+          </button>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 pt-2.5 px-1 text-xs text-ink-muted">

@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 import { FileDown, ShieldCheck } from 'lucide-react';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { GLOBAL_LANDING_CONFIG, type LandingEditionConfig } from '@/lib/funnel/country-landings';
-import { readMockSession, savePendingQuery } from '@/lib/funnel/funnel-storage';
+import { savePendingQuery } from '@/lib/funnel/funnel-storage';
 import type { HeroSampleCase } from '@/lib/funnel/hero-samples';
-import { useHasMockSession } from '@/lib/funnel/use-funnel-storage';
+import { useHasActiveSession } from '@/lib/funnel/use-funnel-storage';
 import { HeroOrbitalParticles } from '../atoms/HeroOrbitalParticles';
 import { HeroQuickTryBar } from '../molecules/HeroQuickTryBar';
 import { LandingHeroPreview } from '../molecules/LandingHeroPreview';
@@ -28,7 +28,7 @@ export function LandingHero({
   const heroStageRef = useRef<HTMLElement | null>(null);
   const heroStickyRef = useRef<HTMLDivElement | null>(null);
   const [heroPrompt, setHeroPrompt] = useState('');
-  const hasClientSession = useHasMockSession();
+  const hasClientSession = useHasActiveSession();
 
   const isAuthenticated =
     requiresAuth !== undefined ? !requiresAuth : Boolean(hasSession ?? hasClientSession);
@@ -38,7 +38,7 @@ export function LandingHero({
     const needsAuth =
       requiresAuth !== undefined
         ? requiresAuth
-        : isCloudModeEnabled() && !(hasSession ?? Boolean(readMockSession()));
+        : isCloudModeEnabled() && !(hasSession ?? hasClientSession);
     router.push(needsAuth ? config.onboardingHref : '/app');
   };
 
@@ -147,7 +147,6 @@ export function LandingHero({
           </div>
 
           <div
-            aria-live="polite"
             className="pointer-events-none absolute bottom-8 sm:bottom-12 left-1/2 -translate-x-1/2 z-10 transition-opacity duration-300 w-max max-w-[calc(100vw-32px)] opacity-0 group-data-[hero-chip=true]/hero:opacity-100"
           >
             <span className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-panel/95 backdrop-blur-md px-4 py-1.5 text-xs sm:text-sm text-ink-secondary shadow-sm">

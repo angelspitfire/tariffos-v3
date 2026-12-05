@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Moon, Sun } from 'lucide-react';
-import { useHasMockSession } from '@/lib/funnel/use-funnel-storage';
+import { useHasActiveSession } from '@/lib/funnel/use-funnel-storage';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 import { BrandMark } from '../atoms/BrandMark';
 import { CountryEditionSwitcher } from '../molecules/CountryEditionSwitcher';
@@ -26,9 +26,10 @@ export function PublicMarketingShell({
   const showSwitcher = showCountrySwitcher ?? isCountrySwitcherEnabled();
   const [isDark, setIsDark] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const hasSession = useHasMockSession();
+  const hasSession = useHasActiveSession();
 
   useEffect(() => {
+    setIsDark(document.documentElement.classList.contains('dark'));
     const onScroll = () => setIsScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -80,6 +81,7 @@ export function PublicMarketingShell({
             {hasSession ? (
               <Link
                 href="/app"
+                prefetch={false}
                 className="px-4 min-h-[44px] inline-flex items-center gap-1.5 rounded-full text-sm font-medium border border-border-strong bg-surface-panel hover:bg-surface-hover text-ink-primary transition-colors whitespace-nowrap"
               >
                 <span>Ir al workspace</span>
