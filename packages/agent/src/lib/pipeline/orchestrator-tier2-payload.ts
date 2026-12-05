@@ -1,4 +1,9 @@
-import { formatHsCode, type ClassificationLinePayload } from '@tariffos/shared-types';
+import {
+  formatHsCode,
+  type A2UIPermitItem,
+  type ClassificationLinePayload,
+  type FiscalOptimizationProposal,
+} from '@tariffos/shared-types';
 import { calculateDeterministicDuties } from './duties.js';
 import { buildMerceologicalSheet } from './merceological-hitl.js';
 import {
@@ -19,8 +24,11 @@ export function buildTier2Payload(params: {
   rgiCandidates: TariffCandidateRecord[];
   countryCode: string;
   webContext?: string;
+  ntmRequirements?: A2UIPermitItem[];
+  fiscalProposals?: FiscalOptimizationProposal[];
 }): ClassificationLinePayload {
-  const { item, rgi, verified, audit, rgiCandidates, countryCode, webContext } = params;
+  const { item, rgi, verified, audit, rgiCandidates, countryCode, webContext, ntmRequirements, fiscalProposals } =
+    params;
   const fallbackRecord = verified ?? {
     hsCode: rgi.hsCode,
     description: 'Unverified HS code — manual tariff check required',
@@ -71,5 +79,7 @@ export function buildTier2Payload(params: {
       webSearchTriggered: Boolean(webContext),
     }),
     ...(rgi.tokenUsage ? { tokenUsage: rgi.tokenUsage } : {}),
+    ...(ntmRequirements?.length ? { ntmRequirements } : {}),
+    ...(fiscalProposals?.length ? { fiscalProposals } : {}),
   };
 }

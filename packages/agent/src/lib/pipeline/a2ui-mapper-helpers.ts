@@ -40,6 +40,9 @@ export interface MapPayloadToA2UIOptions {
 }
 
 export function extractPermitsFromFlags(payload: ClassificationLinePayload): A2UIPermitItem[] {
+  if (payload.ntmRequirements && payload.ntmRequirements.length > 0) {
+    return payload.ntmRequirements;
+  }
   return payload.flags.flatMap((flag) => {
     const match = flag.title.match(/OGA Permit:\s*(.+)/i);
     if (!match?.[1]) return [];
@@ -149,7 +152,15 @@ export function buildDossierComponent(
     rgiSteps: payload.rgiSteps.map((s) => ({ rule: s.rule, note: s.note, items: s.items, application: s.items.join(' · ') || s.note, conclusion: s.conclusion })),
     legalNotes: options.legalNotes ?? payload.rgiSteps.map((s) => s.note).filter(Boolean),
     technicalSpecs: options.technicalSpecs ?? [],
-    permits: permits.map((p) => ({ code: p.code, name: p.name, organism: p.organism })),
+    permits: permits.map((p) => ({
+      code: p.code,
+      name: p.name,
+      organism: p.organism,
+      mandatory: p.mandatory,
+      ...(p.applicability ? { applicability: p.applicability } : {}),
+      ...(p.rationale ? { rationale: p.rationale } : {}),
+      ...(p.preShipmentAction ? { preShipmentAction: p.preShipmentAction } : {}),
+    })),
     ...(payload.rejected.length > 0
       ? { rejectedAlternatives: payload.rejected.map((r) => ({ hsCode: formatHsCode(r.code), reason: r.reason, rule: r.rule })) }
       : {}),
@@ -159,6 +170,7 @@ export function buildDossierComponent(
     ...(options.merceologicalSheet ? { merceologicalSheet: options.merceologicalSheet } : {}),
     ...(options.agentReviewTrigger ? { agentReviewTrigger: options.agentReviewTrigger } : {}),
     ...(isBlocked ? { reviewStatus: 'in_review' as const } : {}),
+    ...(payload.fiscalProposals?.length ? { fiscalProposals: payload.fiscalProposals } : {}),
     verifiedAgainstOfficial: payload.verifiedAgainstDb,
   };
 }

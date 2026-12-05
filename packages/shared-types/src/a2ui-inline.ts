@@ -66,11 +66,22 @@ export const A2UIQuestionnaireComponentSchema = z.object({
   fields: z.array(A2UIQuestionnaireFieldSchema),
 });
 
+export const NtmApplicabilitySchema = z.enum([
+  'prohibited',
+  'mandatory',
+  'conditional_applies',
+  'conditional_exempt',
+  'verify_with_broker',
+]);
+
 export const A2UIPermitItemSchema = z.object({
   code: z.string(),
   name: z.string(),
   organism: z.string(),
   mandatory: z.boolean(),
+  applicability: NtmApplicabilitySchema.optional(),
+  rationale: z.string().optional(),
+  preShipmentAction: z.string().optional(),
 });
 
 export const A2UILegalNoticeComponentSchema = z.object({
@@ -123,6 +134,7 @@ export type A2UIDisambiguationOption = z.infer<typeof A2UIDisambiguationOptionSc
 export type A2UIDisambiguationComponent = z.infer<typeof A2UIDisambiguationComponentSchema>;
 export type A2UIQuestionnaireField = z.infer<typeof A2UIQuestionnaireFieldSchema>;
 export type A2UIQuestionnaireComponent = z.infer<typeof A2UIQuestionnaireComponentSchema>;
+export type NtmApplicability = z.infer<typeof NtmApplicabilitySchema>;
 export type A2UIPermitItem = z.infer<typeof A2UIPermitItemSchema>;
 export type A2UILegalNoticeComponent = z.infer<typeof A2UILegalNoticeComponentSchema>;
 export type A2UIDocumentSummaryComponent = z.infer<typeof A2UIDocumentSummaryComponentSchema>;

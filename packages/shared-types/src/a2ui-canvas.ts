@@ -8,7 +8,9 @@ import {
   A2UIClassificationFlagSchema,
   A2UIRejectedAlternativeSchema,
   A2UIRgiPathStepSchema,
+  FiscalOptimizationProposalSchema,
 } from './a2ui-shared.js';
+import { NtmApplicabilitySchema } from './a2ui-inline.js';
 
 export const IncotermCodeSchema = z.enum(['EXW', 'FOB', 'CFR', 'CIF', 'DDP']);
 
@@ -120,7 +122,17 @@ export const A2UIDossierComponentSchema = z.object({
   rgiSteps: z.array(A2UIRgiPathStepSchema),
   legalNotes: z.array(z.string()),
   technicalSpecs: z.array(z.object({ key: z.string(), value: z.string() })),
-  permits: z.array(z.object({ code: z.string(), name: z.string(), organism: z.string() })),
+  permits: z.array(
+    z.object({
+      code: z.string(),
+      name: z.string(),
+      organism: z.string(),
+      mandatory: z.boolean().optional(),
+      applicability: NtmApplicabilitySchema.optional(),
+      rationale: z.string().optional(),
+      preShipmentAction: z.string().optional(),
+    }),
+  ),
   rejectedAlternatives: z.array(A2UIRejectedAlternativeSchema).optional(),
   flags: z.array(A2UIClassificationFlagSchema).optional(),
   unresolved: z.array(z.string()).optional(),
@@ -131,6 +143,7 @@ export const A2UIDossierComponentSchema = z.object({
   agentReviewTrigger: AgentReviewTriggerSchema.optional(),
   approvalMeta: DossierApprovalMetaSchema.optional(),
   verifiedAgainstOfficial: z.boolean().optional(),
+  fiscalProposals: z.array(FiscalOptimizationProposalSchema).optional(),
 });
 
 export const A2UICanvasComponentSchema = z.discriminatedUnion('type', [

@@ -17,6 +17,8 @@ import {
   shouldBypassMerceologyLlm,
   shouldSkipQueryRewrite,
 } from './jev-routing.js';
+import { evaluateFiscalProposals } from './fiscal-advisor.js';
+import { evaluateNtmRequirements } from './ntm-engine.js';
 import { runItemPreTriage } from './pre-gate.js';
 import { auditTariffAgainstOfficialSchedule } from './tariff-validator.js';
 import {
@@ -141,6 +143,36 @@ async function classifyUniqueItem(
     options: effectiveOptions,
   });
 
+  const [ntmRequirements, fiscalProposals] = await Promise.all([
+    evaluateNtmRequirements({
+      hsCode: verified?.hsCode ?? rgi.hsCode,
+      productDescription: item.description,
+      originCountry: item.originCountry,
+      countryCode: options.countryCode,
+      rawPermits: verified?.permits ?? [],
+      legalRegimeNote: verified?.legalRegime,
+      prohibited: verified?.prohibited,
+      ogaHint: preGate.likelyOgaDomain
+        ? { domain: preGate.likelyOgaDomain, confidence: preGate.ogaConfidence }
+        : undefined,
+      disambiguate: ports.evaluateNtmPermits,
+    }),
+    verified
+      ? evaluateFiscalProposals({
+          hsCode: verified.hsCode,
+          productDescription: item.description,
+          originCountry: item.originCountry,
+          countryCode: options.countryCode,
+          adValoremRate: verified.adValoremRate,
+          ivaRate: verified.ivaRate,
+          isBK: verified.isBK,
+          isBIT: verified.isBIT,
+          activeExemption: verified.activeExemption,
+          advise: ports.adviseFiscal,
+        })
+      : Promise.resolve([]),
+  ]);
+
   return decoratePayload(
     buildTier2Payload({
       item,
@@ -150,6 +182,8 @@ async function classifyUniqueItem(
       rgiCandidates,
       countryCode: options.countryCode,
       webContext,
+      ntmRequirements,
+      fiscalProposals,
     }),
   );
 }
