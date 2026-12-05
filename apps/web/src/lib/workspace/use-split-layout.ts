@@ -2,6 +2,12 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { UserProfileSettings } from '@tariffos/shared-types';
+import {
+  getSystemPrefersDark,
+  resolveThemeIsDark,
+  subscribeSystemPrefersDark,
+  writeStoredThemePreference,
+} from '@/lib/theme-storage';
 
 const MIN_CHAT_PCT = 26;
 const MAX_CHAT_PCT = 68;
@@ -102,25 +108,34 @@ export function useWorkspaceShellLayout(params: {
     [sidebarContextKey, defaultSidebarOpen],
   );
 
+  const systemDark = useSyncExternalStore(
+    subscribeSystemPrefersDark,
+    getSystemPrefersDark,
+    () => false,
+  );
   const [themeOverride, setThemeOverride] = useState<{
     base: UserProfileSettings['themePreference'];
     dark: boolean;
   } | null>(null);
+  const resolvedDark = resolveThemeIsDark(params.themePreference, systemDark);
   const isDark =
     themeOverride?.base === params.themePreference
       ? themeOverride.dark
-      : params.themePreference === 'dark';
+      : resolvedDark;
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
-  }, [isDark]);
+    writeStoredThemePreference(params.themePreference);
+  }, [isDark, params.themePreference]);
 
   const handleToggleTheme = () => {
     const nextDark = !isDark;
+    const nextPref = nextDark ? 'dark' : 'light';
     const apply = () => {
       setThemeOverride({ base: params.themePreference, dark: nextDark });
       document.documentElement.classList.toggle('dark', nextDark);
-      params.onSaveTheme(nextDark ? 'dark' : 'light');
+      writeStoredThemePreference(nextPref);
+      params.onSaveTheme(nextPref);
     };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

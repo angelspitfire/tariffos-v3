@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from 'next';
 import { DM_Sans, Inter, JetBrains_Mono } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { MotionProvider } from '@/components/shared/MotionProvider';
+import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/theme-storage';
 
 import './globals.css';
 
@@ -51,7 +52,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   const isVercelRuntime = process.env.VERCEL === '1';
 
   return (
-    <html lang="es" className={`${dmSans.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
+    <html lang="es" suppressHydrationWarning className={`${dmSans.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
+      </head>
       <body className="bg-surface-app font-sans text-ink-primary antialiased">
         <a
           href="#workspace-main"

@@ -60,3 +60,42 @@ describe('useWorkspaceShellLayout default split width', () => {
     expect(result.current.chatWidthPct).toBe(40);
   });
 });
+
+describe('useWorkspaceShellLayout theme resolution', () => {
+  it('resolves system themePreference from prefers-color-scheme and reacts to OS changes', () => {
+    let matches = true;
+    const listeners = new Set<() => void>();
+    const matchMediaMock = vi.fn().mockImplementation((query: string) => ({
+      matches: query === '(prefers-color-scheme: dark)' ? matches : false,
+      media: query,
+      addEventListener: (_event: string, cb: () => void) => listeners.add(cb),
+      removeEventListener: (_event: string, cb: () => void) => listeners.delete(cb),
+    }));
+    vi.stubGlobal('matchMedia', matchMediaMock);
+
+    try {
+      const onSaveTheme = vi.fn();
+      const { result } = renderHook(() =>
+        useWorkspaceShellLayout({
+          activeThreadId: 't-1',
+          hasCanvas: false,
+          themePreference: 'system',
+          onSaveTheme,
+        }),
+      );
+
+      expect(result.current.isDark).toBe(true);
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+      act(() => {
+        matches = false;
+        listeners.forEach((cb) => cb());
+      });
+
+      expect(result.current.isDark).toBe(false);
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

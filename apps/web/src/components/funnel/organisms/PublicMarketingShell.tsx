@@ -6,6 +6,12 @@ import Link from 'next/link';
 import { ArrowRight, Moon, Sun } from 'lucide-react';
 import { useHasActiveSession } from '@/lib/funnel/use-funnel-storage';
 import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
+import {
+  getSystemPrefersDark,
+  readStoredThemePreference,
+  resolveThemeIsDark,
+  writeStoredThemePreference,
+} from '@/lib/theme-storage';
 import { BrandMark } from '../atoms/BrandMark';
 import { CountryEditionSwitcher } from '../molecules/CountryEditionSwitcher';
 import { LandingSectionNav } from '../molecules/LandingSectionNav';
@@ -29,7 +35,12 @@ export function PublicMarketingShell({
   const hasSession = useHasActiveSession();
 
   useEffect(() => {
-    setIsDark(document.documentElement.classList.contains('dark'));
+    const stored = readStoredThemePreference();
+    const initialDark = stored
+      ? resolveThemeIsDark(stored, getSystemPrefersDark())
+      : document.documentElement.classList.contains('dark');
+    document.documentElement.classList.toggle('dark', initialDark);
+    setIsDark(initialDark);
     const onScroll = () => setIsScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -40,6 +51,7 @@ export function PublicMarketingShell({
     const root = document.documentElement;
     const nextDark = !root.classList.contains('dark');
     root.classList.toggle('dark', nextDark);
+    writeStoredThemePreference(nextDark ? 'dark' : 'light');
     setIsDark(nextDark);
   };
 
