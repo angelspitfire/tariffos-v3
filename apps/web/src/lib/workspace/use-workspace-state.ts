@@ -81,9 +81,9 @@ export function useWorkspaceState(options?: UseWorkspaceStateOptions) {
     }
   }, [dispatch, persistence]);
 
-  const updateProfile = useCallback((patch: Partial<UserProfileSettings>) => {
+  const updateProfile = useCallback((patch: Partial<UserProfileSettings>): Promise<void> => {
     const next = dispatch({ type: 'UPDATE_PROFILE', patch, now: new Date().toISOString() });
-    void persistence.saveUserProfile(next.profile);
+    return persistence.saveUserProfile(next.profile);
   }, [dispatch, persistence]);
 
   const saveSku = useCallback((precedent: SkuPrecedent) => {

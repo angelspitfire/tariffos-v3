@@ -91,8 +91,18 @@ export function workspaceSessionReducer(state: WorkspaceSessionState, action: Wo
       return { ...state, threadsLoading: false };
     case 'HYDRATE_CLOUD_SKUS':
       return { ...state, skuPrecedents: action.skuPrecedents, cloudSynced: { ...state.cloudSynced, skus: true } };
-    case 'HYDRATE_CLOUD_PROFILE':
-      return { ...state, profile: action.profile ?? state.profile, profileHydrated: true, cloudSynced: { ...state.cloudSynced, profile: true } };
+    case 'HYDRATE_CLOUD_PROFILE': {
+      const keepLocal =
+        state.profileHydrated &&
+        Boolean(action.profile) &&
+        state.profile.updatedAt > action.profile!.updatedAt;
+      return {
+        ...state,
+        profile: keepLocal ? state.profile : (action.profile ?? state.profile),
+        profileHydrated: true,
+        cloudSynced: { ...state.cloudSynced, profile: true },
+      };
+    }
     case 'SET_ACTIVE_THREAD':
       return { ...state, activeThreadId: action.threadId };
     case 'UPSERT_THREAD':

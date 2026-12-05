@@ -180,6 +180,26 @@ describe('IndexedDBAdapter and DualWritePersistence', () => {
     expect(cached.profile).toEqual(SAMPLE_PROFILE);
   });
 
+  it('preserves newer local profile over stale cloud profile on loadUserProfile', async () => {
+    const local = new IndexedDBAdapter({ forceMemoryFallback: true });
+    const newerLocal = { ...SAMPLE_PROFILE, themePreference: 'dark' as const, updatedAt: '2026-12-05T12:00:00.000Z' };
+    const staleRemote = { ...SAMPLE_PROFILE, themePreference: 'light' as const, updatedAt: '2026-12-01T12:00:00.000Z' };
+    await local.saveUserProfile(newerLocal);
+
+    const saveUserProfileCloud = vi.fn<IPersistence['saveUserProfile']>().mockResolvedValue();
+    const cloud = makeCloudStub({
+      loadUserProfile: vi.fn<IPersistence['loadUserProfile']>().mockResolvedValue(staleRemote),
+      saveUserProfile: saveUserProfileCloud,
+    });
+
+    const dual = new DualWritePersistence(local, cloud);
+    const loaded = await dual.loadUserProfile();
+
+    expect(loaded?.themePreference).toBe('dark');
+    expect((await local.loadUserProfile())?.themePreference).toBe('dark');
+    expect(saveUserProfileCloud).toHaveBeenCalledWith(newerLocal);
+  });
+
   it('preserves locally cached messages when remote loadThreads returns summary headers (messagesLoaded: false) with equal or older updatedAt', async () => {
     const local = new IndexedDBAdapter({ forceMemoryFallback: true });
     const fullLocalThread: WorkspaceThread = {
