@@ -83,9 +83,20 @@ describe('RgiDecisionDiagram', () => {
     );
 
     const diagramSvg = screen.getByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i });
-    expect(diagramSvg.style.minWidth).toBe('520px');
+    expect(diagramSvg.style.minWidth).toBe('660px');
     expect(screen.getByText('Partida 85.04')).toBeInTheDocument();
     expect(screen.getByText('RGI 1')).toBeInTheDocument();
     expect(screen.getByText('RGI 6')).toBeInTheDocument();
+
+    render(
+      <RgiDecisionDiagram
+        variant="compact"
+        hsCode="8504.22.00.00"
+        confidencePct={95}
+        rgiSteps={[{ rule: 'RGI 1', application: 'Partida 85.04', conclusion: '8504.22.00.00' }]}
+      />,
+    );
+    const shortSvgs = screen.getAllByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i });
+    expect(shortSvgs[1]?.style.minWidth).toBe('520px');
   });
 });

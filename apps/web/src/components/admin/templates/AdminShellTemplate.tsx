@@ -79,7 +79,7 @@ export function AdminShellTemplate({
           overlayClassName="lg:hidden"
           contentClassName="lg:hidden p-4 space-y-4"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex shrink-0 items-center justify-between">
             <span className="text-xs font-bold text-ink-primary">Menú Admin</span>
             <button
               type="button"
@@ -90,7 +90,9 @@ export function AdminShellTemplate({
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
-          <AdminSidebarNav onNavigate={() => setMobileOpen(false)} />
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <AdminSidebarNav onNavigate={() => setMobileOpen(false)} />
+          </div>
         </WorkspaceDialogShell>
 
         <main id="workspace-main" className="flex-1 min-w-0 p-4 sm:p-6 lg:px-8 lg:py-6">{children}</main>

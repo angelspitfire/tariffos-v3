@@ -5,6 +5,7 @@ import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { useCanvasActions } from '../context/CanvasActionsContext';
 import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
+import { useIsDesktopLg } from '../hooks/use-is-desktop-lg';
 import { BatchProgressBanner } from '../molecules/BatchProgressBanner';
 import { WorkspaceMobilePaneTabs } from '../molecules/WorkspaceMobilePaneTabs';
 import { ProcessHubView } from './ProcessHubView';
@@ -46,6 +47,17 @@ function WorkspaceAnalyticsMain() {
 function WorkspaceSplitChatColumn() {
   const s = useWorkspaceSession();
   const c = useCanvasActions();
+  const isDesktopLg = useIsDesktopLg();
+  const headerCanvasVisible = isDesktopLg ? c.showCanvas : c.showCanvas && c.mobilePane === 'canvas';
+  const handleToggleCanvas = isDesktopLg
+    ? c.onToggleFromHeader
+    : () => {
+        if (c.showCanvas && c.mobilePane === 'canvas') {
+          c.onCloseCanvas();
+        } else {
+          c.onSelectMobilePane('canvas');
+        }
+      };
   const chatStyle = c.showCanvas && !c.canvasFullscreen ? ({ '--chat-w': `${c.chatWidthPct}%` } as CSSProperties) : undefined;
   const banner = useMemo(
     () =>
@@ -76,12 +88,12 @@ function WorkspaceSplitChatColumn() {
     <div style={chatStyle} className={resolveChatColumnClass(c.showCanvas, c.canvasFullscreen, c.mobilePane)}>
       <WorkspaceHeader48
         canvasAvailable={c.hasCanvas}
-        canvasVisible={c.showCanvas} canvasReadyCount={c.readyAlertCount}
+        canvasVisible={headerCanvasVisible} canvasReadyCount={c.readyAlertCount}
         canvasGenerating={c.isGeneratingInCanvas}
         clientRef={s.visibleActiveThread?.clientRef ?? null}
         onChangeClientRef={s.visibleActiveThread && !s.showDemoFallback ? (val) => s.onUpdateThreadClientRef(s.visibleActiveThread!.id, val) : undefined}
         presencePeers={s.presencePeers}
-        onToggleCanvas={c.onToggleFromHeader}
+        onToggleCanvas={handleToggleCanvas}
       />
       <div className={c.showCanvas && c.mobilePane === 'canvas' ? 'hidden min-h-0 min-w-0 flex-1 flex-col lg:flex' : 'flex min-h-0 min-w-0 flex-1 flex-col'}>
         {s.slots.map((slot) => {

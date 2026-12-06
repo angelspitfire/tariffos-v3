@@ -65,6 +65,10 @@ export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
       <WorkspaceDialogShell
         open={s.mobileDrawerOpen}
         onClose={closeMobile}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          document.querySelector<HTMLElement>('[data-workspace-sidebar-launcher="true"]')?.focus();
+        }}
         label="Tareas de despacho"
         variant="drawer"
         side="left"
