@@ -87,11 +87,11 @@ describe('Inline A2UI cards', () => {
     expect(writeText).toHaveBeenCalledWith('8504.40.90.00');
     expect(screen.getByText(/Copiado/i)).toBeInTheDocument();
 
-    // Proposal bar: one primary seal action, one secondary, rest in overflow
+    // Proposal bar: primary + secondary direct 1-click actions, overflow for tertiary
     await user.click(screen.getByRole('button', { name: /Sellar y exportar/i }));
     await user.click(screen.getByRole('button', { name: /Calcular CIF/i }));
-    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
-    await user.click(screen.getByRole('menuitem', { name: /Ver expediente/i }));
+    await user.click(screen.getByRole('button', { name: /Ver Dictamen/i }));
+    await user.click(screen.getByRole('button', { name: /Exportar PDF/i }));
     await user.click(screen.getByRole('button', { name: 'Más acciones' }));
     await user.click(screen.getByRole('menuitem', { name: /Guardar SKU/i }));
     await user.click(screen.getByRole('button', { name: 'Más acciones' }));
@@ -100,7 +100,7 @@ describe('Inline A2UI cards', () => {
     expect(onSealAndExport).toHaveBeenCalledTimes(1);
     expect(onOpenDossier).toHaveBeenCalledTimes(1);
     expect(onOpenCalculator).toHaveBeenCalledTimes(1);
-    expect(onExportPdf).not.toHaveBeenCalled();
+    expect(onExportPdf).toHaveBeenCalledTimes(1);
     expect(onSaveSku).toHaveBeenCalledTimes(1);
     expect(onOpenRgi).toHaveBeenCalledTimes(1);
   });
