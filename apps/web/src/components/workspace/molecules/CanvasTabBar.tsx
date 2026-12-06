@@ -38,9 +38,11 @@ const KIND_ICONS: Record<CanvasArtifactKind, typeof FileText> = {
 const ICON_BTN =
   'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
+const EMPTY_CONTEXTUAL_KINDS: readonly CanvasArtifactKind[] = [];
+
 export function CanvasTabBar({
   openTabs, activeKey, unseenKeys = [], totalArtifactsCount, drawerOpen, versionsCount = 0,
-  isFullscreen = false, availableContextualKinds = [], onSelectTab, onCloseTab, onToggleDrawer,
+  isFullscreen = false, availableContextualKinds = EMPTY_CONTEXTUAL_KINDS, onSelectTab, onCloseTab, onToggleDrawer,
   onOpenContextualKind, onOpenTimeline, onToggleFullscreen, onCloseCanvas,
 }: CanvasTabBarProps) {
   const { tablistRef, tabRefs, closeLefts } = useTabClosePositions(openTabs);
