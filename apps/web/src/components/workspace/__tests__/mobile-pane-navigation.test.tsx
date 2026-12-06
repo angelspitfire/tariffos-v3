@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { A2UIBatchManifestComponent } from '@tariffos/shared-types';
 import { DEFAULT_USER_PROFILE } from '@/lib/workspace/types';
+import { CanvasTabBar } from '../molecules/CanvasTabBar';
 import { WorkspaceMobilePaneTabs } from '../molecules/WorkspaceMobilePaneTabs';
 
 const BATCH_COMPONENT: A2UIBatchManifestComponent = {
@@ -138,6 +139,8 @@ describe('Mobile Chat <-> Canvas navigation (Plan 1.3)', () => {
     const loteBtn = screen.getByRole('button', { name: /Lote/i });
     const chatBtn = screen.getByRole('button', { name: /Tarea/i });
     expect(loteBtn).toHaveAttribute('aria-current', 'page');
+    expect(loteBtn.className).toContain('min-h-11');
+    expect(chatBtn.className).toContain('min-h-11');
     expect(chatBtn).not.toHaveAttribute('aria-current');
   });
 
@@ -154,8 +157,11 @@ describe('Mobile Chat <-> Canvas navigation (Plan 1.3)', () => {
     await user.click(loteBtn);
 
     const nav = screen.getByRole('navigation', { name: /Cambiar vista móvil/i });
-    // Ensure nav is NOT inside a hidden chat column when mobilePane === 'canvas'
+    // Ensure nav and persistent header stay outside any .hidden ancestor when mobilePane === 'canvas'
     expect(nav.closest('.hidden')).toBeNull();
+    expect(screen.getByRole('button', { name: /Alternar historial de tareas/i }).closest('.hidden')).toBeNull();
+    expect(screen.getByRole('button', { name: /Cambiar a modo/i }).closest('.hidden')).toBeNull();
+    expect(screen.getByTestId('mock-thread-slot').closest('.hidden')).not.toBeNull();
     expect(loteBtn).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('mock-canvas-pane')).toBeInTheDocument();
 
@@ -163,5 +169,28 @@ describe('Mobile Chat <-> Canvas navigation (Plan 1.3)', () => {
     await user.click(screen.getByRole('button', { name: /Cerrar panel de dictamen/i }));
     expect(screen.getByRole('button', { name: /^Tarea$/i })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: /^Lote$/i })).toBeInTheDocument();
+  });
+
+  it('hides Expandir Canvas below lg when collapsed, while keeping Restaurar visible in fullscreen', () => {
+    const baseProps = {
+      openTabs: [],
+      activeKey: null,
+      totalArtifactsCount: 0,
+      drawerOpen: false,
+      onSelectTab: vi.fn(),
+      onCloseTab: vi.fn(),
+      onToggleDrawer: vi.fn(),
+      onToggleFullscreen: vi.fn(),
+    };
+
+    const { rerender } = render(<CanvasTabBar {...baseProps} isFullscreen={false} />);
+    const expandBtn = screen.getByRole('button', { name: /Expandir Canvas/i });
+    expect(expandBtn.className).toContain('hidden');
+    expect(expandBtn.className).toContain('lg:inline-flex');
+
+    rerender(<CanvasTabBar {...baseProps} isFullscreen />);
+    const restoreBtn = screen.getByRole('button', { name: /Restaurar tamaño del Canvas/i });
+    expect(restoreBtn.className).toContain('inline-flex');
+    expect(restoreBtn.className).not.toContain('hidden');
   });
 });

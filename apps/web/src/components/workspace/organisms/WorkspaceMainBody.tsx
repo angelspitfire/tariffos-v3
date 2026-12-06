@@ -15,9 +15,12 @@ import { WorkspaceHeader48 } from './WorkspaceHeader48';
 const EMPTY_MESSAGES: WorkspaceMessage[] = [];
 
 function resolveChatColumnClass(showCanvas: boolean, canvasFullscreen: boolean, mobilePane: 'chat' | 'canvas'): string {
-  const splitWidth = showCanvas && !canvasFullscreen ? 'lg:w-[var(--chat-w)] lg:flex-none' : '';
-  const visibility = canvasFullscreen ? 'hidden' : mobilePane === 'chat' || !showCanvas ? 'flex' : 'hidden lg:flex';
-  return `min-h-0 min-w-0 flex-1 flex-col ${splitWidth} ${visibility}`;
+  if (canvasFullscreen) return 'hidden';
+  if (showCanvas && mobilePane === 'canvas') {
+    return 'flex min-w-0 shrink-0 flex-col lg:min-h-0 lg:w-[var(--chat-w)] lg:flex-none';
+  }
+  const splitWidth = showCanvas ? 'lg:w-[var(--chat-w)] lg:flex-none' : '';
+  return `flex min-h-0 min-w-0 flex-1 flex-col ${splitWidth}`;
 }
 
 function WorkspaceAnalyticsMain() {
@@ -79,23 +82,25 @@ function WorkspaceSplitChatColumn() {
         presencePeers={s.presencePeers}
         onToggleCanvas={c.onToggleFromHeader}
       />
-      {s.slots.map((slot) => {
-        const isActive = slot.slotKey === s.activeSlotKey;
-        const thread = slot.threadId ? s.threadsById.get(slot.threadId) : undefined;
-        const persistedMessages = isActive && s.showDemoFallback ? s.demoThread.messages : (thread?.messages ?? EMPTY_MESSAGES);
-        const eveSessionId = isActive && s.showDemoFallback ? null : (thread?.eveSessionId ?? slot.eveSessionId ?? null);
-        return (
-          <ThreadSlotItem
-            key={slot.slotKey}
-            slotKey={slot.slotKey}
-            isActive={isActive}
-            eveSessionId={eveSessionId}
-            persistedMessages={persistedMessages}
-            banner={banner}
-            emptyQueue={emptyQueue}
-          />
-        );
-      })}
+      <div className={c.showCanvas && c.mobilePane === 'canvas' ? 'hidden min-h-0 min-w-0 flex-1 flex-col lg:flex' : 'flex min-h-0 min-w-0 flex-1 flex-col'}>
+        {s.slots.map((slot) => {
+          const isActive = slot.slotKey === s.activeSlotKey;
+          const thread = slot.threadId ? s.threadsById.get(slot.threadId) : undefined;
+          const persistedMessages = isActive && s.showDemoFallback ? s.demoThread.messages : (thread?.messages ?? EMPTY_MESSAGES);
+          const eveSessionId = isActive && s.showDemoFallback ? null : (thread?.eveSessionId ?? slot.eveSessionId ?? null);
+          return (
+            <ThreadSlotItem
+              key={slot.slotKey}
+              slotKey={slot.slotKey}
+              isActive={isActive}
+              eveSessionId={eveSessionId}
+              persistedMessages={persistedMessages}
+              banner={banner}
+              emptyQueue={emptyQueue}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -144,7 +149,7 @@ export const WorkspaceMainBody = memo(function WorkspaceMainBody() {
 
   return (
     <main id="workspace-main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      <div data-workspace-split-row="true" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
         <WorkspaceSplitChatColumn />
         <AnimatePresence initial={false}>
           {c.showCanvas ? <WorkspaceSplitCanvasColumn /> : null}

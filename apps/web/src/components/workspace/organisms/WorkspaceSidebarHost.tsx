@@ -2,7 +2,7 @@
 
 import { memo, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
+import { WorkspaceDialogShell } from '../atoms/WorkspaceDialogShell';
 import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
 import { ThreadSidebar } from './ThreadSidebar';
 
@@ -10,7 +10,6 @@ import { ThreadSidebar } from './ThreadSidebar';
 export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
   const router = useRouter();
   const s = useWorkspaceSession();
-  const reduceMotion = useReducedMotion();
   const closeMobile = () => s.setMobileDrawerOpen(false);
 
   useEffect(() => {
@@ -58,43 +57,30 @@ export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
         />
       </div>
 
-      <AnimatePresence>
-        {s.mobileDrawerOpen ? (
-          <div
-            aria-label="Tareas de despacho"
-            className="fixed inset-0 z-40 flex lg:hidden"
-          >
-            <m.div
-              initial={reduceMotion ? false : { x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={reduceMotion ? undefined : { x: '-100%' }}
-              transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 h-full shadow-2xl"
-            >
-              <ThreadSidebar
-                {...shared}
-                open
-                drawer
-                onToggle={closeMobile}
-                onNewThread={() => { s.onNewThread(); closeMobile(); }}
-                onSelectThread={(id) => { s.onSelectThread(id); closeMobile(); }}
-                onOpenDashboard={() => { openDashboard(); closeMobile(); }}
-                onOpenSkuCatalog={() => { openSkuCatalog(); closeMobile(); }}
-              />
-            </m.div>
-            <m.button
-              type="button"
-              aria-label="Cerrar historial"
-              onClick={closeMobile}
-              initial={reduceMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={reduceMotion ? undefined : { opacity: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.18 }}
-              className="flex-1 bg-slate-950/40 backdrop-blur-[1px]"
-            />
-          </div>
-        ) : null}
-      </AnimatePresence>
+      <WorkspaceDialogShell
+        open={s.mobileDrawerOpen}
+        onClose={closeMobile}
+        label="Tareas de despacho"
+        variant="drawer"
+        side="left"
+        maxWidthClassName="w-auto max-w-[85vw]"
+        overlayClassName="lg:hidden"
+        contentClassName="lg:hidden border-none bg-transparent shadow-2xl"
+        onEscapeKeyDown={(e) => {
+          if (document.querySelector('[aria-label="Menú de cuenta"]')) e.preventDefault();
+        }}
+      >
+        <ThreadSidebar
+          {...shared}
+          open
+          drawer
+          onToggle={closeMobile}
+          onNewThread={() => { s.onNewThread(); closeMobile(); }}
+          onSelectThread={(id) => { s.onSelectThread(id); closeMobile(); }}
+          onOpenDashboard={() => { openDashboard(); closeMobile(); }}
+          onOpenSkuCatalog={() => { openSkuCatalog(); closeMobile(); }}
+        />
+      </WorkspaceDialogShell>
     </>
   );
 });

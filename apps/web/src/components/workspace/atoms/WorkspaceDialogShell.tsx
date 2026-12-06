@@ -10,13 +10,16 @@ export interface WorkspaceDialogShellProps {
   onClose: () => void;
   label: string;
   variant?: 'modal' | 'drawer';
+  side?: 'left' | 'right';
   maxWidthClassName?: string;
+  overlayClassName?: string;
   contentClassName?: string;
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
   children: ReactNode;
 }
 
 /**
- * Accessible modal & right-hand drawer primitive built on Radix UI Dialog.
+ * Accessible modal & side drawer primitive built on Radix UI Dialog.
  * Provides focus trapping, Escape/backdrop dismissal, overscroll containment,
  * and a `data-workspace-dialog="open"` marker used by global shortcut guards.
  */
@@ -25,19 +28,24 @@ export function WorkspaceDialogShell({
   onClose,
   label,
   variant = 'modal',
+  side = 'right',
   maxWidthClassName,
+  overlayClassName,
   contentClassName,
+  onEscapeKeyDown,
   children,
 }: WorkspaceDialogShellProps) {
   const isDrawer = variant === 'drawer';
+  const isLeftDrawer = isDrawer && side === 'left';
   const reduceMotion = useReducedMotion();
   const ease = [0.16, 1, 0.3, 1] as const;
 
+  const drawerOffsetX = isLeftDrawer ? -24 : 24;
   const contentMotion = isDrawer
     ? {
-        initial: reduceMotion ? false : { opacity: 0, x: 24 },
+        initial: reduceMotion ? false : { opacity: 0, x: drawerOffsetX },
         animate: { opacity: 1, x: 0 },
-        exit: reduceMotion ? undefined : { opacity: 0, x: 24 },
+        exit: reduceMotion ? undefined : { opacity: 0, x: drawerOffsetX },
       }
     : {
         initial: reduceMotion ? false : { opacity: 0, scale: 0.97, x: '-50%', y: 'calc(-50% + 8px)' },
@@ -59,6 +67,7 @@ export function WorkspaceDialogShell({
                 className={cn(
                   'no-print fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[1px]',
                   isDrawer ? 'bg-slate-950/40' : 'bg-slate-950/50',
+                  overlayClassName,
                 )}
               />
             </Dialog.Overlay>
@@ -69,6 +78,7 @@ export function WorkspaceDialogShell({
               aria-modal="true"
               aria-label={label}
               aria-describedby={undefined}
+              onEscapeKeyDown={onEscapeKeyDown}
               onPointerDownOutside={(event) => {
                 const target = event.target as HTMLElement | null;
                 if (target?.closest?.('[data-workspace-toast="true"]')) {
@@ -88,7 +98,9 @@ export function WorkspaceDialogShell({
                 className={cn(
                   'no-print fixed z-50 flex flex-col overflow-hidden overscroll-contain border-border-subtle bg-surface-panel text-ink-primary shadow-elev-2 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none',
                   isDrawer
-                    ? 'inset-y-0 right-0 h-full w-full max-w-md border-l'
+                    ? isLeftDrawer
+                      ? 'inset-y-0 left-0 h-full w-full max-w-md border-r'
+                      : 'inset-y-0 right-0 h-full w-full max-w-md border-l'
                     : 'top-1/2 left-1/2 max-h-[88vh] w-[calc(100%-1.5rem)] rounded-surface border',
                   maxWidthClassName,
                   contentClassName,
