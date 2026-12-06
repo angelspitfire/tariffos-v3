@@ -2,7 +2,6 @@
 
 import { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileDown, ShieldCheck } from 'lucide-react';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { GLOBAL_LANDING_CONFIG, type LandingEditionConfig } from '@/lib/funnel/country-landings';
 import { savePendingQuery } from '@/lib/funnel/funnel-storage';
@@ -10,6 +9,7 @@ import type { HeroSampleCase } from '@/lib/funnel/hero-samples';
 import { useHasActiveSession } from '@/lib/funnel/use-funnel-storage';
 import { HeroOrbitalParticles } from '../atoms/HeroOrbitalParticles';
 import { HeroQuickTryBar } from '../molecules/HeroQuickTryBar';
+import { LandingDemoNormativeFooter } from '../molecules/LandingDemoNormativeFooter';
 import { LandingHeroPreview } from '../molecules/LandingHeroPreview';
 import { SELECT_LEAD_INTENT_EVENT } from './LandingLeadCaptureSection';
 
@@ -79,7 +79,7 @@ export function LandingHero({
     <div className="bg-surface-app border-b border-border-hairline">
       <section
         ref={heroStageRef}
-        className="dark relative -mt-[74px] bg-surface-app text-ink-primary haforis-hero-light lg:h-[132vh] border-b border-border-hairline"
+        className="relative -mt-[74px] bg-surface-app text-ink-primary haforis-hero-light lg:h-[132vh] border-b border-border-hairline"
       >
         <div
           ref={heroStickyRef}
@@ -177,47 +177,7 @@ export function LandingHero({
             showSampleChips={false}
           />
 
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pt-2">
-            <div className="space-y-2 max-w-2xl">
-              <h2
-                id="normative-scope-heading"
-                className="font-display text-2xl sm:text-4xl font-semibold text-ink-primary [text-wrap:balance]"
-              >
-                {config.demoHeading}
-              </h2>
-              <p className="text-sm sm:text-base text-ink-secondary leading-relaxed">
-                {config.demoSubheading}
-              </p>
-            </div>
-
-            <div className="shrink-0">
-              <a
-                href="/samples/dictamen-ejemplo-tariffos.pdf"
-                download="Dictamen-Haforis-EXP-2026-0842.pdf"
-                className="haforis-surface-lit inline-flex items-center gap-2 px-6 min-h-[48px] rounded-full border border-border-strong hover:bg-surface-hover text-sm font-medium text-ink-primary whitespace-nowrap transition-colors"
-              >
-                <FileDown className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />
-                <span>Descargar Dictamen PDF de ejemplo</span>
-              </a>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-border-hairline text-xs text-ink-secondary">
-            <div className="inline-flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-accent-ink shrink-0" aria-hidden="true" />
-              <span>
-                <strong className="font-semibold text-ink-primary">Copiloto pericial con huella SHA-256:</strong>{' '}
-                {config.slug === 've'
-                  ? 'diseñado para que el Agente de Aduanas revise, valide y suscriba cada dictamen bajo su Registro SENIAT.'
-                  : 'diseñado para que el Agente de Aduanas revise, valide y suscriba cada dictamen con su credencial.'}
-              </span>
-            </div>
-            <span className="font-mono text-[11px] text-ink-muted">
-              {config.slug === 've'
-                ? 'Validado junto a clasificadores en La Guaira, Maiquetía y Puerto Cabello'
-                : `Vigente · ${config.normativeBadge}`}
-            </span>
-          </div>
+          <LandingDemoNormativeFooter config={config} />
         </div>
       </section>
     </div>

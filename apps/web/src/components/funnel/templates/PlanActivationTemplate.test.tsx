@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SAAS_PLANS } from '@tariffos/shared-types';
 import { createBillingActivationAdapter } from '@/lib/funnel/billing-port';
+import * as paymentValidation from '@/lib/funnel/payment-form-validation';
 import { PlanActivationTemplate } from '../templates/PlanActivationTemplate';
 
 describe('PlanActivationTemplate', () => {
@@ -12,6 +13,7 @@ describe('PlanActivationTemplate', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
 
@@ -154,5 +156,99 @@ describe('PlanActivationTemplate', () => {
     });
     expect(submittedPayloads[0]?.amount).toBe(150);
     expect(submittedPayloads[0]?.notes).toMatch(/Crédito Piloto \$150 aplicado/i);
+  });
+
+  it('rejects empty or zero payment amount without silently falling back to expectedAmount', async () => {
+    const user = userEvent.setup();
+    const submitSpy = vi.fn();
+    const mockPort = {
+      async listPayments() {
+        return [];
+      },
+      submitPayment: submitSpy,
+    };
+
+    render(
+      <PlanActivationTemplate
+        plans={SAAS_PLANS}
+        initialPlanId="pilot"
+        initialCycle="monthly"
+        initialPayerName="Andes C.A."
+        initialPayerEmail="pagos@andes.ve"
+        billingPort={mockPort}
+      />,
+    );
+
+    await user.type(screen.getByLabelText(/Referencia bancaria/i), 'ZEL-ZERO-1');
+    const amountField = screen.getByLabelText(/Monto pagado/i);
+    await user.clear(amountField);
+    await user.click(screen.getByRole('button', { name: /Reportar pago y solicitar activación/i }));
+
+    expect(await screen.findByText('El monto reportado debe ser mayor a cero.')).toBeInTheDocument();
+    expect(submitSpy).not.toHaveBeenCalled();
+
+    await user.type(amountField, '0');
+    await user.click(screen.getByRole('button', { name: /Reportar pago y solicitar activación/i }));
+
+    expect(await screen.findByText('El monto reportado debe ser mayor a cero.')).toBeInTheDocument();
+    expect(submitSpy).not.toHaveBeenCalled();
+  });
+
+  it('rejects unsupported receipt MIME types like image/heic and blocks submission when Cloud upload fails', async () => {
+    const user = userEvent.setup();
+    const submitSpy = vi.fn();
+    const mockPort = {
+      async listPayments() {
+        return [];
+      },
+      submitPayment: submitSpy,
+    };
+
+    vi.stubEnv('NEXT_PUBLIC_CLOUD_MODE', 'true');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://test.supabase.co');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'test-anon-key');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: async () => ({ error: 'Storage down' }),
+      }),
+    );
+
+    const { container } = render(
+      <PlanActivationTemplate
+        plans={SAAS_PLANS}
+        initialPlanId="pilot"
+        initialCycle="monthly"
+        initialPayerName="Andes C.A."
+        initialPayerEmail="pagos@andes.ve"
+        billingPort={mockPort}
+      />,
+    );
+
+    const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(fileInput).not.toBeNull();
+    expect(fileInput.accept).toBe('image/png,image/jpeg,image/webp,application/pdf');
+    expect(fileInput.className).toContain('sr-only');
+
+    const heicFile = new File(['heic'], 'foto.heic', { type: 'image/heic' });
+    fireEvent.change(fileInput, { target: { files: [heicFile] } });
+    expect(await screen.findByText(/PNG, JPG, WEBP o PDF/i)).toBeInTheDocument();
+
+    const pngFile = new File(['png-bytes'], 'comprobante.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [pngFile] } });
+
+    await user.type(screen.getByLabelText(/Referencia bancaria/i), 'ZEL-CLOUD-FAIL');
+    await user.click(screen.getByRole('button', { name: /Reportar pago y solicitar activación/i }));
+
+    expect(await screen.findByText(/No se pudo subir el comprobante/i)).toBeInTheDocument();
+    expect(submitSpy).not.toHaveBeenCalled();
+  });
+
+  it('formats local ISO date using local calendar date instead of UTC shift', () => {
+    const formatFn = (paymentValidation as { formatLocalIsoDate?: (d?: Date) => string }).formatLocalIsoDate;
+    expect(typeof formatFn).toBe('function');
+    expect(formatFn?.(new Date(2026, 11, 5, 21, 30, 0))).toBe('2026-12-05');
   });
 });

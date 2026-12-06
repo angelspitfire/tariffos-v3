@@ -65,6 +65,7 @@ export interface CanvasArtifactRendererProps {
   profile: UserProfileSettings;
   workflowMode: ApprovalWorkflowMode;
   agencyRole?: AgencyRole;
+  isTrialPlan?: boolean;
   teamMembers?: readonly AgencyMemberSummary[];
   assignedToUserId?: string | null;
   processEvents?: readonly ProcessActivityEvent[];
@@ -122,7 +123,7 @@ function BatchTabView({
 /** Smoothly animates incoming Canvas artifact views while respecting reduced motion. */
 export function CanvasArtifactRenderer({
   renderKey, activeTab, pendingArtifact = null, components, messages, activeArtifactId, jurisdiction, profile, workflowMode,
-  agencyRole, teamMembers, assignedToUserId, processEvents,
+  agencyRole, isTrialPlan = false, teamMembers, assignedToUserId, processEvents,
   onApproveDossier, onRequestDossierReview, onChangeWorkflowMode, onReevaluateSpecs,
   onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onAdoptCandidate, onDecideFiscalProposal, onOpenRgi,
 }: CanvasArtifactRendererProps) {
@@ -161,7 +162,7 @@ export function CanvasArtifactRenderer({
 
       {activeTab === 'dossier' && dossier ? (
         <DossierView
-          dossier={dossier} profile={profile} workflowMode={workflowMode} agencyRole={agencyRole}
+          dossier={dossier} profile={profile} workflowMode={workflowMode} agencyRole={agencyRole} isTrialPlan={isTrialPlan}
           teamMembers={teamMembers} assignedToUserId={assignedToUserId} processEvents={processEvents}
           onApprove={onApproveDossier} onRequestReview={onRequestDossierReview} onChangeWorkflowMode={onChangeWorkflowMode}
           onReevaluateSpecs={onReevaluateSpecs} onSaveSku={onSaveSku} onSaveSignature={onSaveSignature}

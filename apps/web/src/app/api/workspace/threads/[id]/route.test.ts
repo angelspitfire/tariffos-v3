@@ -224,4 +224,55 @@ describe('/api/workspace/threads/[id]', () => {
       actorName: 'Carlos Méndez',
     });
   });
+
+  it('blocks sealing (403) when tenant billingStatus is TRIALING unless plan is unlimited', async () => {
+    mocks.tenantFindUnique.mockResolvedValueOnce({
+      approvalWorkflowMode: 'direct_seal',
+      billingStatus: 'TRIALING',
+      plan: { name: 'trial', features: { unlimited: false } },
+    });
+
+    const blocked = await PATCH(
+      new Request('http://localhost/api/workspace/threads/thr-1', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operationalStatus: 'approved' }),
+      }),
+      { params: Promise.resolve({ id: 'thr-1' }) },
+    );
+    expect(blocked.status).toBe(403);
+    expect(mocks.update).not.toHaveBeenCalled();
+
+    const now = new Date('2026-11-28T12:00:00Z');
+    mocks.tenantFindUnique.mockResolvedValueOnce({
+      approvalWorkflowMode: 'direct_seal',
+      billingStatus: 'TRIALING',
+      plan: { name: 'tariffos_internal', features: { unlimited: true } },
+    });
+    mocks.findFirst.mockResolvedValueOnce({
+      id: 'thr-1',
+      tenantId: 't-1',
+      description: JSON.stringify({ jurisdictionId: 've-seniat', status: 'regular', events: [] }),
+    });
+    mocks.update.mockResolvedValueOnce({
+      id: 'thr-1',
+      tenantId: 't-1',
+      title: 'Válvula',
+      description: '{}',
+      processKind: 'single_ruling',
+      operationalStatus: 'approved',
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    const allowed = await PATCH(
+      new Request('http://localhost/api/workspace/threads/thr-1', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operationalStatus: 'approved' }),
+      }),
+      { params: Promise.resolve({ id: 'thr-1' }) },
+    );
+    expect(allowed.status).toBe(200);
+  });
 });

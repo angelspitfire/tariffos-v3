@@ -142,8 +142,7 @@ export function useOnboardingWizard({
     setStep(2);
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const submitOnboarding = async (courtesyStarter: boolean) => {
     if (step < 2) { handleNextStep(); return; }
     if (!validateIdentityStep()) { setStep(1); return; }
     if (!matchedPlan) {
@@ -151,7 +150,6 @@ export function useOnboardingWizard({
       setShowPlanPicker(true);
       return;
     }
-
     setSubmitError(null);
     setRequiresReauth(false);
     setIsSubmitting(true);
@@ -165,6 +163,7 @@ export function useOnboardingWizard({
           selectedPlanId, selectedBillingCycle: effectiveCycle, onboardingCompleted: true,
         },
         isCloud,
+        { courtesyStarter },
       );
       if (!result.ok) {
         setRequiresReauth(Boolean(result.requiresReauth));
@@ -182,6 +181,9 @@ export function useOnboardingWizard({
     }
   };
 
+  const handleSubmit = async (e: FormEvent) => { e.preventDefault(); await submitOnboarding(false); };
+  const handleCourtesyStart = async () => { await submitOnboarding(true); };
+
   return {
     step, setStep, fullName, setFullName, role, setRole, companyName, setCompanyName,
     brokerLicense, setBrokerLicense, taxId, setTaxId, jurisdictionId, setJurisdictionId,
@@ -190,6 +192,6 @@ export function useOnboardingWizard({
     showPlanPicker, setShowPlanPicker, pendingQuery, isSubmitting,
     fullNameError, setFullNameError, companyNameError, setCompanyNameError,
     submitError, setSubmitError, requiresReauth, fullNameRef, companyNameRef,
-    matchedPlan, isOneTime, isPaidPlan, effectiveCycle, handleNextStep, handleSubmit,
+    matchedPlan, isOneTime, isPaidPlan, effectiveCycle, handleNextStep, handleSubmit, handleCourtesyStart,
   };
 }

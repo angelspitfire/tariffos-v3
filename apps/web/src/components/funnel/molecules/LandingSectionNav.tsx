@@ -1,20 +1,17 @@
 'use client';
 
 import { m, useReducedMotion } from 'framer-motion';
+import { LANDING_NAV_ITEMS } from '@/lib/funnel/landing-nav-items';
 import { useActiveSection } from '../hooks/use-active-section';
-
-const LANDING_NAV_ITEMS = [
-  { id: 'demo', label: 'Demo en vivo' },
-  { id: 'capacidades', label: 'Capacidades' },
-  { id: 'como-funciona', label: 'Cómo funciona' },
-  { id: 'planes', label: 'Planes' },
-  { id: 'faq', label: 'Preguntas' },
-] as const;
 
 const SECTION_IDS = LANDING_NAV_ITEMS.map((item) => item.id);
 
-export function LandingSectionNav() {
-  const { activeId, navigateToSection } = useActiveSection(SECTION_IDS);
+export interface LandingSectionNavProps {
+  basePath?: string;
+}
+
+export function LandingSectionNav({ basePath = '' }: LandingSectionNavProps) {
+  const { activeId, navigateToSection } = useActiveSection(basePath ? [] : SECTION_IDS);
   const prefersReducedMotion = useReducedMotion();
 
   return (
@@ -23,13 +20,13 @@ export function LandingSectionNav() {
       className="hidden lg:flex items-center gap-1.5 text-sm text-ink-secondary"
     >
       {LANDING_NAV_ITEMS.map((item) => {
-        const isActive = activeId === item.id;
+        const isActive = !basePath && activeId === item.id;
         return (
           <a
             key={item.id}
-            href={`#${item.id}`}
+            href={`${basePath}#${item.id}`}
             aria-current={isActive ? 'location' : undefined}
-            onClick={(e) => navigateToSection(item.id, e)}
+            onClick={basePath ? undefined : (e) => navigateToSection(item.id, e)}
             className={`relative px-3.5 py-2 rounded-full whitespace-nowrap transition-colors ${
               isActive
                 ? 'text-ink-primary font-medium'

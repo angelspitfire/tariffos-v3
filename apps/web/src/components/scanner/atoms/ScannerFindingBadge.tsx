@@ -1,6 +1,6 @@
 'use client';
 
-import type { ScannerFindingCode } from '@/lib/scanner';
+import { SCANNER_FINDING_LABELS, type ScannerFindingCode } from '@/lib/scanner';
 
 const FINDING_STYLES: Record<ScannerFindingCode, string> = {
   MISSING_HS_CODE: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
@@ -12,9 +12,10 @@ const FINDING_STYLES: Record<ScannerFindingCode, string> = {
 export function ScannerFindingBadge({ code }: { code: ScannerFindingCode }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[11px] font-medium ${FINDING_STYLES[code]}`}
+      title={code}
+      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${FINDING_STYLES[code]}`}
     >
-      {code}
+      {SCANNER_FINDING_LABELS[code]}
     </span>
   );
 }

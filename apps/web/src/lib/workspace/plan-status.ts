@@ -1,4 +1,5 @@
 import {
+  COURTESY_ONBOARDING_LIMIT,
   SAAS_PLANS,
   type ClientCurrentUsageSnapshot,
   type SubscriptionPlanConfig,
@@ -8,6 +9,8 @@ import type { WorkspaceThread } from './types';
 
 /** Usage ratio from which a paid plan starts surfacing the activation prompt. */
 export const PLAN_WARNING_RATIO = 0.8;
+export const TRIAL_SEAL_BLOCKED_REASON =
+  'El sellado oficial con firma requiere activar el Piloto Operativo o Plan Agencia.';
 
 const DEFAULT_PLAN_ID = 'pilot';
 const TRIAL_PLAN_ID = 'trial';
@@ -51,7 +54,7 @@ function resolvePlan(planId: string): SubscriptionPlanConfig | undefined {
       monthlyPriceUsd: 0,
       annualPriceUsd: 0,
       currency: 'USD',
-      monthlyQuota: 5,
+      monthlyQuota: COURTESY_ONBOARDING_LIMIT,
       features: [],
       paymentInstructions: '',
       published: false,

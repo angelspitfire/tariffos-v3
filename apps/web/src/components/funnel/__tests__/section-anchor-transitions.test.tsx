@@ -113,4 +113,14 @@ describe('Section and anchor navigation transitions', () => {
     expect(container.textContent).toContain('Bloque scale');
     expect(container.textContent).toContain('Bloque glide');
   });
+
+  it('orders nav items to match DOM section order and prefixes links when basePath is provided', () => {
+    const { rerender } = render(<LandingSectionNav />);
+    const labels = screen.getAllByRole('link').map((el) => el.textContent);
+    expect(labels).toEqual(['Demo en vivo', 'Cómo funciona', 'Capacidades', 'Planes', 'Preguntas']);
+
+    rerender(<LandingSectionNav basePath="/" />);
+    expect(screen.getByRole('link', { name: 'Demo en vivo' })).toHaveAttribute('href', '/#demo');
+    expect(screen.getByRole('link', { name: 'Planes' })).toHaveAttribute('href', '/#planes');
+  });
 });

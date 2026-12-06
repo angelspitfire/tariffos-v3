@@ -2,6 +2,7 @@
 
 import { canSealDossier, type A2UICanvasComponent, type AgencyRole, type CanvasTabType } from '@tariffos/shared-types';
 import { buildWorkspaceInlineActions } from './inline-actions';
+import { TRIAL_SEAL_BLOCKED_REASON } from './plan-status';
 import { resolveDossierSealState, resolvePersistedDossierComponents } from './seal-state';
 import type { WorkspaceMessage } from './types';
 import { useSealAndExport } from './use-seal-and-export';
@@ -14,6 +15,7 @@ interface UseWorkspaceThreadActionsParams {
   clientRef?: string | null;
   onChangeClientRef?: (nextValue: string | null) => void;
   readOnlyReason: string | null;
+  isTrialPlan?: boolean;
   showCanvasFor: (
     messageId: string | null,
     tab: CanvasTabType,
@@ -30,7 +32,7 @@ function verdictHsCode(message: WorkspaceMessage): string | undefined {
 
 /** Inline thread actions (seal from thread, export, SKU, follow-ups) for the workspace shell. */
 export function useWorkspaceThreadActions({
-  ws, role, activeMessages, clientRef, onChangeClientRef, readOnlyReason, showCanvasFor, sendToAgent, handleExportPdf,
+  ws, role, activeMessages, clientRef, onChangeClientRef, readOnlyReason, isTrialPlan = false, showCanvasFor, sendToAgent, handleExportPdf,
 }: UseWorkspaceThreadActionsParams) {
   const seal = useSealAndExport({
     profile: ws.profile,
@@ -51,10 +53,14 @@ export function useWorkspaceThreadActions({
     onSaveSku: (msg) => ws.saveSkuFromMessage(msg),
     onClassify: sendToAgent,
     resolveSealState: (hsCode) => resolveDossierSealState(activeMessages, hsCode, ws.profile.approvalWorkflowMode),
-    canSeal: !readOnlyReason && canSealDossier(role, ws.profile.approvalWorkflowMode),
+    canSeal: !readOnlyReason && !isTrialPlan && canSealDossier(role, ws.profile.approvalWorkflowMode),
     clientRef,
     onChangeClientRef,
-    onSealAndExport: (_msg, hsCode) => (readOnlyReason ? ws.pushToast(readOnlyReason, 'info') : seal.sealAndExport(hsCode)),
+    onSealAndExport: (_msg, hsCode) => {
+      if (readOnlyReason) { ws.pushToast(readOnlyReason, 'info'); return; }
+      if (isTrialPlan) { ws.pushToast(TRIAL_SEAL_BLOCKED_REASON, 'info'); return; }
+      seal.sealAndExport(hsCode);
+    },
     onRequestReview: (msg) => showCanvasFor(msg.id, 'dossier'),
   });
 

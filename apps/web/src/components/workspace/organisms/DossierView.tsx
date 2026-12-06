@@ -30,6 +30,7 @@ export interface DossierViewProps {
   profile: UserProfileSettings;
   workflowMode: ApprovalWorkflowMode;
   agencyRole?: AgencyRole;
+  isTrialPlan?: boolean;
   teamMembers?: readonly AgencyMemberSummary[];
   assignedToUserId?: string | null;
   processEvents?: readonly ProcessActivityEvent[];
@@ -88,7 +89,7 @@ function DossierAlertsAndPermits({ dossier }: { dossier: A2UIDossierComponent })
 }
 
 export function DossierView({
-  dossier, profile, workflowMode, agencyRole, teamMembers, assignedToUserId, processEvents,
+  dossier, profile, workflowMode, agencyRole, isTrialPlan = false, teamMembers, assignedToUserId, processEvents,
   onApprove, onRequestReview, onChangeWorkflowMode, onReevaluateSpecs, onSaveSku, onSaveSignature, onExportPdf, onOpenRgi, onDecideFiscalProposal,
 }: DossierViewProps) {
   const [signatureOpen, setSignatureOpen] = useState(false);
@@ -151,7 +152,7 @@ export function DossierView({
           onDecide={onDecideFiscalProposal}
         />
         <DossierApprovalBar
-          dossier={dossier} workflowMode={workflowMode} agencyRole={agencyRole} teamMembers={teamMembers}
+          dossier={dossier} workflowMode={workflowMode} agencyRole={agencyRole} isTrialPlan={isTrialPlan} teamMembers={teamMembers}
           assignedToUserId={assignedToUserId} onApprove={onApprove} onRequestReview={onRequestReview}
           onChangeWorkflowMode={onChangeWorkflowMode} embedded showTriggerNotice={false}
         />

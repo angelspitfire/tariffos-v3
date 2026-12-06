@@ -87,7 +87,22 @@ export function usePinnedJourney() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [isDesktop, prefersReducedMotion]);
 
-  const selectStep = (index: number) => setSnapshot(resolveStepSelectionState(index));
+  const selectStep = (index: number) => {
+    const next = resolveStepSelectionState(index);
+    setSnapshot(next);
+    if (isDesktop && !prefersReducedMotion && typeof window !== 'undefined' && containerRef.current) {
+      const el = containerRef.current;
+      const rectTop = el.getBoundingClientRect().top + window.scrollY;
+      const span = el.offsetHeight - window.innerHeight;
+      if (span > 0) {
+        const targetProgress = Math.min(1, (next.activeStep + 0.35) / JOURNEY_STEPS.length);
+        window.scrollTo({
+          top: Math.max(0, Math.round(rectTop + span * targetProgress)),
+          behavior: 'smooth',
+        });
+      }
+    }
+  };
 
   return {
     containerRef,

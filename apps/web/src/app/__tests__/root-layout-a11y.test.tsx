@@ -92,4 +92,26 @@ describe('RootLayout & design tokens (Plan 1.1)', () => {
       }
     }
   });
+
+  it('provides #workspace-main landmarks and noindex robots metadata on login, onboarding, and activate-plan routes', () => {
+    const loginPage = readFileSync(resolve(__dirname, '../login/page.tsx'), 'utf8');
+    const onboardingPage = readFileSync(resolve(__dirname, '../onboarding/page.tsx'), 'utf8');
+    const activatePlanPage = readFileSync(resolve(__dirname, '../activate-plan/page.tsx'), 'utf8');
+    const planActivationTemplate = readFileSync(
+      resolve(__dirname, '../../components/funnel/templates/PlanActivationTemplate.tsx'),
+      'utf8',
+    );
+
+    for (const [name, src] of [
+      ['login', loginPage],
+      ['onboarding', onboardingPage],
+      ['activate-plan', activatePlanPage],
+    ] as const) {
+      expect(src, `${name} metadata`).toMatch(/robots:\s*\{\s*index:\s*false,\s*follow:\s*false\s*\}/);
+    }
+
+    expect(loginPage).toContain('<main id="workspace-main"');
+    expect(onboardingPage).toContain('<main id="workspace-main"');
+    expect(planActivationTemplate).toContain('<main id="workspace-main"');
+  });
 });

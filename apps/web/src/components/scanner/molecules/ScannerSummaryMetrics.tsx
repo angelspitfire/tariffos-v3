@@ -1,7 +1,7 @@
 'use client';
 
 import type { DeterministicTariffBatchResult } from '@tariffos/agent/client';
-import type { ScannerAuditSummary } from '@/lib/scanner';
+import { SCANNER_FINDING_LABELS, type ScannerAuditSummary } from '@/lib/scanner';
 
 export interface ScannerSummaryMetricsProps {
   summary: ScannerAuditSummary;
@@ -18,10 +18,10 @@ export function ScannerSummaryMetrics({ summary, batch }: ScannerSummaryMetricsP
   const cards = [
     { label: 'Filas auditadas', value: String(summary.totalRows), tone: 'text-ink-primary' },
     { label: 'Listas (sin hallazgos)', value: String(summary.validRows), tone: 'text-emerald-600 dark:text-emerald-400' },
-    { label: 'MISSING_HS_CODE', value: String(summary.missingHsCount), tone: 'text-amber-600 dark:text-amber-400' },
-    { label: 'INVALID_HS_FORMAT', value: String(summary.invalidHsCount), tone: 'text-rose-600 dark:text-rose-400' },
-    { label: 'MISSING_ORIGIN', value: String(summary.missingOriginCount), tone: 'text-orange-600 dark:text-orange-400' },
-    { label: 'MISSING_COST_OR_VALUE', value: String(summary.missingCostCount), tone: 'text-violet-600 dark:text-violet-400' },
+    { label: SCANNER_FINDING_LABELS.MISSING_HS_CODE, value: String(summary.missingHsCount), tone: 'text-amber-600 dark:text-amber-400' },
+    { label: SCANNER_FINDING_LABELS.INVALID_HS_FORMAT, value: String(summary.invalidHsCount), tone: 'text-rose-600 dark:text-rose-400' },
+    { label: SCANNER_FINDING_LABELS.MISSING_ORIGIN, value: String(summary.missingOriginCount), tone: 'text-orange-600 dark:text-orange-400' },
+    { label: SCANNER_FINDING_LABELS.MISSING_COST_OR_VALUE, value: String(summary.missingCostCount), tone: 'text-violet-600 dark:text-violet-400' },
   ];
 
   return (

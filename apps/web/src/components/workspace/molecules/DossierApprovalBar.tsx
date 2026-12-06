@@ -19,6 +19,7 @@ export interface DossierApprovalBarProps {
   dossier: A2UIDossierComponent;
   workflowMode: ApprovalWorkflowMode;
   agencyRole?: AgencyRole;
+  isTrialPlan?: boolean;
   teamMembers?: readonly AgencyMemberSummary[];
   assignedToUserId?: string | null;
   onApprove?: () => void;
@@ -39,13 +40,13 @@ function resolveSurfaceClass(embedded: boolean, isApproved: boolean): string {
 }
 
 export function DossierApprovalBar({
-  dossier, workflowMode, agencyRole = 'OWNER', teamMembers = EMPTY_TEAM_MEMBERS, assignedToUserId = null,
+  dossier, workflowMode, agencyRole = 'OWNER', isTrialPlan = false, teamMembers = EMPTY_TEAM_MEMBERS, assignedToUserId = null,
   onApprove, onRequestReview, onChangeStatus, onChangeWorkflowMode, embedded = false, showTriggerNotice = true,
 }: DossierApprovalBarProps) {
   const noteInputId = useId();
   const resolved = resolveInitialDossierReview(dossier, workflowMode);
   const status = resolved.reviewStatus ?? 'draft_ai';
-  const canSeal = canSealDossier(agencyRole, workflowMode);
+  const canSeal = !isTrialPlan && canSealDossier(agencyRole, workflowMode);
 
   const [reviewFormOpen, setReviewFormOpen] = useState(false);
   const [note, setNote] = useState(resolved.approvalMeta?.complianceNotes ?? '');

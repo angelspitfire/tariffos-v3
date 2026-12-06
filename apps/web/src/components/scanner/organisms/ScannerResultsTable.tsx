@@ -20,6 +20,10 @@ export function ScannerResultsTable({
     (r) => r.findings.includes('MISSING_HS_CODE') || r.findings.includes('INVALID_HS_FORMAT'),
   ).length;
   const ctaCount = classifyCount > 0 ? classifyCount : rows.length;
+  const ctaLabel =
+    ctaCount > 50
+      ? `Autoclasificar primeras 50 de ${ctaCount} filas con Haforis RGI 1–6`
+      : `Autoclasificar estas ${ctaCount} filas con Haforis RGI 1–6`;
   const batchByLine = new Map(batch?.items.map((item) => [item.lineNumber, item]) ?? []);
 
   return (
@@ -42,7 +46,7 @@ export function ScannerResultsTable({
           onClick={onAutoclassify}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent-brand px-5 text-sm font-semibold text-ink-on-accent hover:bg-accent-brand-hover transition-colors cursor-pointer"
         >
-          <span>Autoclasificar estas {ctaCount} filas con Haforis RGI 1–6</span>
+          <span>{ctaLabel}</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
@@ -104,6 +108,11 @@ export function ScannerResultsTable({
           </tbody>
         </table>
       </div>
+      {rows.length > 100 ? (
+        <div className="border-t border-border-hairline bg-surface-muted/40 px-5 py-2.5 text-xs text-ink-muted tabular-nums">
+          Mostrando las primeras 100 de {rows.length} filas auditadas.
+        </div>
+      ) : null}
     </section>
   );
 }
