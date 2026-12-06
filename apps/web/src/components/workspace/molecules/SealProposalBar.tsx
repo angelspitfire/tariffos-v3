@@ -99,10 +99,12 @@ export function SealProposalBar({
               Ver Dictamen
             </button>
           ) : null}
-          <button type="button" onClick={onExportPdf} className={QUIET}>
-            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-            Descargar PDF
-          </button>
+          {onExportPdf ? (
+            <button type="button" onClick={onExportPdf} className={QUIET}>
+              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+              Descargar PDF
+            </button>
+          ) : null}
           {overflow}
         </div>
       </div>

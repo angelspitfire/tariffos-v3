@@ -92,7 +92,7 @@ export function QuestionnaireCard({ component, onSubmit }: QuestionnaireCardProp
               </label>
 
               {useChips ? (
-                <div className="flex flex-wrap gap-1.5">
+                <div data-field-id={field.id} className="flex flex-wrap gap-1.5">
                   {options.map((opt) => {
                     const active = value === opt;
                     return (
@@ -147,8 +147,12 @@ export function QuestionnaireCard({ component, onSubmit }: QuestionnaireCardProp
                     ];
                     const nextEmpty = ordered.find((f) => !(answers[f.id] ?? '').trim());
                     if (!nextEmpty) return;
+                    const nextTarget = formRef.current?.querySelector<HTMLElement>(
+                      `[name="${nextEmpty.id}"], [data-field-id="${nextEmpty.id}"] button`,
+                    );
+                    if (!nextTarget) return;
                     e.preventDefault();
-                    formRef.current?.querySelector<HTMLElement>(`[name="${nextEmpty.id}"]`)?.focus();
+                    nextTarget.focus();
                   }}
                   className="w-full rounded-lg border border-border-subtle bg-surface-input px-2.5 py-1.5 text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
                 />

@@ -79,8 +79,11 @@ export function WorkspaceSettingsPage() {
     if (dirtyDraft) setDirtyDraft({ ...dirtyDraft, themePreference: nextPref });
     void ws.updateProfile({ themePreference: nextPref });
   };
-  const threadParam =
-    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('thread') : null;
+  const threadParam = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get('thread'),
+    () => null,
+  );
   const returnHref = threadParam ? `/app?thread=${encodeURIComponent(threadParam)}` : '/app';
   const showSaveButton = activeTab === 'profile' || activeTab === 'preferences' || isDirty;
 

@@ -389,7 +389,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
 
     render(
       <DossierView
-        dossier={compressorDossier}
+        dossier={{ ...compressorDossier, reviewStatus: 'approved' }}
         profile={sampleProfile}
         workflowMode="agent_decides"
         onApprove={vi.fn()}
@@ -414,7 +414,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <DossierView
-        dossier={compressorDossier}
+        dossier={{ ...compressorDossier, reviewStatus: 'approved' }}
         profile={{ ...DEFAULT_USER_PROFILE, fullName: '', brokerLicense: '' }}
         workflowMode="agent_decides"
         onApprove={vi.fn()}
@@ -425,7 +425,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
 
     rerender(
       <DossierView
-        dossier={compressorDossier}
+        dossier={{ ...compressorDossier, reviewStatus: 'approved' }}
         profile={sampleProfile}
         workflowMode="agent_decides"
         onApprove={vi.fn()}

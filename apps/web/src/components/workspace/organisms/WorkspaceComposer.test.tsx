@@ -416,9 +416,9 @@ describe('WorkspaceThreadShell & WorkspaceComposer tools', () => {
     expect(onCloseCanvas).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Más acciones' }));
-    expect(screen.getByRole('menuitem', { name: /Ver expediente/i })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Guardar SKU/i })).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('menuitem', { name: /Ver expediente/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Guardar SKU/i })).not.toBeInTheDocument();
     expect(onCloseCanvas).not.toHaveBeenCalled();
   });
 

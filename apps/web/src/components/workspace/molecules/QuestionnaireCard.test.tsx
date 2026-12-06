@@ -137,4 +137,23 @@ describe('QuestionnaireCard 1-click single-field chips', () => {
     await user.dblClick(chipBtn);
     expect(onChipSubmit).toHaveBeenCalledTimes(1);
   });
+
+  it('advances focus to chip group button on plain Enter when next empty field is a short select', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const mixedFields: A2UIQuestionnaireComponent = {
+      type: 'questionnaire',
+      id: 'q-enter-chip-next',
+      title: 'Datos mixtos',
+      fields: [
+        { id: 'material', label: 'Material', fieldType: 'text' },
+        { id: 'phase', label: 'Fases', fieldType: 'select', options: ['Monofásico', 'Trifásico'] },
+      ],
+    };
+
+    render(<QuestionnaireCard component={mixedFields} onSubmit={onSubmit} />);
+    await user.type(screen.getByLabelText('Material'), 'Cobre{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Monofásico' }));
+  });
 });
