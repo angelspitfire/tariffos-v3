@@ -39,8 +39,8 @@ export function BrokerSignaturePad({
 
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     hasStrokeRef.current = Boolean(value);
+    lastLocalUrlRef.current = undefined;
     if (!value) {
-      lastLocalUrlRef.current = undefined;
       return;
     }
 

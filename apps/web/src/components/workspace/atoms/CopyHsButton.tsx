@@ -22,6 +22,7 @@ const ERROR_RESET_MS = 2400;
 export function CopyHsButton({ hsCode, size = 'md', className = '' }: CopyHsButtonProps) {
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
   const timerRef = useRef<number | null>(null);
+  const attemptRef = useRef(0);
   const formattedCode = formatHsCode(hsCode);
 
   useEffect(() => () => {
@@ -35,6 +36,7 @@ export function CopyHsButton({ hsCode, size = 'md', className = '' }: CopyHsButt
 
   const handleCopy = async (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
+    const attemptId = ++attemptRef.current;
     if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
       setCopyStatus('error');
       scheduleReset(ERROR_RESET_MS);
@@ -42,9 +44,11 @@ export function CopyHsButton({ hsCode, size = 'md', className = '' }: CopyHsButt
     }
     try {
       await navigator.clipboard.writeText(formattedCode);
+      if (attemptRef.current !== attemptId) return;
       setCopyStatus('copied');
       scheduleReset(COPIED_RESET_MS);
     } catch {
+      if (attemptRef.current !== attemptId) return;
       setCopyStatus('error');
       scheduleReset(ERROR_RESET_MS);
     }

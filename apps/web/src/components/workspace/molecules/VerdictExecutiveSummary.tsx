@@ -16,6 +16,7 @@ export function VerdictExecutiveSummary({ hsCode, points }: VerdictExecutiveSumm
   const [expanded, setExpanded] = useState(false);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
   const timerRef = useRef<number | null>(null);
+  const attemptRef = useRef(0);
 
   useEffect(() => () => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
@@ -43,6 +44,7 @@ export function VerdictExecutiveSummary({ hsCode, points }: VerdictExecutiveSumm
   const OverallIcon = hasHigh ? ShieldAlert : hasMedium ? AlertTriangle : CheckCircle2;
 
   const handleCopy = async () => {
+    const attemptId = ++attemptRef.current;
     const lines = [
       `RESUMEN EJECUTIVO (${hsCode} - ${overallLabel})`,
       ...points.map(
@@ -56,9 +58,11 @@ export function VerdictExecutiveSummary({ hsCode, points }: VerdictExecutiveSumm
     }
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
+      if (attemptRef.current !== attemptId) return;
       setCopyStatus('copied');
       scheduleReset(COPIED_RESET_MS);
     } catch {
+      if (attemptRef.current !== attemptId) return;
       setCopyStatus('error');
       scheduleReset(ERROR_RESET_MS);
     }

@@ -419,8 +419,8 @@ describe('WorkspaceThreadShell & WorkspaceComposer tools', () => {
       .getByTestId('active-slot')
       .querySelector('textarea[aria-label="Consulta arancelaria o descripción de mercancía"]');
     expect(document.activeElement).toBe(activeTextarea);
-    expect(activeTextarea).toHaveAttribute('role', 'combobox');
-    expect(activeTextarea).toHaveAttribute('aria-expanded', 'false');
+    expect(activeTextarea).not.toHaveAttribute('role');
+    expect(activeTextarea).toHaveAttribute('aria-autocomplete', 'list');
 
     const ids = Array.from(document.querySelectorAll('[id]')).map((el) => el.id);
     expect(new Set(ids).size).toBe(ids.length);

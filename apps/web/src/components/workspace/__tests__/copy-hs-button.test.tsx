@@ -38,6 +38,31 @@ describe('CopyHsButton', () => {
     expect(screen.queryByText('Copiado')).not.toBeInTheDocument();
     expect(screen.getByText('No se pudo copiar')).toBeInTheDocument();
   });
+
+  it('ignores older clipboard failure when a newer copy succeeds', async () => {
+    const user = userEvent.setup();
+    let rejectFirst!: (err: Error) => void;
+    const firstPromise = new Promise<void>((_, reject) => {
+      rejectFirst = reject;
+    });
+    const writeSpy = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockReturnValueOnce(firstPromise)
+      .mockResolvedValueOnce(undefined);
+
+    render(<CopyHsButton hsCode="8471309090" />);
+    const btn = screen.getByRole('button', { name: 'Copiar código 8471.30.90.90' });
+
+    await user.click(btn);
+    await user.click(btn);
+    expect(screen.getByText('Copiado')).toBeInTheDocument();
+
+    rejectFirst(new Error('stale failure'));
+    await Promise.resolve();
+    expect(screen.getByText('Copiado')).toBeInTheDocument();
+    expect(screen.queryByText('No se pudo copiar')).not.toBeInTheDocument();
+    writeSpy.mockRestore();
+  });
 });
 
 describe('VerdictExecutiveSummary', () => {
@@ -66,5 +91,30 @@ describe('VerdictExecutiveSummary', () => {
     await user.click(screen.getByRole('button', { name: /Copiar/i }));
     expect(screen.queryByText('Copiado')).not.toBeInTheDocument();
     expect(screen.getByText('No se pudo copiar')).toBeInTheDocument();
+  });
+
+  it('ignores older clipboard failure when a newer copy succeeds', async () => {
+    const user = userEvent.setup();
+    let rejectFirst!: (err: Error) => void;
+    const firstPromise = new Promise<void>((_, reject) => {
+      rejectFirst = reject;
+    });
+    const writeSpy = vi
+      .spyOn(navigator.clipboard, 'writeText')
+      .mockReturnValueOnce(firstPromise)
+      .mockResolvedValueOnce(undefined);
+
+    render(<CopyHsButton hsCode="8471309090" />);
+    const btn = screen.getByRole('button', { name: 'Copiar código 8471.30.90.90' });
+
+    await user.click(btn);
+    await user.click(btn);
+    expect(screen.getByText('Copiado')).toBeInTheDocument();
+
+    rejectFirst(new Error('stale failure'));
+    await Promise.resolve();
+    expect(screen.getByText('Copiado')).toBeInTheDocument();
+    expect(screen.queryByText('No se pudo copiar')).not.toBeInTheDocument();
+    writeSpy.mockRestore();
   });
 });

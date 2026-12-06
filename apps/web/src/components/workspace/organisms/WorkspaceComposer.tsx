@@ -65,7 +65,6 @@ export function WorkspaceComposer({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        e.stopPropagation();
         setComposerMenu(null);
       }
     };
@@ -163,8 +162,7 @@ export function WorkspaceComposer({
         <ComposerPrimitive.Input
           rows={2}
           name="workspacePrompt"
-          role="combobox"
-          aria-expanded={suggestions.length > 0}
+          aria-autocomplete="list"
           aria-label="Consulta arancelaria o descripción de mercancía"
           aria-controls={suggestions.length > 0 ? skuListboxId : undefined}
           aria-activedescendant={activeIndex >= 0 ? `${skuListboxId}-option-${activeIndex}` : undefined}

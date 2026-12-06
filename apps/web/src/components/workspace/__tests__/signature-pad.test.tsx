@@ -92,4 +92,61 @@ describe('SignatureQuickModal with BrokerSignaturePad', () => {
       toDataUrlSpy.mockRestore();
     }
   });
+
+  it('clears lastLocalUrlRef when controlled value changes away so restoring the saved URL redraws', () => {
+    const clearRect = vi.fn();
+    const getContextSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({
+        clearRect,
+        drawImage: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        stroke: vi.fn(),
+        strokeStyle: '#0f172a',
+        lineWidth: 2.4,
+        lineCap: 'round',
+        lineJoin: 'round',
+      } as unknown as CanvasRenderingContext2D);
+    const toDataUrlSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+      .mockReturnValue('data:image/png;base64,saved-stroke');
+
+    const imgSrcs: string[] = [];
+    const OriginalImage = globalThis.Image;
+    globalThis.Image = class MockImage {
+      onload: (() => void) | null = null;
+      set src(val: string) {
+        imgSrcs.push(val);
+      }
+    } as unknown as typeof Image;
+
+    try {
+      const { rerender } = render(
+        <BrokerSignaturePad value={undefined} onChange={vi.fn()} />,
+      );
+      const canvas = screen.getByLabelText(/Área de firma manuscrita/i);
+
+      fireEvent.pointerDown(canvas, { clientX: 20, clientY: 20, pointerId: 1 });
+      fireEvent.pointerMove(canvas, { clientX: 50, clientY: 30, pointerId: 1 });
+      fireEvent.pointerUp(canvas, { clientX: 50, clientY: 30, pointerId: 1 });
+
+      rerender(<BrokerSignaturePad value="data:image/png;base64,saved-stroke" onChange={vi.fn()} />);
+      expect(imgSrcs).toHaveLength(0);
+
+      rerender(<BrokerSignaturePad value="data:image/png;base64,discarded-upload" onChange={vi.fn()} />);
+      expect(imgSrcs).toEqual(['data:image/png;base64,discarded-upload']);
+
+      rerender(<BrokerSignaturePad value="data:image/png;base64,saved-stroke" onChange={vi.fn()} />);
+      expect(imgSrcs).toEqual([
+        'data:image/png;base64,discarded-upload',
+        'data:image/png;base64,saved-stroke',
+      ]);
+    } finally {
+      globalThis.Image = OriginalImage;
+      getContextSpy.mockRestore();
+      toDataUrlSpy.mockRestore();
+    }
+  });
 });

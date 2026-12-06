@@ -49,7 +49,6 @@ export function SealProposalBar({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        e.stopPropagation();
         setMenuOpen(false);
       }
     };

@@ -58,7 +58,6 @@ export function CanvasArtifactDrawer({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        e.stopPropagation();
         handleEscapeClose();
       }
     };

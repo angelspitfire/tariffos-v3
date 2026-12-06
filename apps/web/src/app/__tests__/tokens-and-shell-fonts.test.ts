@@ -11,8 +11,13 @@ describe('tokens.css and WorkspaceSplitShell font & warning tokens', () => {
     expect(landingMatch).not.toBeNull();
     expect(landingMatch?.[1]).toContain('var(--font-dm-sans)');
 
-    expect(tokensCss).toMatch(/@theme\s+static\s*\{[\s\S]*--color-warning\s*:/);
-    expect(tokensCss).toMatch(/\.dark\s*\{[\s\S]*--color-warning\s*:/);
+    const themeMatch = tokensCss.match(/@theme\s+static\s*\{([^}]*)\}/);
+    expect(themeMatch).not.toBeNull();
+    expect(themeMatch?.[1]).toMatch(/--color-warning\s*:/);
+
+    const darkMatch = tokensCss.match(/\.dark\s*\{([^}]*)\}/);
+    expect(darkMatch).not.toBeNull();
+    expect(darkMatch?.[1]).toMatch(/--color-warning\s*:/);
 
     const shellSource = readFileSync(
       resolve(process.cwd(), 'src/components/workspace/templates/WorkspaceSplitShell.tsx'),
