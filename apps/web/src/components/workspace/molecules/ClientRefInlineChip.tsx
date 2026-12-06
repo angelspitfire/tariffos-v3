@@ -34,7 +34,7 @@ export function ClientRefInlineChip({
 
   if (editing) {
     return (
-      <div className="flex items-center gap-1 rounded-full border border-accent-brand bg-surface-panel px-2.5 py-0.5">
+      <div className="flex items-center gap-1 rounded-full border border-accent-brand bg-surface-panel px-2.5 py-0.5 focus-within:ring-2 focus-within:ring-accent-brand/30">
         <Tag className="h-3 w-3 shrink-0 text-accent-ink" aria-hidden="true" />
         <input
           ref={inputRef}
@@ -55,7 +55,7 @@ export function ClientRefInlineChip({
           placeholder="Cliente · BL o Factura…"
           aria-label="Cliente o referencia del despacho"
           maxLength={120}
-          className="w-40 bg-transparent text-xs text-ink-primary placeholder:text-ink-subtle focus:outline-none sm:w-48"
+          className="w-40 bg-transparent text-base sm:text-xs text-ink-primary placeholder:text-ink-subtle focus-visible:outline-none sm:w-48"
         />
         {draft ? (
           <button

@@ -81,13 +81,13 @@ export function SettingsTeamTab({
             }}
             placeholder="correo@agencia.ve"
             aria-label="Correo del colaborador"
-            className="h-9 min-w-52 flex-1 rounded-field border border-border-subtle bg-surface-input px-3 text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            className="h-9 min-w-52 flex-1 rounded-field border border-border-subtle bg-surface-input px-3 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
           />
           <select
             aria-label="Rol de invitación"
             value={inviteRole}
             onChange={(e) => setInviteRole(e.target.value as AgencyRole)}
-            className="h-9 rounded-field border border-border-subtle bg-surface-panel px-2.5 text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            className="h-9 rounded-field border border-border-subtle bg-surface-panel px-2.5 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
           >
             {ROLE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -97,7 +97,7 @@ export function SettingsTeamTab({
             type="button"
             disabled={busy}
             onClick={() => void handleInvite()}
-            className="h-9 cursor-pointer rounded-full bg-surface-inverted px-4 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover disabled:opacity-50"
+            className="h-9 cursor-pointer rounded-full bg-surface-inverted px-4 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:opacity-50"
           >
             Enviar invitación
           </button>
@@ -127,7 +127,7 @@ export function SettingsTeamTab({
                   value={member.role}
                   disabled={isLastOwner}
                   onChange={(e) => void onUpdateRole(member.userId, e.target.value as AgencyRole)}
-                  className="h-8 rounded-lg border border-border-subtle bg-surface-panel px-2 text-xs text-ink-primary disabled:opacity-60"
+                  className="h-8 rounded-lg border border-border-subtle bg-surface-panel px-2 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:opacity-60"
                 >
                   {ROLE_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -156,7 +156,7 @@ export function SettingsTeamTab({
                   type="button"
                   onClick={() => void onRevokeInvitation(inv.id)}
                   aria-label={`Revocar invitación a ${inv.email}`}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border-subtle px-2.5 py-1 text-[11px] text-rose-600 hover:bg-rose-500/10 dark:text-rose-400"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border-subtle px-2.5 py-1 text-[11px] text-rose-600 hover:bg-rose-500/10 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none dark:text-rose-400"
                 >
                   <Trash2 className="h-3 w-3" aria-hidden="true" />
                   Revocar

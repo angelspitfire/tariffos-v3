@@ -95,7 +95,7 @@ export function BatchItemInspector({
             translate="no"
             value={hsCode}
             onChange={(e) => setDraftHsCode(e.target.value)}
-            className="w-full rounded-lg border border-border-subtle bg-surface-input px-2.5 py-1.5 font-mono font-semibold text-ink-primary focus:border-accent-brand focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            className="w-full rounded-lg border border-border-subtle bg-surface-input px-2.5 py-1.5 font-mono text-base sm:text-xs font-semibold text-ink-primary focus:border-accent-brand focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
           />
         </label>
         <div>

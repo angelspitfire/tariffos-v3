@@ -35,10 +35,10 @@ export function DrawerSearchControls({
           value={filter}
           onChange={(e) => onChangeFilter(e.target.value)}
           placeholder="Buscar por código SA o título…"
-          className="w-full rounded-full border border-border-subtle bg-surface-input py-1.5 pr-8 pl-8 text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+          className="w-full rounded-full border border-border-subtle bg-surface-input py-1.5 pr-8 pl-8 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
         />
         {filter ? (
-          <button type="button" onClick={() => onChangeFilter('')} aria-label="Limpiar búsqueda" className="absolute top-2 right-2.5 cursor-pointer text-ink-subtle hover:text-ink-primary">
+          <button type="button" onClick={() => onChangeFilter('')} aria-label="Limpiar búsqueda" className="absolute top-2 right-2.5 cursor-pointer rounded-full text-ink-subtle hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         ) : null}
