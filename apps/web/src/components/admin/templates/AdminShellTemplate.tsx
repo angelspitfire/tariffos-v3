@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Menu, ShieldCheck, X } from 'lucide-react';
 import type { PlatformRole } from '@tariffos/shared-types';
 import { BrandMark } from '@/components/funnel/atoms/BrandMark';
 import { WorkspaceDialogShell } from '@/components/workspace/atoms/WorkspaceDialogShell';
+import { useCloseOnDesktopBreakpoint } from '@/components/workspace/hooks/use-close-on-desktop-breakpoint';
 import { AdminRoleBadge } from '../atoms/AdminRoleBadge';
 import { AdminSidebarNav } from '../molecules/AdminSidebarNav';
 
@@ -21,12 +22,17 @@ export function AdminShellTemplate({
   children,
 }: AdminShellTemplateProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
+
+  useCloseOnDesktopBreakpoint(mobileOpen, closeMobile);
 
   return (
     <div className="min-h-screen bg-surface-app text-ink-primary flex flex-col">
       <header className="sticky top-0 z-30 h-12 border-b border-border-subtle bg-surface-panel px-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
+            ref={menuToggleRef}
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Alternar menú admin"
@@ -61,7 +67,11 @@ export function AdminShellTemplate({
 
         <WorkspaceDialogShell
           open={mobileOpen}
-          onClose={() => setMobileOpen(false)}
+          onClose={closeMobile}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            menuToggleRef.current?.focus();
+          }}
           label="Menú Admin"
           variant="drawer"
           side="left"

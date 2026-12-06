@@ -1,16 +1,19 @@
 'use client';
 
-import { memo, useEffect } from 'react';
+import { memo, useCallback, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { WorkspaceDialogShell } from '../atoms/WorkspaceDialogShell';
 import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
+import { useCloseOnDesktopBreakpoint } from '../hooks/use-close-on-desktop-breakpoint';
 import { ThreadSidebar } from './ThreadSidebar';
 
 /** Renders the persistent desktop sidebar (expanded or rail) and the mobile slide-over drawer. */
 export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
   const router = useRouter();
   const s = useWorkspaceSession();
-  const closeMobile = () => s.setMobileDrawerOpen(false);
+  const closeMobile = useCallback(() => s.setMobileDrawerOpen(false), [s.setMobileDrawerOpen]);
+
+  useCloseOnDesktopBreakpoint(s.mobileDrawerOpen, closeMobile);
 
   useEffect(() => {
     if (!s.mobileDrawerOpen) return;

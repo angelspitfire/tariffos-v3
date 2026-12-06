@@ -13,6 +13,8 @@ import { BatchItemInspector } from '../organisms/BatchItemInspector';
 
 afterEach(cleanup);
 
+const classTokens = (el: HTMLElement): string[] => el.className.split(/\s+/).filter(Boolean);
+
 const SAMPLE_BATCH_ITEM: A2UIBatchItem = {
   lineNumber: 1,
   skuOrRef: 'SKU-1',
@@ -55,15 +57,15 @@ describe('iOS Safari input auto-zoom prevention (Wave 4)', () => {
     );
 
     const decimalInput = screen.getByLabelText(/Valor FOB/i);
-    expect(decimalInput.className).toContain('text-base');
-    expect(decimalInput.className).toContain('sm:text-sm');
+    expect(classTokens(decimalInput)).toContain('text-base');
+    expect(classTokens(decimalInput)).toContain('sm:text-sm');
 
     for (const labelRe of [/Correo/i, /Jurisdicción/i, /Detalle/i]) {
       const control = screen.getByLabelText(labelRe);
-      expect(control.className).toContain('text-base');
-      expect(control.className).toContain('sm:text-sm');
-      expect(control.className).toContain('focus-visible:outline-none');
-      expect(control.className).not.toMatch(/(?:^|\s)focus:outline-none(?:\s|$)/);
+      expect(classTokens(control)).toContain('text-base');
+      expect(classTokens(control)).toContain('sm:text-sm');
+      expect(classTokens(control)).toContain('focus-visible:outline-none');
+      expect(classTokens(control)).not.toContain('focus:outline-none');
     }
   });
 
@@ -77,8 +79,8 @@ describe('iOS Safari input auto-zoom prevention (Wave 4)', () => {
     );
 
     const hsInput = screen.getByLabelText(/Código HS/i);
-    expect(hsInput.className).toContain('text-base');
-    expect(hsInput.className).toContain('sm:text-xs');
+    expect(classTokens(hsInput)).toContain('text-base');
+    expect(classTokens(hsInput)).toContain('sm:text-xs');
 
     for (const labelRe of [
       /Nombre completo/i,
@@ -88,8 +90,8 @@ describe('iOS Safari input auto-zoom prevention (Wave 4)', () => {
       /Registro SENIAT/i,
     ]) {
       const control = screen.getByLabelText(labelRe);
-      expect(control.className).toContain('text-base');
-      expect(control.className).toContain('sm:text-xs');
+      expect(classTokens(control)).toContain('text-base');
+      expect(classTokens(control)).toContain('sm:text-xs');
     }
 
     for (const labelRe of [
@@ -98,9 +100,9 @@ describe('iOS Safari input auto-zoom prevention (Wave 4)', () => {
       /Moneda de referencia/i,
     ]) {
       const select = screen.getByLabelText(labelRe);
-      expect(select.className).toContain('text-base');
-      expect(select.className).toContain('sm:text-xs');
-      expect(select.className).toContain('focus-visible:ring-2');
+      expect(classTokens(select)).toContain('text-base');
+      expect(classTokens(select)).toContain('sm:text-xs');
+      expect(classTokens(select)).toContain('focus-visible:ring-2');
     }
   });
 
@@ -115,7 +117,7 @@ describe('iOS Safari input auto-zoom prevention (Wave 4)', () => {
     );
 
     const searchInput = screen.getByRole('textbox', { name: /Buscar en historial/i });
-    expect(searchInput.className).toContain('text-base');
-    expect(searchInput.className).toContain('sm:text-[11px]');
+    expect(classTokens(searchInput)).toContain('text-base');
+    expect(classTokens(searchInput)).toContain('sm:text-[11px]');
   });
 });

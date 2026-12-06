@@ -77,7 +77,7 @@ export function LandingHeroPreview({
                       autoplay.pauseForInteraction();
                       onChangePrompt(sample.prompt);
                     }}
-                    className={`px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+                    className={`px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-accent-brand ${
                       isSelected
                         ? 'bg-surface-inverted text-ink-on-inverted'
                         : 'bg-surface-muted text-ink-secondary hover:text-ink-primary hover:bg-surface-hover'
@@ -93,7 +93,7 @@ export function LandingHeroPreview({
             <a
               href="#contacto"
               onClick={onRequestGuidedDemo}
-              className="rounded text-xs font-medium text-accent-ink hover:underline underline-offset-4 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+              className="rounded text-xs font-medium text-accent-ink hover:underline underline-offset-4 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-accent-brand"
             >
               Solicitar demo guiada con esta mercancía
             </a>

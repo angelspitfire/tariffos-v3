@@ -30,7 +30,7 @@ export function SettingsPreferencesTab({
           <select
             value={draft.defaultJurisdictionId}
             onChange={(e) => onChange({ defaultJurisdictionId: e.target.value })}
-            className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden"
           >
             {jurisdictions.map((jur) => (
               <option key={jur.id} value={jur.id} className="bg-surface-panel text-ink-primary">
@@ -45,7 +45,7 @@ export function SettingsPreferencesTab({
           <select
             value={draft.defaultIncoterm}
             onChange={(e) => onChange({ defaultIncoterm: e.target.value as IncotermCode })}
-            className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden"
           >
             <option value="FOB" className="bg-surface-panel text-ink-primary">FOB (Free On Board)</option>
             <option value="CIF" className="bg-surface-panel text-ink-primary">CIF (Cost, Insurance & Freight)</option>
@@ -59,7 +59,7 @@ export function SettingsPreferencesTab({
           <select
             value={draft.preferredCurrency}
             onChange={(e) => onChange({ preferredCurrency: e.target.value as 'USD' | 'EUR' })}
-            className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden"
           >
             <option value="USD" className="bg-surface-panel text-ink-primary">USD (Dólar estadounidense)</option>
             <option value="EUR" className="bg-surface-panel text-ink-primary">EUR (Euro)</option>
@@ -81,7 +81,7 @@ export function SettingsPreferencesTab({
               key={opt.id}
               type="button"
               onClick={() => onChange({ detailLevel: opt.id })}
-              className={`cursor-pointer rounded-field px-3 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+              className={`cursor-pointer rounded-field px-3 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden ${
                 draft.detailLevel === opt.id
                   ? 'bg-surface-panel text-ink-primary shadow-xs'
                   : 'text-ink-secondary hover:text-ink-primary'
@@ -114,7 +114,7 @@ export function SettingsPreferencesTab({
               type="button"
               disabled={!canEditApprovalPolicy}
               onClick={() => canEditApprovalPolicy && onChange({ approvalWorkflowMode: opt.id as ApprovalWorkflowMode })}
-              className={`rounded-card border p-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-65 ${
+              className={`rounded-card border p-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden disabled:cursor-not-allowed disabled:opacity-65 ${
                 draft.approvalWorkflowMode === opt.id
                   ? 'border-accent-brand bg-accent-soft/45 text-ink-primary'
                   : 'border-border-subtle bg-surface-panel text-ink-secondary hover:bg-surface-hover'

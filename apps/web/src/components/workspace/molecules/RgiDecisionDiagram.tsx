@@ -59,7 +59,7 @@ export function RgiDecisionDiagram({
     rejectedAlternatives,
   });
   const layout = buildRgiSvgLayout(model, isDetailed ? MAX_DETAILED_BRANCHES : MAX_COMPACT_BRANCHES);
-  const minSvgWidthPx = Math.min(layout.width, isDetailed ? DETAILED_MIN_SVG_WIDTH_PX : COMPACT_MIN_SVG_WIDTH_PX);
+  const minSvgWidthPx = isDetailed ? DETAILED_MIN_SVG_WIDTH_PX : COMPACT_MIN_SVG_WIDTH_PX;
   const glowId = `rgi-glow-${uid}`;
   const winArrowId = `rgi-arrow-win-${uid}`;
   const divArrowId = `rgi-arrow-div-${uid}`;

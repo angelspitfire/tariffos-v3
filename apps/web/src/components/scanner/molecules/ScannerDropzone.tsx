@@ -75,7 +75,7 @@ export function ScannerDropzone({
             type="button"
             disabled={isScanning}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent-brand px-5 text-sm font-semibold text-ink-on-accent hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none transition-colors cursor-pointer disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent-brand px-5 text-sm font-semibold text-ink-on-accent hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden transition-colors cursor-pointer disabled:opacity-60"
           >
             <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
             <span>{isScanning ? 'Auditando localmente...' : 'Seleccionar archivo (.csv / .xlsx)'}</span>
@@ -85,7 +85,7 @@ export function ScannerDropzone({
             type="button"
             disabled={isScanning}
             onClick={onLoadSample}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border-strong bg-surface-muted px-4 text-sm font-medium text-ink-primary hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none transition-colors cursor-pointer disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border-strong bg-surface-muted px-4 text-sm font-medium text-ink-primary hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden transition-colors cursor-pointer disabled:opacity-60"
           >
             <Sparkles className="h-4 w-4 text-accent-ink" aria-hidden="true" />
             <span>Cargar muestra Shopify</span>
@@ -97,7 +97,7 @@ export function ScannerDropzone({
               aria-label="Incoterm base"
               value={incoterm}
               onChange={(e) => onIncotermChange(e.target.value as IncotermCode)}
-              className="rounded-md bg-surface-input px-1.5 py-0.5 text-base sm:text-xs font-semibold text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+              className="rounded-md bg-surface-input px-1.5 py-0.5 text-base sm:text-xs font-semibold text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden"
             >
               {INCOTERM_OPTIONS.map((code) => (
                 <option key={code} value={code} className="bg-surface-panel text-ink-primary">

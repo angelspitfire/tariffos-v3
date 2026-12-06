@@ -15,6 +15,7 @@ export interface WorkspaceDialogShellProps {
   overlayClassName?: string;
   contentClassName?: string;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
+  onCloseAutoFocus?: (event: Event) => void;
   children: ReactNode;
 }
 
@@ -33,6 +34,7 @@ export function WorkspaceDialogShell({
   overlayClassName,
   contentClassName,
   onEscapeKeyDown,
+  onCloseAutoFocus,
   children,
 }: WorkspaceDialogShellProps) {
   const isDrawer = variant === 'drawer';
@@ -79,6 +81,7 @@ export function WorkspaceDialogShell({
               aria-label={label}
               aria-describedby={undefined}
               onEscapeKeyDown={onEscapeKeyDown}
+              onCloseAutoFocus={onCloseAutoFocus}
               onPointerDownOutside={(event) => {
                 const target = event.target as HTMLElement | null;
                 if (target?.closest?.('[data-workspace-toast="true"]')) {
