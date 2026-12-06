@@ -38,7 +38,7 @@ const PILLARS = [
 export default function PrivacySecurityPage() {
   const showCountrySwitcher = isCountrySwitcherEnabled();
   return (
-    <PublicMarketingShell showCountrySwitcher={showCountrySwitcher}>
+    <PublicMarketingShell showCountrySwitcher={showCountrySwitcher} sectionBasePath="/">
       <section className="py-14 sm:py-20">
         <div className="mx-auto max-w-4xl px-4 sm:px-8 space-y-10">
           <div className="space-y-4">

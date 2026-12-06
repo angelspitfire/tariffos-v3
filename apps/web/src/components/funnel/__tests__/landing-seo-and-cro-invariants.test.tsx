@@ -86,4 +86,20 @@ describe('Landing SEO DOM spacing and CRO invariants', () => {
 
     expect(fade?.className).toContain('opacity-100');
   });
+
+  it('renders a mobile navigation menu button exposing section jumps and /scanner link', () => {
+    render(
+      <PublicMarketingShell activeEditionSlug="ve" sectionBasePath="/">
+        <div>Contenido</div>
+      </PublicMarketingShell>,
+    );
+
+    const menuBtn = screen.getByRole('button', { name: /Abrir menú de navegación/i });
+    act(() => {
+      menuBtn.click();
+    });
+
+    expect(screen.getByRole('link', { name: 'Escáner gratis' })).toHaveAttribute('href', '/scanner');
+    expect(screen.getAllByRole('link', { name: 'Planes' }).some((a) => a.getAttribute('href') === '/#planes')).toBe(true);
+  });
 });

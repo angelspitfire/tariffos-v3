@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { PublicMarketingShell } from '@/components/funnel/organisms/PublicMarketingShell';
 import { PublicScannerClient } from '@/components/scanner/organisms/PublicScannerClient';
+import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 
 export const revalidate = 300;
 
@@ -15,7 +16,11 @@ export const metadata: Metadata = {
 
 export default function ScannerPage() {
   return (
-    <PublicMarketingShell activeEditionSlug="ve">
+    <PublicMarketingShell
+      activeEditionSlug="ve"
+      sectionBasePath="/"
+      showCountrySwitcher={isCountrySwitcherEnabled()}
+    >
       <PublicScannerClient />
     </PublicMarketingShell>
   );
