@@ -4,6 +4,23 @@ export {
 } from './lib/pipeline/orchestrator.js';
 export * from './application/index.js';
 export { createQueryRewriter } from './adapters/query-rewriter-adapter.js';
+export { createNtmDisambiguator } from './adapters/ntm-llm-adapter.js';
+export { createFiscalAdvisor } from './adapters/fiscal-advisor-llm-adapter.js';
+export {
+  evaluateFiscalProposals,
+  type EvaluateFiscalProposalsInput,
+  type FiscalAdvisorLlmInput,
+  type FiscalAdvisorPort,
+  type FiscalProposalEnrichment,
+} from './lib/pipeline/fiscal-advisor.js';
+export {
+  evaluateNtmRequirements,
+  hasConditionalNtmLanguage,
+  type EvaluateNtmInput,
+  type NtmDisambiguationInput,
+  type NtmDisambiguator,
+  type NtmPermitAssessment,
+} from './lib/pipeline/ntm-engine.js';
 export {
   DETERMINISTIC_ENGINE_VERSION,
   resolveDeterministicTariffBatch,

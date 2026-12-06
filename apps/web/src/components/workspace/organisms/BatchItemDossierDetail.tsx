@@ -35,13 +35,14 @@ export interface BatchItemDossierDetailProps {
   onSaveSignature: (payload: { fullName: string; brokerLicense: string; signatureDataUrl: string }) => void;
   onExportPdf: () => void;
   onOpenRgi: () => void;
+  onDecideFiscalProposal?: (proposalId: string, decision: 'approved' | 'rejected', lineNumber?: number) => void | boolean | Promise<void | boolean>;
 }
 
 export function BatchItemDossierDetail({
   batch, lineNumber, jurisdiction, profile, workflowMode, agencyRole, teamMembers,
   assignedToUserId, processEvents, onBackToBatch, onSelectLine, onConfirmBatchItem,
   onRequestDossierReview, onChangeWorkflowMode, onReevaluateSpecs, onSaveSku, onSaveSignature,
-  onExportPdf, onOpenRgi,
+  onExportPdf, onOpenRgi, onDecideFiscalProposal,
 }: BatchItemDossierDetailProps) {
   const currentIdx = batch.items.findIndex((i) => i.lineNumber === lineNumber);
   const item = currentIdx >= 0 ? batch.items[currentIdx]! : batch.items[0];
@@ -113,6 +114,11 @@ export function BatchItemDossierDetail({
         onSaveSignature={onSaveSignature}
         onExportPdf={onExportPdf}
         onOpenRgi={onOpenRgi}
+        onDecideFiscalProposal={
+          onDecideFiscalProposal
+            ? (proposalId, decision) => onDecideFiscalProposal(proposalId, decision, item.lineNumber)
+            : undefined
+        }
       />
     </div>
   );

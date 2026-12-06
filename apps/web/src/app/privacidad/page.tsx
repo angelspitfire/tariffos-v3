@@ -7,9 +7,9 @@ import { isCountrySwitcherEnabled } from '@/lib/runtime-config';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Seguridad y Privacidad de Datos — TariffOS',
+  title: 'Seguridad y Privacidad de Datos — Haforis',
   description:
-    'Política de confidencialidad, aislamiento multi-tenant con PostgreSQL RLS, buckets privados firmados y cero entrenamiento de modelos públicos en TariffOS.',
+    'Política de confidencialidad, aislamiento multi-tenant con PostgreSQL RLS, buckets privados firmados y cero entrenamiento de modelos públicos en Haforis.',
 };
 
 const PILLARS = [
@@ -21,7 +21,7 @@ const PILLARS = [
   {
     icon: ShieldCheck,
     title: '2. Política Estricta de No Entrenamiento (Zero Training)',
-    body: 'Las facturas comerciales, listas de empaque, valores FOB/CIF, nombres de proveedores extranjeros y hojas de composición técnica (MSDS) procesadas en TariffOS se utilizan exclusivamente para ejecutar tu clasificación y nunca se emplean para entrenar modelos públicos de terceros.',
+    body: 'Las facturas comerciales, listas de empaque, valores FOB/CIF, nombres de proveedores extranjeros y hojas de composición técnica (MSDS) procesadas en Haforis se utilizan exclusivamente para ejecutar tu clasificación y nunca se emplean para entrenar modelos públicos de terceros.',
   },
   {
     icon: Server,
@@ -53,7 +53,7 @@ export default function PrivacySecurityPage() {
               Seguridad y Privacidad de Datos
             </h1>
             <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-2xl">
-              Última actualización: noviembre de 2026. Este documento describe los controles técnicos y compromisos legales bajo los cuales TariffOS procesa expedientes aduaneros y documentación comercial confidencial.
+              Última actualización: noviembre de 2026. Este documento describe los controles técnicos y compromisos legales bajo los cuales Haforis procesa expedientes aduaneros y documentación comercial confidencial.
             </p>
           </div>
 

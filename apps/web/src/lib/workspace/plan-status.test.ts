@@ -132,7 +132,7 @@ describe('plan status', () => {
       tenantId: 'ten-tariffos',
       tenantName: 'TariffOS',
       planId: 'tariffos_internal',
-      planName: 'TariffOS Interno (Ilimitado)',
+      planName: 'Haforis Interno (Ilimitado)',
       billingStatus: 'ACTIVE' as const,
       allowOverage: true,
       unlimited: true,

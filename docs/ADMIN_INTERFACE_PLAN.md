@@ -2,7 +2,7 @@
 
 ## Objetivo y Contexto
 
-Construir una consola administrativa interna (`/admin`) para que tu equipo opere TariffOS v3 centrada desde el día 1 en tus **6 flujos críticos de negocio**:
+Construir una consola administrativa interna (`/admin`) para que tu equipo opere Haforis centrada desde el día 1 en tus **6 flujos críticos de negocio**:
 
 1. **Crear y gestionar planes** (precios, cuotas de clasificaciones/tokens, overage y planes custom).
 2. **Recibir y gestionar leads** (captura desde la landing/formularios hacia `WaitlistLead`, bandeja en `/admin/leads`, seguimiento de estado y botón **1 clic para convertir a Onboarding**).

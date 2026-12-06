@@ -165,7 +165,7 @@ describe('GET /api/usage/current', () => {
         name: 'tariffos_internal',
         classificationLimit: 1_000_000_000,
         features: {
-          displayName: 'TariffOS Interno (Ilimitado)',
+          displayName: 'Haforis Interno (Ilimitado)',
           unlimited: true,
           internalOnly: true,
           isPublic: false,
@@ -188,7 +188,7 @@ describe('GET /api/usage/current', () => {
     };
     expect(body.usage.unlimited).toBe(true);
     expect(body.usage.percentUsed).toBe(0);
-    expect(body.usage.planName).toBe('TariffOS Interno (Ilimitado)');
+    expect(body.usage.planName).toBe('Haforis Interno (Ilimitado)');
     expect(body.usage.allowOverage).toBe(true);
   });
 
@@ -304,6 +304,6 @@ describe('GET /api/usage/current', () => {
     expect(body.usage.allowOverage).toBe(true);
     expect(body.usage.allowBatch).toBe(true);
     expect(body.usage.percentUsed).toBe(0);
-    expect(body.usage.planName).toBe('TariffOS Interno (Ilimitado)');
+    expect(body.usage.planName).toBe('Haforis Interno (Ilimitado)');
   });
 });

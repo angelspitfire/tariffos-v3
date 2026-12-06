@@ -3,8 +3,11 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { A2UIDossierComponent } from '@tariffos/shared-types';
 import { computeDossierDiff, type ThreadArtifactSummary } from '@/lib/workspace/artifact-versions';
+import { getJurisdictionById } from '@/lib/workspace/jurisdictions';
+import { DEFAULT_USER_PROFILE } from '@/lib/workspace/types';
 import { OpenArtifactTabsStrip } from '../molecules/OpenArtifactTabsStrip';
 import { ChangeTimelineModal } from '../organisms/ChangeTimelineModal';
+import { WorkspaceCanvasPane } from '../organisms/WorkspaceCanvasPane';
 
 function makeDossier(hsCode: string, regime: string): A2UIDossierComponent {
   return {
@@ -75,5 +78,56 @@ describe('Canvas multi-artifact tabs and ChangeTimelineModal', () => {
     expect(screen.getByText(/Línea de tiempo y comparador de versiones/i)).toBeInTheDocument();
     expect(screen.getAllByText('8504.40.10.00').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('8504.40.90.00').length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('initializes ChangeTimelineModal selectors to v1 vs v2 when a second version arrives after mount', async () => {
+    const user = userEvent.setup();
+    const v1 = makeDossier('8504.40.10.00', 'Libre');
+    const v2 = makeDossier('8504.40.90.00', 'Licencia');
+    const art1: ThreadArtifactSummary = {
+      id: 'm1',
+      versionNumber: 1,
+      code: v1.hsCode,
+      title: 'Inversor v1',
+      createdAt: '2026-01-01',
+      dossier: v1,
+    };
+    const art2: ThreadArtifactSummary = {
+      id: 'm2',
+      versionNumber: 2,
+      code: v2.hsCode,
+      title: 'Inversor v2',
+      createdAt: '2026-01-02',
+      dossier: v2,
+    };
+    const sharedProps = {
+      jurisdiction: getJurisdictionById('ve-seniat'),
+      profile: DEFAULT_USER_PROFILE,
+      onSelectArtifact: vi.fn<(id: string) => void>(),
+      onApproveDossier: vi.fn(),
+      onRequestDossierReview: vi.fn(),
+      onSaveSku: vi.fn(),
+      onSaveSignature: vi.fn(),
+      onExportPdf: vi.fn(),
+      onConfirmBatchItem: vi.fn(),
+    };
+
+    const { rerender } = render(
+      <WorkspaceCanvasPane {...sharedProps} components={[v1]} artifacts={[art1]} activeArtifactId="m1" />,
+    );
+
+    rerender(
+      <WorkspaceCanvasPane
+        {...sharedProps}
+        components={[v2]}
+        artifacts={[art1, art2]}
+        activeArtifactId="m2"
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Historial y comparador de versiones' }));
+
+    expect(screen.getByLabelText<HTMLSelectElement>('Versión base').value).toBe('m1');
+    expect(screen.getByLabelText<HTMLSelectElement>('Versión comparada').value).toBe('m2');
   });
 });

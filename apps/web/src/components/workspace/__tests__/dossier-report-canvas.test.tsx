@@ -409,4 +409,103 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     await user.click(screen.getByRole('button', { name: /Confirmar ficha y clasificar/i }));
     expect(onReevaluateSpecs).toHaveBeenCalledTimes(1);
   });
+
+  it('hydrates SignatureQuickModal with updated profile name and license when opened after profile hydration', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <DossierView
+        dossier={compressorDossier}
+        profile={{ ...DEFAULT_USER_PROFILE, fullName: '', brokerLicense: '' }}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+        onSaveSignature={vi.fn()}
+      />,
+    );
+
+    rerender(
+      <DossierView
+        dossier={compressorDossier}
+        profile={sampleProfile}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+        onSaveSignature={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Descargar PDF/i }));
+    expect(screen.getByDisplayValue('Ana Aduana')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('SENIAT-1234')).toBeInTheDocument();
+  });
+
+  it('renders enriched permits and fiscalProposals in DossierView and keys fiscal decisions by dossier.id', async () => {
+    const user = userEvent.setup();
+    const onDecideFiscalProposal = vi.fn().mockResolvedValue(true);
+    const sharedProposal = {
+      id: 'agreement-ve-BR-8414801900',
+      kind: 'trade_agreement' as const,
+      title: 'Convenio preferencial: MERCOSUR / ACE-59 (ALADI)',
+      referenceCode: 'MERCOSUR / ACE-59 (ALADI)',
+      discountPercent: 100,
+      potentialAdValoremPercent: 0,
+      requiredDocument: 'Certificado de Origen MERCOSUR / ALADI',
+      rationale: 'Preferencia referencial 100% para bienes de capital.',
+      status: 'pending_broker_approval' as const,
+    };
+    const dossierLine1: A2UIDossierComponent = {
+      ...compressorDossier,
+      id: 'batch-1-line-1',
+      permits: [
+        {
+          code: 'RL-3',
+          organism: 'MPPS',
+          name: 'Permiso Sanitario',
+          mandatory: false,
+          applicability: 'conditional_exempt',
+          rationale: 'Uso industrial excluido del permiso sanitario humano.',
+          preShipmentAction: 'Declarar uso industrial en expediente.',
+        },
+      ],
+      fiscalProposals: [sharedProposal],
+    };
+    const dossierLine2: A2UIDossierComponent = {
+      ...compressorDossier,
+      id: 'batch-1-line-2',
+      fiscalProposals: [sharedProposal],
+    };
+
+    const { rerender } = render(
+      <DossierView
+        dossier={dossierLine1}
+        profile={sampleProfile}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+        onDecideFiscalProposal={onDecideFiscalProposal}
+      />,
+    );
+
+    expect(screen.getByText(/Exento por uso/i)).toBeInTheDocument();
+    expect(screen.getByText(/Declarar uso industrial en expediente\./i)).toBeInTheDocument();
+    expect(screen.getByText(/Convenios y exoneraciones \(1\)/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Aprobar propuesta/i }));
+    expect(onDecideFiscalProposal).toHaveBeenCalledWith('agreement-ve-BR-8414801900', 'approved');
+    expect(screen.getByText(/Aprobada por despachante/i)).toBeInTheDocument();
+
+    rerender(
+      <DossierView
+        dossier={dossierLine2}
+        profile={sampleProfile}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+        onDecideFiscalProposal={onDecideFiscalProposal}
+      />,
+    );
+
+    expect(screen.queryByText(/Aprobada por despachante/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Aprobar propuesta/i })).toBeInTheDocument();
+  });
 });

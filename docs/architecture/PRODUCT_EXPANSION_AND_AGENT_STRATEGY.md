@@ -1,6 +1,6 @@
 # Estrategia de Agentes, Desacoplamiento y Expansión de Producto (Comercio Internacional End-to-End)
 
-Documento complementario a [STACK_AND_ARCHITECTURE.md](./STACK_AND_ARCHITECTURE.md) que recoge la visión de evolución de **TariffOS v3**: pasar de clasificación arancelaria y valoración base a una plataforma integral para todo el ciclo de **importación y exportación**, manteniendo bajo acoplamiento con proveedores externos.
+Documento complementario a [STACK_AND_ARCHITECTURE.md](./STACK_AND_ARCHITECTURE.md) que recoge la visión de evolución de **Haforis**: pasar de clasificación arancelaria y valoración base a una plataforma integral para todo el ciclo de **importación y exportación**, manteniendo bajo acoplamiento con proveedores externos.
 
 ---
 

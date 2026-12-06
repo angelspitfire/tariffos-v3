@@ -1,4 +1,4 @@
-# Arquitectura y Especificaciones Técnicas — TariffOS v3
+# Arquitectura y Especificaciones Técnicas — Haforis
 
 Índice de los documentos de arquitectura, estrategia agéntica y especificaciones técnicas de evolución en `docs/architecture/`.
 

@@ -56,7 +56,7 @@ test.describe('One-Step Seal and Export from Thread (1B)', () => {
     const downloadPromise = page.waitForEvent('download');
     await sealBtn.click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toMatch(/Dictamen-TariffOS-8504/);
+    expect(download.suggestedFilename()).toMatch(/Dictamen-Haforis-8504/);
 
     await expect(page.getByRole('img', { name: /Dictamen sellado por Agente E2E/i }).first()).toBeVisible();
     await expect(page.getByText('Sellado · SENIAT').first()).toBeVisible();

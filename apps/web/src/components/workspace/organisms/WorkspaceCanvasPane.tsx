@@ -38,6 +38,7 @@ export interface WorkspaceCanvasPaneProps {
   onExportPdf?: () => void;
   onConfirmBatchItem?: (lineNumber: number, update: BatchItemConfirmation) => void;
   onAdoptCandidate?: (candidate: A2UIComparisonCandidate) => void;
+  onDecideFiscalProposal?: (proposalId: string, decision: 'approved' | 'rejected', lineNumber?: number) => void | boolean | Promise<void | boolean>;
   onChangeWorkflowMode?: (mode: ApprovalWorkflowMode) => void;
   onReevaluateSpecs?: (updatedSpecs: TechnicalSpecItem[]) => void;
   artifacts?: readonly ThreadArtifactSummary[];
@@ -154,6 +155,7 @@ function resolveCanvasPaneProps(
       onExportPdf: (props.onExportPdf ?? c?.onExportPdf)!,
       onConfirmBatchItem: (props.onConfirmBatchItem ?? c?.onConfirmBatchItem)!,
       onAdoptCandidate: props.onAdoptCandidate ?? c?.onAdoptCandidate,
+      onDecideFiscalProposal: props.onDecideFiscalProposal ?? c?.onDecideFiscalProposal,
       onOpenRgi: () => (onOpenFromDrawer ? onOpenFromDrawer(activeArtifactMsgId, 'rgi_comparator') : onSelectTab?.('rgi_comparator')),
     },
   };
@@ -175,7 +177,7 @@ export function WorkspaceCanvasPane(props: WorkspaceCanvasPaneProps) {
         <CanvasArtifactDrawer {...m.drawer} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
         <CanvasArtifactRenderer {...m.renderer} isTrialPlan={Boolean(s?.plan.isTrial && !s.plan.isUnlimited)} />
       </div>
-      {m.onSelectArtifact ? (
+      {timelineOpen && m.onSelectArtifact ? (
         <ChangeTimelineModal open={timelineOpen} artifacts={m.artifacts} onClose={() => setTimelineOpen(false)} onSelectArtifact={m.onSelectArtifact} />
       ) : null}
     </div>

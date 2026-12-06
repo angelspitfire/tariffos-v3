@@ -22,7 +22,7 @@ export interface PaymentMethodDetailsCardProps {
 function buildPaymentDetailsViewModel(props: PaymentMethodDetailsCardProps) {
   const info = resolvePaymentCoordinates(props.method);
   const whatsAppUrl = buildWhatsAppSupportUrl(
-    `Hola equipo TariffOS, quiero coordinar mi pago para activar ${props.planName} ($${props.expectedUsd} USD).`,
+    `Hola equipo Haforis, quiero coordinar mi pago para activar ${props.planName} ($${props.expectedUsd} USD).`,
   );
   const hasBcvRate = Boolean(props.bcvRate && props.bcvRate > 0);
   const vesEquivalent =

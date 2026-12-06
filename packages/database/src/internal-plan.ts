@@ -8,7 +8,7 @@ import {
 } from './platform-admins';
 
 export const INTERNAL_TARIFFOS_PLAN_SLUG = 'tariffos_internal' as const;
-export const INTERNAL_TARIFFOS_PLAN_DISPLAY_NAME = 'TariffOS Interno (Ilimitado)' as const;
+export const INTERNAL_TARIFFOS_PLAN_DISPLAY_NAME = 'Haforis Interno (Ilimitado)' as const;
 export const UNLIMITED_QUOTA_SENTINEL = 1_000_000_000 as const;
 
 export interface InternalPlanRow {
@@ -124,7 +124,7 @@ export function buildInternalTariffosPlanFeatures(): Prisma.InputJsonObject {
     monthlyPriceUsd: 0,
     annualPriceUsd: 0,
     items: [
-      'Clasificaciones y lotes ilimitados (uso exclusivo equipo interno TariffOS)',
+      'Clasificaciones y lotes ilimitados (uso exclusivo equipo interno Haforis)',
       'Sin límite de tokens ni pasarela de pago comercial',
       'Acceso directo a Consola Admin (/admin) y Workspace (/app)',
     ],
@@ -137,7 +137,7 @@ export async function ensureInternalTariffosPlan(
   const features = buildInternalTariffosPlanFeatures();
   const payload = {
     description:
-      'Plan interno ilimitado exclusivo para Super Admins y operadores del equipo TariffOS.',
+      'Plan interno ilimitado exclusivo para Super Admins y operadores del equipo Haforis.',
     basePrice: 0,
     overagePrice: 0,
     allowOverage: true,
@@ -178,9 +178,9 @@ export async function provisionInternalAdminWorkspace(
 }> {
   const email = normalizeAdminEmail(input.email);
   const role = assertPlatformAdminRole(input.role ?? 'super_admin');
-  const fullName = input.fullName.trim() || email.split('@')[0] || 'TariffOS Admin';
-  const companyName = input.companyName?.trim() || 'TariffOS';
-  const position = input.position?.trim() || 'Super Admin · TariffOS';
+  const fullName = input.fullName.trim() || email.split('@')[0] || 'Haforis Admin';
+  const companyName = input.companyName?.trim() || 'Haforis';
+  const position = input.position?.trim() || 'Super Admin · Haforis';
   const countryCode = (input.countryCode ?? 'VE').trim().toUpperCase();
   const actor = input.actor ?? `user:${input.userId}`;
 
@@ -286,7 +286,7 @@ export async function provisionInternalAdminWorkspace(
       unlimited: true,
       billingStatus: 'ACTIVE',
     },
-    reason: 'Provisión de cuenta interna TariffOS con plan ilimitado exclusivo',
+    reason: 'Provisión de cuenta interna Haforis con plan ilimitado exclusivo',
   });
 
   return {

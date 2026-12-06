@@ -78,6 +78,7 @@ export interface CanvasArtifactRendererProps {
   onExportPdf: () => void;
   onConfirmBatchItem: (lineNumber: number, update: BatchItemConfirmation) => void;
   onAdoptCandidate?: (candidate: A2UIComparisonCandidate) => void;
+  onDecideFiscalProposal?: (proposalId: string, decision: 'approved' | 'rejected', lineNumber?: number) => void | boolean | Promise<void | boolean>;
   onOpenRgi: () => void;
 }
 
@@ -85,7 +86,7 @@ function BatchTabView({
   batch, inspectedBatchLine, onSelectBatchLine, jurisdiction, profile, workflowMode,
   agencyRole, teamMembers, assignedToUserId, processEvents,
   onConfirmBatchItem, onRequestDossierReview, onChangeWorkflowMode, onReevaluateSpecs,
-  onSaveSku, onSaveSignature, onExportPdf, onOpenRgi,
+  onSaveSku, onSaveSignature, onExportPdf, onDecideFiscalProposal, onOpenRgi,
 }: {
   batch: Extract<A2UICanvasComponent, { type: 'batch_manifest' }>;
   inspectedBatchLine: { batchId: string; lineNumber: number } | null;
@@ -93,7 +94,7 @@ function BatchTabView({
 } & Pick<CanvasArtifactRendererProps,
   'jurisdiction' | 'profile' | 'workflowMode' | 'agencyRole' | 'teamMembers' | 'assignedToUserId' | 'processEvents'
   | 'onConfirmBatchItem' | 'onRequestDossierReview' | 'onChangeWorkflowMode' | 'onReevaluateSpecs'
-  | 'onSaveSku' | 'onSaveSignature' | 'onExportPdf' | 'onOpenRgi'
+  | 'onSaveSku' | 'onSaveSignature' | 'onExportPdf' | 'onDecideFiscalProposal' | 'onOpenRgi'
 >) {
   if (inspectedBatchLine?.batchId === batch.id) {
     return (
@@ -105,7 +106,8 @@ function BatchTabView({
         onSelectLine={(lineNumber) => onSelectBatchLine({ batchId: batch.id, lineNumber })}
         onConfirmBatchItem={onConfirmBatchItem} onRequestDossierReview={onRequestDossierReview}
         onChangeWorkflowMode={onChangeWorkflowMode} onReevaluateSpecs={onReevaluateSpecs}
-        onSaveSku={onSaveSku} onSaveSignature={onSaveSignature} onExportPdf={onExportPdf} onOpenRgi={onOpenRgi}
+        onSaveSku={onSaveSku} onSaveSignature={onSaveSignature} onExportPdf={onExportPdf}
+        onDecideFiscalProposal={onDecideFiscalProposal} onOpenRgi={onOpenRgi}
       />
     );
   }
@@ -123,7 +125,7 @@ export function CanvasArtifactRenderer({
   renderKey, activeTab, pendingArtifact = null, components, messages, activeArtifactId, jurisdiction, profile, workflowMode,
   agencyRole, isTrialPlan = false, teamMembers, assignedToUserId, processEvents,
   onApproveDossier, onRequestDossierReview, onChangeWorkflowMode, onReevaluateSpecs,
-  onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onAdoptCandidate, onOpenRgi,
+  onSaveSku, onSaveSignature, onExportPdf, onConfirmBatchItem, onAdoptCandidate, onDecideFiscalProposal, onOpenRgi,
 }: CanvasArtifactRendererProps) {
   const reduceMotion = useReducedMotion();
   const [inspectedBatchLine, setInspectedBatchLine] = useState<{ batchId: string; lineNumber: number } | null>(null);
@@ -153,7 +155,8 @@ export function CanvasArtifactRenderer({
           teamMembers={teamMembers} assignedToUserId={assignedToUserId} processEvents={processEvents}
           onConfirmBatchItem={onConfirmBatchItem} onRequestDossierReview={onRequestDossierReview}
           onChangeWorkflowMode={onChangeWorkflowMode} onReevaluateSpecs={onReevaluateSpecs}
-          onSaveSku={onSaveSku} onSaveSignature={onSaveSignature} onExportPdf={onExportPdf} onOpenRgi={onOpenRgi}
+          onSaveSku={onSaveSku} onSaveSignature={onSaveSignature} onExportPdf={onExportPdf}
+          onDecideFiscalProposal={onDecideFiscalProposal} onOpenRgi={onOpenRgi}
         />
       ) : null}
 
@@ -163,7 +166,7 @@ export function CanvasArtifactRenderer({
           teamMembers={teamMembers} assignedToUserId={assignedToUserId} processEvents={processEvents}
           onApprove={onApproveDossier} onRequestReview={onRequestDossierReview} onChangeWorkflowMode={onChangeWorkflowMode}
           onReevaluateSpecs={onReevaluateSpecs} onSaveSku={onSaveSku} onSaveSignature={onSaveSignature}
-          onExportPdf={onExportPdf} onOpenRgi={onOpenRgi}
+          onExportPdf={onExportPdf} onOpenRgi={onOpenRgi} onDecideFiscalProposal={onDecideFiscalProposal}
         />
       ) : null}
 

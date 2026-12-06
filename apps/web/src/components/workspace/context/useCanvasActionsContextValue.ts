@@ -68,6 +68,8 @@ export function useCanvasActionsContextValue(
       ) => ctrlRef.current.ws.confirmBatchItem(line, upd, ctrlRef.current.canvasCtrl.activeMessageId),
       onAdoptCandidate: (cand: Parameters<CanvasActionsContextValue['onAdoptCandidate']>[0]) =>
         ctrlRef.current.ws.adoptCandidate(cand, ctrlRef.current.canvasCtrl.activeMessageId),
+      onDecideFiscalProposal: (proposalId: string, decision: 'approved' | 'rejected', lineNumber?: number) =>
+        ctrlRef.current.ws.decideFiscalProposal(proposalId, decision, ctrlRef.current.canvasCtrl.activeMessageId, lineNumber),
     }),
     [],
   );

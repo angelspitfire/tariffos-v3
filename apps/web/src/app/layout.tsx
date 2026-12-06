@@ -30,7 +30,7 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-jetbrains',
 });
 
-const FALLBACK_SITE_URL = 'https://tariffos.app';
+const FALLBACK_SITE_URL = 'https://haforis.com';
 const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
 const metadataBase = new URL(
   configuredSiteUrl && URL.canParse(configuredSiteUrl) ? configuredSiteUrl : FALLBACK_SITE_URL,

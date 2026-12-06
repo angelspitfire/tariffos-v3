@@ -32,7 +32,7 @@ function formatCasesSummary(report: EvalReportPayload): string {
 export function renderMarkdownReport(report: EvalReportPayload): string {
   const s = report.summary;
   const lines: string[] = [
-    `# TariffOS Eval Report (${report.mode} · ${sanitizeMarkdownCell(report.countryCode)})`,
+    `# Haforis Eval Report (${report.mode} · ${sanitizeMarkdownCell(report.countryCode)})`,
     '',
     `- **Generado:** ${new Date().toISOString()}`,
     ...(report.modelUsed ? [`- **Modelo:** \`${sanitizeMarkdownCell(report.modelUsed)}\``] : []),
@@ -123,7 +123,7 @@ export function renderHtmlReport(report: EvalReportPayload): string {
 
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8" />
-<title>TariffOS Eval Report (${escapeHtml(report.mode)})</title>
+<title>Haforis Eval Report (${escapeHtml(report.mode)})</title>
 <style>
   body { font-family: system-ui, -apple-system, sans-serif; margin: 2rem auto; max-width: 980px; color: #0f172a; line-height: 1.5; padding: 0 1rem; }
   h1, h2 { margin-top: 1.5rem; }
@@ -136,7 +136,7 @@ export function renderHtmlReport(report: EvalReportPayload): string {
   th { background: #f1f5f9; }
   code { background: #f1f5f9; padding: .1rem .3rem; border-radius: 4px; }
 </style></head><body>
-<h1>TariffOS Eval Report · ${escapeHtml(report.mode.toUpperCase())} · ${escapeHtml(report.countryCode)}</h1>
+<h1>Haforis Eval Report · ${escapeHtml(report.mode.toUpperCase())} · ${escapeHtml(report.countryCode)}</h1>
 <p>Casos: <strong>${escapeHtml(formatCasesSummary(report))}</strong>${report.modelUsed ? ` · Modelo: <code>${escapeHtml(report.modelUsed)}</code>` : ''}</p>
 ${metricsSection}
 ${blockRows ? `<h2>Desglose por Bloque</h2><table><thead><tr><th>Bloque</th><th>Total</th><th>hit4</th><th>hit6</th><th>hit10</th><th>recall@10</th></tr></thead><tbody>${blockRows}</tbody></table>` : ''}

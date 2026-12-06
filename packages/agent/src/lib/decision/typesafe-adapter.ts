@@ -36,9 +36,13 @@ function createTypesafeProvider(): DecisionProvider {
     const answer = result.answers.classification as
       | { choice?: string; confidence?: number }
       | undefined;
+    const hasValidChoice = Boolean(answer?.choice && Object.hasOwn(input.categories, answer.choice));
+    const fallback = Object.hasOwn(input.categories, 'allowed')
+      ? 'allowed'
+      : (Object.keys(input.categories)[0] ?? 'allowed');
     return {
-      choice: answer?.choice ?? 'allowed',
-      confidence: typeof answer?.confidence === 'number' ? answer.confidence : 0,
+      choice: hasValidChoice ? answer!.choice! : fallback,
+      confidence: hasValidChoice && typeof answer?.confidence === 'number' ? answer.confidence : 0,
     };
   };
 
@@ -57,10 +61,13 @@ function createTypesafeProvider(): DecisionProvider {
       const answer = result.answers[key] as
         | { choice?: string; confidence?: number }
         | undefined;
-      const fallback = 'allowed' in q.categories ? 'allowed' : (Object.keys(q.categories)[0] ?? '');
+      const fallback = Object.hasOwn(q.categories, 'allowed')
+        ? 'allowed'
+        : (Object.keys(q.categories)[0] ?? '');
+      const hasValidChoice = Boolean(answer?.choice && Object.hasOwn(q.categories, answer.choice));
       out[key] = {
-        choice: answer?.choice && answer.choice in q.categories ? answer.choice : fallback,
-        confidence: typeof answer?.confidence === 'number' ? answer.confidence : 0,
+        choice: hasValidChoice ? answer!.choice! : fallback,
+        confidence: hasValidChoice && typeof answer?.confidence === 'number' ? answer.confidence : 0,
       };
     }
     return out;

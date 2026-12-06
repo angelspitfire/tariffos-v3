@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Canonical LLM provider port for TariffOS, on Vercel AI SDK.",
+  "description": "Canonical LLM provider port for Haforis, on Vercel AI SDK.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

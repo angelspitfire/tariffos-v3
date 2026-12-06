@@ -137,7 +137,7 @@ export class PdfDocumentBuilder {
 
     for (let i = 0; i < totalPages; i += 1) {
       const footer = `BT /F1 8 Tf 0.45 0.50 0.56 rg ${MARGIN_X} 28 Td (${escapePdfLiteral(
-        `TariffOS - Documento de clasificacion arancelaria | Pagina ${i + 1} de ${totalPages}`,
+        `Haforis - Documento de clasificacion arancelaria | Pagina ${i + 1} de ${totalPages}`,
       )}) Tj ET`;
       const stream = [...this.pages[i]!, footer].join('\n');
       const pageId = firstPageObj + i * 2;

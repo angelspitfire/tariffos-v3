@@ -123,7 +123,7 @@ export const DEFAULT_USER_PROFILE: UserProfileSettings = {
   fullName: 'Agente Aduanal',
   email: 'operaciones@tariffos.app',
   role: 'Agente de Aduanas',
-  companyName: 'TariffOS Workspace',
+  companyName: 'Haforis Workspace',
   brokerLicense: 'SENIAT-DEMO',
   themePreference: 'light',
   defaultJurisdictionId: 've-seniat',

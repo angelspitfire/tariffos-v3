@@ -1,6 +1,6 @@
-# TariffOS v3 — Runtime Único con Eve
+# Haforis — Runtime Único con Eve
 
-TariffOS utiliza **`@assistant-ui/eve`** (`EveThreadSurface`) y el agente durable de **`eve`** en `agent/` como **runtime único de chat**, con filesystem de instrucciones, skills modulares bajo demanda, herramientas tipadas y reconexión durable por `sessionId`.
+Haforis utiliza **`@assistant-ui/eve`** (`EveThreadSurface`) y el agente durable de **`eve`** en `agent/` como **runtime único de chat**, con filesystem de instrucciones, skills modulares bajo demanda, herramientas tipadas y reconexión durable por `sessionId`.
 
 ## Arquitectura del agente (`agent/`)
 

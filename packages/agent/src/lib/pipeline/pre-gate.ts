@@ -1,9 +1,27 @@
 import type { ComplianceFlag } from '@tariffos/shared-types';
 import type { DecisionProvider } from '../decision/provider.js';
+import {
+  GROUNDING_NEED_CATEGORIES,
+  LIKELY_OGA_DOMAIN_CATEGORIES,
+  MERCEOLOGY_SUFFICIENCY_CATEGORIES,
+  PROHIBITED_CATEGORIES,
+  RGI_COMPLEXITY_CATEGORIES,
+  SA_SECTION_HINT_CATEGORIES,
+  type GroundingNeedChoice,
+  type LikelyOgaDomainChoice,
+  type MerceologySufficiencyChoice,
+  type RgiComplexityChoice,
+  type SaSectionHintChoice,
+} from './pre-gate-categories.js';
 import type { InvoiceItemInput } from './types.js';
 
-export type GroundingNeedChoice = 'skip' | 'brand_or_model_lookup' | 'missing_physical_specs';
-export type RgiComplexityChoice = 'standard_fast' | 'ambiguous_notes' | 'multi_component_kit';
+export type {
+  GroundingNeedChoice,
+  LikelyOgaDomainChoice,
+  MerceologySufficiencyChoice,
+  RgiComplexityChoice,
+  SaSectionHintChoice,
+};
 
 export interface PreGateResult {
   blocked: boolean;
@@ -15,27 +33,15 @@ export interface PreGateResult {
 export interface ItemPreTriageResult extends PreGateResult {
   groundingNeed?: GroundingNeedChoice;
   rgiComplexity?: RgiComplexityChoice;
+  merceologySufficiency?: MerceologySufficiencyChoice;
+  merceologyConfidence?: number;
+  saSectionHint?: SaSectionHintChoice;
+  saSectionConfidence?: number;
+  likelyOgaDomain?: LikelyOgaDomainChoice;
+  ogaConfidence?: number;
   providerName?: string;
   latencyMs: number;
 }
-
-const PROHIBITED_CATEGORIES: Record<string, string> = {
-  allowed: 'Normal commercial goods with no apparent import prohibition or dual-use restriction.',
-  prohibited_tariff: 'Goods explicitly prohibited from import in the national tariff (e.g., narcotics, illicit weapons, counterfeit currency, hazardous waste).',
-  restricted_dual_use: 'Controlled precursors, explosives, military/dual-use equipment, or sanctioned strategic goods requiring special state authorization.',
-};
-
-const GROUNDING_NEED_CATEGORIES: Record<GroundingNeedChoice, string> = {
-  skip: 'Commercial description is already clear enough for HS tariff retrieval without external web search.',
-  brand_or_model_lookup: 'Contains opaque brand names, part numbers, or commercial model codes requiring web spec lookup.',
-  missing_physical_specs: 'Very brief or vague description where web specs could clarify physical nature/function.',
-};
-
-const RGI_COMPLEXITY_CATEGORIES: Record<RgiComplexityChoice, string> = {
-  standard_fast: 'Single-function standard good with straightforward HS heading mapping.',
-  ambiguous_notes: 'Potentially governed by tricky Chapter/Section exclusion notes, parts/accessories rules, or multi-material classification.',
-  multi_component_kit: 'Set, assortment, composite machine, or multi-component kit requiring RGI 3 analysis.',
-};
 
 const PRE_GATE_CONFIDENCE_THRESHOLD = 0.75;
 
@@ -135,6 +141,18 @@ export async function runItemPreTriage(
           prompt: 'Assess expected RGI 1-6 classification complexity for routing.',
           categories: RGI_COMPLEXITY_CATEGORIES,
         },
+        merceologySufficiency: {
+          prompt: 'Does the description provide enough physical/functional specs to classify without asking the user?',
+          categories: MERCEOLOGY_SUFFICIENCY_CATEGORIES,
+        },
+        saSectionHint: {
+          prompt: 'Which Harmonized System macro-section best matches this good?',
+          categories: SA_SECTION_HINT_CATEGORIES,
+        },
+        likelyOgaDomain: {
+          prompt: 'Does this product fall under a regulated OGA permit domain?',
+          categories: LIKELY_OGA_DOMAIN_CATEGORIES,
+        },
       },
     });
 
@@ -144,14 +162,30 @@ export async function runItemPreTriage(
     const blocked = picked !== 'allowed' && confidence >= PRE_GATE_CONFIDENCE_THRESHOLD;
     const groundingChoice = answers.groundingNeed?.choice as GroundingNeedChoice | undefined;
     const complexityChoice = answers.rgiComplexity?.choice as RgiComplexityChoice | undefined;
+    const merceologyChoice = answers.merceologySufficiency?.choice as MerceologySufficiencyChoice | undefined;
+    const saSectionChoice = answers.saSectionHint?.choice as SaSectionHintChoice | undefined;
+    const ogaChoice = answers.likelyOgaDomain?.choice as LikelyOgaDomainChoice | undefined;
 
     return {
       blocked,
       category: picked,
       confidence,
       flag: blocked ? buildBlockedFlag(picked, confidence) : null,
-      groundingNeed: groundingChoice && groundingChoice in GROUNDING_NEED_CATEGORIES ? groundingChoice : undefined,
-      rgiComplexity: complexityChoice && complexityChoice in RGI_COMPLEXITY_CATEGORIES ? complexityChoice : undefined,
+      groundingNeed:
+        groundingChoice && Object.hasOwn(GROUNDING_NEED_CATEGORIES, groundingChoice) ? groundingChoice : undefined,
+      rgiComplexity:
+        complexityChoice && Object.hasOwn(RGI_COMPLEXITY_CATEGORIES, complexityChoice) ? complexityChoice : undefined,
+      merceologySufficiency:
+        merceologyChoice && Object.hasOwn(MERCEOLOGY_SUFFICIENCY_CATEGORIES, merceologyChoice)
+          ? merceologyChoice
+          : undefined,
+      merceologyConfidence: answers.merceologySufficiency?.confidence,
+      saSectionHint:
+        saSectionChoice && Object.hasOwn(SA_SECTION_HINT_CATEGORIES, saSectionChoice) ? saSectionChoice : undefined,
+      saSectionConfidence: answers.saSectionHint?.confidence,
+      likelyOgaDomain:
+        ogaChoice && Object.hasOwn(LIKELY_OGA_DOMAIN_CATEGORIES, ogaChoice) ? ogaChoice : undefined,
+      ogaConfidence: answers.likelyOgaDomain?.confidence,
       providerName: provider.name,
       latencyMs: Date.now() - startedAt,
     };

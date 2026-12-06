@@ -8,17 +8,17 @@ import {
 } from '@/lib/funnel/country-landings';
 
 describe('SEO technical metadata, sitemap, robots, and JSON-LD', () => {
-  it('exposes / and /ve in sitemap.xml with absolute https://tariffos.app URLs', () => {
+  it('exposes / and /ve in sitemap.xml with absolute https://haforis.com URLs', () => {
     const entries = sitemap();
     const urls = entries.map((e) => e.url);
-    expect(urls).toContain('https://tariffos.app/');
-    expect(urls).toContain('https://tariffos.app/ve');
-    expect(urls).toContain('https://tariffos.app/privacidad');
+    expect(urls).toContain('https://haforis.com/');
+    expect(urls).toContain('https://haforis.com/ve');
+    expect(urls).toContain('https://haforis.com/privacidad');
   });
 
   it('allows public indexing and disallows /admin, /app, /api, and /activate-plan in robots.txt', () => {
     const config = robots();
-    expect(config.sitemap).toBe('https://tariffos.app/sitemap.xml');
+    expect(config.sitemap).toBe('https://haforis.com/sitemap.xml');
     const rules = Array.isArray(config.rules) ? config.rules[0] : config.rules;
     expect(rules?.disallow).toEqual(
       expect.arrayContaining(['/admin', '/app', '/api', '/activate-plan']),

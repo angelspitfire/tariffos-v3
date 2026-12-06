@@ -1,4 +1,4 @@
-# Catálogo de Modelos LLM y Reglas de Naming — TariffOS v3
+# Catálogo de Modelos LLM y Reglas de Naming — Haforis
 
 > Verificado contra `https://openrouter.ai/api/v1/models` el 2026-11-26. Todos los modelos listados soportan `tools` (function calling), requerido por el agente Eve y por el pipeline RGI.
 
@@ -28,7 +28,7 @@ Los IDs de modelo **no son idénticos** entre NVIDIA Build, OpenRouter y Google 
 
 ### A. NVIDIA Nemotron (Standard / Multimodal / Free Dev)
 
-| Model ID (OpenRouter) | Contexto | Input / 1M | Output / 1M | Uso recomendado en TariffOS |
+| Model ID (OpenRouter) | Contexto | Input / 1M | Output / 1M | Uso recomendado en Haforis |
 | --- | ---: | ---: | ---: | --- |
 | `nvidia/nemotron-3.5-super-vl` | 1,048,576 | \$0.15 | \$0.47 | **Default Eve / estándar multimodal** (facturas, imágenes, tools) |
 | `nvidia/nemotron-3.5-super-vl:free` | 1,000,000 | \$0.00 | \$0.00 | Pruebas y desarrollo sin costo (sujeto a rate limits) |
@@ -40,7 +40,7 @@ Los IDs de modelo **no son idénticos** entre NVIDIA Build, OpenRouter y Google 
 
 ### B. Google Gemini (Estabilidad JSON y notas legales)
 
-| Model ID (OpenRouter) | Contexto | Input / 1M | Output / 1M | Uso recomendado en TariffOS |
+| Model ID (OpenRouter) | Contexto | Input / 1M | Output / 1M | Uso recomendado en Haforis |
 | --- | ---: | ---: | ---: | --- |
 | `google/gemini-2.5-flash` | 1,048,576 | \$0.30 | \$2.50 | Fallback estándar muy estable en JSON estructurado y tools |
 | `google/gemini-2.5-flash-lite` | 1,048,576 | \$0.10 | \$0.40 | Pre-clasificación y extracción ligera de facturas |
@@ -50,7 +50,7 @@ Los IDs de modelo **no son idénticos** entre NVIDIA Build, OpenRouter y Google 
 
 ### C. Open-Weights de alta relación calidad/precio (DeepSeek, Qwen 3, Kimi, MiniMax)
 
-| Model ID (OpenRouter) | Contexto | Input / 1M | Output / 1M | Uso recomendado en TariffOS |
+| Model ID (OpenRouter) | Contexto | Input / 1M | Output / 1M | Uso recomendado en Haforis |
 | --- | ---: | ---: | ---: | --- |
 | `deepseek/deepseek-v3.2` | 163,840 | \$0.26 | \$0.38 | Clasificación estándar de muy bajo costo en output |
 | `deepseek/deepseek-r1-0528` | 163,840 | \$0.57 | \$2.29 | Razonamiento paso a paso RGI 1→6 |
@@ -62,7 +62,7 @@ Los IDs de modelo **no son idénticos** entre NVIDIA Build, OpenRouter y Google 
 
 ### D. Frontera / Benchmark de auditoría (Anthropic & OpenAI)
 
-| Model ID (OpenRouter) | Contexto | Input / 1M | Output / 1M | Uso recomendado en TariffOS |
+| Model ID (OpenRouter) | Contexto | Input / 1M | Output / 1M | Uso recomendado en Haforis |
 | --- | ---: | ---: | ---: | --- |
 | `anthropic/claude-sonnet-4.6` | 1,000,000 | \$3.00 | \$15.00 | Benchmark de calidad RGI y redacción jurídica |
 | `anthropic/claude-sonnet-5` | 1,000,000 | \$2.00 | \$10.00 | Agente Eve premium y resolución de disputas |

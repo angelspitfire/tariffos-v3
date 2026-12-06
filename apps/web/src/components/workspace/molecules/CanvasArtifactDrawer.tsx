@@ -55,7 +55,12 @@ export function CanvasArtifactDrawer({
 
   useEffect(() => {
     if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') handleEscapeClose(); };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleEscapeClose();
+      }
+    };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open]);
@@ -71,6 +76,7 @@ export function CanvasArtifactDrawer({
           <m.div {...motionProps.backdrop} onClick={onClose} className="absolute inset-0 bg-black/20" aria-hidden="true" />
           <m.aside
             id="canvas-artifact-drawer"
+            data-workspace-dialog="open"
             aria-label="Artefactos de esta tarea"
             {...motionProps.panel}
             className="relative z-10 flex h-full w-full max-w-xs flex-col border-r border-border-subtle bg-surface-panel shadow-elev-2"

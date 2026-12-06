@@ -1,4 +1,4 @@
-# Propuesta Visual y de UX: Mejoras Inspiradas en Nod Aplicables Hoy a TariffOS
+# Propuesta Visual y de UX: Mejoras Inspiradas en Nod Aplicables Hoy a Haforis
 
 - **Estado:** Propuesta / Análisis UX & UI (sin cambios de código)
 - **Fecha:** 2026-11-28
@@ -10,7 +10,7 @@
 
 ## 1. Principio Rector
 
-TariffOS ya cuenta con una base tipográfica y de tokens sólida (`Plus Jakarta Sans` + `JetBrains Mono`, radios consistentes y contraste sobrio). El objetivo **no** es copiar la identidad visual literal de Nod, sino adoptar sus **patrones de claridad, confianza verificable y acción 1-clic** para reforzar a TariffOS como un **paraguas multi-área de comercio exterior**.
+Haforis ya cuenta con una base tipográfica y de tokens sólida (`Plus Jakarta Sans` + `JetBrains Mono`, radios consistentes y contraste sobrio). El objetivo **no** es copiar la identidad visual literal de Nod, sino adoptar sus **patrones de claridad, confianza verificable y acción 1-clic** para reforzar a Haforis como un **paraguas multi-área de comercio exterior**.
 
 ---
 
@@ -28,7 +28,7 @@ TariffOS ya cuenta con una base tipográfica y de tokens sólida (`Plus Jakarta 
   - `VALORACIÓN CIF` — Calcular base imponible, tributos y tasa BCV.
   - `LOTE FACTURA` — Analizar factura comercial o packing list (PDF/XLSX/foto).
   - `REVISIÓN OGA` — Verificar requisitos SENCAMER, SACS, CONATEL, INSAI y exoneraciones.
-- **Impacto UX:** Comunica desde el primer segundo que TariffOS es una suite multi-área y orienta al operador sin formularios previos.
+- **Impacto UX:** Comunica desde el primer segundo que Haforis es una suite multi-área y orienta al operador sin formularios previos.
 
 ### 2.3 Transparencia de contexto y memoria aplicada (*«Every note, visible»*)
 - **Archivos base:** [EveMessageItem.tsx](file:///Users/afernandez/projects/tariffos-v3/apps/web/src/components/workspace/molecules/EveMessageItem.tsx), [ClientRefInlineChip.tsx](file:///Users/afernandez/projects/tariffos-v3/apps/web/src/components/workspace/molecules/ClientRefInlineChip.tsx)
@@ -48,7 +48,7 @@ TariffOS ya cuenta con una base tipográfica y de tokens sólida (`Plus Jakarta 
 
 ### 3.1 Bloque 2×2 de Benchmarks Verificables (*«Precisión auditable»*)
 - **Inspiración:** Sección *«No nod, no action»* de `nod.n8n.io` (4 tarjetas grises ultra-limpias con cifras grandes + enlace metodológico).
-- **Versión TariffOS (con cifras reales verificadas del repositorio):**
+- **Versión Haforis (con cifras reales verificadas del repositorio):**
   - **`17,584`** — Partidas verificadas contra el Arancel Consolidado 2026 *(0 códigos inventados)*.
   - **`0`** — Dictámenes sellados sin aprobación humana en modo firma.
   - **`100%`** — Cálculo CIF y tributos determinista *(nunca calculado por el LLM)*.
@@ -76,11 +76,11 @@ TariffOS ya cuenta con una base tipográfica y de tokens sólida (`Plus Jakarta 
 
 ## 4. Qué NO Copiar de Nod Visualmente
 
-| Elemento de `nod.n8n.io` | Por qué evitarlo en TariffOS | Alternativa recomendada |
+| Elemento de `nod.n8n.io` | Por qué evitarlo en Haforis | Alternativa recomendada |
 | :--- | :--- | :--- |
 | **Acento rosa chicle / coral** | Funciona para un asistente personal *consumer*, pero resta autoridad legal/fiscal en comercio exterior B2B. | Mantener la paleta sobria actual (`surface-*`, `ink-*`, `accent-brand`) con alto contraste. |
 | **Collage de papel rasgado / libreta escolar** | Puede percibirse demasiado informal frente a un público de agentes aduanales y gerentes de logística. | Grilla punteada fina (*blueprint* editorial) y tarjetas de expediente con bordes nítidos (`border-border-subtle`). |
-| **Enfoque individual ("tu agente personal")** | TariffOS vende control, trazabilidad y colaboración de agencia (`OWNER / REVIEWER / ANALYST`). | Destacar siempre trazabilidad multi-rol y respaldo normativo verificable. |
+| **Enfoque individual ("tu agente personal")** | Haforis vende control, trazabilidad y colaboración de agencia (`OWNER / REVIEWER / ANALYST`). | Destacar siempre trazabilidad multi-rol y respaldo normativo verificable. |
 
 ---
 

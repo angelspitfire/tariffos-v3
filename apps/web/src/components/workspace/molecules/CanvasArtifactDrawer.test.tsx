@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CanvasArtifactItem } from '@/lib/workspace/canvas-artifacts';
+import { useWorkspaceShortcuts } from '@/lib/workspace/use-workspace-shortcuts';
 import { CanvasArtifactDrawer } from './CanvasArtifactDrawer';
 
 const ITEMS: CanvasArtifactItem[] = [
@@ -46,5 +47,37 @@ describe('CanvasArtifactDrawer', () => {
 
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('consumes Escape without closing the parent Canvas via useWorkspaceShortcuts', async () => {
+    const user = userEvent.setup();
+    const onCloseDrawer = vi.fn();
+    const onCloseCanvas = vi.fn();
+
+    function DrawerWithShortcuts() {
+      useWorkspaceShortcuts({
+        canvasOpen: true,
+        hasOpenModal: false,
+        onFocusComposer: vi.fn(),
+        onNewThread: vi.fn(),
+        onCloseCanvas,
+      });
+      return (
+        <CanvasArtifactDrawer
+          open
+          artifacts={ITEMS}
+          openKeys={['m1:dossier']}
+          activeKey="m1:dossier"
+          onSelectArtifact={vi.fn()}
+          onClose={onCloseDrawer}
+        />
+      );
+    }
+
+    render(<DrawerWithShortcuts />);
+    await user.keyboard('{Escape}');
+
+    expect(onCloseDrawer).toHaveBeenCalledTimes(1);
+    expect(onCloseCanvas).not.toHaveBeenCalled();
   });
 });
