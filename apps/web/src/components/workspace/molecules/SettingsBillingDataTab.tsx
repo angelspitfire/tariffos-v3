@@ -41,7 +41,7 @@ export function SettingsBillingTab({ plan, onClose }: SettingsBillingTabProps) {
           <Link
             href="/activate-plan"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-full bg-surface-inverted px-4 py-2 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface-inverted px-4 py-2 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
           >
             <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
             {plan.isTrial ? 'Activar plan comercial' : 'Gestionar plan y pagos'}

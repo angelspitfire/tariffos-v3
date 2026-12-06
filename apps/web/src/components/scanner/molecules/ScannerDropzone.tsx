@@ -75,7 +75,7 @@ export function ScannerDropzone({
             type="button"
             disabled={isScanning}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent-brand px-5 text-sm font-semibold text-ink-on-accent hover:bg-accent-brand-hover transition-colors cursor-pointer disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent-brand px-5 text-sm font-semibold text-ink-on-accent hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none transition-colors cursor-pointer disabled:opacity-60"
           >
             <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
             <span>{isScanning ? 'Auditando localmente...' : 'Seleccionar archivo (.csv / .xlsx)'}</span>
@@ -85,19 +85,19 @@ export function ScannerDropzone({
             type="button"
             disabled={isScanning}
             onClick={onLoadSample}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border-strong bg-surface-muted px-4 text-sm font-medium text-ink-primary hover:bg-surface-hover transition-colors cursor-pointer disabled:opacity-60"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border-strong bg-surface-muted px-4 text-sm font-medium text-ink-primary hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none transition-colors cursor-pointer disabled:opacity-60"
           >
             <Sparkles className="h-4 w-4 text-accent-ink" aria-hidden="true" />
             <span>Cargar muestra Shopify</span>
           </button>
 
-          <label className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface-app px-3.5 py-2 text-xs text-ink-secondary">
+          <label className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-border-subtle bg-surface-app px-3.5 py-2 text-xs text-ink-secondary has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent-brand">
             <span>Incoterm</span>
             <select
               aria-label="Incoterm base"
               value={incoterm}
               onChange={(e) => onIncotermChange(e.target.value as IncotermCode)}
-              className="bg-transparent font-semibold text-ink-primary focus:outline-none"
+              className="bg-transparent text-base sm:text-xs font-semibold text-ink-primary focus-visible:outline-none"
             >
               {INCOTERM_OPTIONS.map((code) => (
                 <option key={code} value={code}>

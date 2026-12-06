@@ -55,15 +55,10 @@ export function LandingHeroPreview({
               }}
               placeholder="Describe una mercancía…"
               aria-label="Describe una mercancía para probar Haforis"
-              className="w-full bg-transparent text-sm text-ink-primary placeholder:text-ink-subtle focus:outline-none min-w-0"
+              className="w-full bg-transparent text-base sm:text-sm text-ink-primary placeholder:text-ink-subtle focus-visible:outline-none min-w-0"
             />
           </div>
-          <FunnelButton
-            type="submit"
-            variant="primary"
-            size="lg"
-            className="shrink-0 min-h-[48px] rounded-full px-6 whitespace-nowrap"
-          >
+          <FunnelButton type="submit" variant="primary" size="lg" className="shrink-0 min-h-[48px] rounded-full px-6 whitespace-nowrap">
             {isAuthenticated ? 'Clasificar en workspace' : 'Activar Piloto'}
           </FunnelButton>
         </form>
@@ -82,7 +77,7 @@ export function LandingHeroPreview({
                       autoplay.pauseForInteraction();
                       onChangePrompt(sample.prompt);
                     }}
-                    className={`px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`px-3.5 py-1.5 min-h-[36px] rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
                       isSelected
                         ? 'bg-surface-inverted text-ink-on-inverted'
                         : 'bg-surface-muted text-ink-secondary hover:text-ink-primary hover:bg-surface-hover'
@@ -98,7 +93,7 @@ export function LandingHeroPreview({
             <a
               href="#contacto"
               onClick={onRequestGuidedDemo}
-              className="text-xs font-medium text-accent-ink hover:underline underline-offset-4 whitespace-nowrap"
+              className="rounded text-xs font-medium text-accent-ink hover:underline underline-offset-4 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
             >
               Solicitar demo guiada con esta mercancía
             </a>
@@ -154,21 +149,12 @@ export function LandingHeroPreview({
                   <Scale className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Propuesta técnica determinada · Sustento RGI verificado</span>
                 </div>
-                <NcmDigitTicker
-                  code={activeCase.hsCode}
-                  className="font-mono text-3xl sm:text-5xl font-medium tracking-tight text-ink-primary tabular-nums break-words"
-                />
+                <NcmDigitTicker code={activeCase.hsCode} className="font-mono text-3xl sm:text-5xl font-medium tracking-tight text-ink-primary tabular-nums break-words" />
                 <p className="text-sm text-ink-secondary">{activeCase.hsDescription}</p>
                 <div className="mt-2 inline-flex flex-wrap items-center divide-x divide-border-subtle rounded-xl border border-border-subtle bg-surface-muted/60 text-[11px] font-mono tabular-nums">
-                  <span className="px-3 py-1.5 text-ink-primary">
-                    UF: {activeCase.unitOfMeasure}
-                  </span>
-                  <span className="px-3 py-1.5 text-ink-primary">
-                    Condición: {activeCase.conditionLabel}
-                  </span>
-                  <span className="px-3 py-1.5 text-accent-ink font-semibold">
-                    {activeCase.legalRegime}
-                  </span>
+                  <span className="px-3 py-1.5 text-ink-primary">UF: {activeCase.unitOfMeasure}</span>
+                  <span className="px-3 py-1.5 text-ink-primary">Condición: {activeCase.conditionLabel}</span>
+                  <span className="px-3 py-1.5 text-accent-ink font-semibold">{activeCase.legalRegime}</span>
                 </div>
               </div>
             </div>
