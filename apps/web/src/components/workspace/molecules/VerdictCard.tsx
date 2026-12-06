@@ -13,6 +13,7 @@ interface VerdictCardProps {
   verdict: A2UIVerdictComponent;
   sealState?: DossierSealState;
   canSeal?: boolean;
+  canvasOpen?: boolean;
   isPreliminary?: boolean;
   hasLegalNotice?: boolean;
   clientRef?: string | null;
@@ -62,16 +63,16 @@ function buildVerdictView(
 
 function VerdictMetricsGrid({ verdict }: { verdict: A2UIVerdictComponent }) {
   return (
-    <div className="mt-3.5 grid grid-cols-3 gap-2.5">
-      <div className="rounded-lg border border-border-hairline bg-surface-muted/70 px-3 py-2">
+    <div className="mt-3.5 grid grid-cols-3 divide-x divide-border-hairline rounded-lg border border-border-hairline bg-surface-muted/50">
+      <div className="px-3 py-2">
         <div className="text-[11px] text-ink-muted">Ad Valorem</div>
         <div className="mt-0.5 font-mono text-sm font-semibold text-ink-primary tabular-nums">{verdict.adValoremPercent}%</div>
       </div>
-      <div className="rounded-lg border border-border-hairline bg-surface-muted/70 px-3 py-2">
+      <div className="px-3 py-2">
         <div className="text-[11px] text-ink-muted">IVA</div>
         <div className="mt-0.5 font-mono text-sm font-semibold text-ink-primary tabular-nums">{verdict.vatPercent}%</div>
       </div>
-      <div className="min-w-0 rounded-lg border border-border-hairline bg-surface-muted/70 px-3 py-2">
+      <div className="min-w-0 px-3 py-2">
         <div className="text-[11px] text-ink-muted">Régimen</div>
         <div className="mt-0.5 truncate font-mono text-sm font-semibold text-ink-primary tabular-nums" title={verdict.legalRegimeSummary}>
           {verdict.legalRegimeCode}
@@ -81,40 +82,37 @@ function VerdictMetricsGrid({ verdict }: { verdict: A2UIVerdictComponent }) {
   );
 }
 
+function focusActiveComposer() {
+  const sel = 'textarea[aria-label="Consulta arancelaria o descripción de mercancía"]';
+  (document.querySelector<HTMLTextAreaElement>(`[data-active-thread-slot="true"] ${sel}`) ?? document.querySelector<HTMLTextAreaElement>(sel))?.focus();
+}
+
 export function VerdictCard({
-  verdict,
-  sealState,
-  canSeal,
-  isPreliminary = false,
-  hasLegalNotice = false,
-  clientRef,
-  onChangeClientRef,
-  onSealAndExport,
-  onRequestReview,
-  onOpenDossier,
-  onOpenCalculator,
-  onExportPdf,
-  onSaveSku,
-  onOpenRgi,
+  verdict, sealState, canSeal, canvasOpen = false, isPreliminary = false, hasLegalNotice = false, clientRef,
+  onChangeClientRef, onSealAndExport, onRequestReview, onOpenDossier, onOpenCalculator, onExportPdf, onSaveSku, onOpenRgi,
 }: VerdictCardProps) {
   const [descExpanded, setDescExpanded] = useState(false);
   const vm = buildVerdictView(verdict, sealState, isPreliminary);
+  const metaItems = withStableKeys(
+    [...vm.rgiBadges.map((b) => b.item), ...(verdict.statisticalUnit ? [`UF: ${verdict.statisticalUnit}`] : [])],
+    (item) => item,
+  );
 
   return (
-    <section className="@container tos-fade rounded-card border border-border-subtle border-t-2 border-t-accent-brand bg-surface-panel p-3.5 shadow-[var(--shadow-surface-lit)] sm:p-4">
+    <section className="@container tos-fade rounded-card border border-border-subtle border-t-2 border-t-accent-brand bg-surface-panel p-3.5 shadow-[var(--shadow-workspace-card)] sm:p-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`font-semibold ${vm.statusTone}`}>{vm.statusLabel}</span>
           <ConfidenceBadge label={verdict.confidenceLabel} />
-          {vm.rgiBadges.map(({ item: rgi, key }) => (
-            <span key={key} className="rounded-full border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[10px] font-medium text-ink-secondary">
-              {rgi}
-            </span>
-          ))}
-          {verdict.statisticalUnit ? (
-            <span className="rounded-full border border-border-subtle bg-surface-muted px-2 py-0.5 font-mono text-[10px] font-medium text-ink-secondary">
-              UF: {verdict.statisticalUnit}
-            </span>
+          {metaItems.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-x-1.5 font-mono text-[11px] text-ink-muted">
+              {metaItems.map(({ item, key }, idx) => (
+                <span key={key} className="inline-flex items-center gap-1.5">
+                  {idx > 0 ? <span aria-hidden="true" className="text-ink-subtle">·</span> : null}
+                  <span>{item}</span>
+                </span>
+              ))}
+            </div>
           ) : null}
         </div>
       </div>
@@ -155,15 +153,7 @@ export function VerdictCard({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  const composerSelector =
-                    'textarea[aria-label="Consulta arancelaria o descripción de mercancía"]';
-                  const textarea =
-                    document.querySelector<HTMLTextAreaElement>(
-                      `[data-active-thread-slot="true"] ${composerSelector}`,
-                    ) ?? document.querySelector<HTMLTextAreaElement>(composerSelector);
-                  textarea?.focus();
-                }}
+                onClick={focusActiveComposer}
                 className={`tos-tactile inline-flex cursor-pointer items-center rounded-full bg-accent-brand px-3 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] ${FOCUS_RING}`}
               >
                 Responder en chat
@@ -180,6 +170,7 @@ export function VerdictCard({
             hsCode={verdict.hsCode}
             sealState={sealState}
             canSeal={canSeal ?? true}
+            canvasOpen={canvasOpen}
             clientRef={clientRef}
             onChangeClientRef={onChangeClientRef}
             onSealAndExport={onSealAndExport}

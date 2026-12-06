@@ -49,25 +49,24 @@ describe('CanvasTabBar', () => {
     expect(calcTab.getAttribute('tabindex')).toBe('-1');
   });
 
-  it('marks pending streaming tabs with aria-busy and pulsing indicator', () => {
-    render(
+  it('marks pending streaming artifact with aria-busy and pulsing indicator in quiet mode and tablist mode', () => {
+    const pendingTab: CanvasArtifactItem = {
+      key: 'pending:cls-1',
+      messageId: 'pending:cls-1',
+      kind: 'dossier',
+      kindLabel: 'Dictamen',
+      code: 'En curso',
+      title: 'Inversor solar',
+      createdAt: '',
+      versionNumber: Number.MAX_SAFE_INTEGER,
+      isPrimary: true,
+      emittedDirectly: true,
+      pending: true,
+      phaseLabel: 'Aplicando RGI 1→6…',
+    };
+    const { rerender } = render(
       <CanvasTabBar
-        openTabs={[
-          {
-            key: 'pending:cls-1',
-            messageId: 'pending:cls-1',
-            kind: 'dossier',
-            kindLabel: 'Dictamen',
-            code: 'En curso',
-            title: 'Inversor solar',
-            createdAt: '',
-            versionNumber: Number.MAX_SAFE_INTEGER,
-            isPrimary: true,
-            emittedDirectly: true,
-            pending: true,
-            phaseLabel: 'Aplicando RGI 1→6…',
-          },
-        ]}
+        openTabs={[pendingTab]}
         activeKey="pending:cls-1"
         totalArtifactsCount={0}
         drawerOpen={false}
@@ -77,9 +76,50 @@ describe('CanvasTabBar', () => {
       />,
     );
 
-    const pendingTab = screen.getByRole('tab', { name: /Dictamen/i });
-    expect(pendingTab.getAttribute('aria-busy')).toBe('true');
-    expect(pendingTab.querySelector('.tos-live-dot')).not.toBeNull();
+    const quietTitle = screen.getByText('Dictamen').closest('[aria-busy="true"]');
+    expect(quietTitle).not.toBeNull();
+    expect(quietTitle?.querySelector('.tos-live-dot')).not.toBeNull();
+
+    rerender(
+      <CanvasTabBar
+        openTabs={[pendingTab, TABS[1]!]}
+        activeKey="pending:cls-1"
+        totalArtifactsCount={2}
+        drawerOpen={false}
+        onSelectTab={vi.fn()}
+        onCloseTab={vi.fn()}
+        onToggleDrawer={vi.fn()}
+      />,
+    );
+
+    const tab = screen.getByRole('tab', { name: /Dictamen/i });
+    expect(tab.getAttribute('aria-busy')).toBe('true');
+    expect(tab.querySelector('.tos-live-dot')).not.toBeNull();
+  });
+
+  it('hides drawer trigger, tablist, and tab close button in single-artifact quiet mode', async () => {
+    const user = userEvent.setup();
+    const onCloseCanvas = vi.fn();
+    render(
+      <CanvasTabBar
+        openTabs={[TABS[0]!]}
+        activeKey="m1:dossier"
+        totalArtifactsCount={1}
+        drawerOpen={false}
+        onSelectTab={vi.fn()}
+        onCloseTab={vi.fn()}
+        onToggleDrawer={vi.fn()}
+        onCloseCanvas={onCloseCanvas}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: /Abrir drawer de artefactos/i })).toBeNull();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Cerrar pestaña Dictamen/i })).toBeNull();
+    expect(screen.getByText('Dictamen')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Cerrar panel de dictamen/i }));
+    expect(onCloseCanvas).toHaveBeenCalledTimes(1);
   });
 
   it('omits role="tablist" when openTabs is empty and falls back focusability to first tab when activeKey is null', () => {

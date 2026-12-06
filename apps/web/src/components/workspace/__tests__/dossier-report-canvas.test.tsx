@@ -91,12 +91,13 @@ describe('DossierView visual report & Canvas RGI routing', () => {
       />,
     );
 
-    // Verdict, alerts, approval, and RGI classification diagram are immediately visible
+    // Verdict, alerts, approval, and 1-line RGI summary are immediately visible; full SVG expands on click
     const approveBtn = screen.getByRole('button', { name: /Aprobar y sellar/i });
     expect(approveBtn).toBeInTheDocument();
     expect(screen.getByText('Salvaguardias / AD')).toBeInTheDocument();
     expect(screen.getByText(/Verificar medidas antidumping/i)).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /Diagrama de decisión RGI/i })).toBeInTheDocument();
+    expect(screen.getByText(/Recorrido RGI:/i)).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Diagrama de decisión RGI/i })).not.toBeInTheDocument();
 
     // Questions and secondary technical/alternatives details are collapsed by default
     const techToggle = screen.getByRole('button', { name: /Sustento técnico, alternativas y notas legales/i });
@@ -106,12 +107,15 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     expect(screen.queryByText(/Alternativas Rechazadas/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Confirmar ausencia de chasis remolcable/i)).not.toBeInTheDocument();
 
-    // Review warning & status appear at the top before RGI diagram & approval bar
+    // Review warning & status appear at the top before RGI summary & approval bar
     const html = container.innerHTML;
-    expect(html.indexOf('Agente Clasificador (RGI)')).toBeLessThan(html.indexOf('Diagrama de decisión RGI'));
-    expect(html.indexOf('Diagrama de decisión RGI')).toBeLessThan(html.indexOf('Aprobar y sellar'));
+    expect(html.indexOf('Agente Clasificador (RGI)')).toBeLessThan(html.indexOf('Recorrido RGI:'));
+    expect(html.indexOf('Recorrido RGI:')).toBeLessThan(html.indexOf('Aprobar y sellar'));
     expect(html.indexOf('Aprobar y sellar')).toBeLessThan(html.indexOf('Sustento técnico, alternativas y notas legales'));
     expect(html.indexOf('Aprobar y sellar')).toBeLessThan(html.indexOf('Dudas por confirmar'));
+
+    await user.click(screen.getByRole('button', { name: /Ver diagrama/i }));
+    expect(screen.getByRole('img', { name: /Diagrama de decisión RGI/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Ver comparador completo/i }));
     expect(onOpenRgi).toHaveBeenCalledTimes(1);
@@ -164,7 +168,8 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     expect(pdfBtnApproved.className).toContain('bg-accent-brand');
   });
 
-  it('renders full RGI step conclusions inside role="img" without 20-char mid-word truncation', () => {
+  it('renders full RGI step conclusions inside role="img" without 20-char mid-word truncation', async () => {
+    const user = userEvent.setup();
     const longConclusion = 'Compresor estacionario de tornillo rotativo 75 kW clasificado por texto de partida';
     const dossierWithLongStep: A2UIDossierComponent = {
       ...compressorDossier,
@@ -187,6 +192,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
       />,
     );
 
+    await user.click(screen.getByRole('button', { name: /Ver diagrama/i }));
     const diagram = screen.getByRole('img', { name: /Diagrama de decisión RGI de 8414\.80\.12\.00/i });
     expect(diagram.textContent).toContain('RGI 1 — Texto de partida');
     expect(diagram.textContent).toContain(longConclusion);
@@ -304,13 +310,13 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     expect(stamp).toHaveTextContent('Lic. SENIAT-420');
   });
 
-  it('shows RGI diagram while collapsing secondary specs, alternatives, and legal details by default', async () => {
+  it('collapses RGI diagram and secondary details by default while keeping approval calm in clean draft_ai', async () => {
     const user = userEvent.setup();
-    render(
+    const { container } = render(
       <DossierView
         dossier={{ ...compressorDossier, reviewStatus: 'draft_ai', unresolved: [], flags: [{ type: 'info', title: 'Régimen', text: 'Libre' }] }}
         profile={sampleProfile}
-        workflowMode="agent_decides"
+        workflowMode="direct_seal"
         onApprove={vi.fn()}
         onRequestReview={vi.fn()}
         onOpenRgi={vi.fn()}
@@ -318,8 +324,16 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     );
 
     expect(screen.getByRole('button', { name: /Aprobar y sellar/i })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: /Diagrama de decisión RGI/i })).toBeInTheDocument();
+    expect(screen.getByText(/Recorrido RGI:/i)).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Diagrama de decisión RGI/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Alternativas Rechazadas/i)).not.toBeInTheDocument();
+    // OfficialScheduleAuditBar hides redundant jurisdiction badge in embedded verified mode & DossierApprovalBar avoids duplicate StatusPill
+    expect(screen.getAllByText('Venezuela (SENIAT — Decreto 4.944)')).toHaveLength(1);
+    expect(screen.getAllByText('Borrador IA')).toHaveLength(1);
+    expect(container.querySelector('.border-l-amber-500\\/80')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /Ver diagrama/i }));
+    expect(screen.getByRole('img', { name: /Diagrama de decisión RGI/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Sustento técnico, alternativas y notas legales/i }));
     expect(screen.getByText(/Alternativas Rechazadas/i)).toBeInTheDocument();
@@ -561,7 +575,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
       />,
     );
 
-    const drawerBtn = screen.getByRole('button', { name: /Abrir drawer de artefactos/i });
-    expect(drawerBtn).toHaveTextContent('1');
+    expect(screen.queryByRole('button', { name: /Abrir drawer de artefactos/i })).toBeNull();
+    expect(screen.getByText('Dictamen')).toBeInTheDocument();
   });
 });

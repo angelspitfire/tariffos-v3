@@ -89,7 +89,8 @@ describe('WorkspaceThreadShell & WorkspaceComposer tools', () => {
     expect(screen.getByText(/Clasificar producto/i)).toBeInTheDocument();
     expect(screen.getByText(/Factura, Excel, B\/L o PDF/i)).toBeInTheDocument();
     expect(screen.getByText(/Probar lote manifiesto/i)).toBeInTheDocument();
-    expect(screen.getByText(/para enfocar/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ejemplos directos en 1 clic/i)).toBeInTheDocument();
+    expect(screen.queryByText(/para enfocar/i)).toBeNull();
   });
 
   it('opens attach (+) and Herramientas popovers and updates profile settings', async () => {

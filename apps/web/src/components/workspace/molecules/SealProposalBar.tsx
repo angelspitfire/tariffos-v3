@@ -11,6 +11,7 @@ export interface SealProposalBarProps {
   hsCode: string;
   sealState?: DossierSealState;
   canSeal: boolean;
+  canvasOpen?: boolean;
   clientRef?: string | null;
   onChangeClientRef?: (nextValue: string | null) => void;
   onSealAndExport?: () => void;
@@ -28,7 +29,7 @@ const SECONDARY = `inline-flex cursor-pointer items-center gap-1.5 rounded-full 
 const QUIET = `inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS}`;
 
 export function SealProposalBar({
-  hsCode, sealState, canSeal, clientRef, onChangeClientRef, onSealAndExport, onRequestReview,
+  hsCode, sealState, canSeal, canvasOpen = false, clientRef, onChangeClientRef, onSealAndExport, onRequestReview,
   onOpenCalculator, onOpenDossier, onSaveSku, onOpenRgi, onExportPdf,
 }: SealProposalBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -90,7 +91,7 @@ export function SealProposalBar({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SealStamp hsCode={hsCode} approvedAt={sealState?.approvedAt} approvedBy={sealState?.approvedBy} brokerLicense={sealState?.brokerLicense} animate={justSealed} />
         <div className="flex flex-wrap items-center gap-1.5">
-          {onChangeClientRef ? (
+          {!canvasOpen && onChangeClientRef ? (
             <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} alwaysVisible emptyLabel="¿Para qué cliente?" ariaLabel="Cliente o referencia en la propuesta" />
           ) : null}
           {onOpenDossier ? (
@@ -111,17 +112,23 @@ export function SealProposalBar({
     );
   }
 
+  const showPromptRow = !canvasOpen || status === 'in_review' || !canSeal;
+
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
-        <div className="flex flex-wrap items-center gap-2">
-          {status === 'in_review' ? <StatusPill variant="in_review" /> : null}
-          <span>{canSeal ? '¿Sello este dictamen?' : 'Este dictamen requiere el sello de un Capacitado Aduanero habilitado.'}</span>
+      {showPromptRow ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+          <div className="flex flex-wrap items-center gap-2">
+            {status === 'in_review' ? <StatusPill variant="in_review" /> : null}
+            {!canvasOpen || !canSeal ? (
+              <span>{canSeal ? '¿Sello este dictamen?' : 'Este dictamen requiere el sello de un Capacitado Aduanero habilitado.'}</span>
+            ) : null}
+          </div>
+          {!canvasOpen && onChangeClientRef ? (
+            <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} alwaysVisible emptyLabel="¿Para qué cliente?" ariaLabel="Cliente o referencia en la propuesta" />
+          ) : null}
         </div>
-        {onChangeClientRef ? (
-          <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} alwaysVisible emptyLabel="¿Para qué cliente?" ariaLabel="Cliente o referencia en la propuesta" />
-        ) : null}
-      </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-1.5">
         {canSeal ? (
           <button type="button" onClick={onSealAndExport} className={PRIMARY}>

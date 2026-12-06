@@ -106,7 +106,7 @@ export function MerceologicalSheetCard({
         e.preventDefault();
         handleConfirm();
       }}
-      className="tos-msg-in rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]"
+      className="tos-msg-in rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-workspace-card)]"
     >
       <div className="flex items-center justify-between gap-2">
         <div>

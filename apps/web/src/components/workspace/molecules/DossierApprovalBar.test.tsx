@@ -150,4 +150,52 @@ describe('DossierApprovalBar', () => {
 
     expect(screen.queryByRole('button', { name: /Aprobar y sellar/i })).not.toBeInTheDocument();
   });
+
+  it('uses a neutral surface in clean draft_ai, amber only for in_review/trigger, and omits StatusPill when embedded', () => {
+    const cleanDraft: A2UIDossierComponent = {
+      ...baseDossier,
+      confidencePct: 95,
+      confidenceLevel: 'Alto',
+      agentReviewTrigger: undefined,
+    };
+
+    const { container, rerender } = render(
+      <DossierApprovalBar
+        dossier={cleanDraft}
+        workflowMode="direct_seal"
+        agencyRole="OWNER"
+        embedded
+      />,
+    );
+
+    const section = container.querySelector('section');
+    expect(section?.className).not.toContain('amber-500');
+    expect(screen.queryByText('Borrador IA')).toBeNull();
+
+    rerender(
+      <DossierApprovalBar
+        dossier={{
+          ...cleanDraft,
+          reviewStatus: 'in_review',
+          approvalMeta: { status: 'in_review', updatedAt: '2026-12-01T10:00:00Z' },
+        }}
+        workflowMode="agent_decides"
+        agencyRole="OWNER"
+        embedded
+      />,
+    );
+    expect(container.querySelector('section')?.className).toContain('amber-500');
+    expect(screen.queryByText('En revisión')).toBeNull();
+
+    rerender(
+      <DossierApprovalBar
+        dossier={baseDossier}
+        workflowMode="agent_decides"
+        agencyRole="OWNER"
+        embedded={false}
+      />,
+    );
+    expect(container.querySelector('section')?.className).toContain('amber-500');
+    expect(screen.getByText('En revisión')).toBeInTheDocument();
+  });
 });

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { RgiDecisionDiagram } from './RgiDecisionDiagram';
 
@@ -79,5 +80,32 @@ describe('RgiDecisionDiagram', () => {
     expect(screen.getByText('Partida 85.04')).toBeInTheDocument();
     expect(screen.getByText('RGI 1')).toBeInTheDocument();
     expect(screen.getByText('RGI 6')).toBeInTheDocument();
+  });
+
+  it('collapses to a 1-line RGI summary in embedded compact mode and expands SVG on 1 click', async () => {
+    const user = userEvent.setup();
+    render(
+      <RgiDecisionDiagram
+        embedded
+        variant="compact"
+        hsCode="8504.22.00.00"
+        confidencePct={95}
+        rgiSteps={[
+          { rule: 'RGI 1', application: 'Partida 85.04', conclusion: 'Partida 85.04' },
+          { rule: 'RGI 6', application: 'Subpartida 8504.22', conclusion: '8504.22.00.00' },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText(/Recorrido RGI:/i)).toBeInTheDocument();
+    expect(screen.getByText('RGI 1 → RGI 6')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Diagrama de decisión RGI/i })).toBeNull();
+
+    const toggle = screen.getByRole('button', { name: /Ver diagrama/i });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
+
+    expect(screen.getByRole('button', { name: /Ocultar diagrama/i })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i })).toBeInTheDocument();
   });
 });

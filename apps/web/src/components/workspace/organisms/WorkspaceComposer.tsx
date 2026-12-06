@@ -154,7 +154,7 @@ export function WorkspaceComposer({
       ) : null}
 
       <ComposerPrimitive.Root
-        className={`overflow-hidden rounded-[24px] border bg-surface-panel shadow-[var(--shadow-surface-lit)] transition-colors ${
+        className={`overflow-hidden rounded-[24px] border bg-surface-panel shadow-[var(--shadow-workspace-card)] transition-colors ${
           dictating ? 'border-[var(--color-error)] ring-1 ring-[var(--color-error-border)]' : 'border-border-subtle focus-within:border-accent-brand focus-within:ring-2 focus-within:ring-accent-brand/25'
         }`}
       >

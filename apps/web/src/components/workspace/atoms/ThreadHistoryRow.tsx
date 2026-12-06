@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { Check, Trash2 } from 'lucide-react';
 import type { OperationalStatus } from '@tariffos/shared-types';
 import type { UnifiedLiveTask } from '@/lib/workspace/active-task-pool';
-import { resolveTaskIntentBadge } from '@/lib/workspace/task-intent';
 import { getThreadMeta } from '@/lib/workspace/thread-meta';
 import { deriveThreadProcessSnapshot } from '@/lib/workspace/thread-process-meta';
 import type { WorkspaceThread } from '@/lib/workspace/types';
@@ -74,12 +73,10 @@ function DeleteThreadButton({ title, active, onConfirmDelete }: DeleteThreadButt
   );
 }
 
-/** Single sidebar history item displaying operational status, intent badge, or live background activity. */
+/** Single sidebar history item displaying a calm 2-line summary with status dot, HS/status, and client ref. */
 export function ThreadHistoryRow({ thread, active, liveTask, onSelect, onDelete }: ThreadHistoryRowProps) {
   const { headline, timeLabel } = getThreadMeta(thread);
   const { operationalStatus } = deriveThreadProcessSnapshot(thread);
-  const intent = resolveTaskIntentBadge(thread);
-  const showIntent = !liveTask && headline !== intent.label;
   const subtext = liveTask ? liveTask.phaseLabel : thread.clientRef;
 
   return (
@@ -96,7 +93,13 @@ export function ThreadHistoryRow({ thread, active, liveTask, onSelect, onDelete 
         }`}
       >
         <span className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs font-semibold text-ink-primary">{thread.title}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${liveTask ? 'bg-accent-brand tos-live-dot' : DOT_CLASS[operationalStatus]}`}
+              aria-hidden="true"
+            />
+            <span className="truncate text-xs font-semibold text-ink-primary">{thread.title}</span>
+          </span>
           <span
             className={`shrink-0 font-mono text-[10px] text-ink-subtle tabular-nums transition-opacity ${
               active ? 'opacity-0' : 'group-hover:opacity-0 group-focus-within:opacity-0'
@@ -105,25 +108,19 @@ export function ThreadHistoryRow({ thread, active, liveTask, onSelect, onDelete 
             {typeof liveTask?.progressPct === 'number' ? `${Math.round(liveTask.progressPct)}%` : timeLabel}
           </span>
         </span>
-        <span className="mt-1 flex items-center justify-between gap-1.5 font-mono text-[11px] tabular-nums">
-          <span className={`inline-flex min-w-0 items-center gap-1.5 font-medium ${active || liveTask ? 'text-accent-ink' : 'text-ink-muted'}`}>
-            <span
-              className={`h-1.5 w-1.5 shrink-0 rounded-full ${liveTask ? 'bg-accent-brand tos-live-dot' : DOT_CLASS[operationalStatus]}`}
-              aria-hidden="true"
-            />
-            <span className="truncate">{liveTask ? 'Generando' : headline}</span>
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 pl-3 font-mono text-[11px] tabular-nums">
+          <span className={`truncate font-medium ${active || liveTask ? 'text-accent-ink' : 'text-ink-muted'}`}>
+            {liveTask ? 'Generando' : headline}
           </span>
-          {showIntent ? (
-            <span className="shrink-0 rounded-full bg-surface-subtle px-1.5 py-0.5 text-[9px] font-semibold tracking-wider text-ink-subtle uppercase">
-              {intent.label}
-            </span>
+          {subtext ? (
+            <>
+              <span aria-hidden="true" className="shrink-0 text-ink-subtle">·</span>
+              <span className={`truncate font-sans text-[10px] ${liveTask ? 'font-medium text-accent-ink' : 'text-ink-muted'}`}>
+                {subtext}
+              </span>
+            </>
           ) : null}
         </span>
-        {subtext ? (
-          <span className={`mt-0.5 block truncate text-[10px] ${liveTask ? 'font-medium text-accent-ink' : 'text-ink-muted'}`}>
-            {subtext}
-          </span>
-        ) : null}
       </button>
       <DeleteThreadButton title={thread.title} active={active} onConfirmDelete={() => onDelete(thread.id)} />
     </li>

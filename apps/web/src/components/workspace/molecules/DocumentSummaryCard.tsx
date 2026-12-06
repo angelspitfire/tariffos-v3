@@ -49,7 +49,7 @@ export function DocumentSummaryCard({
     : 'Abrir Lote';
 
   return (
-    <section className="tos-msg-in rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]">
+    <section className="tos-msg-in rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-workspace-card)]">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-start gap-2">
           <FileSpreadsheet className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" aria-hidden="true" />

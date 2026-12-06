@@ -295,4 +295,70 @@ describe('ThreadHistoryList loading state', () => {
     expect(screen.getByText('Pendiente')).toBeTruthy();
     expect(screen.getAllByText('En revisión')).toHaveLength(2);
   });
+
+  it('renders 2-line rows with status dot, mono headline, and clientRef without uppercase intent pills', () => {
+    const nowIso = new Date().toISOString();
+    const thread: WorkspaceThread = {
+      id: 't-2line',
+      title: 'Bomba sumergible 3HP',
+      jurisdictionId: 've-seniat',
+      status: 'regular',
+      processKind: 'single_ruling',
+      operationalStatus: 'processing',
+      clientRef: 'Importadora Andes',
+      messages: [
+        {
+          id: 'u-1',
+          role: 'user',
+          text: 'Bomba sumergible 3HP',
+          createdAt: nowIso,
+          jurisdictionId: 've-seniat',
+        },
+        {
+          id: 'a-1',
+          role: 'assistant',
+          text: 'Clasificado.',
+          createdAt: nowIso,
+          jurisdictionId: 've-seniat',
+          envelope: {
+            assistantMessage: 'Clasificado.',
+            classificationStatus: 'classified',
+            inlineComponents: [
+              {
+                type: 'verdict',
+                id: 'v-1',
+                hsCode: '8413.70.10.00',
+                description: 'Bombas centrífugas',
+                adValoremPercent: 10,
+                vatPercent: 16,
+                customsFeePercent: 1,
+                legalRegimeCode: 'RL-1',
+                legalRegimeSummary: 'Sin permiso',
+                confidenceLabel: 'Alto (94%)',
+                rgiApplied: ['RGI 1', 'RGI 6'],
+              },
+            ],
+            canvasComponents: [],
+          },
+        },
+      ],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    const { container } = render(
+      <ThreadHistoryList
+        threads={[thread]}
+        activeThreadId={null}
+        onSelectThread={vi.fn()}
+        onDeleteThread={vi.fn()}
+      />,
+    );
+
+    const rowBtn = screen.getByRole('button', { name: /^Bomba sumergible 3HP/i });
+    expect(rowBtn).toHaveTextContent('8413.70.10.00');
+    expect(rowBtn).toHaveTextContent('Importadora Andes');
+    expect(rowBtn.querySelector('.uppercase')).toBeNull();
+    expect(container.querySelector('[role="group"][aria-label="Filtrar por estado"]')).toBeNull();
+  });
 });

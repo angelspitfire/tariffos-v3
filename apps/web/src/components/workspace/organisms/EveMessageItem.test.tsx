@@ -5,6 +5,7 @@ import { AssistantRuntimeProvider, ThreadPrimitive, useExternalStoreRuntime } fr
 import type { ThreadMessageLike } from '@assistant-ui/react';
 import { buildWorkspaceInlineActions } from '@/lib/workspace/inline-actions';
 import { EveMessageItem } from './EveMessageItem';
+import { WorkspaceMessageBubble } from './WorkspaceMessageBubble';
 
 function RenderSingleMessage({
   message,
@@ -417,5 +418,29 @@ describe('EveMessageItem status handling', () => {
     render(<RenderThreadRunning />);
     expect(screen.getByText('Respuesta previa completa.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Reintentar respuesta/i })).toBeNull();
+  });
+
+  it('aligns WorkspaceMessageBubble assistant header with HaforisSealAvatar and haforis. brand label', () => {
+    const inlineActions = buildWorkspaceInlineActions({
+      onSelectCanvasMessage: vi.fn(),
+      onExportPdf: vi.fn(),
+      onSaveSku: vi.fn(),
+      onClassify: vi.fn(),
+    });
+    render(
+      <WorkspaceMessageBubble
+        message={{
+          id: 'wb-1',
+          role: 'assistant',
+          text: 'Clasificación hidratada.',
+          createdAt: '2026-12-03T18:00:00.000Z',
+          jurisdictionId: 've-seniat',
+        }}
+        inlineActions={inlineActions}
+      />,
+    );
+
+    expect(screen.getByText(/haforis/i)).toBeInTheDocument();
+    expect(screen.queryByText('H')).toBeNull();
   });
 });

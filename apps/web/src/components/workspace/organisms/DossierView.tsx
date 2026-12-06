@@ -87,7 +87,7 @@ export function DossierView({
 
   return (
     <div className="p-4">
-      <article className="divide-y divide-border-hairline overflow-hidden rounded-card border border-border-subtle bg-surface-panel shadow-[var(--shadow-surface-lit)]">
+      <article className="divide-y divide-border-hairline overflow-hidden rounded-card border border-border-subtle bg-surface-panel shadow-[var(--shadow-workspace-card)]">
         <DossierHeaderSection
           dossier={dossier}
           isApproved={isApproved}

@@ -106,4 +106,50 @@ describe('SealProposalBar', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
+
+  it('hides duplicate client ref chip and prompt question when canvasOpen is true', () => {
+    const { rerender } = render(
+      <SealProposalBar
+        hsCode={HS}
+        canSeal
+        canvasOpen
+        clientRef={null}
+        onChangeClientRef={vi.fn()}
+        onSealAndExport={vi.fn()}
+        onOpenCalculator={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('¿Sello este dictamen?')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cliente o referencia en la propuesta' })).toBeNull();
+    expect(screen.getByRole('button', { name: /Sellar y exportar/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Calcular CIF/i })).toBeInTheDocument();
+
+    rerender(
+      <SealProposalBar
+        hsCode={HS}
+        canSeal={false}
+        canvasOpen
+        clientRef={null}
+        onChangeClientRef={vi.fn()}
+        onRequestReview={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Capacitado Aduanero/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cliente o referencia en la propuesta' })).toBeNull();
+
+    rerender(
+      <SealProposalBar
+        hsCode={HS}
+        canSeal
+        canvasOpen
+        clientRef="Cliente X"
+        onChangeClientRef={vi.fn()}
+        sealState={{ status: 'approved', approvedBy: 'Ana', approvedAt: '2026-11-28T12:00:00.000Z' }}
+        onExportPdf={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Cliente o referencia en la propuesta' })).toBeNull();
+    expect(screen.getByRole('button', { name: /Descargar PDF/i })).toBeInTheDocument();
+  });
 });

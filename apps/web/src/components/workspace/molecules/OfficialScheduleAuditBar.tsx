@@ -31,7 +31,7 @@ export function OfficialScheduleAuditBar({
         'text-xs',
         embedded
           ? verified
-            ? 'bg-emerald-500/[0.03] px-5 py-2.5'
+            ? 'bg-surface-panel px-5 py-2'
             : 'border-l-2 border-l-amber-500 bg-amber-500/[0.06] px-5 py-2.5'
           : verified
             ? 'rounded-xl border border-emerald-300/70 bg-emerald-50/60 px-3.5 py-2 dark:border-emerald-900/50 dark:bg-emerald-950/20'
@@ -65,9 +65,11 @@ export function OfficialScheduleAuditBar({
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          <span className="hidden font-mono text-[10px] font-semibold tracking-wide text-ink-muted uppercase sm:inline">
-            {jurisdictionName}
-          </span>
+          {!(embedded && verified) ? (
+            <span className="hidden font-mono text-[10px] font-semibold tracking-wide text-ink-muted uppercase sm:inline">
+              {jurisdictionName}
+            </span>
+          ) : null}
           {expanded ? (
             <ChevronUp className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden="true" />
           ) : (

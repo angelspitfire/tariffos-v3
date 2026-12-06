@@ -32,10 +32,13 @@ export interface DossierApprovalBarProps {
 
 const EMPTY_TEAM_MEMBERS: readonly AgencyMemberSummary[] = [];
 
-function resolveSurfaceClass(embedded: boolean, isApproved: boolean): string {
-  const accent = isApproved
-    ? 'border-l-2 border-l-accent-brand bg-surface-panel'
-    : 'border-l-2 border-l-amber-500/80 bg-amber-500/[0.04]';
+function resolveSurfaceClass(embedded: boolean, status: DossierReviewStatus, hasTrigger: boolean): string {
+  const accent =
+    status === 'approved'
+      ? 'border-l-2 border-l-accent-brand bg-surface-panel'
+      : status === 'in_review' || hasTrigger
+        ? 'border-l-2 border-l-amber-500/80 bg-amber-500/[0.04]'
+        : 'bg-surface-panel';
   return embedded ? `${accent} px-5 py-3.5` : `rounded-card border border-border-subtle ${accent} p-3.5 shadow-xs`;
 }
 
@@ -72,13 +75,15 @@ export function DossierApprovalBar({
   };
 
   return (
-    <section className={resolveSurfaceClass(embedded, status === 'approved')}>
+    <section className={resolveSurfaceClass(embedded, status, Boolean(resolved.agentReviewTrigger))}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <StatusPill
-            variant={status}
-            label={dossier.merceologyStatus === 'PENDING_MERCEOLOGY' ? 'Pendiente Merceología' : undefined}
-          />
+          {!embedded ? (
+            <StatusPill
+              variant={status}
+              label={dossier.merceologyStatus === 'PENDING_MERCEOLOGY' ? 'Pendiente Merceología' : undefined}
+            />
+          ) : null}
           <WorkflowPolicyControl workflowMode={workflowMode} agencyRole={agencyRole} onChangeWorkflowMode={onChangeWorkflowMode} />
         </div>
 

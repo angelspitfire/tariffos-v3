@@ -34,12 +34,10 @@ export function WorkspaceEmptyState({
 }: WorkspaceEmptyStateProps) {
   const firstBatch = SAMPLE_BATCH_DOCUMENTS[0];
   const [pasteShortcut, setPasteShortcut] = useState('Ctrl\u00A0V');
-  const [focusShortcut, setFocusShortcut] = useState('Ctrl\u00A0K');
 
   useEffect(() => {
     const isApple = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
     setPasteShortcut(isApple ? '⌘\u00A0V' : 'Ctrl\u00A0V');
-    setFocusShortcut(isApple ? '⌘\u00A0K' : 'Ctrl\u00A0K');
   }, []);
 
   return (
@@ -97,8 +95,8 @@ export function WorkspaceEmptyState({
 
       {emptyQueue ? <EmptyStateQueueStrip {...emptyQueue} /> : null}
 
-      <div className="space-y-2.5 pt-1 text-center">
-        <div className="text-xs font-medium text-ink-muted">Pruebas rápidas en 1 clic</div>
+      <div className="space-y-2 pt-1 text-center">
+        <div className="text-[11px] font-medium text-ink-muted">Ejemplos directos en 1 clic</div>
         <div className="flex flex-wrap justify-center gap-2">
           {SAMPLE_MERCHANDISE.slice(0, 3).map((sample) => (
             <button key={sample.id} type="button" onClick={() => onRunSample(sample)} className={QUICK_CHIP}>
@@ -106,35 +104,7 @@ export function WorkspaceEmptyState({
               <span className="font-mono text-[10px] text-ink-muted">{sample.hsHint}</span>
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() =>
-              onRunSample({
-                id: 'bcv-query',
-                label: 'Tasa oficial BCV',
-                category: 'Divisas',
-                description: '¿Cuál es la tasa oficial del BCV hoy?',
-                origin: 'VE',
-                hsHint: 'BCV',
-              })
-            }
-            className={QUICK_CHIP}
-          >
-            <span className="font-medium text-ink-primary">Tasa oficial BCV</span>
-          </button>
-          {SAMPLE_BATCH_DOCUMENTS.slice(1, 2).map((batch) => (
-            <button key={batch.id} type="button" onClick={() => onRunBatchSample(batch)} className={QUICK_CHIP}>
-              <FileSpreadsheet className="h-3 w-3 text-accent-ink" aria-hidden="true" />
-              <span className="font-medium text-ink-primary">{batch.label}</span>
-            </button>
-          ))}
         </div>
-        <p className="pt-1 text-[11px] text-ink-subtle">
-          <kbd className="rounded border border-border-subtle bg-surface-panel px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
-            {focusShortcut}
-          </kbd>{' '}
-          para enfocar el compositor
-        </p>
       </div>
     </div>
   );
