@@ -31,7 +31,7 @@ export function RgiPathAndComparatorView({
   const candidates = comparison?.candidates ?? [];
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-4 p-4">
       {rgiSteps.length > 0 && dossier ? (
         <RgiDecisionDiagram
           variant="detailed"
@@ -112,7 +112,7 @@ export function RgiPathAndComparatorView({
                 className="rounded-lg border border-border-hairline bg-surface-muted px-3 py-2"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-semibold text-ink-primary">{formatHsCode(item.hsCode)}</span>
+                  <span className="font-mono font-semibold text-ink-primary tabular-nums">{formatHsCode(item.hsCode)}</span>
                   <span className="text-[11px] text-ink-muted">{item.rule}</span>
                 </div>
                 <p className="mt-0.5 text-ink-secondary">{item.reason}</p>

@@ -13,7 +13,7 @@ export function RegulatoryDiffView({ dossier, jurisdiction }: RegulatoryDiffView
   const flags = dossier?.flags ?? [];
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-3 p-4">
       <div className="rounded-xl border border-border-subtle bg-surface-panel p-4 space-y-2">
         <div className="flex items-center gap-2 text-xs font-semibold text-ink-primary">
           <ShieldCheck className="h-4 w-4 text-accent-ink" aria-hidden="true" />
