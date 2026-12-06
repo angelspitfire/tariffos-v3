@@ -7,8 +7,8 @@ const REUSE_SERVER = process.env.PLAYWRIGHT_REUSE_SERVER === '1';
 
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: false,
-  workers: 1,
+  fullyParallel: !PLAYWRIGHT_BASE_URL,
+  workers: PLAYWRIGHT_BASE_URL ? 1 : process.env.CI ? 2 : 3,
   retries: process.env.CI ? 1 : 0,
   timeout: 45_000,
   expect: { timeout: 10_000 },
