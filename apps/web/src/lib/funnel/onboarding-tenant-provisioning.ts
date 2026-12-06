@@ -68,7 +68,10 @@ export async function provisionOnboardingTenant(params: {
   const seatLimit = selectedPlanMeta?.maxTrialSeats;
   const alreadyOnSelectedPlan = Boolean(selectedPlan) && existingMembership?.tenant?.planId === selectedPlan?.id;
   const needsSeatLock = Boolean(selectedPlan) && !internalPlan && seatLimit !== undefined && !alreadyOnSelectedPlan;
-  const activateTrialOnExisting = isTrialSelection && existingMembership?.tenant?.billingStatus === 'PAST_DUE';
+  const activateTrialOnExisting =
+    isTrialSelection &&
+    existingMembership?.tenant?.billingStatus === 'PAST_DUE' &&
+    (existingMembership.tenant?.billingLimit ?? 0) === 0;
 
   const grantTrialOnExisting = activateTrialOnExisting || canClaimCourtesy;
   const existingTrialLimit = activateTrialOnExisting ? TRIAL_CLASSIFICATION_LIMIT : COURTESY_ONBOARDING_LIMIT;

@@ -94,11 +94,13 @@ export function PlanActivationForm({
     if (!isAllowedReceiptMimeType(file.type)) {
       receiptFileRef.current = null;
       setReceiptFileName(undefined);
+      e.target.value = '';
       return setErrorMsg('Formato no admitido. Adjunta PNG, JPG, WEBP o PDF.');
     }
     if (file.size > MAX_RECEIPT_SIZE_BYTES) {
       receiptFileRef.current = null;
       setReceiptFileName(undefined);
+      e.target.value = '';
       return setErrorMsg('El comprobante no debe superar los 5 MB.');
     }
     setErrorMsg(null);

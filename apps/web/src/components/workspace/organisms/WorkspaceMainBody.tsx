@@ -28,6 +28,7 @@ function WorkspaceAnalyticsMain() {
       <main id="workspace-main" className="min-h-0 min-w-0 flex-1">
         <ProcessHubView
           threads={s.threads} agencyRole={s.agencyRole} approvalWorkflowMode={s.profile.approvalWorkflowMode}
+          isTrialPlan={Boolean(s.plan.isTrial && !s.plan.isUnlimited)}
           currentUserId={s.team.currentUser?.userId} teamMembers={s.team.members}
           onAssignProcess={s.onAssignProcess} onMoveStatus={s.onMoveStatus} onRestoreProcess={s.onRestoreProcess}
           onUpdateClientRef={s.onUpdateThreadClientRef} onQuickSealProcess={s.onQuickSealProcess}

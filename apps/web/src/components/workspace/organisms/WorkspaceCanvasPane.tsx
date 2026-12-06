@@ -173,7 +173,7 @@ export function WorkspaceCanvasPane(props: WorkspaceCanvasPaneProps) {
       <CanvasTabBar {...m.tabBar} drawerOpen={drawerOpen} onToggleDrawer={() => setDrawerOpen((p) => !p)} onOpenTimeline={() => setTimelineOpen(true)} />
       <div className="relative flex-1 overflow-y-auto">
         <CanvasArtifactDrawer {...m.drawer} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
-        <CanvasArtifactRenderer {...m.renderer} />
+        <CanvasArtifactRenderer {...m.renderer} isTrialPlan={Boolean(s?.plan.isTrial && !s.plan.isUnlimited)} />
       </div>
       {m.onSelectArtifact ? (
         <ChangeTimelineModal open={timelineOpen} artifacts={m.artifacts} onClose={() => setTimelineOpen(false)} onSelectArtifact={m.onSelectArtifact} />

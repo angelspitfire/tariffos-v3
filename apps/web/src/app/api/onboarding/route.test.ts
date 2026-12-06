@@ -624,4 +624,45 @@ describe('POST /api/onboarding', () => {
     expect(updateArg.data.billingStatus).toBeUndefined();
     expect(updateArg.data.billingLimit).toBeUndefined();
   });
+
+  it('does not re-grant TRIALING for selectedPlanId=trial when existing membership already had a non-zero billingLimit', async () => {
+    process.env.NEXT_PUBLIC_CLOUD_MODE = 'true';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example.supabase.co';
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon-key';
+
+    mocks.getAuthenticatedUser.mockResolvedValue({ id: 'usr-trial-used', email: 'trial-used@agencia.ve' });
+    mocks.platformAdminFindUnique.mockResolvedValue(null);
+    mocks.userProfileUpsert.mockResolvedValue({ id: 'usr-trial-used', fullName: 'Ana Trial' });
+    mocks.membershipFindFirst.mockResolvedValue({
+      tenantId: 'ten-trial-used',
+      tenant: { billingStatus: 'PAST_DUE', planId: null, billingLimit: 3 },
+    });
+    mocks.planFindUnique.mockResolvedValue(null);
+    mocks.tenantUpdate.mockResolvedValue({
+      id: 'ten-trial-used',
+      name: 'Trial Usado C.A.',
+      planId: null,
+      billingStatus: 'PAST_DUE',
+      billingLimit: 3,
+      isOnboarded: true,
+    });
+
+    const req = new Request('http://localhost/api/onboarding', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Ana Trial',
+        companyName: 'Trial Usado C.A.',
+        selectedPlanId: 'trial',
+      }),
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { skipPaymentActivation: boolean };
+    expect(body.skipPaymentActivation).toBe(false);
+    const updateArg = mocks.tenantUpdate.mock.calls[0]?.[0] as { data: Record<string, unknown> };
+    expect(updateArg.data.billingStatus).toBeUndefined();
+    expect(updateArg.data.billingLimit).toBeUndefined();
+  });
 });

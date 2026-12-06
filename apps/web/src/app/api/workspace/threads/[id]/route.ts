@@ -81,8 +81,25 @@ export async function PATCH(
     const role = normalizeAgencyRole(auth.context.role);
     const tenant = await tenantDb.tenant.findUnique({
       where: { id: auth.context.tenantId },
-      select: { approvalWorkflowMode: true },
+      select: {
+        approvalWorkflowMode: true,
+        billingStatus: true,
+        plan: { select: { name: true, features: true } },
+      },
     });
+    const isUnlimitedPlan =
+      tenant?.plan?.name?.trim().toLowerCase() === 'tariffos_internal' ||
+      Boolean(
+        tenant?.plan?.features &&
+          typeof tenant.plan.features === 'object' &&
+          (tenant.plan.features as Record<string, unknown>).unlimited === true,
+      );
+    if (tenant?.billingStatus === 'TRIALING' && !isUnlimitedPlan) {
+      return Response.json(
+        { error: 'El sellado oficial con firma requiere activar el Piloto Operativo o Plan Agencia.' },
+        { status: 403 },
+      );
+    }
     const parsedTenantMode = ApprovalWorkflowModeSchema.safeParse(tenant?.approvalWorkflowMode);
     const effectiveMode = parsedTenantMode.success
       ? parsedTenantMode.data
