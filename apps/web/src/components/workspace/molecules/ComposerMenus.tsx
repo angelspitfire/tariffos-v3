@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { Globe, PanelRightOpen, Search } from 'lucide-react';
 import type { UserProfileSettings } from '@tariffos/shared-types';
@@ -35,6 +35,7 @@ export function ComposerMenus({
   onOpenCamera,
 }: ComposerMenusProps) {
   const session = useOptionalWorkspaceSession();
+  const jurisdictionSelectId = useId();
   const activeJurisdictionId = jurisdictionId ?? session?.jurisdiction.id;
   const handleJurisdictionChange = onChangeJurisdiction ?? session?.onChangeJurisdiction;
   const [pasteShortcut, setPasteShortcut] = useState('Ctrl\u00A0V');
@@ -147,11 +148,11 @@ export function ComposerMenus({
 
       {activeJurisdictionId && handleJurisdictionChange ? (
         <div className="space-y-1.5 border-t border-border-hairline pt-2">
-          <label htmlFor="composer-jurisdiction-select" className="block text-[11px] font-medium text-ink-secondary">
+          <label htmlFor={jurisdictionSelectId} className="block text-[11px] font-medium text-ink-secondary">
             País / Arancel
           </label>
           <select
-            id="composer-jurisdiction-select"
+            id={jurisdictionSelectId}
             aria-label="País / Arancel"
             value={activeJurisdictionId}
             onChange={(e) => handleJurisdictionChange(e.target.value)}

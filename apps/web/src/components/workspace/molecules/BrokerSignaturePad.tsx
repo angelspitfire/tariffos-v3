@@ -23,17 +23,26 @@ export function BrokerSignaturePad({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const isDrawingRef = useRef(false);
   const hasStrokeRef = useRef(false);
+  const lastLocalUrlRef = useRef<string | undefined>(undefined);
+  const [isDrawing, setIsDrawing] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas?.getContext('2d');
     if (!ctx) return;
+
+    if (value && value === lastLocalUrlRef.current) {
+      hasStrokeRef.current = true;
+      return;
+    }
 
     ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     hasStrokeRef.current = Boolean(value);
-    if (!value) return;
+    if (!value) {
+      lastLocalUrlRef.current = undefined;
+      return;
+    }
 
     const img = new Image();
     img.onload = () => {
@@ -74,6 +83,7 @@ export function BrokerSignaturePad({
     ctx.moveTo(x, y);
     isDrawingRef.current = true;
     hasStrokeRef.current = true;
+    setIsDrawing(true);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -88,14 +98,19 @@ export function BrokerSignaturePad({
   const commitCanvas = () => {
     if (!isDrawingRef.current) return;
     isDrawingRef.current = false;
+    setIsDrawing(false);
     if (!canvasRef.current || !hasStrokeRef.current) return;
-    onChange(canvasRef.current.toDataURL('image/png'));
+    const dataUrl = canvasRef.current.toDataURL('image/png');
+    lastLocalUrlRef.current = dataUrl;
+    onChange(dataUrl);
   };
 
   const handleClear = () => {
     const ctx = canvasRef.current?.getContext('2d');
     ctx?.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     hasStrokeRef.current = false;
+    lastLocalUrlRef.current = undefined;
+    setIsDrawing(false);
     setUploadError(null);
     onChange(undefined);
   };
@@ -125,22 +140,12 @@ export function BrokerSignaturePad({
     <div className="space-y-2 sm:col-span-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-xs font-medium text-ink-secondary">
-            Firma gráfica del agente aduanal
-          </span>
-          <p className="text-[11px] text-ink-muted">
-            Dibuja tu rúbrica en el recuadro o sube una imagen para tus dictámenes PDF.
-          </p>
+          <span className="text-xs font-medium text-ink-secondary">Firma gráfica del agente aduanal</span>
+          <p className="text-[11px] text-ink-muted">Dibuja tu rúbrica en el recuadro o sube una imagen para tus dictámenes PDF.</p>
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/svg+xml"
-            onChange={handleUploadImage}
-            className="hidden"
-          />
+          <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={handleUploadImage} className="hidden" />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
@@ -164,18 +169,12 @@ export function BrokerSignaturePad({
 
       <div className="relative overflow-hidden rounded-xl border border-dashed border-border-strong bg-white">
         <canvas
-          ref={canvasRef}
-          width={CANVAS_WIDTH}
-          height={CANVAS_HEIGHT}
-          aria-label="Área de firma manuscrita"
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={commitCanvas}
-          onPointerCancel={commitCanvas}
-          onPointerLeave={commitCanvas}
+          ref={canvasRef} width={CANVAS_WIDTH} height={CANVAS_HEIGHT} aria-label="Área de firma manuscrita"
+          onPointerDown={handlePointerDown} onPointerMove={handlePointerMove}
+          onPointerUp={commitCanvas} onPointerCancel={commitCanvas} onPointerLeave={commitCanvas}
           className="block h-28 w-full cursor-crosshair touch-none"
         />
-        {!value ? (
+        {!value && !isDrawing ? (
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 text-slate-400">
             <PenTool className="h-4 w-4" aria-hidden="true" />
             <span className="text-[11px]">Dibuja aquí tu firma manuscrita</span>
@@ -189,7 +188,7 @@ export function BrokerSignaturePad({
         </div>
       </div>
 
-      {uploadError ? <p className="text-[11px] text-rose-700 dark:text-rose-400">{uploadError}</p> : null}
+      {uploadError ? <p role="alert" className="text-[11px] text-rose-700 dark:text-rose-400">{uploadError}</p> : null}
     </div>
   );
 }

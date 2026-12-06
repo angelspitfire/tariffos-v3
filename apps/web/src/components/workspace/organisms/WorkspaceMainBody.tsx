@@ -117,9 +117,9 @@ function WorkspaceSplitCanvasColumn() {
       {!c.canvasFullscreen ? (
         <div
           role="separator" aria-orientation="vertical" aria-label="Redimensionar panel de tarea y dictamen"
-          aria-valuemin={32} aria-valuemax={68} aria-valuenow={Math.round(c.chatWidthPct)} tabIndex={0}
+          aria-valuemin={26} aria-valuemax={68} aria-valuenow={Math.round(c.chatWidthPct)} tabIndex={0}
           onPointerDown={c.onStartResize} onKeyDown={c.onResizeKeyDown}
-          className="no-print hidden w-1.5 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-accent-brand/40 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none lg:block"
+          className="no-print relative hidden w-1.5 shrink-0 cursor-col-resize bg-transparent transition-colors after:absolute after:inset-y-0 after:-inset-x-1.5 hover:bg-accent-brand/40 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none lg:block"
         />
       ) : null}
       <section
@@ -144,7 +144,7 @@ export const WorkspaceMainBody = memo(function WorkspaceMainBody() {
 
   return (
     <main id="workspace-main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
-      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      <div data-workspace-split-row="true" className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <WorkspaceSplitChatColumn />
         <AnimatePresence initial={false}>
           {c.showCanvas ? <WorkspaceSplitCanvasColumn /> : null}

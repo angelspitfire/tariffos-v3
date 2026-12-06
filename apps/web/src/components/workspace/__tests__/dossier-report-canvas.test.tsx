@@ -409,4 +409,33 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     await user.click(screen.getByRole('button', { name: /Confirmar ficha y clasificar/i }));
     expect(onReevaluateSpecs).toHaveBeenCalledTimes(1);
   });
+
+  it('hydrates SignatureQuickModal with updated profile name and license when opened after profile hydration', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <DossierView
+        dossier={compressorDossier}
+        profile={{ ...DEFAULT_USER_PROFILE, fullName: '', brokerLicense: '' }}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+        onSaveSignature={vi.fn()}
+      />,
+    );
+
+    rerender(
+      <DossierView
+        dossier={compressorDossier}
+        profile={sampleProfile}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+        onSaveSignature={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Descargar PDF/i }));
+    expect(screen.getByDisplayValue('Ana Aduana')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('SENIAT-1234')).toBeInTheDocument();
+  });
 });

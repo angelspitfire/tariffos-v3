@@ -12,7 +12,63 @@ export interface DecimalFieldProps {
   className?: string;
 }
 
-const DECIMAL_PATTERN = /^\d*([.,]\d*)?$/;
+interface NormalizedDecimal {
+  draft: string;
+  numericText: string;
+}
+
+const VALID_DECIMAL_CHARS_RE = /^[\d.,]*$/;
+const MULTI_COMMA_THOUSANDS_RE = /^\d{1,3}(,\d{3})+$/;
+const SINGLE_COMMA_THOUSANDS_RE = /^[1-9]\d{0,2},\d{3}$/;
+const MULTI_DOT_THOUSANDS_RE = /^\d{1,3}(\.\d{3})+$/;
+
+function stripCurrencyAndWhitespace(raw: string, allowNegative: boolean): string {
+  const withoutCurrency = raw.replace(/[A-Za-z$€£¥\s\u00A0]/g, '');
+  return allowNegative ? withoutCurrency : withoutCurrency.replace(/^[+-]/, '');
+}
+
+/** Normalizes typed or pasted decimal values, separating thousands grouping from decimal markers. */
+function normalizeDecimalDraft(raw: string, min: number): NormalizedDecimal | null {
+  if (raw.trim() === '') return { draft: '', numericText: '' };
+  const cleaned = stripCurrencyAndWhitespace(raw, min < 0);
+  if (cleaned === '' || !VALID_DECIMAL_CHARS_RE.test(cleaned)) return null;
+  if (cleaned === '.' || cleaned === ',') {
+    return { draft: cleaned, numericText: '' };
+  }
+
+  const lastDot = cleaned.lastIndexOf('.');
+  const lastComma = cleaned.lastIndexOf(',');
+  if (lastDot !== -1 && lastComma !== -1) {
+    const decimalSep = lastDot > lastComma ? '.' : ',';
+    const thousandsSep = decimalSep === '.' ? ',' : '.';
+    const stripped = cleaned.split(thousandsSep).join('');
+    const parts = stripped.split(decimalSep);
+    if (parts.length > 2) return null;
+    return { draft: cleaned, numericText: parts.join('.') };
+  }
+
+  if (lastComma !== -1) {
+    const commaCount = cleaned.split(',').length - 1;
+    if (commaCount > 1) {
+      if (!MULTI_COMMA_THOUSANDS_RE.test(cleaned)) return null;
+      return { draft: cleaned, numericText: cleaned.replace(/,/g, '') };
+    }
+    if (SINGLE_COMMA_THOUSANDS_RE.test(cleaned)) {
+      return { draft: cleaned, numericText: cleaned.replace(',', '') };
+    }
+    return { draft: cleaned, numericText: cleaned.replace(',', '.') };
+  }
+
+  if (lastDot !== -1) {
+    const dotCount = cleaned.split('.').length - 1;
+    if (dotCount > 1) {
+      if (!MULTI_DOT_THOUSANDS_RE.test(cleaned)) return null;
+      return { draft: cleaned, numericText: cleaned.replace(/\./g, '') };
+    }
+  }
+
+  return { draft: cleaned, numericText: cleaned };
+}
 
 export function DecimalField({
   label,
@@ -26,21 +82,22 @@ export function DecimalField({
   const [draft, setDraft] = useState<string>(() => String(value));
 
   useEffect(() => {
-    const normalized = draft.replace(',', '.');
-    const parsed = normalized === '' ? 0 : Number(normalized);
+    const normalized = normalizeDecimalDraft(draft, min);
+    const parsed = !normalized || normalized.numericText === '' ? min : Number(normalized.numericText);
     if (parsed !== value) {
       setDraft(String(value));
     }
-  }, [value, draft]);
+  }, [value, draft, min]);
 
   const handleChange = (raw: string) => {
-    if (!DECIMAL_PATTERN.test(raw)) return;
-    setDraft(raw);
-    if (raw === '' || raw === '.' || raw === ',') {
+    const normalized = normalizeDecimalDraft(raw, min);
+    if (!normalized) return;
+    setDraft(normalized.draft);
+    if (normalized.numericText === '') {
       onChange(min);
       return;
     }
-    const parsed = Number(raw.replace(',', '.'));
+    const parsed = Number(normalized.numericText);
     if (Number.isFinite(parsed)) {
       onChange(Math.max(min, parsed));
     }

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { CopyHsButton } from '../atoms/CopyHsButton';
+import { VerdictExecutiveSummary } from '../molecules/VerdictExecutiveSummary';
 
 describe('CopyHsButton', () => {
   it('renders and exposes dot-separated tariff codes with translate="no"', () => {
@@ -25,5 +26,45 @@ describe('CopyHsButton', () => {
 
     await user.click(screen.getByRole('button', { name: 'Copiar código 8504.40.90.00' }));
     expect(onParentClick).not.toHaveBeenCalled();
+  });
+
+  it('shows error feedback instead of Copiado when clipboard write rejects', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'));
+
+    render(<CopyHsButton hsCode="8471309090" />);
+    await user.click(screen.getByRole('button', { name: 'Copiar código 8471.30.90.90' }));
+
+    expect(screen.queryByText('Copiado')).not.toBeInTheDocument();
+    expect(screen.getByText('No se pudo copiar')).toBeInTheDocument();
+  });
+});
+
+describe('VerdictExecutiveSummary', () => {
+  it('renders a single toggle button plus a separate copy button with honest clipboard error feedback', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'));
+
+    render(
+      <VerdictExecutiveSummary
+        hsCode="8504.40.90.00"
+        points={[
+          {
+            title: 'Control OGA',
+            risk: 'Retención en aduana',
+            recommendation: 'Validar SENCAMER antes del embarque',
+            severity: 'medium',
+          },
+        ]}
+      />,
+    );
+
+    const buttons = screen.getAllByRole('button');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(screen.getByRole('button', { name: /Copiar/i }));
+    expect(screen.queryByText('Copiado')).not.toBeInTheDocument();
+    expect(screen.getByText('No se pudo copiar')).toBeInTheDocument();
   });
 });
