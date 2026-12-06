@@ -13,7 +13,7 @@ import { ComposerMenus, type ComposerMenuKind } from '../molecules/ComposerMenus
 import { PredictiveSkuList } from '../molecules/PredictiveSkuList';
 import { CameraScannerModal } from './CameraScannerModal';
 
-const ATTACHMENT_DEFAULT_PROMPT = 'Analiza el documento adjunto y resume sus características clave.';
+const ATTACHMENT_DEFAULT_PROMPT = 'Clasifica arancelariamente el documento adjunto aplicando RGI 1 a 6.';
 const BATCH_ATTACHMENT_DEFAULT_PROMPT = 'Clasifica el documento adjunto.';
 const SKU_LISTBOX_ID = 'workspace-predictive-sku-list';
 const FOCUS_RING = 'focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
@@ -38,7 +38,7 @@ function resolveAttachmentOnlyPrompt(attachments: readonly WorkspaceAttachment[]
     return firstName ? `Clasifica ${firstName}` : BATCH_ATTACHMENT_DEFAULT_PROMPT;
   }
   return firstName
-    ? `Analiza ${firstName} y resume sus características clave.`
+    ? `Clasifica arancelariamente ${firstName} aplicando RGI 1 a 6.`
     : ATTACHMENT_DEFAULT_PROMPT;
 }
 

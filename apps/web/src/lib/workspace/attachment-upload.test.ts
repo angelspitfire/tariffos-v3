@@ -147,4 +147,31 @@ describe('extractWorkspaceAttachments', () => {
     expect(att?.storageKey).toBe('tenant-ve/4-multi.pdf');
     expect(att?.scannedPdf).toBeUndefined();
   });
+
+  it('populates warningMessage on legacy .xls files and timed-out binary extractions', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('The operation was aborted.', 'AbortError'));
+          });
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const xlsFile = new File([new Uint8Array([0xd0, 0xcf])], 'precios.xls', {
+      type: 'application/vnd.ms-excel',
+    });
+    const [xlsAtt] = await extractWorkspaceAttachments([xlsFile]);
+    expect((xlsAtt as { warningMessage?: string })?.warningMessage).toMatch(/\.xls.*\.xlsx/i);
+
+    const pdfFile = new File([new Uint8Array([0x25, 0x50, 0x44, 0x46])], 'timeout.pdf', {
+      type: 'application/pdf',
+    });
+    const promise = extractWorkspaceAttachments([pdfFile], { timeoutMs: 250 });
+    await vi.advanceTimersByTimeAsync(260);
+    const [pdfAtt] = await promise;
+    expect((pdfAtt as { warningMessage?: string })?.warningMessage).toMatch(/Sin texto extraído/i);
+  });
 });

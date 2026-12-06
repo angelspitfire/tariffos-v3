@@ -46,12 +46,18 @@ async function extractSingleAttachment(
   let storageKey: string | undefined;
   let estimatedRows: number | undefined;
   let scannedPdf: boolean | undefined;
+  let warningMessage: string | undefined;
 
+  const isLegacyXls = /\.xls$/i.test(file.name);
   const isJson = file.type === 'application/json' || /\.json$/i.test(file.name);
   const isText = isJson || /text|csv/i.test(file.type) || /\.(txt|csv)$/i.test(file.name);
   const isExtractableBinary =
     /pdf|spreadsheetml|image\/(png|jpeg|webp)/i.test(file.type) ||
     /\.(pdf|xlsx|png|jpe?g|webp)$/i.test(file.name);
+
+  if (isLegacyXls) {
+    warningMessage = 'Formato .xls antiguo: guárdalo como .xlsx o .csv para extraer las filas.';
+  }
 
   if (file.size > SIGNED_UPLOAD_THRESHOLD_BYTES && (isText || isExtractableBinary)) {
     storageKey = await safeSignedUpload(file, timeoutMs);
@@ -125,6 +131,10 @@ async function extractSingleAttachment(
     }
   }
 
+  if (!isLegacyXls && isExtractableBinary && !extractedText && !imageDataUrl && !storageKey) {
+    warningMessage = 'Sin texto extraído automáticamente; añade una breve descripción al enviar.';
+  }
+
   return {
     id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     name: file.name,
@@ -135,6 +145,7 @@ async function extractSingleAttachment(
     ...(storageKey ? { storageKey } : {}),
     ...(typeof estimatedRows === 'number' ? { estimatedRows } : {}),
     ...(scannedPdf ? { scannedPdf } : {}),
+    ...(warningMessage ? { warningMessage } : {}),
   };
 }
 

@@ -12,7 +12,7 @@ import { WorkspaceEmptyState } from '../molecules/WorkspaceEmptyState';
 import { WorkspaceReadOnlyBar } from '../molecules/WorkspaceReadOnlyBar';
 import { WorkspaceComposer } from './WorkspaceComposer';
 
-const ACCEPTED_FILES = '.pdf,.xlsx,.xls,.csv,.txt,.png,.jpg,.jpeg,.webp';
+const ACCEPTED_FILES = '.pdf,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp';
 
 export interface WorkspaceThreadShellProps {
   skuPrecedents: readonly SkuPrecedent[];
