@@ -16,6 +16,7 @@ export interface ProcessHubViewProps {
   threads: readonly WorkspaceThread[];
   agencyRole?: AgencyRole;
   approvalWorkflowMode?: ApprovalWorkflowMode;
+  isTrialPlan?: boolean;
   currentUserId?: string;
   teamMembers?: readonly AgencyMemberSummary[];
   onAssignProcess?: (threadId: string, assignedToUserId: string | null, targetName?: string) => void;
@@ -34,7 +35,7 @@ const EMPTY_TEAM_MEMBERS: readonly AgencyMemberSummary[] = [];
 const VIEW_MODE_STORAGE_KEY = 'tariffos:process-hub-view-mode';
 
 export function ProcessHubView({
-  threads, agencyRole = 'OWNER', approvalWorkflowMode = 'agent_decides', currentUserId, teamMembers = EMPTY_TEAM_MEMBERS,
+  threads, agencyRole = 'OWNER', approvalWorkflowMode = 'agent_decides', isTrialPlan = false, currentUserId, teamMembers = EMPTY_TEAM_MEMBERS,
   onAssignProcess, onMoveStatus, onRestoreProcess, onUpdateClientRef, onQuickSealProcess, onExportProcessPdf, onOpenProcess, onArchiveProcess, onNewThread, onClose,
 }: ProcessHubViewProps) {
   const [viewMode, setViewModeState] = useState<'table' | 'board'>('board');
@@ -84,7 +85,7 @@ export function ProcessHubView({
 
   const myQueueThreads = useMemo(() => computeMyQueueThreads(threads, { role: agencyRole, currentUserId }), [agencyRole, currentUserId, threads]);
   const myQueueIds = useMemo(() => new Set(myQueueThreads.map((t) => t.id)), [myQueueThreads]);
-  const canSeal = canSealDossier(agencyRole, approvalWorkflowMode);
+  const canSeal = !isTrialPlan && canSealDossier(agencyRole, approvalWorkflowMode);
 
   const filtered = useMemo(() => {
     const base = filterThreadsForProcessHub(threads, {

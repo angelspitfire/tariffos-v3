@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { IncotermCode } from '@tariffos/shared-types';
 import { savePendingQuery } from '@/lib/funnel/funnel-storage';
-import { useHasMockSession } from '@/lib/funnel/use-funnel-storage';
+import { useHasActiveSession } from '@/lib/funnel/use-funnel-storage';
 import {
   buildAutoclassifyPrompt,
   parseDelimitedTextToRows,
@@ -18,22 +18,24 @@ import { ScannerPrivacyBanner } from '../molecules/ScannerPrivacyBanner';
 import { ScannerSummaryMetrics } from '../molecules/ScannerSummaryMetrics';
 import { ScannerResultsTable } from './ScannerResultsTable';
 
+type LastScannerSource = { type: 'file'; file: File } | { type: 'sample' } | null;
+
 export function PublicScannerClient() {
   const router = useRouter();
-  const hasSession = useHasMockSession();
+  const hasSession = useHasActiveSession();
   const [incoterm, setIncoterm] = useState<IncotermCode>('CIF');
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ScannerParseResult | null>(null);
+  const [lastSource, setLastSource] = useState<LastScannerSource>(null);
 
-  const handleFile = async (file: File) => {
+  const runFileAudit = async (file: File, targetIncoterm: IncotermCode) => {
     setError(null);
     setIsScanning(true);
     try {
-      const parsed = await scanClientFile(file, { jurisdictionId: 'VE', incoterm });
-      if (parsed.rows.length === 0) {
-        setError('No se detectaron filas de productos en el archivo.');
-      }
+      const parsed = await scanClientFile(file, { jurisdictionId: 'VE', incoterm: targetIncoterm });
+      if (parsed.rows.length === 0) setError('No se detectaron filas de productos en el archivo.');
+      setLastSource({ type: 'file', file });
       setResult(parsed);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo procesar el archivo localmente.');
@@ -42,7 +44,7 @@ export function PublicScannerClient() {
     }
   };
 
-  const handleLoadSample = async () => {
+  const runSampleAudit = async (targetIncoterm: IncotermCode) => {
     setError(null);
     setIsScanning(true);
     try {
@@ -51,8 +53,9 @@ export function PublicScannerClient() {
         fileName: 'shopify-catalog-sample.csv',
         kind: 'csv',
         jurisdictionId: 'VE',
-        incoterm,
+        incoterm: targetIncoterm,
       });
+      setLastSource({ type: 'sample' });
       setResult(parsed);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar la muestra.');
@@ -61,10 +64,15 @@ export function PublicScannerClient() {
     }
   };
 
+  const handleIncotermChange = (next: IncotermCode) => {
+    setIncoterm(next);
+    if (lastSource?.type === 'file') void runFileAudit(lastSource.file, next);
+    else if (lastSource?.type === 'sample') void runSampleAudit(next);
+  };
+
   const handleAutoclassify = () => {
     if (!result || result.rows.length === 0) return;
-    const prompt = buildAutoclassifyPrompt(result.rows);
-    savePendingQuery(prompt);
+    savePendingQuery(buildAutoclassifyPrompt(result.rows));
     router.push(hasSession ? '/app' : '/onboarding?plan=pilot&cycle=monthly&source=scanner');
   };
 
@@ -72,7 +80,7 @@ export function PublicScannerClient() {
     <div className="mx-auto w-full max-w-[1140px] px-4 py-10 sm:py-14 space-y-6">
       <header className="space-y-2.5 max-w-3xl">
         <span className="inline-flex items-center rounded-full border border-border-subtle bg-surface-panel px-3 py-1 text-xs font-medium text-accent-ink">
-          Escáner Público · Ola 1 PLG
+          Auditoría Local Gratuita · En tu navegador
         </span>
         <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink-primary">
           Audita tu catálogo o factura aduanera sin subir un solo byte
@@ -88,16 +96,13 @@ export function PublicScannerClient() {
       <ScannerDropzone
         incoterm={incoterm}
         isScanning={isScanning}
-        onIncotermChange={setIncoterm}
-        onSelectFile={handleFile}
-        onLoadSample={handleLoadSample}
+        onIncotermChange={handleIncotermChange}
+        onSelectFile={(file) => void runFileAudit(file, incoterm)}
+        onLoadSample={() => void runSampleAudit(incoterm)}
       />
 
       {error ? (
-        <div
-          role="alert"
-          className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-300"
-        >
+        <div role="alert" className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
           {error}
         </div>
       ) : null}
@@ -105,11 +110,7 @@ export function PublicScannerClient() {
       {result && result.rows.length > 0 ? (
         <div className="space-y-6">
           <ScannerSummaryMetrics summary={result.summary} batch={result.deterministicBatch} />
-          <ScannerResultsTable
-            rows={result.rows}
-            batch={result.deterministicBatch}
-            onAutoclassify={handleAutoclassify}
-          />
+          <ScannerResultsTable rows={result.rows} batch={result.deterministicBatch} onAutoclassify={handleAutoclassify} />
         </div>
       ) : null}
     </div>

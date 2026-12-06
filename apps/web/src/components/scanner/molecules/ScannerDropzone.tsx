@@ -97,10 +97,10 @@ export function ScannerDropzone({
               aria-label="Incoterm base"
               value={incoterm}
               onChange={(e) => onIncotermChange(e.target.value as IncotermCode)}
-              className="bg-transparent font-semibold text-ink-primary focus:outline-none"
+              className="rounded-md bg-surface-input px-1.5 py-0.5 font-semibold text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
             >
               {INCOTERM_OPTIONS.map((code) => (
-                <option key={code} value={code}>
+                <option key={code} value={code} className="bg-surface-panel text-ink-primary">
                   {code}
                 </option>
               ))}

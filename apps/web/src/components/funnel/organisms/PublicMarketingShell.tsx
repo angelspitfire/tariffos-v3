@@ -15,12 +15,14 @@ import {
 import { BrandMark } from '../atoms/BrandMark';
 import { CountryEditionSwitcher } from '../molecules/CountryEditionSwitcher';
 import { LandingSectionNav } from '../molecules/LandingSectionNav';
+import { PublicMobileMenu } from '../molecules/PublicMobileMenu';
 
 export interface PublicMarketingShellProps {
   children: ReactNode;
   hideFooter?: boolean;
   activeEditionSlug?: 'global' | 've';
   showCountrySwitcher?: boolean;
+  sectionBasePath?: string;
 }
 
 export function PublicMarketingShell({
@@ -28,6 +30,7 @@ export function PublicMarketingShell({
   hideFooter = false,
   activeEditionSlug = 'global',
   showCountrySwitcher,
+  sectionBasePath = '',
 }: PublicMarketingShellProps) {
   const showSwitcher = showCountrySwitcher ?? isCountrySwitcherEnabled();
   const [isDark, setIsDark] = useState(false);
@@ -77,9 +80,15 @@ export function PublicMarketingShell({
             badgeText={activeEditionSlug === 've' ? 'RGI 1 a 6, VE' : 'RGI 1 a 6'}
           />
 
-          <LandingSectionNav />
+          <LandingSectionNav basePath={sectionBasePath} />
 
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <Link
+              href="/scanner"
+              className="hidden lg:inline-flex px-3 py-2 rounded-full text-sm font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-hover transition-colors whitespace-nowrap"
+            >
+              Escáner
+            </Link>
             {showSwitcher ? (
               <div className="hidden md:block">
                 <CountryEditionSwitcher activeSlug={activeEditionSlug} compact />
@@ -127,6 +136,11 @@ export function PublicMarketingShell({
                 </Link>
               </>
             )}
+            <PublicMobileMenu
+              basePath={sectionBasePath}
+              showCountrySwitcher={showSwitcher}
+              activeEditionSlug={activeEditionSlug}
+            />
           </div>
         </header>
       </div>

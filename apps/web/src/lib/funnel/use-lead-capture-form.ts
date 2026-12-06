@@ -81,6 +81,10 @@ export function useLeadCaptureForm(defaultCountry = 'VE', landingPath = '/') {
   const showEnterpriseFields = values.intents.includes('enterprise');
 
   useEffect(() => {
+    const urlIntent = new URLSearchParams(window.location.search).get('intent');
+    if (urlIntent === 'enterprise' || urlIntent === 'demo') {
+      setValues((prev) => ({ ...prev, intents: [urlIntent] }));
+    }
     const onSelectIntent = (event: Event) => {
       const raw = (event as CustomEvent<LeadInquiryIntent | { intent: LeadInquiryIntent; notes?: string }>).detail;
       const intent = typeof raw === 'string' ? raw : raw?.intent;

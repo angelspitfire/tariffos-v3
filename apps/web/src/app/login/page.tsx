@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { BrandMark } from '@/components/funnel/atoms/BrandMark';
 import { LoginCard } from '@/components/funnel/organisms/LoginCard';
@@ -7,6 +8,11 @@ import { resolveLoginNextPath } from '@/lib/funnel/login-actions';
 import { resolvePostAuthCallbackRedirect } from '@/lib/funnel/server-account-gate';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { getAuthenticatedUser } from '@/lib/supabase/server';
+
+export const metadata: Metadata = {
+  title: 'Iniciar sesión | Haforis',
+  robots: { index: false, follow: false },
+};
 
 interface LoginPageProps {
   searchParams: Promise<{
@@ -51,7 +57,7 @@ async function LoginContent({ searchParams }: LoginPageProps) {
 
 export default function LoginPage(props: LoginPageProps) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-surface-app px-4 py-10">
+    <main id="workspace-main" className="flex min-h-screen flex-col items-center justify-center bg-surface-app px-4 py-10">
       <div className="w-full max-w-md space-y-6">
         <div className="flex justify-center">
           <BrandMark />

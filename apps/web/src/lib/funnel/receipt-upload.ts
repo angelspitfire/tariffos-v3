@@ -9,6 +9,13 @@ export const ALLOWED_RECEIPT_MIME_TYPES = [
   'application/pdf',
 ] as const;
 
+export function isAllowedReceiptMimeType(type: string): boolean {
+  return (ALLOWED_RECEIPT_MIME_TYPES as readonly string[]).includes(type);
+}
+
+const RECEIPT_UPLOAD_ERROR =
+  'No se pudo subir el comprobante. Intenta adjuntarlo nuevamente o continúa sin comprobante.';
+
 interface UploadUrlResponse {
   directInline?: boolean;
   storageKey?: string;
@@ -17,7 +24,7 @@ interface UploadUrlResponse {
 
 export async function uploadPaymentReceipt(
   file: File,
-): Promise<{ storageKey: string; uploaded: boolean }> {
+): Promise<{ storageKey: string; uploaded: boolean; error?: string }> {
   if (!isCloudModeEnabled()) {
     return { storageKey: file.name, uploaded: false };
   }
@@ -33,12 +40,15 @@ export async function uploadPaymentReceipt(
       }),
     });
     if (!signRes.ok) {
-      return { storageKey: file.name, uploaded: false };
+      return { storageKey: file.name, uploaded: false, error: RECEIPT_UPLOAD_ERROR };
     }
 
     const signed = (await signRes.json()) as UploadUrlResponse;
-    if (signed.directInline || !signed.signedUrl || !signed.storageKey) {
+    if (signed.directInline) {
       return { storageKey: file.name, uploaded: false };
+    }
+    if (!signed.signedUrl || !signed.storageKey) {
+      return { storageKey: file.name, uploaded: false, error: RECEIPT_UPLOAD_ERROR };
     }
 
     const putRes = await fetch(signed.signedUrl, {
@@ -50,11 +60,11 @@ export async function uploadPaymentReceipt(
       body: file,
     });
     if (!putRes.ok) {
-      return { storageKey: file.name, uploaded: false };
+      return { storageKey: file.name, uploaded: false, error: RECEIPT_UPLOAD_ERROR };
     }
 
     return { storageKey: signed.storageKey, uploaded: true };
   } catch {
-    return { storageKey: file.name, uploaded: false };
+    return { storageKey: file.name, uploaded: false, error: RECEIPT_UPLOAD_ERROR };
   }
 }

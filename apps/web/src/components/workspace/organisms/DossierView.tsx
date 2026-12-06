@@ -29,6 +29,7 @@ export interface DossierViewProps {
   profile: UserProfileSettings;
   workflowMode: ApprovalWorkflowMode;
   agencyRole?: AgencyRole;
+  isTrialPlan?: boolean;
   teamMembers?: readonly AgencyMemberSummary[];
   assignedToUserId?: string | null;
   processEvents?: readonly ProcessActivityEvent[];
@@ -60,7 +61,7 @@ function resolveDossierSpecs(dossier: A2UIDossierComponent): TechnicalSpecItem[]
 }
 
 export function DossierView({
-  dossier, profile, workflowMode, agencyRole, teamMembers, assignedToUserId, processEvents,
+  dossier, profile, workflowMode, agencyRole, isTrialPlan = false, teamMembers, assignedToUserId, processEvents,
   onApprove, onRequestReview, onChangeWorkflowMode, onReevaluateSpecs, onSaveSku, onSaveSignature, onExportPdf, onOpenRgi, onDecideFiscalProposal,
 }: DossierViewProps) {
   const [signatureOpen, setSignatureOpen] = useState(false);
@@ -111,14 +112,10 @@ export function DossierView({
           />
         ) : null}
         <RgiDecisionDiagram
-          hsCode={dossier.hsCode}
-          confidencePct={dossier.confidencePct}
-          rgiSteps={dossier.rgiSteps}
-          rejectedAlternatives={dossier.rejectedAlternatives}
-          flagsCount={dossier.flags?.length ?? 0}
-          unresolvedCount={pendingQuestions.length}
-          onOpenRgi={onOpenRgi}
-          embedded
+          hsCode={dossier.hsCode} confidencePct={dossier.confidencePct}
+          rgiSteps={dossier.rgiSteps} rejectedAlternatives={dossier.rejectedAlternatives}
+          flagsCount={dossier.flags?.length ?? 0} unresolvedCount={pendingQuestions.length}
+          onOpenRgi={onOpenRgi} embedded
         />
         <DossierAlertsAndPermits dossier={dossier} />
         <DossierFiscalProposalsSection
@@ -127,18 +124,15 @@ export function DossierView({
           onDecide={onDecideFiscalProposal}
         />
         <DossierApprovalBar
-          dossier={dossier} workflowMode={workflowMode} agencyRole={agencyRole} teamMembers={teamMembers}
+          dossier={dossier} workflowMode={workflowMode} agencyRole={agencyRole} isTrialPlan={isTrialPlan} teamMembers={teamMembers}
           assignedToUserId={assignedToUserId} onApprove={onApprove} onRequestReview={onRequestReview}
           onChangeWorkflowMode={onChangeWorkflowMode} embedded showTriggerNotice={false}
         />
         <DossierMerceologicalSection dossier={dossier} onReevaluateSpecs={onReevaluateSpecs} />
         <DossierTechnicalDetails
           key={`${dossier.id}-${resolvedReview.reviewStatus ?? 'draft'}-${pendingQuestions.length}`}
-          dossier={dossier}
-          specs={effectiveSpecs}
-          defaultExpanded={false}
-          onReevaluateSpecs={onReevaluateSpecs}
-          onOpenRgi={onOpenRgi}
+          dossier={dossier} specs={effectiveSpecs} defaultExpanded={false}
+          onReevaluateSpecs={onReevaluateSpecs} onOpenRgi={onOpenRgi}
         />
         <div ref={questionsRef}>
           <DossierPendingQuestionsCard
@@ -156,11 +150,13 @@ export function DossierView({
         <ProcessActivityStrip events={processEvents} />
       </article>
 
-      <SignatureQuickModal
-        open={signatureOpen} defaultName={profile.fullName} defaultLicense={profile.brokerLicense}
-        onClose={() => setSignatureOpen(false)}
-        onSaveAndExport={(payload) => { onSaveSignature?.(payload); setSignatureOpen(false); onExportPdf?.(); }}
-      />
+      {signatureOpen ? (
+        <SignatureQuickModal
+          open={signatureOpen} defaultName={profile.fullName} defaultLicense={profile.brokerLicense}
+          onClose={() => setSignatureOpen(false)}
+          onSaveAndExport={(payload) => { onSaveSignature?.(payload); setSignatureOpen(false); onExportPdf?.(); }}
+        />
+      ) : null}
     </div>
   );
 }

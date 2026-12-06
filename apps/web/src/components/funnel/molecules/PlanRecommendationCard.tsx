@@ -9,6 +9,7 @@ import { FunnelButton } from '../atoms/FunnelButton';
 export interface PlanRecommendationCardProps {
   recommendation: PlanRecommendation;
   matchedPlan?: SubscriptionPlanConfig;
+  enterpriseHref?: string;
   onApply: () => void;
 }
 
@@ -28,6 +29,7 @@ function buildRecommendationView(
 export function PlanRecommendationCard({
   recommendation,
   matchedPlan,
+  enterpriseHref = '/#contacto',
   onApply,
 }: PlanRecommendationCardProps) {
   const vm = buildRecommendationView(recommendation, matchedPlan);
@@ -66,7 +68,7 @@ export function PlanRecommendationCard({
 
       {vm.custom ? (
         <Link
-          href="/#contacto"
+          href={enterpriseHref}
           onClick={onApply}
           className="inline-flex w-full items-center justify-center rounded-xl bg-accent-brand px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-brand-hover"
         >

@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { AlertTriangle, Check, CheckCircle2, ChevronDown, Copy, ShieldAlert } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { AlertCircle, AlertTriangle, Check, CheckCircle2, ChevronDown, Copy, ShieldAlert } from 'lucide-react';
 import type { VerdictExecutivePoint } from '@tariffos/shared-types';
 
 export interface VerdictExecutiveSummaryProps {
@@ -9,11 +9,25 @@ export interface VerdictExecutiveSummaryProps {
   points: readonly VerdictExecutivePoint[];
 }
 
+const COPIED_RESET_MS = 1800;
+const ERROR_RESET_MS = 2400;
+
 export function VerdictExecutiveSummary({ hsCode, points }: VerdictExecutiveSummaryProps) {
   const [expanded, setExpanded] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+  const timerRef = useRef<number | null>(null);
+  const attemptRef = useRef(0);
+
+  useEffect(() => () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+  }, []);
 
   if (points.length === 0) return null;
+
+  const scheduleReset = (ms: number) => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => setCopyStatus('idle'), ms);
+  };
 
   const hasHigh = points.some((pt) => pt.severity === 'high');
   const hasMedium = points.some((pt) => pt.severity === 'medium');
@@ -29,16 +43,29 @@ export function VerdictExecutiveSummary({ hsCode, points }: VerdictExecutiveSumm
       : 'text-[var(--color-success)]';
   const OverallIcon = hasHigh ? ShieldAlert : hasMedium ? AlertTriangle : CheckCircle2;
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
+    const attemptId = ++attemptRef.current;
     const lines = [
       `RESUMEN EJECUTIVO (${hsCode} - ${overallLabel})`,
       ...points.map(
         (p, idx) => `${idx + 1}. ${p.title}\nRiesgo: ${p.risk}\nRecomendación: ${p.recommendation}`,
       ),
     ];
-    void navigator.clipboard?.writeText(lines.join('\n'));
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1800);
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      setCopyStatus('error');
+      scheduleReset(ERROR_RESET_MS);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      if (attemptRef.current !== attemptId) return;
+      setCopyStatus('copied');
+      scheduleReset(COPIED_RESET_MS);
+    } catch {
+      if (attemptRef.current !== attemptId) return;
+      setCopyStatus('error');
+      scheduleReset(ERROR_RESET_MS);
+    }
   };
 
   return (
@@ -51,47 +78,48 @@ export function VerdictExecutiveSummary({ hsCode, points }: VerdictExecutiveSumm
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
           aria-expanded={expanded}
-          className="group flex cursor-pointer items-center gap-2 text-left focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none rounded-md"
+          className="group flex flex-1 min-w-0 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-md text-left focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
         >
-          <span className="text-xs font-semibold text-ink-primary transition-colors group-hover:text-accent-ink">
-            Resumen ejecutivo ({points.length})
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-ink-primary transition-colors group-hover:text-accent-ink">
+              Resumen ejecutivo ({points.length})
+            </span>
+            <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${overallTone}`}>
+              <OverallIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{overallLabel}</span>
+            </span>
           </span>
-          <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${overallTone}`}>
-            <OverallIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>{overallLabel}</span>
-          </span>
-        </button>
-
-        <div className="flex items-center gap-3 text-[11px] text-ink-muted">
-          <button
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            className="inline-flex cursor-pointer items-center gap-1 font-medium text-accent-ink hover:underline focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none rounded-md"
-          >
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-accent-ink group-hover:underline">
             <span>{expanded ? 'Ocultar detalle' : `Ver detalle (${points.length})`}</span>
             <ChevronDown
               className={`h-3.5 w-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`}
               aria-hidden="true"
             />
-          </button>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="inline-flex cursor-pointer items-center gap-1 font-medium text-ink-secondary transition-colors hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none rounded-md"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3 w-3 text-[var(--color-success)]" aria-hidden="true" />
-                <span>Copiado</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3 w-3" aria-hidden="true" />
-                <span>Copiar</span>
-              </>
-            )}
-          </button>
-        </div>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md text-[11px] font-medium text-ink-secondary transition-colors hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+        >
+          {copyStatus === 'copied' ? (
+            <>
+              <Check className="h-3 w-3 text-[var(--color-success)]" aria-hidden="true" />
+              <span>Copiado</span>
+            </>
+          ) : copyStatus === 'error' ? (
+            <>
+              <AlertCircle className="h-3 w-3 text-[var(--color-error)]" aria-hidden="true" />
+              <span className="text-[var(--color-error)]">No se pudo copiar</span>
+            </>
+          ) : (
+            <>
+              <Copy className="h-3 w-3" aria-hidden="true" />
+              <span>Copiar</span>
+            </>
+          )}
+        </button>
       </div>
 
       {expanded ? (
