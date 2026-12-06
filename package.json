@@ -24,6 +24,7 @@
     "test": "pnpm -r --if-present test",
     "test:harness": "node --test scripts/lib/__tests__/*.test.mjs",
     "test:e2e": "pnpm --filter web test:e2e",
+    "test:e2e:affected": "node scripts/e2e-affected.mjs",
     "test:e2e:live": "pnpm --filter web test:e2e:live",
     "test:e2e:prod": "pnpm --filter web test:e2e:prod",
     "check": "node scripts/check.mjs",

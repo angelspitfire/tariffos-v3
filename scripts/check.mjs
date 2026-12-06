@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { runAdminBoundaryGuardrails } from './lib/admin-boundary-guardrail.mjs';
 import { isDbRelatedPath } from './lib/db-guardrails.mjs';
+import { resolveAffectedE2ESpecs } from './lib/e2e-affected.mjs';
 import { checkMachineLocalPaths, checkRepoHygiene, runArchitecturalUiGuardrails } from './lib/repo-guardrails.mjs';
 import { runTenantApiGuardrails } from './lib/tenant-api-guardrail.mjs';
 import { verifyWorkspacePackageOutputs } from './lib/workspace-build-guardrail.mjs';
@@ -326,5 +327,12 @@ if (QUICK || STATIC_ONLY) {
 if (failed) {
   console.error('\nMicro-harness: FAIL — fix the errors above.');
   process.exit(1);
+}
+if (!QUICK && !STATIC_ONLY && !process.env.CI) {
+  const { specs, runAll } = resolveAffectedE2ESpecs(allChangedFiles);
+  if (runAll || specs.length > 0) {
+    const scope = runAll ? 'all deterministic specs' : `${specs.length} spec(s)`;
+    console.log(`\nTip: Playwright E2E affected (${scope}) — run before push: pnpm test:e2e:affected`);
+  }
 }
 console.log('\nMicro-harness: PASS');
