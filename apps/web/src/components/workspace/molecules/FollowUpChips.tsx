@@ -47,11 +47,14 @@ function buildFollowUpChips({
   const chips: FollowUpChipItem[] = [];
 
   if (dossier) {
-    if (hasVerdict && onOpenTab) {
+    if (hasVerdict) {
       chips.push({
-        id: 'dossier',
-        label: 'Ver expediente completo',
-        action: () => onOpenTab('dossier'),
+        id: 'permits_audit',
+        label: 'Verificar permisos y recaudos previos',
+        action: () =>
+          onSendPrompt(
+            'Verifica los permisos sanitarios/técnicos previos, exoneraciones aplicables y recaudos aduaneros para esta partida.',
+          ),
       });
     } else {
       chips.push({

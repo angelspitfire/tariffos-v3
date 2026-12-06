@@ -8,11 +8,14 @@ import {
   type ThreadMessageLike,
 } from '@assistant-ui/react';
 import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
+import { getJurisdictionById } from '@/lib/workspace/jurisdictions';
 import { DEFAULT_USER_PROFILE, type WorkspaceAttachment } from '@/lib/workspace/types';
 import { useWorkspaceShortcuts } from '@/lib/workspace/use-workspace-shortcuts';
+import { ComposerAttachmentStrip } from '../molecules/ComposerAttachmentStrip';
 import { ComposerMenus } from '../molecules/ComposerMenus';
 import { SealProposalBar } from '../molecules/SealProposalBar';
 import { WorkspaceComposer } from './WorkspaceComposer';
+import { WorkspaceHeader48 } from './WorkspaceHeader48';
 import { WorkspaceThreadShell } from './WorkspaceThreadShell';
 
 beforeAll(() => {
@@ -215,7 +218,7 @@ describe('WorkspaceThreadShell & WorkspaceComposer tools', () => {
     const sendBtn = screen.getByRole('button', { name: /Enviar/i });
     expect(sendBtn).not.toBeDisabled();
     await user.click(sendBtn);
-    expect(onSendMessage).toHaveBeenCalledWith(expect.stringMatching(/Analiza factura-proforma\.pdf/i));
+    expect(onSendMessage).toHaveBeenCalledWith(expect.stringMatching(/Clasifica arancelariamente factura-proforma\.pdf/i));
   });
 
   it('supports ArrowDown/ArrowUp/Enter/Escape keyboard selection in PredictiveSkuList from textarea', async () => {
@@ -346,6 +349,44 @@ describe('WorkspaceThreadShell & WorkspaceComposer tools', () => {
     }
   });
 
+  it('renders extraction warnings on ComposerAttachmentStrip and 1-click JurisdictionPopoverSelector in WorkspaceHeader48', async () => {
+    const user = userEvent.setup();
+    const onChangeJurisdiction = vi.fn();
+
+    render(
+      <>
+        <WorkspaceHeader48
+          jurisdiction={getJurisdictionById('ve-seniat')}
+          isDark={false}
+          canvasAvailable
+          canvasVisible={false}
+          onChangeJurisdiction={onChangeJurisdiction}
+          onToggleTheme={vi.fn()}
+          onToggleCanvas={vi.fn()}
+        />
+        <ComposerAttachmentStrip
+          attachments={[
+            {
+              id: 'att-warn',
+              name: 'lista.xls',
+              mimeType: 'application/vnd.ms-excel',
+              sizeBytes: 1024,
+              status: 'ready',
+              warningMessage: 'Formato .xls antiguo: guárdalo como .xlsx o .csv para extraer las filas.',
+            } as WorkspaceAttachment & { warningMessage?: string },
+          ]}
+          onRemove={vi.fn()}
+        />
+      </>,
+    );
+
+    expect(screen.getByText(/Formato \.xls antiguo/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Jurisdicción aduanera:/i }));
+    await user.click(screen.getByRole('option', { name: /Colombia/i }));
+    expect(onChangeJurisdiction).toHaveBeenCalledWith('co-dian');
+  });
+
   it('consumes Escape in composer menus and SealProposalBar overflow without closing Canvas', async () => {
     const user = userEvent.setup();
     const onCloseCanvas = vi.fn();
@@ -375,9 +416,9 @@ describe('WorkspaceThreadShell & WorkspaceComposer tools', () => {
     expect(onCloseCanvas).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Más acciones' }));
-    expect(screen.getByRole('menuitem', { name: /Ver expediente/i })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Guardar SKU/i })).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('menuitem', { name: /Ver expediente/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Guardar SKU/i })).not.toBeInTheDocument();
     expect(onCloseCanvas).not.toHaveBeenCalled();
   });
 

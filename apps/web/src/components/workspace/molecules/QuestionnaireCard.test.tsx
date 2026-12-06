@@ -105,4 +105,55 @@ describe('QuestionnaireCard 1-click single-field chips', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith({ material: "Acero inoxidable" });
   });
+
+  it('advances focus to the next empty field on plain Enter and prevents double-submit on SingleChipQuestionCard', async () => {
+    const user = userEvent.setup();
+    const onMultiSubmit = vi.fn();
+    const multiField: A2UIQuestionnaireComponent = {
+      type: 'questionnaire',
+      id: 'q-enter-advance',
+      title: 'Especificaciones faltantes',
+      fields: [
+        { id: 'material', label: 'Material', fieldType: 'text' },
+        { id: 'power', label: 'Potencia', fieldType: 'text' },
+      ],
+    };
+
+    const { rerender } = render(<QuestionnaireCard component={multiField} onSubmit={onMultiSubmit} />);
+    const matInput = screen.getByLabelText('Material');
+    const powInput = screen.getByLabelText('Potencia');
+
+    await user.type(matInput, 'Aluminio{Enter}');
+    expect(onMultiSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(powInput);
+
+    await user.type(powInput, '5 kW{Enter}');
+    expect(onMultiSubmit).toHaveBeenCalledTimes(1);
+    expect(onMultiSubmit).toHaveBeenCalledWith({ material: 'Aluminio', power: '5 kW' });
+
+    const onChipSubmit = vi.fn();
+    rerender(<QuestionnaireCard component={singleChipQuestion} onSubmit={onChipSubmit} />);
+    const chipBtn = screen.getByRole('button', { name: 'Aceite (líquido)' });
+    await user.dblClick(chipBtn);
+    expect(onChipSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('advances focus to chip group button on plain Enter when next empty field is a short select', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const mixedFields: A2UIQuestionnaireComponent = {
+      type: 'questionnaire',
+      id: 'q-enter-chip-next',
+      title: 'Datos mixtos',
+      fields: [
+        { id: 'material', label: 'Material', fieldType: 'text' },
+        { id: 'phase', label: 'Fases', fieldType: 'select', options: ['Monofásico', 'Trifásico'] },
+      ],
+    };
+
+    render(<QuestionnaireCard component={mixedFields} onSubmit={onSubmit} />);
+    await user.type(screen.getByLabelText('Material'), 'Cobre{Enter}');
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Monofásico' }));
+  });
 });

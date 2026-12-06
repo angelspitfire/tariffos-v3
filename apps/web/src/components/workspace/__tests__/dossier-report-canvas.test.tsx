@@ -389,7 +389,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
 
     render(
       <DossierView
-        dossier={compressorDossier}
+        dossier={{ ...compressorDossier, reviewStatus: 'approved' }}
         profile={sampleProfile}
         workflowMode="agent_decides"
         onApprove={vi.fn()}
@@ -414,7 +414,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <DossierView
-        dossier={compressorDossier}
+        dossier={{ ...compressorDossier, reviewStatus: 'approved' }}
         profile={{ ...DEFAULT_USER_PROFILE, fullName: '', brokerLicense: '' }}
         workflowMode="agent_decides"
         onApprove={vi.fn()}
@@ -425,7 +425,7 @@ describe('DossierView visual report & Canvas RGI routing', () => {
 
     rerender(
       <DossierView
-        dossier={compressorDossier}
+        dossier={{ ...compressorDossier, reviewStatus: 'approved' }}
         profile={sampleProfile}
         workflowMode="agent_decides"
         onApprove={vi.fn()}
@@ -507,5 +507,61 @@ describe('DossierView visual report & Canvas RGI routing', () => {
 
     expect(screen.queryByText(/Aprobada por despachante/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Aprobar propuesta/i })).toBeInTheDocument();
+  });
+
+  it('exports unapproved draft PDF immediately without signature modal, requires signature once approved, and shows 1 emitted artifact count', async () => {
+    const user = userEvent.setup();
+    const onExportPdf = vi.fn();
+    const onSaveSignature = vi.fn();
+    const profileNoSig = { ...sampleProfile, brokerSignatureDataUrl: undefined };
+
+    const { rerender } = render(
+      <DossierView
+        dossier={{ ...compressorDossier, reviewStatus: 'draft_ai' }}
+        profile={profileNoSig}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+        onSaveSignature={onSaveSignature}
+        onExportPdf={onExportPdf}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Descargar PDF/i }));
+    expect(onExportPdf).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    rerender(
+      <DossierView
+        dossier={{ ...compressorDossier, reviewStatus: 'approved' }}
+        profile={profileNoSig}
+        workflowMode="agent_decides"
+        onApprove={vi.fn()}
+        onRequestReview={vi.fn()}
+        onSaveSignature={onSaveSignature}
+        onExportPdf={onExportPdf}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Descargar PDF/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    const singleDossierComponents: A2UICanvasComponent[] = [compressorDossier];
+    render(
+      <WorkspaceCanvasPane
+        components={singleDossierComponents}
+        jurisdiction={getJurisdictionById('ve-seniat')}
+        profile={sampleProfile}
+        onApproveDossier={vi.fn()}
+        onRequestDossierReview={vi.fn()}
+        onSaveSku={vi.fn()}
+        onSaveSignature={vi.fn()}
+        onExportPdf={vi.fn()}
+        onConfirmBatchItem={vi.fn()}
+      />,
+    );
+
+    const drawerBtn = screen.getByRole('button', { name: /Abrir drawer de artefactos/i });
+    expect(drawerBtn).toHaveTextContent('1');
   });
 });

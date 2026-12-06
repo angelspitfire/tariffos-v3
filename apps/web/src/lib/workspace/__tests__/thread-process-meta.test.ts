@@ -121,6 +121,7 @@ describe('thread-process-meta (Process Hub & Inbox-Zero sidebar helpers)', () =>
     expect(grouped.buckets.yesterday.map((t) => t.id)).toEqual(['yday']);
     expect(grouped.buckets.older.map((t) => t.id)).toEqual(['old']);
     expect(grouped.recentQuickLookups.map((t) => t.id)).toEqual(['ql-recent']);
+    expect((grouped as { recentSealed?: Array<{ id: string }> }).recentSealed?.map((t) => t.id)).toEqual(['sealed']);
     expect(grouped.sealedCount).toBe(1);
     expect(grouped.activeCount).toBe(3);
   });
@@ -155,6 +156,9 @@ describe('thread-process-meta (Process Hub & Inbox-Zero sidebar helpers)', () =>
     expect(filterThreadsForProcessHub(threads, { kind: 'invoice_batch' }).map((t) => t.id)).toEqual(['p2']);
     expect(filterThreadsForProcessHub(threads, { query: 'polar' }).map((t) => t.id)).toEqual(['p1']);
     expect(filterThreadsForProcessHub(threads, { clientRef: 'AutoPartes VE' }).map((t) => t.id)).toEqual(['p2']);
+    expect(
+      filterThreadsForProcessHub(threads, { includeQuickLookups: true } as Parameters<typeof filterThreadsForProcessHub>[1]).map((t) => t.id),
+    ).toEqual(['p1', 'p2', 'q1']);
   });
 
   it('formats relative dates cleanly for today, yesterday, and older days', () => {

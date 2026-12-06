@@ -1,19 +1,12 @@
-import {
-  deriveDeterministicThreadTriage,
-  extractThreadTriageSignals,
-} from '@tariffos/agent/client';
-import type {
-  OperationalStatus,
-  ProcessItemProgress,
-  ProcessKind,
-  ProcessScopeFilter,
-} from '@tariffos/shared-types';
+import { deriveDeterministicThreadTriage, extractThreadTriageSignals } from '@tariffos/agent/client';
+import type { OperationalStatus, ProcessItemProgress, ProcessKind, ProcessScopeFilter } from '@tariffos/shared-types';
 import type { WorkspaceThread } from './types';
 
 const MS_DAY = 86_400_000;
 const MS_24H = 24 * 3_600_000;
 const MS_48H = 48 * 3_600_000;
 const MAX_QUICK_LOOKUPS = 8;
+const MAX_RECENT_SEALED = 5;
 
 export interface ProcessSlaBadge {
   label: '+24h' | '+48h';
@@ -36,12 +29,9 @@ export interface ThreadProcessSnapshot {
 }
 
 export interface SidebarGroupedThreads {
-  buckets: {
-    today: WorkspaceThread[];
-    yesterday: WorkspaceThread[];
-    older: WorkspaceThread[];
-  };
+  buckets: { today: WorkspaceThread[]; yesterday: WorkspaceThread[]; older: WorkspaceThread[] };
   recentQuickLookups: WorkspaceThread[];
+  recentSealed: WorkspaceThread[];
   activeCount: number;
   sealedCount: number;
 }
@@ -52,6 +42,7 @@ export interface ProcessHubFilters {
   clientRef?: string;
   query?: string;
   includeArchived?: boolean;
+  includeQuickLookups?: boolean;
   scope?: ProcessScopeFilter;
   currentUserId?: string;
 }
@@ -101,6 +92,7 @@ export function groupThreadsForSidebar(
 ): SidebarGroupedThreads {
   const buckets = { today: [] as WorkspaceThread[], yesterday: [] as WorkspaceThread[], older: [] as WorkspaceThread[] };
   const recentQuickLookups: WorkspaceThread[] = [];
+  const recentSealed: WorkspaceThread[] = [];
   let sealedCount = 0;
   const todayStart = startOfUtcOrLocalDayMs(nowMs);
 
@@ -115,6 +107,10 @@ export function groupThreadsForSidebar(
     }
     if (snap.operationalStatus === 'approved') {
       sealedCount += 1;
+      const ageMs = nowMs - new Date(thread.updatedAt).getTime();
+      if (ageMs <= MS_48H && recentSealed.length < MAX_RECENT_SEALED) {
+        recentSealed.push(thread);
+      }
       continue;
     }
     if (snap.operationalStatus === 'archived') continue;
@@ -126,8 +122,7 @@ export function groupThreadsForSidebar(
   }
 
   return {
-    buckets,
-    recentQuickLookups,
+    buckets, recentQuickLookups, recentSealed,
     activeCount: buckets.today.length + buckets.yesterday.length + buckets.older.length,
     sealedCount,
   };
@@ -140,7 +135,7 @@ export function filterThreadsForProcessHub(
   const q = filters.query?.trim().toLowerCase() ?? '';
   return threads.filter((thread) => {
     const snap = deriveThreadProcessSnapshot(thread);
-    if (snap.processKind === 'quick_lookup') return false;
+    if (snap.processKind === 'quick_lookup' && !filters.includeQuickLookups && filters.kind !== 'quick_lookup') return false;
     if (!filters.includeArchived && snap.operationalStatus === 'archived') return false;
     if (filters.status && filters.status !== 'all' && snap.operationalStatus !== filters.status) return false;
     if (filters.kind && filters.kind !== 'all' && snap.processKind !== filters.kind) return false;

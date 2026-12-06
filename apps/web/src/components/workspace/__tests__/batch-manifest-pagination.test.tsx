@@ -70,4 +70,22 @@ describe('BatchManifestTable pagination', () => {
     expect(screen.getByText('Producto 3')).toBeInTheDocument();
     expect(getSummary('Mostrando 1–3 de 3')).toBeInTheDocument();
   });
+
+  it('auto-syncs current page when selectedLine jumps beyond current page and ignores Enter on child buttons', () => {
+    const items = makeItems(15);
+    const onSelectLine = vi.fn();
+    const { rerender } = render(
+      <BatchManifestTable items={items} selectedLine={1} onSelectLine={onSelectLine} />,
+    );
+
+    expect(getSummary('Mostrando 1–10 de 15')).toBeInTheDocument();
+
+    const copyButtons = screen.getAllByRole('button', { name: /Copiar código/i });
+    fireEvent.keyDown(copyButtons[0]!, { key: 'Enter' });
+    expect(onSelectLine).not.toHaveBeenCalled();
+
+    rerender(<BatchManifestTable items={items} selectedLine={12} onSelectLine={onSelectLine} />);
+    expect(screen.getByText('Producto 12')).toBeInTheDocument();
+    expect(getSummary('Mostrando 11–15 de 15')).toBeInTheDocument();
+  });
 });

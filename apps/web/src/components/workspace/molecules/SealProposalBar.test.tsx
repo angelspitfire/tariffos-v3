@@ -68,12 +68,27 @@ describe('SealProposalBar', () => {
     expect(onExportPdf).toHaveBeenCalledTimes(1);
   });
 
-  it('groups secondary actions in an overflow menu that closes on Escape', async () => {
+  it('exposes direct 1-click Ver Dictamen and Exportar PDF actions alongside overflow menu', async () => {
     const user = userEvent.setup();
     const onSaveSku = vi.fn();
     const onOpenRgi = vi.fn();
     const onOpenDossier = vi.fn();
-    render(<SealProposalBar hsCode={HS} canSeal onSaveSku={onSaveSku} onOpenRgi={onOpenRgi} onOpenDossier={onOpenDossier} />);
+    const onExportPdf = vi.fn();
+    render(
+      <SealProposalBar
+        hsCode={HS}
+        canSeal
+        onSaveSku={onSaveSku}
+        onOpenRgi={onOpenRgi}
+        onOpenDossier={onOpenDossier}
+        onExportPdf={onExportPdf}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /Ver Dictamen/i }));
+    await user.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+    expect(onOpenDossier).toHaveBeenCalledTimes(1);
+    expect(onExportPdf).toHaveBeenCalledTimes(1);
 
     const trigger = screen.getByRole('button', { name: 'Más acciones' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -85,10 +100,7 @@ describe('SealProposalBar', () => {
 
     await user.click(trigger);
     await user.click(screen.getByRole('menuitem', { name: /Camino RGI/i }));
-    await user.click(trigger);
-    await user.click(screen.getByRole('menuitem', { name: /Ver expediente/i }));
     expect(onOpenRgi).toHaveBeenCalledTimes(1);
-    expect(onOpenDossier).toHaveBeenCalledTimes(1);
 
     await user.click(trigger);
     await user.keyboard('{Escape}');

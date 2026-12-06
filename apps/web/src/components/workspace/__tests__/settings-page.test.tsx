@@ -59,7 +59,10 @@ describe('WorkspaceSettingsPage', () => {
     document.documentElement.classList.remove('dark');
   });
 
-  afterEach(cleanup);
+  afterEach(() => {
+    window.history.replaceState({}, '', '/');
+    cleanup();
+  });
 
   it('navigates sections, previews and saves themePreference on full page', async () => {
     const user = userEvent.setup();
@@ -93,5 +96,22 @@ describe('WorkspaceSettingsPage', () => {
 
     await user.click(screen.getByRole('button', { name: /Descartar y volver/i }));
     expect(mocks.push).toHaveBeenCalledWith('/app');
+  });
+
+  it('hides header Guardar cambios button on standalone tabs (Seguridad) when clean and preserves ?thread= on return', async () => {
+    window.history.replaceState({}, '', '/app/settings?thread=thread-abc');
+    const user = userEvent.setup();
+    render(<WorkspaceSettingsPage />);
+
+    expect(screen.getByRole('button', { name: /Guardar cambios/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Seguridad/i }));
+    expect(screen.queryByRole('button', { name: /Guardar cambios/i })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: /Cuenta y Firma/i }));
+    expect(screen.getByRole('button', { name: /Guardar cambios/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Volver al workspace/i }));
+    expect(mocks.push).toHaveBeenCalledWith('/app?thread=thread-abc');
   });
 });

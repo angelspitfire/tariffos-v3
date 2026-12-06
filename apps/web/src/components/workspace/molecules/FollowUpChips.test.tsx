@@ -64,4 +64,53 @@ describe('FollowUpChips deduplication', () => {
     const { container } = render(<FollowUpChips message={message} onSendPrompt={vi.fn()} />);
     expect(container.firstChild).toBeNull();
   });
+
+  it('replaces redundant "Ver expediente completo" chip with permits audit prompt when VerdictCard is already rendered', () => {
+    const onSendPrompt = vi.fn();
+    const message: WorkspaceMessage = {
+      id: 'm-verdict-dossier',
+      role: 'assistant',
+      text: 'Clasificado en 8504.40.90.00.',
+      createdAt: '2026-12-03T19:30:00.000Z',
+      jurisdictionId: 've-seniat',
+      envelope: {
+        assistantMessage: 'Clasificado.',
+        classificationStatus: 'classified',
+        workflowState: 'classified',
+        inlineComponents: [
+          {
+            type: 'verdict',
+            id: 'v-1',
+            hsCode: '8504.40.90.00',
+            description: 'Inversor solar',
+            adValoremPercent: 10,
+            vatPercent: 16,
+            customsFeePercent: 1,
+            legalRegimeCode: 'RL-1',
+            legalRegimeSummary: 'Libre',
+            confidenceLabel: 'Alto (95%)',
+            rgiApplied: ['RGI 1'],
+          },
+        ],
+        canvasComponents: [
+          {
+            type: 'dossier',
+            id: 'd-1',
+            title: 'Dictamen',
+            hsCode: '8504.40.90.00',
+            officialDescription: 'Inversor solar',
+            jurisdictionName: 'Venezuela',
+            rgiSteps: [],
+            legalNotes: [],
+            technicalSpecs: [],
+            permits: [],
+          },
+        ],
+      },
+    };
+
+    render(<FollowUpChips message={message} onSendPrompt={onSendPrompt} onOpenTab={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /Ver expediente completo/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /Verificar permisos y recaudos previos/i })).toBeInTheDocument();
+  });
 });

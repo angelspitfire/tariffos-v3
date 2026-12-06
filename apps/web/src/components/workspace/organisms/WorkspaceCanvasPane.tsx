@@ -109,6 +109,12 @@ function resolveCanvasPaneProps(
   const onSelectTab = props.onSelectTab ?? c?.onSelectTab;
   const onSelectArtifact = props.onSelectArtifact ?? c?.onSelectArtifact;
 
+  const emittedCount = allArtifacts.filter((a) => a.emittedDirectly).length;
+  const totalArtifactsCount = allArtifacts.length === 0 ? 0 : emittedCount > 0 ? emittedCount : allArtifacts.length;
+  const availableContextualKinds: CanvasArtifactKind[] = (['calculator', 'rgi_comparator', 'regulatory_diff'] as const).filter((kind) =>
+    allArtifacts.some((a) => (activeArtifactMsgId ? a.messageId === activeArtifactMsgId : true) && a.kind === kind),
+  );
+
   return {
     isEmpty: components.length === 0 && effectiveOpenTabs.length === 0 && !activePending,
     artifacts: props.artifacts ?? c?.threadArtifacts ?? EMPTY_ARTIFACTS,
@@ -116,7 +122,12 @@ function resolveCanvasPaneProps(
     tabBar: {
       openTabs: effectiveOpenTabs, activeKey,
       unseenKeys: props.unseenArtifactKeys ?? c?.unseenArtifactKeys ?? EMPTY_UNSEEN_KEYS,
-      totalArtifactsCount: allArtifacts.length,
+      totalArtifactsCount,
+      availableContextualKinds,
+      onOpenContextualKind: (kind: CanvasArtifactKind) => {
+        if (onOpenFromDrawer) onOpenFromDrawer(activeArtifactMsgId, kind);
+        else onSelectTab?.(kind);
+      },
       versionsCount: (props.artifacts ?? c?.threadArtifacts ?? EMPTY_ARTIFACTS).length,
       isFullscreen: props.isFullscreen ?? c?.canvasFullscreen,
       onToggleFullscreen: props.onToggleFullscreen ?? c?.onToggleFullscreen,

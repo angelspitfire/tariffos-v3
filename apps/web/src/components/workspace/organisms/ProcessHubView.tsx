@@ -58,6 +58,7 @@ export function ProcessHubView({
   const [sortBy, setSortBy] = useState<ProcessSortBy>('recent');
   const [query, setQuery] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
+  const [includeQuickLookups, setIncludeQuickLookups] = useState(false);
 
   useEffect(() => {
     setScopeFilter(agencyRole === 'ANALYST' ? 'mine' : 'agency');
@@ -87,12 +88,15 @@ export function ProcessHubView({
   const canSeal = !isTrialPlan && canSealDossier(agencyRole, approvalWorkflowMode);
 
   const filtered = useMemo(() => {
-    const base = filterThreadsForProcessHub(threads, { status: statusFilter, kind: kindFilter, clientRef: clientFilter, query, includeArchived, scope: scopeFilter, currentUserId });
+    const base = filterThreadsForProcessHub(threads, {
+      status: statusFilter, kind: kindFilter, clientRef: clientFilter, query,
+      includeArchived, includeQuickLookups, scope: scopeFilter, currentUserId,
+    });
     const scoped = myQueueOnly ? base.filter((t) => myQueueIds.has(t.id)) : base;
     return sortThreadsForProcessHub(scoped, sortBy);
-  }, [clientFilter, currentUserId, includeArchived, kindFilter, myQueueIds, myQueueOnly, query, scopeFilter, sortBy, statusFilter, threads]);
+  }, [clientFilter, currentUserId, includeArchived, includeQuickLookups, kindFilter, myQueueIds, myQueueOnly, query, scopeFilter, sortBy, statusFilter, threads]);
 
-  const hasActiveFilters = Boolean(query.trim() || statusFilter !== 'all' || kindFilter !== 'all' || clientFilter !== 'all' || myQueueOnly || includeArchived);
+  const hasActiveFilters = Boolean(query.trim() || statusFilter !== 'all' || kindFilter !== 'all' || clientFilter !== 'all' || myQueueOnly || includeArchived || includeQuickLookups);
   const handleResetFilters = () => {
     setQuery('');
     setStatusFilter('all');
@@ -100,6 +104,7 @@ export function ProcessHubView({
     setClientFilter('all');
     setMyQueueOnly(false);
     setIncludeArchived(false);
+    setIncludeQuickLookups(false);
   };
 
   const toggleStatusFilter = (status: OperationalStatus) => setStatusFilter((curr) => (curr === status ? 'all' : status));
@@ -149,6 +154,7 @@ export function ProcessHubView({
           kindFilter={kindFilter} onChangeKind={setKindFilter} clientRefs={clientRefs} clientFilter={clientFilter}
           onChangeClient={setClientFilter} sortBy={sortBy} onChangeSort={setSortBy}
           includeArchived={includeArchived} onChangeArchived={setIncludeArchived}
+          includeQuickLookups={includeQuickLookups} onChangeQuickLookups={setIncludeQuickLookups}
           hasActiveFilters={hasActiveFilters} onResetFilters={handleResetFilters}
           totalCount={totalOperationalCount} filteredCount={filtered.length}
           showScopeBar={teamMembers.length > 0 || agencyRole === 'ANALYST'}

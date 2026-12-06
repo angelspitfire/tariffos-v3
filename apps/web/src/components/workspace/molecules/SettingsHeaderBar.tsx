@@ -7,6 +7,8 @@ export interface SettingsHeaderBarProps {
   isDark: boolean;
   isDirty: boolean;
   saving?: boolean;
+  showSaveButton?: boolean;
+  returnHref?: string;
   confirmDiscard: boolean;
   onBack: () => void;
   onQuickToggleTheme: () => void;
@@ -19,6 +21,8 @@ export function SettingsHeaderBar({
   isDark,
   isDirty,
   saving = false,
+  showSaveButton = true,
+  returnHref = '/app',
   confirmDiscard,
   onBack,
   onQuickToggleTheme,
@@ -30,7 +34,7 @@ export function SettingsHeaderBar({
     <>
       <header className="relative z-20 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface-panel px-4">
         <div className="flex min-w-0 items-center gap-3">
-          <BrandWordmark href="/app" size="sm" />
+          <BrandWordmark href={returnHref} size="sm" />
           <span className="hidden h-4 w-px bg-border-subtle sm:block" aria-hidden="true" />
           <button
             type="button"
@@ -68,17 +72,19 @@ export function SettingsHeaderBar({
               Descartar
             </button>
           ) : null}
-          <button
-            type="submit"
-            disabled={saving}
-            className={`inline-flex h-8 cursor-pointer items-center rounded-full px-3.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
-              isDirty
-                ? 'bg-accent-brand text-white hover:bg-accent-brand-hover'
-                : 'bg-surface-inverted text-ink-on-inverted hover:bg-surface-inverted-hover'
-            }`}
-          >
-            {saving ? 'Guardando...' : 'Guardar cambios'}
-          </button>
+          {showSaveButton ? (
+            <button
+              type="submit"
+              disabled={saving}
+              className={`inline-flex h-8 cursor-pointer items-center rounded-full px-3.5 text-xs font-semibold transition-colors disabled:opacity-60 ${
+                isDirty
+                  ? 'bg-accent-brand text-white hover:bg-accent-brand-hover'
+                  : 'bg-surface-inverted text-ink-on-inverted hover:bg-surface-inverted-hover'
+              }`}
+            >
+              {saving ? 'Guardando...' : 'Guardar cambios'}
+            </button>
+          ) : null}
         </div>
       </header>
 

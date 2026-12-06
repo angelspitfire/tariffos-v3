@@ -33,6 +33,7 @@ export interface WorkspaceAttachment {
   storageKey?: string;
   estimatedRows?: number;
   scannedPdf?: boolean;
+  warningMessage?: string;
 }
 
 export interface ActiveThreadBatchJob {

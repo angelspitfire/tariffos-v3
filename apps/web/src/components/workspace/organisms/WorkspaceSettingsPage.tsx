@@ -79,9 +79,17 @@ export function WorkspaceSettingsPage() {
     if (dirtyDraft) setDirtyDraft({ ...dirtyDraft, themePreference: nextPref });
     void ws.updateProfile({ themePreference: nextPref });
   };
+  const threadParam = useSyncExternalStore(
+    () => () => {},
+    () => new URLSearchParams(window.location.search).get('thread'),
+    () => null,
+  );
+  const returnHref = threadParam ? `/app?thread=${encodeURIComponent(threadParam)}` : '/app';
+  const showSaveButton = activeTab === 'profile' || activeTab === 'preferences' || isDirty;
+
   const handleBack = () => {
     if (isDirty && !confirmDiscard) { setConfirmDiscard(true); return; }
-    router.push('/app');
+    router.push(returnHref);
   };
   const handleExportBackup = () => {
     const payload = JSON.stringify({ profile: ws.profile, threads: ws.threads, skuPrecedents: ws.skuPrecedents }, null, 2);
@@ -107,12 +115,14 @@ export function WorkspaceSettingsPage() {
           isDark={isDark}
           isDirty={isDirty}
           saving={saving}
+          showSaveButton={showSaveButton}
+          returnHref={returnHref}
           confirmDiscard={confirmDiscard}
           onBack={handleBack}
           onQuickToggleTheme={handleQuickToggleTheme}
           onDiscard={() => { setDirtyDraft(null); setConfirmDiscard(false); }}
           onCancelDiscard={() => setConfirmDiscard(false)}
-          onConfirmDiscardAndLeave={() => router.push('/app')}
+          onConfirmDiscardAndLeave={() => router.push(returnHref)}
         />
 
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
@@ -165,7 +175,7 @@ export function WorkspaceSettingsPage() {
                     onToggleJurisdictionSub={(jurId) => updateRegPrefs((prev) => ({ ...prev, subscribedJurisdictions: { ...prev.subscribedJurisdictions, [jurId]: !prev.subscribedJurisdictions[jurId] } }))}
                   />
                 ) : null}
-                {activeTab === 'billing' ? <SettingsBillingTab plan={plan} onClose={() => router.push('/app')} /> : null}
+                {activeTab === 'billing' ? <SettingsBillingTab plan={plan} onClose={() => router.push(returnHref)} /> : null}
                 {activeTab === 'local_data' ? <SettingsLocalDataTab threadsCount={ws.threads.length} skuCount={ws.skuPrecedents.length} onExportBackup={handleExportBackup} onClearLocalData={ws.clearLocalData} /> : null}
               </section>
             </div>

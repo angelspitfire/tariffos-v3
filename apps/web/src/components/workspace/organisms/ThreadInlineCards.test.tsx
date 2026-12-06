@@ -269,4 +269,86 @@ describe('ThreadInlineCards clarify-first guardrail', () => {
     expect(screen.getByText(/2 requieren aclaración/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Resolver 2 pendientes/i })).toBeInTheDocument();
   });
+
+  it('collapses standalone info legal_notice without mandatory permits and expands mandatory warning permits even alongside verdict', () => {
+    const standaloneInfoMsg: WorkspaceMessage = {
+      id: 'm-ln-info',
+      role: 'assistant',
+      text: 'Aviso informativo.',
+      createdAt: '2026-12-03T18:10:00.000Z',
+      jurisdictionId: 've-seniat',
+      envelope: {
+        assistantMessage: 'Aviso informativo.',
+        classificationStatus: 'classified',
+        workflowState: 'classified',
+        inlineComponents: [
+          {
+            type: 'legal_notice',
+            id: 'ln-info-only',
+            authority: 'SENIAT',
+            title: 'Nota informativa arancelaria',
+            severity: 'info',
+            summary: 'Sin permisos previos obligatorios.',
+            requiredPermits: [],
+          },
+        ],
+        canvasComponents: [],
+      },
+    };
+
+    const { rerender } = render(<ThreadInlineCards message={standaloneInfoMsg} actions={noopActions} />);
+    expect(screen.getByRole('button', { name: /Nota informativa arancelaria/i })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+
+    const mandatoryAlongsideVerdictMsg: WorkspaceMessage = {
+      id: 'm-ln-mandatory',
+      role: 'assistant',
+      text: 'Clasificación con permiso obligatorio.',
+      createdAt: '2026-12-03T18:12:00.000Z',
+      jurisdictionId: 've-seniat',
+      envelope: {
+        assistantMessage: 'Clasificación con permiso obligatorio.',
+        classificationStatus: 'classified',
+        workflowState: 'classified',
+        inlineComponents: [
+          {
+            type: 'verdict',
+            id: 'v-mandatory',
+            hsCode: '3004.90.29.00',
+            description: 'Medicamentos dosificados',
+            adValoremPercent: 2,
+            vatPercent: 0,
+            customsFeePercent: 1,
+            legalRegimeCode: 'RL-3',
+            legalRegimeSummary: 'Requiere Registro Sanitario MPPS',
+            confidenceLabel: 'Alto (96%)',
+            rgiApplied: ['RGI 1', 'RGI 6'],
+          },
+          {
+            type: 'legal_notice',
+            id: 'ln-warn-mandatory',
+            authority: 'MPPS / SACS',
+            title: 'Autorización sanitaria obligatoria',
+            severity: 'warning',
+            summary: 'Requiere permiso previo vigente antes del embarque.',
+            requiredPermits: [
+              {
+                code: 'RL-3',
+                name: 'Permiso Sanitario MPPS',
+                organism: 'MPPS',
+                mandatory: true,
+              },
+            ],
+          },
+        ],
+        canvasComponents: [],
+      },
+    };
+
+    rerender(<ThreadInlineCards message={mandatoryAlongsideVerdictMsg} actions={noopActions} />);
+    expect(screen.getByText('Autorización sanitaria obligatoria')).toBeInTheDocument();
+    expect(screen.getByText(/Permiso Sanitario MPPS/i)).toBeInTheDocument();
+  });
 });

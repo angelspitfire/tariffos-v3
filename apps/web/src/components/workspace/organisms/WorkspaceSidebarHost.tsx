@@ -26,10 +26,11 @@ export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [s.mobileDrawerOpen, s.setMobileDrawerOpen]);
 
+  const activeId = s.visibleActiveThread?.id ?? s.activeThreadId;
   const shared = {
     threads: s.visibleThreads,
     threadsLoading: s.threadsLoading,
-    activeThreadId: s.visibleActiveThread?.id ?? s.activeThreadId,
+    activeThreadId: activeId,
     liveTaskByThreadId: s.liveTaskByThreadId,
     agencyRole: s.agencyRole,
     profile: s.profile,
@@ -37,7 +38,8 @@ export const WorkspaceSidebarHost = memo(function WorkspaceSidebarHost() {
     skuCount: s.skuPrecedents.length,
     dashboardActive: s.analyticsOpen,
     onDeleteThread: s.onDeleteThread,
-    onOpenSettings: () => router.push('/app/settings'),
+    onOpenSettings: () =>
+      router.push(activeId ? `/app/settings?thread=${encodeURIComponent(activeId)}` : '/app/settings'),
     onChangeApprovalMode: s.onChangeApprovalMode,
     onSearchRemote: s.onSearchRemote,
   };

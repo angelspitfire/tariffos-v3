@@ -171,6 +171,9 @@ describe('ThreadSidebar (Process Hub & Inbox-Zero shell)', () => {
 
     await user.click(screen.getByRole('button', { name: /Consultas rápidas/i }));
     expect(screen.getByText('¿Qué exige el Régimen 12?')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Sellados recientes/i }));
+    expect(screen.getByText('Monitor LED sellado')).toBeInTheDocument();
   });
 
   it('shows keyboard shortcut hint on desktop "Nueva tarea" and hides it in mobile drawer mode', () => {

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Calculator, FileDown, MoreHorizontal, Send, ShieldCheck } from 'lucide-react';
+import { Calculator, FileDown, FileText, MoreHorizontal, Send, ShieldCheck } from 'lucide-react';
 import type { DossierSealState } from '@/lib/workspace/seal-state';
 import { SealStamp } from '../atoms/SealStamp';
 import { StatusPill } from '../atoms/StatusPill';
@@ -73,7 +73,6 @@ export function SealProposalBar({
       {menuOpen ? (
         <div role="menu" className="absolute bottom-full right-0 z-20 mb-1.5 min-w-44 rounded-card border border-border-subtle bg-surface-panel p-1 shadow-elev-2">
           {[
-            { label: 'Ver expediente', fn: onOpenDossier },
             { label: 'Guardar SKU', fn: onSaveSku },
             { label: 'Camino RGI', fn: onOpenRgi },
           ].map((item) => (
@@ -94,10 +93,18 @@ export function SealProposalBar({
           {onChangeClientRef ? (
             <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} alwaysVisible emptyLabel="¿Para qué cliente?" ariaLabel="Cliente o referencia en la propuesta" />
           ) : null}
-          <button type="button" onClick={onExportPdf} className={QUIET}>
-            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-            Descargar PDF
-          </button>
+          {onOpenDossier ? (
+            <button type="button" onClick={onOpenDossier} className={QUIET}>
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+              Ver Dictamen
+            </button>
+          ) : null}
+          {onExportPdf ? (
+            <button type="button" onClick={onExportPdf} className={QUIET}>
+              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+              Descargar PDF
+            </button>
+          ) : null}
           {overflow}
         </div>
       </div>
@@ -127,10 +134,22 @@ export function SealProposalBar({
             Enviar a revisión
           </button>
         )}
+        {onOpenDossier ? (
+          <button type="button" onClick={onOpenDossier} className={SECONDARY}>
+            <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+            Ver Dictamen
+          </button>
+        ) : null}
         <button type="button" onClick={onOpenCalculator} className={SECONDARY}>
           <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
           Calcular CIF
         </button>
+        {onExportPdf ? (
+          <button type="button" onClick={onExportPdf} className={QUIET}>
+            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+            Exportar PDF
+          </button>
+        ) : null}
         {overflow}
       </div>
     </div>
