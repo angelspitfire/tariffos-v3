@@ -1,3 +1,4 @@
+import { TRIAL_MAX_BATCH_ROWS } from '@tariffos/shared-types';
 import { isInternalTariffosPlanSlug } from './internal-plan';
 
 export interface CurrentMonthUsageSnapshot {
@@ -66,8 +67,15 @@ export function evaluateTenantQuotaPrecheck(
   }
 
   const planFlags = extractBillingPlanFlags(tenant.plan?.features);
-  if (options?.isBatch && (!planFlags.allowBatch || tenant.billingStatus === 'TRIALING')) {
-    return { immediate: { allowed: false, reason: 'BATCH_NOT_IN_PLAN' } };
+  if (options?.isBatch) {
+    if (tenant.billingStatus === 'TRIALING') {
+      const count = options.requestedCount ?? 1;
+      if (count <= 0 || count > TRIAL_MAX_BATCH_ROWS) {
+        return { immediate: { allowed: false, reason: 'BATCH_NOT_IN_PLAN' } };
+      }
+    } else if (!planFlags.allowBatch) {
+      return { immediate: { allowed: false, reason: 'BATCH_NOT_IN_PLAN' } };
+    }
   }
 
   if (planFlags.unlimited || isInternalTariffosPlanSlug(tenant.plan?.name)) {

@@ -76,11 +76,18 @@ interface OnboardingApiPayload {
 export async function persistOnboardingProfile(
   profile: OnboardingProfileDraft,
   isCloud: boolean,
+  options?: { courtesyStarter?: boolean },
 ): Promise<PersistOnboardingResult> {
+  const courtesyStarter = Boolean(options?.courtesyStarter);
   saveMockProfile(profile);
-  saveSelectedPlan(profile.selectedPlanId, profile.selectedBillingCycle);
+  saveSelectedPlan(
+    !isCloud && courtesyStarter ? 'trial' : profile.selectedPlanId,
+    profile.selectedBillingCycle,
+  );
 
-  if (!isCloud) return { ok: true, error: null, skipPaymentActivation: false };
+  if (!isCloud) {
+    return { ok: true, error: null, skipPaymentActivation: courtesyStarter };
+  }
 
   const matchedJurisdiction = FUNNEL_JURISDICTIONS.find(
     (jur) => jur.id === profile.defaultJurisdictionId,
@@ -104,6 +111,7 @@ export async function persistOnboardingProfile(
       approvalWorkflowMode: profile.approvalWorkflowMode,
       selectedPlanId: profile.selectedPlanId,
       selectedBillingCycle: profile.selectedBillingCycle,
+      ...(courtesyStarter ? { courtesyStarter: true } : {}),
     }),
   });
 

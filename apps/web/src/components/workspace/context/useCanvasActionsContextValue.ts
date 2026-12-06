@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { canConfigureApprovalPolicy } from '@tariffos/shared-types';
+import { TRIAL_SEAL_BLOCKED_REASON } from '@/lib/workspace/plan-status';
 import type { useWorkspaceShellController } from '@/lib/workspace/use-workspace-shell-controller';
 import type { CanvasActionsContextValue } from './CanvasActionsContext';
 
@@ -37,10 +38,16 @@ export function useCanvasActionsContextValue(
         ctrlRef.current.layout.handleStartResize(e),
       onResizeKeyDown: (e: Parameters<CanvasActionsContextValue['onResizeKeyDown']>[0]) =>
         ctrlRef.current.layout.handleResizeKeyDown(e),
-      onApproveDossier: () =>
-        ctrlRef.current.ws.approveActiveDossier(ctrlRef.current.team.role, {
+      onApproveDossier: () => {
+        const currentPlan = ctrlRef.current.plan;
+        if (currentPlan.isTrial && !currentPlan.isUnlimited) {
+          ctrlRef.current.ws.pushToast(TRIAL_SEAL_BLOCKED_REASON, 'info');
+          return null;
+        }
+        return ctrlRef.current.ws.approveActiveDossier(ctrlRef.current.team.role, {
           msgId: ctrlRef.current.canvasCtrl.activeMessageId,
-        }),
+        });
+      },
       onRequestDossierReview: (note: string, assignee?: string | null, name?: string) =>
         ctrlRef.current.ws.requestDossierReview(note, assignee, name, ctrlRef.current.canvasCtrl.activeMessageId),
       onReevaluateSpecs: (specs: Parameters<CanvasActionsContextValue['onReevaluateSpecs']>[0]) =>

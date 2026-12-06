@@ -181,7 +181,7 @@ describe('BillingService', () => {
       expect(allowed).toEqual({ allowed: true });
     });
 
-    it('blocks batch requests with BATCH_NOT_IN_PLAN when allowBatch is false or TRIALING', async () => {
+    it('blocks batch requests with BATCH_NOT_IN_PLAN when allowBatch is false', async () => {
       const mockPrisma = getUnscopedSystemPrisma();
       (mockPrisma.tenant.findUnique as any).mockResolvedValue({
         billingLimit: 50,
@@ -195,6 +195,29 @@ describe('BillingService', () => {
         isBatch: true,
       });
       expect(result).toEqual({ allowed: false, reason: 'BATCH_NOT_IN_PLAN' });
+    });
+
+    it('allows TRIALING batches up to 5 rows within quota and blocks batches > 5 rows', async () => {
+      const mockPrisma = getUnscopedSystemPrisma();
+      (mockPrisma.tenant.findUnique as any).mockResolvedValue({
+        billingLimit: 10,
+        billingStatus: 'TRIALING',
+        plan: { classificationLimit: 10, maxClassifications: 10, features: { allowBatch: false } },
+        allowOverage: false,
+      });
+      (mockPrisma.usageRecord.aggregate as any).mockResolvedValue({ _sum: { count: 0 } });
+
+      const withinCap = await billingService.checkBillingLimit('trial-tenant', {
+        requestedCount: 5,
+        isBatch: true,
+      });
+      expect(withinCap).toEqual({ allowed: true });
+
+      const overCap = await billingService.checkBillingLimit('trial-tenant', {
+        requestedCount: 6,
+        isBatch: true,
+      });
+      expect(overCap).toEqual({ allowed: false, reason: 'BATCH_NOT_IN_PLAN' });
     });
 
     it('fails closed with QUOTA_CHECK_ERROR when database query throws', async () => {

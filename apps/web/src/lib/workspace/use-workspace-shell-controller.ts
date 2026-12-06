@@ -151,6 +151,7 @@ export function useWorkspaceShellController() {
   const { inlineActions, signature } = useWorkspaceThreadActions({
     ws, role: team.role, activeMessages: view.visibleActiveThread?.messages ?? [],
     readOnlyReason: view.showDemoFallback ? (readOnlyReason ?? null) : null,
+    isTrialPlan: plan.isTrial && !plan.isUnlimited,
     clientRef: view.visibleActiveThread?.clientRef ?? null,
     onChangeClientRef: view.visibleActiveThread && !view.showDemoFallback ? (val) => ws.updateThreadClientRef(view.visibleActiveThread!.id, val) : undefined,
     showCanvasFor: canvasCtrl.showCanvasFor,
@@ -177,11 +178,9 @@ export function useWorkspaceShellController() {
     onHydrateThread: ws.setActiveThreadId, onHydrateTab: canvasCtrl.selectKind, onHydrateAnalytics: layout.setAnalyticsOpen,
   });
   useWorkspaceShortcuts({
-    canvasOpen: layout.showCanvas,
-    hasOpenModal: layout.skuModalOpen || layout.settingsModalOpen || layout.filesPanelOpen,
+    canvasOpen: layout.showCanvas, hasOpenModal: layout.skuModalOpen || layout.settingsModalOpen || layout.filesPanelOpen,
     onFocusComposer: focusComposer, onNewThread, onCloseCanvas: closeCanvas,
-    onToggleSidebar: () => layout.setSidebarOpen((p) => !p),
-    onToggleMobileDrawer: () => layout.setMobileDrawerOpen((p) => !p),
+    onToggleSidebar: () => layout.setSidebarOpen((p) => !p), onToggleMobileDrawer: () => layout.setMobileDrawerOpen((p) => !p),
   });
 
   const handleRegisterAgentSend = useCallback((fn: ((text: string) => void) | null) => { agentSendRef.current = fn; }, []);

@@ -1,20 +1,7 @@
-import {
-  db,
-  ensureInternalTariffosPlan,
-  isInternalTariffosPlanSlug,
-  UNLIMITED_QUOTA_SENTINEL,
-} from '@tariffos/database';
-import {
-  isPlatformAdminRole,
-  normalizePlatformRole,
-} from '@tariffos/runtime';
-import { TRIAL_CLASSIFICATION_LIMIT } from '@tariffos/shared-types';
-import { extractPlanFeaturesMeta } from '@/lib/admin/http-helpers';
-import { invalidatePublicPlansCache } from '@/lib/funnel/public-plans';
-import {
-  ExpressOnboardingSchema,
-  isBootstrapAdminEmail,
-} from '@/lib/funnel/onboarding-schema';
+import { db } from '@tariffos/database';
+import { isPlatformAdminRole, normalizePlatformRole } from '@tariffos/runtime';
+import { ExpressOnboardingSchema, isBootstrapAdminEmail } from '@/lib/funnel/onboarding-schema';
+import { provisionOnboardingTenant } from '@/lib/funnel/onboarding-tenant-provisioning';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { getAuthenticatedUser } from '@/lib/supabase/server';
 
@@ -28,12 +15,8 @@ export async function POST(request: Request): Promise<Response> {
 
   const parsed = ExpressOnboardingSchema.safeParse(rawBody);
   if (!parsed.success) {
-    return Response.json(
-      { error: 'Validation failed', issues: parsed.error.issues },
-      { status: 400 },
-    );
+    return Response.json({ error: 'Validation failed', issues: parsed.error.issues }, { status: 400 });
   }
-
   const data = parsed.data;
 
   if (!isCloudModeEnabled()) {
@@ -65,9 +48,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const user = await getAuthenticatedUser();
-  if (!user) {
-    return Response.json({ error: 'Authentication required' }, { status: 401 });
-  }
+  if (!user) return Response.json({ error: 'Authentication required' }, { status: 401 });
 
   const systemDb = db.forSystem();
   const normalizedEmail = user.email?.trim().toLowerCase() ?? null;
@@ -113,152 +94,19 @@ export async function POST(request: Request): Promise<Response> {
     where: { userId: user.id },
     select: {
       tenantId: true,
-      tenant: { select: { billingStatus: true, planId: true } },
+      tenant: { select: { billingStatus: true, planId: true, billingLimit: true } },
     },
   });
 
-  const normalizedCountry = data.countryCode.trim().toUpperCase();
-  const seededCountry = await systemDb.country?.findUnique({
-    where: { code: normalizedCountry },
-    select: { code: true },
+  const provisioned = await provisionOnboardingTenant({
+    systemDb,
+    user,
+    data,
+    isPlatformAdmin,
+    existingMembership,
   });
-  const resolvedCountryCode = seededCountry?.code ?? 'VE';
 
-  const internalPlan = isPlatformAdmin ? await ensureInternalTariffosPlan(systemDb) : null;
-  const safeRequestedSlug = isInternalTariffosPlanSlug(data.selectedPlanId)
-    ? 'pilot'
-    : data.selectedPlanId;
-
-  const isTrialSelection = !isPlatformAdmin && safeRequestedSlug === 'trial';
-
-  const shouldResolvePlan =
-    !isPlatformAdmin &&
-    (!existingMembership ||
-      existingMembership.tenant?.billingStatus === 'PAST_DUE' ||
-      !existingMembership.tenant?.planId);
-
-  const selectedPlan = shouldResolvePlan
-    ? ((await systemDb.plan?.findUnique({
-        where: { name: safeRequestedSlug },
-        select: {
-          id: true,
-          classificationLimit: true,
-          features: true,
-          _count: { select: { tenants: true } },
-        },
-      })) ??
-      (isTrialSelection
-        ? null
-        : await systemDb.plan?.findUnique({
-            where: { name: 'pilot' },
-            select: {
-              id: true,
-              classificationLimit: true,
-              features: true,
-              _count: { select: { tenants: true } },
-            },
-          })))
-    : null;
-
-  const selectedPlanMeta = selectedPlan
-    ? extractPlanFeaturesMeta((selectedPlan as { features?: unknown }).features)
-    : null;
-  const seatLimit = selectedPlanMeta?.maxTrialSeats;
-  const alreadyOnSelectedPlan =
-    Boolean(selectedPlan) && existingMembership?.tenant?.planId === selectedPlan?.id;
-  const needsSeatLock =
-    Boolean(selectedPlan) &&
-    !internalPlan &&
-    seatLimit !== undefined &&
-    !alreadyOnSelectedPlan;
-
-  const activateTrialOnExisting =
-    isTrialSelection && existingMembership?.tenant?.billingStatus === 'PAST_DUE';
-
-  const persistTenant = async (tx: typeof systemDb) =>
-    existingMembership
-      ? tx.tenant.update({
-          where: { id: existingMembership.tenantId },
-          data: {
-            name: data.companyName,
-            taxId: data.taxId,
-            countryCode: resolvedCountryCode,
-            ownerName: data.fullName,
-            ownerEmail: user.email ?? undefined,
-            isOnboarded: true,
-            onboardedAt: new Date(),
-            ...(selectedPlan?.id && !internalPlan ? { planId: selectedPlan.id } : {}),
-            ...(activateTrialOnExisting
-              ? {
-                  billingStatus: 'TRIALING',
-                  billingLimit: TRIAL_CLASSIFICATION_LIMIT,
-                  allowOverage: false,
-                }
-              : {}),
-            ...(internalPlan
-              ? {
-                  planId: internalPlan.id,
-                  billingStatus: 'ACTIVE',
-                  billingLimit: UNLIMITED_QUOTA_SENTINEL,
-                  allowOverage: true,
-                }
-              : {}),
-          },
-        })
-      : tx.tenant.create({
-          data: {
-            name: data.companyName,
-            taxId: data.taxId,
-            countryCode: resolvedCountryCode,
-            ownerName: data.fullName,
-            ownerEmail: user.email ?? undefined,
-            planId: internalPlan ? internalPlan.id : (selectedPlan?.id ?? null),
-            billingStatus: isPlatformAdmin
-              ? 'ACTIVE'
-              : isTrialSelection
-                ? 'TRIALING'
-                : 'PAST_DUE',
-            billingLimit: isPlatformAdmin
-              ? UNLIMITED_QUOTA_SENTINEL
-              : isTrialSelection
-                ? TRIAL_CLASSIFICATION_LIMIT
-                : 0,
-            allowOverage: isPlatformAdmin,
-            isOnboarded: true,
-            onboardedAt: new Date(),
-            memberships: {
-              create: {
-                userId: user.id,
-                role: 'OWNER',
-                email: user.email ?? null,
-                name: data.fullName,
-                position: data.role,
-              },
-            },
-          },
-        });
-
-  let tenant: Awaited<ReturnType<typeof persistTenant>> | null = null;
-  let seatLimitExhausted = false;
-
-  if (needsSeatLock && selectedPlan && seatLimit !== undefined) {
-    const result = await systemDb.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM public."Plan" WHERE id = ${selectedPlan.id} FOR UPDATE`;
-      const usedSeats = await tx.tenant.count({ where: { planId: selectedPlan.id } });
-      if (usedSeats >= seatLimit) {
-        return { conflict: true as const, tenant: null };
-      }
-      const saved = await persistTenant(tx as unknown as typeof systemDb);
-      return { conflict: false as const, tenant: saved };
-    });
-    seatLimitExhausted = result.conflict;
-    tenant = result.tenant;
-  } else {
-    tenant = await persistTenant(systemDb);
-  }
-
-  if (seatLimitExhausted) {
-    invalidatePublicPlansCache();
+  if (provisioned.seatLimitExhausted) {
     return Response.json(
       {
         error:
@@ -268,17 +116,13 @@ export async function POST(request: Request): Promise<Response> {
     );
   }
 
-  if (needsSeatLock) {
-    invalidatePublicPlansCache();
-  }
-
   const skipPaymentActivation =
     isPlatformAdmin ||
-    tenant?.billingStatus === 'ACTIVE' ||
-    tenant?.billingStatus === 'TRIALING';
+    provisioned.tenant?.billingStatus === 'ACTIVE' ||
+    provisioned.tenant?.billingStatus === 'TRIALING';
 
   return Response.json(
-    { ok: true, mode: 'cloud', profile, tenant, skipPaymentActivation },
+    { ok: true, mode: 'cloud', profile, tenant: provisioned.tenant, skipPaymentActivation },
     { status: 200 },
   );
 }

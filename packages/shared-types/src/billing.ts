@@ -87,6 +87,8 @@ export const DEFAULT_PAYMENT_INSTRUCTIONS = [
 ].join('\n');
 
 export const TRIAL_CLASSIFICATION_LIMIT = 10;
+export const COURTESY_ONBOARDING_LIMIT = 3;
+export const TRIAL_MAX_BATCH_ROWS = 5;
 
 export const ONBOARDING_TRIAL_PLAN: SubscriptionPlanConfig = {
   planId: 'trial',
