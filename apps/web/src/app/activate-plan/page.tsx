@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import type { SubscriptionBillingCycle } from '@tariffos/shared-types';
 import { SuperAdminPreviewBanner } from '@/components/funnel/molecules/SuperAdminPreviewBanner';
@@ -7,6 +8,10 @@ import { loadPublicPlans } from '@/lib/funnel/public-plans';
 import { resolveAccountGateSession } from '@/lib/funnel/server-account-gate';
 
 export const dynamic = 'force-dynamic';
+export const metadata: Metadata = {
+  title: 'Activar plan | Haforis',
+  robots: { index: false, follow: false },
+};
 
 interface ActivatePlanSearchParams {
   plan?: string;

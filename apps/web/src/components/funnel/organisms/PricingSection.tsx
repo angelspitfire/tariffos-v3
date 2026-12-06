@@ -78,7 +78,20 @@ export function PricingSection({
 
   const handleApplyRecommendation = (rec: PlanRecommendation) => {
     setRecommendedPlanId(rec.planId);
+    const matched = visiblePlans.find((p) => p.planId === rec.planId);
+    if (matched && isPlanCustomPricing(matched)) {
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(SELECT_LEAD_INTENT_EVENT, { detail: 'enterprise' }));
+      }
+      return;
+    }
     setBillingCycle(rec.recommendedCycle);
+    if (typeof document !== 'undefined') {
+      document.getElementById(`plan-card-${rec.planId}`)?.scrollIntoView?.({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
   };
 
   return (
@@ -123,6 +136,7 @@ export function PricingSection({
 
         <PlanRecommender
           plans={visiblePlans}
+          enterpriseHref="#contacto"
           onApplyRecommendation={handleApplyRecommendation}
         />
 

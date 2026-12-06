@@ -143,12 +143,17 @@ export function PlanActivationTemplate({
   };
 
   return (
-    <div className="min-h-screen bg-surface-app py-8 px-4">
+    <main id="workspace-main" className="min-h-screen bg-surface-app py-8 px-4">
       <div className="max-w-4xl mx-auto space-y-5">
         <PlanActivationHeader errorMessage={errorMessage} onDismissError={() => setErrorMessage(null)} />
         {lastSubmitted ? <PaymentSubmittedBanner payment={lastSubmitted} /> : null}
         {showRecommender ? (
-          <PlanRecommender plans={paidPlans} paidOnly onApplyRecommendation={handleApplyRecommendation} />
+          <PlanRecommender
+            plans={paidPlans}
+            paidOnly
+            enterpriseHref="/?intent=enterprise#contacto"
+            onApplyRecommendation={handleApplyRecommendation}
+          />
         ) : (
           <div className="flex justify-end">
             <button
@@ -186,6 +191,6 @@ export function PlanActivationTemplate({
         </div>
         <SubmittedPaymentsList payments={payments} />
       </div>
-    </div>
+    </main>
   );
 }

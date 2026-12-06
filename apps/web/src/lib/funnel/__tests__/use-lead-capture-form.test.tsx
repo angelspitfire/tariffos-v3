@@ -8,6 +8,7 @@ import {
 
 describe('useLeadCaptureForm demo notes preservation', () => {
   afterEach(() => {
+    window.history.replaceState({}, '', '/');
     vi.restoreAllMocks();
   });
 
@@ -64,5 +65,13 @@ describe('useLeadCaptureForm demo notes preservation', () => {
 
     expect(result.current.values.notes).toContain('Tenemos 400 líneas semanales en La Guaira');
     expect(result.current.values.notes).toContain('Mercancía de prueba: Laptop Dell');
+  });
+
+  it('pre-selects enterprise intent when ?intent=enterprise is present in the URL', () => {
+    window.history.replaceState({}, '', '/?intent=enterprise#contacto');
+    const { result } = renderHook(() => useLeadCaptureForm('VE', '/ve'));
+
+    expect(result.current.values.intents).toEqual(['enterprise']);
+    expect(result.current.showEnterpriseFields).toBe(true);
   });
 });

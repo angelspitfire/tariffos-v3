@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import type { SubscriptionBillingCycle } from '@tariffos/shared-types';
 import { BrandMark } from '@/components/funnel/atoms/BrandMark';
@@ -8,6 +9,10 @@ import { loadPublicPlans } from '@/lib/funnel/public-plans';
 import { resolveAccountGateSession } from '@/lib/funnel/server-account-gate';
 
 export const dynamic = 'force-dynamic';
+export const metadata: Metadata = {
+  title: 'Configurar espacio de trabajo | Haforis',
+  robots: { index: false, follow: false },
+};
 
 interface OnboardingPageProps {
   searchParams: Promise<{
@@ -56,7 +61,7 @@ async function OnboardingContent({ searchParams }: OnboardingPageProps) {
 
 export default function OnboardingPage(props: OnboardingPageProps) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-surface-app px-4 py-10">
+    <main id="workspace-main" className="flex min-h-screen flex-col items-center justify-center bg-surface-app px-4 py-10">
       <div className="w-full max-w-4xl space-y-6">
         <div className="flex justify-center">
           <BrandMark />

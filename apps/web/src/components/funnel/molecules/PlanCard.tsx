@@ -15,44 +15,28 @@ export interface PlanCardProps {
 }
 
 function resolvePlanBadge(
-  isRecommended: boolean,
-  isPopular: boolean,
-  isFree: boolean,
-  remainingTrialSeats: number | undefined,
-  oneTime: boolean,
-  customPricing: boolean,
-  annualOnly: boolean,
+  opts: { isRecommended: boolean; isPopular: boolean; isFree: boolean; remainingTrialSeats?: number; oneTime: boolean; customPricing: boolean; annualOnly: boolean },
 ): { variant: FunnelBadgeVariant; label: string } | null {
-  if (isRecommended) return { variant: 'accent', label: 'Recomendado' };
-  if (isPopular) return { variant: 'accent', label: 'Más popular' };
-  if (isFree) {
-    return remainingTrialSeats !== undefined
-      ? { variant: 'success', label: `Quedan ${remainingTrialSeats} cupos` }
+  if (opts.isRecommended) return { variant: 'accent', label: 'Recomendado' };
+  if (opts.isPopular) return { variant: 'accent', label: 'Más popular' };
+  if (opts.isFree) {
+    return opts.remainingTrialSeats !== undefined
+      ? { variant: 'success', label: `Quedan ${opts.remainingTrialSeats} cupos` }
       : { variant: 'success', label: 'Sin tarjeta' };
   }
-  if (oneTime) return { variant: 'success', label: '100% acreditable' };
-  if (customPricing) return { variant: 'neutral', label: 'Corporativo' };
-  if (annualOnly) return { variant: 'neutral', label: 'Solo anual' };
+  if (opts.oneTime) return { variant: 'success', label: '100% acreditable' };
+  if (opts.customPricing) return { variant: 'neutral', label: 'Corporativo' };
+  if (opts.annualOnly) return { variant: 'neutral', label: 'Solo anual' };
   return null;
 }
 
-function buildPlanCardViewModel(
-  plan: SubscriptionPlanConfig,
-  billingCycle: 'monthly' | 'annual',
-  isRecommended: boolean,
-) {
+function buildPlanCardViewModel(plan: SubscriptionPlanConfig, billingCycle: 'monthly' | 'annual', isRecommended: boolean) {
   const offer = resolvePlanOffer(plan, billingCycle);
   const { isCustomPricing: customPricing, isOneTime: oneTime, isAnnualOnly: annualOnly, isFree } = offer;
   const isPopular = plan.planId === 'agencia';
-  const badge = resolvePlanBadge(
-    isRecommended,
-    isPopular,
-    isFree,
-    plan.remainingTrialSeats,
-    oneTime,
-    customPricing,
-    annualOnly,
-  );
+  const badge = resolvePlanBadge({
+    isRecommended, isPopular, isFree, remainingTrialSeats: plan.remainingTrialSeats, oneTime, customPricing, annualOnly,
+  });
   const ctaLabel = customPricing
     ? 'Contactar'
     : isFree
@@ -142,7 +126,7 @@ export function PlanCard({
   const dividerClass = vm.isFlagship ? 'border-[var(--border-navy)]' : 'border-border-hairline';
 
   return (
-    <div className={`p-6 sm:p-8 rounded-xl flex flex-col justify-between gap-6 ${vm.cardBorder}`}>
+    <div id={`plan-card-${plan.planId}`} className={`scroll-mt-24 p-6 sm:p-8 rounded-xl flex flex-col justify-between gap-6 ${vm.cardBorder}`}>
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 min-h-[24px]">
           <h3 className={`haforis-card-title ${primaryInk}`}>{plan.name}</h3>

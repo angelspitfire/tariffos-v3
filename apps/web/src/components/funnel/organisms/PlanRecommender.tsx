@@ -21,6 +21,7 @@ export interface PlanRecommenderProps {
   plans: readonly SubscriptionPlanConfig[];
   paidOnly?: boolean;
   defaultOpen?: boolean;
+  enterpriseHref?: string;
   onApplyRecommendation: (recommendation: PlanRecommendation) => void;
 }
 
@@ -28,6 +29,7 @@ export function PlanRecommender({
   plans,
   paidOnly = false,
   defaultOpen = false,
+  enterpriseHref,
   onApplyRecommendation,
 }: PlanRecommenderProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
@@ -126,6 +128,7 @@ export function PlanRecommender({
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={teamSize === opt.id}
                     onClick={() => setTeamSize(opt.id)}
                     className={`px-3 min-h-[40px] rounded-full text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
                       teamSize === opt.id
@@ -181,6 +184,7 @@ export function PlanRecommender({
           <PlanRecommendationCard
             recommendation={recommendation}
             matchedPlan={matchedPlan}
+            enterpriseHref={enterpriseHref}
             onApply={() => onApplyRecommendation(recommendation)}
           />
         </div>
