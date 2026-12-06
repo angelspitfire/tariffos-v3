@@ -45,7 +45,7 @@ export function RgiDecisionDiagram({
 }: RgiDecisionDiagramProps) {
   const uid = useId().replace(/:/g, '');
   const [selectedId, setSelectedId] = useState<string>('terminal-winning');
-  const [diagramExpanded, setDiagramExpanded] = useState(false);
+  const [diagramExpanded, setDiagramExpanded] = useState(true);
 
   if (rgiSteps.length === 0) return null;
 

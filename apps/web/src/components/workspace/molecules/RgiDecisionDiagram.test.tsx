@@ -82,7 +82,7 @@ describe('RgiDecisionDiagram', () => {
     expect(screen.getByText('RGI 6')).toBeInTheDocument();
   });
 
-  it('collapses to a 1-line RGI summary in embedded compact mode and expands SVG on 1 click', async () => {
+  it('renders SVG expanded by default in embedded compact mode and collapses/re-expands on 1 click', async () => {
     const user = userEvent.setup();
     render(
       <RgiDecisionDiagram
@@ -97,15 +97,18 @@ describe('RgiDecisionDiagram', () => {
       />,
     );
 
+    expect(screen.getByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i })).toBeInTheDocument();
+    const hideBtn = screen.getByRole('button', { name: /Ocultar diagrama/i });
+    expect(hideBtn).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(hideBtn);
     expect(screen.getByText(/Recorrido RGI:/i)).toBeInTheDocument();
     expect(screen.getByText('RGI 1 → RGI 6')).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /Diagrama de decisión RGI/i })).toBeNull();
 
-    const toggle = screen.getByRole('button', { name: /Ver diagrama/i });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    await user.click(toggle);
-
-    expect(screen.getByRole('button', { name: /Ocultar diagrama/i })).toHaveAttribute('aria-expanded', 'true');
+    const showBtn = screen.getByRole('button', { name: /Ver diagrama/i });
+    expect(showBtn).toHaveAttribute('aria-expanded', 'false');
+    await user.click(showBtn);
     expect(screen.getByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i })).toBeInTheDocument();
   });
 });
