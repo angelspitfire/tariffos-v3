@@ -90,6 +90,20 @@ export function GroupedHistoryBuckets({
         </div>
       ) : null}
 
+      {(grouped.recentSealed?.length ?? 0) > 0 ? (
+        <div className="border-t border-border-hairline pt-2">
+          <p className="flex items-center justify-between px-2 pb-1 text-[10px] font-semibold tracking-wide text-ink-subtle uppercase">
+            <span>Sellados recientes</span>
+            <span className="font-mono tabular-nums">{grouped.recentSealed.length}</span>
+          </p>
+          <ul className="space-y-0.5">
+            {grouped.recentSealed.map((t) => (
+              <ThreadHistoryRow key={t.id} thread={t} active={t.id === activeThreadId} liveTask={liveTaskByThreadId?.get(t.id)} onSelect={onSelectThread} onDelete={onDeleteThread} />
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {grouped.sealedCount > 0 && onOpenProcessHub ? (
         <button
           type="button"

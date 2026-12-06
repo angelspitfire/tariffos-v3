@@ -182,4 +182,21 @@ describe('ProcessHubView & ClientRefInlineChip (Plan Fase A)', () => {
     await user.type(input, 'Polar · FAC-99{Enter}');
     expect(onSave).toHaveBeenCalledWith('Polar · FAC-99');
   });
+
+  it('reveals quick_lookup threads when toggling "Incluir consultas" in ProcessHubView', async () => {
+    const user = userEvent.setup();
+    render(
+      <ProcessHubView
+        threads={THREADS}
+        onOpenProcess={vi.fn()}
+        onArchiveProcess={vi.fn()}
+        onNewThread={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(/Régimen Legal 12/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /Incluir consultas/i }));
+    expect(screen.getByText(/Régimen Legal 12/i)).toBeInTheDocument();
+  });
 });
