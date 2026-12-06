@@ -191,7 +191,7 @@ export function ProcessRowCard({
     <article
       draggable={canMove}
       onDragStart={canMove ? (e) => { e.dataTransfer?.setData('text/plain', thread.id); } : undefined}
-      className={`rounded-card border border-border-subtle bg-surface-panel shadow-[var(--shadow-surface-lit)] transition-colors hover:border-accent-border/60 ${canMove ? 'cursor-grab active:cursor-grabbing' : ''} ${compact ? 'p-3' : 'flex flex-wrap items-center justify-between gap-3 px-4 py-3'}`}
+      className={`rounded-card border border-border-subtle bg-surface-panel shadow-[var(--shadow-workspace-card)] transition-colors hover:border-accent-border/60 ${canMove ? 'cursor-grab active:cursor-grabbing' : ''} ${compact ? 'p-3' : 'flex flex-wrap items-center justify-between gap-3 px-4 py-3'}`}
     >
       <div className="min-w-0 flex-1 space-y-1">
         <ProcessRowBadges thread={thread} assigneeName={showAssignSelect ? null : assigneeName} onUpdateClientRef={onUpdateClientRef} view={view} />

@@ -28,7 +28,7 @@ export function SingleChipQuestionCard({
   };
 
   return (
-    <div className="rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]">
+    <div className="rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-workspace-card)]">
       <h3 className="text-xs font-semibold text-ink-primary">{component.title}</h3>
       <p className="mt-1 text-xs text-ink-secondary">
         {field.label}

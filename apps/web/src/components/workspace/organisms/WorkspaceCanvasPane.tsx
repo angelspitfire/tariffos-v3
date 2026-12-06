@@ -109,8 +109,10 @@ function resolveCanvasPaneProps(
   const onSelectTab = props.onSelectTab ?? c?.onSelectTab;
   const onSelectArtifact = props.onSelectArtifact ?? c?.onSelectArtifact;
 
-  const emittedCount = allArtifacts.filter((a) => a.emittedDirectly).length;
-  const totalArtifactsCount = allArtifacts.length === 0 ? 0 : emittedCount > 0 ? emittedCount : allArtifacts.length;
+  const emitted = allArtifacts.filter((a) => a.emittedDirectly);
+  const drawerPrimary = emitted.length > 0 ? emitted : allArtifacts;
+  const openKeySet = new Set(effectiveOpenTabs.map((t) => t.key));
+  const closedArtifactsCount = drawerPrimary.filter((a) => !openKeySet.has(a.key)).length;
   const availableContextualKinds: CanvasArtifactKind[] = (['calculator', 'rgi_comparator', 'regulatory_diff'] as const).filter((kind) =>
     allArtifacts.some((a) => (activeArtifactMsgId ? a.messageId === activeArtifactMsgId : true) && a.kind === kind),
   );
@@ -122,8 +124,7 @@ function resolveCanvasPaneProps(
     tabBar: {
       openTabs: effectiveOpenTabs, activeKey,
       unseenKeys: props.unseenArtifactKeys ?? c?.unseenArtifactKeys ?? EMPTY_UNSEEN_KEYS,
-      totalArtifactsCount,
-      availableContextualKinds,
+      totalArtifactsCount: drawerPrimary.length, closedArtifactsCount, availableContextualKinds,
       onOpenContextualKind: (kind: CanvasArtifactKind) => {
         if (onOpenFromDrawer) onOpenFromDrawer(activeArtifactMsgId, kind);
         else onSelectTab?.(kind);

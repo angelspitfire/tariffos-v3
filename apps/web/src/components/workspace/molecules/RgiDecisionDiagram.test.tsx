@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { RgiDecisionDiagram } from './RgiDecisionDiagram';
 
@@ -84,6 +85,9 @@ describe('RgiDecisionDiagram', () => {
 
     const diagramSvg = screen.getByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i });
     expect(diagramSvg.style.minWidth).toBe('660px');
+    expect(screen.queryByText(/Ruta óptima iluminada/i)).toBeNull();
+    expect(diagramSvg.parentElement?.className).toContain('bg-surface-muted/30');
+    expect(diagramSvg.parentElement?.className).not.toContain('radial-gradient');
     expect(screen.getByText('Partida 85.04')).toBeInTheDocument();
     expect(screen.getByText('RGI 1')).toBeInTheDocument();
     expect(screen.getByText('RGI 6')).toBeInTheDocument();
@@ -98,5 +102,35 @@ describe('RgiDecisionDiagram', () => {
     );
     const shortSvgs = screen.getAllByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i });
     expect(shortSvgs[1]?.style.minWidth).toBe('520px');
+  });
+
+  it('renders SVG expanded by default in embedded compact mode and collapses/re-expands on 1 click', async () => {
+    const user = userEvent.setup();
+    render(
+      <RgiDecisionDiagram
+        embedded
+        variant="compact"
+        hsCode="8504.22.00.00"
+        confidencePct={95}
+        rgiSteps={[
+          { rule: 'RGI 1', application: 'Partida 85.04', conclusion: 'Partida 85.04' },
+          { rule: 'RGI 6', application: 'Subpartida 8504.22', conclusion: '8504.22.00.00' },
+        ]}
+      />,
+    );
+
+    expect(screen.getByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i })).toBeInTheDocument();
+    const hideBtn = screen.getByRole('button', { name: /Ocultar diagrama/i });
+    expect(hideBtn).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(hideBtn);
+    expect(screen.getByText(/Recorrido RGI:/i)).toBeInTheDocument();
+    expect(screen.getByText('RGI 1 → RGI 6')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Diagrama de decisión RGI/i })).toBeNull();
+
+    const showBtn = screen.getByRole('button', { name: /Ver diagrama/i });
+    expect(showBtn).toHaveAttribute('aria-expanded', 'false');
+    await user.click(showBtn);
+    expect(screen.getByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i })).toBeInTheDocument();
   });
 });

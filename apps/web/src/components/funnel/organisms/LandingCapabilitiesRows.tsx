@@ -1,7 +1,5 @@
 'use client';
 
-import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import {
   QuestionCycleDemo,
   RegimeMarqueeDemo,
@@ -58,13 +56,6 @@ export function LandingCapabilitiesRows() {
               <p className="text-base text-ink-secondary leading-relaxed">
                 Sube la factura en PDF, Excel o CSV. Las líneas claras salen clasificadas y solo revisas las que necesitan un dato.
               </p>
-              <Link
-                href="/scanner"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-ink hover:underline underline-offset-4"
-              >
-                <span>Auditar tu Excel o CSV gratis en el navegador</span>
-                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-              </Link>
             </div>
             <div className="lg:col-span-7">
               <LiveBatchDemoCard />

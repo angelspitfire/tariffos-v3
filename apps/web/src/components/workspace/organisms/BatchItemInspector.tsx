@@ -63,7 +63,7 @@ export function BatchItemInspector({
           }
         }
       }}
-      className="space-y-3 rounded-card border border-border-subtle bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]"
+      className="space-y-3 rounded-card border border-border-subtle bg-surface-panel p-4 shadow-[var(--shadow-workspace-card)]"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div data-testid="batch-inspector-header" className="min-w-0 flex-1 space-y-1">

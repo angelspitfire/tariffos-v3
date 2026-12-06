@@ -59,15 +59,20 @@ export function ThreadHistoryResults({
     [cleanQuery, filteredThreads],
   );
 
+  const showStatusFilters =
+    statusCounts.needsInput > 0 || statusCounts.inReview > 0 || activeFilter !== 'all' || threads.length > 4;
+
   return (
     <>
-      <HistoryStatusFilterBar
-        totalCount={threads.length}
-        needsInputCount={statusCounts.needsInput}
-        inReviewCount={statusCounts.inReview}
-        activeFilter={activeFilter}
-        onChangeFilter={onChangeFilter}
-      />
+      {showStatusFilters ? (
+        <HistoryStatusFilterBar
+          totalCount={threads.length}
+          needsInputCount={statusCounts.needsInput}
+          inReviewCount={statusCounts.inReview}
+          activeFilter={activeFilter}
+          onChangeFilter={onChangeFilter}
+        />
+      ) : null}
       {cleanQuery ? (
         searchHits.length === 0 ? (
           <div className="px-2.5 py-4 text-center">

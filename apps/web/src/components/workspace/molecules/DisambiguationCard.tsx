@@ -49,7 +49,7 @@ export function DisambiguationCard({ component, onSelect }: DisambiguationCardPr
   }, [component.id, component.options, isSubmitted, onSelect]);
 
   return (
-    <section className="tos-msg-in rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]">
+    <section className="tos-msg-in rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-workspace-card)]">
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-ink-primary">{component.question}</h3>

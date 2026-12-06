@@ -6,6 +6,7 @@ import {
   getSystemPrefersDark,
   readStoredThemePreference,
   resolveThemeIsDark,
+  subscribeStoredThemePreference,
   subscribeSystemPrefersDark,
   writeStoredThemePreference,
 } from '@/lib/theme-storage';
@@ -106,24 +107,13 @@ export function useWorkspaceShellLayout(params: {
     [sidebarContextKey, defaultSidebarOpen],
   );
 
-  const systemDark = useSyncExternalStore(
-    subscribeSystemPrefersDark,
-    getSystemPrefersDark,
-    () => false,
-  );
+  const systemDark = useSyncExternalStore(subscribeSystemPrefersDark, getSystemPrefersDark, () => false);
+  const storedThemePref = useSyncExternalStore(subscribeStoredThemePreference, readStoredThemePreference, () => null);
   const isProfileHydrated = params.profileHydrated !== false;
-  const effectiveThemePref = isProfileHydrated
-    ? params.themePreference
-    : (readStoredThemePreference() ?? params.themePreference);
-  const [themeOverride, setThemeOverride] = useState<{
-    base: UserProfileSettings['themePreference'];
-    dark: boolean;
-  } | null>(null);
+  const effectiveThemePref = isProfileHydrated ? params.themePreference : (storedThemePref ?? params.themePreference);
+  const [themeOverride, setThemeOverride] = useState<{ base: UserProfileSettings['themePreference']; dark: boolean } | null>(null);
   const resolvedDark = resolveThemeIsDark(effectiveThemePref, systemDark);
-  const isDark =
-    themeOverride?.base === effectiveThemePref
-      ? themeOverride.dark
-      : resolvedDark;
+  const isDark = themeOverride?.base === effectiveThemePref ? themeOverride.dark : resolvedDark;
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);

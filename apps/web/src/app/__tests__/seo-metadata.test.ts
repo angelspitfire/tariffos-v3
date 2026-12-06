@@ -14,6 +14,7 @@ describe('SEO technical metadata, sitemap, robots, and JSON-LD', () => {
     expect(urls).toContain('https://haforis.com/');
     expect(urls).toContain('https://haforis.com/ve');
     expect(urls).toContain('https://haforis.com/privacidad');
+    expect(urls).not.toContain('https://haforis.com/scanner');
   });
 
   it('allows public indexing and disallows /admin, /app, /api, and /activate-plan in robots.txt', () => {

@@ -108,7 +108,7 @@ export function DutyCalculatorView({ calculator, jurisdiction, dossier }: DutyCa
         localLandedCost={result.localLandedCost}
       />
 
-      <section className="rounded-card border border-border-subtle bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]">
+      <section className="rounded-card border border-border-subtle bg-surface-panel p-4 shadow-[var(--shadow-workspace-card)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs font-semibold text-ink-primary">
             Parámetros de valoración (<span translate="no" className="font-mono text-accent-ink">{calculator.hsCode}</span>)
@@ -151,7 +151,7 @@ export function DutyCalculatorView({ calculator, jurisdiction, dossier }: DutyCa
         agreement={result.agreement}
       />
 
-      <section className="rounded-card border border-border-subtle bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]">
+      <section className="rounded-card border border-border-subtle bg-surface-panel p-4 shadow-[var(--shadow-workspace-card)]">
         <h3 className="text-xs font-semibold text-ink-primary">Desglose determinista de tributos</h3>
         <dl className="mt-2.5 divide-y divide-border-hairline text-xs">
           <div className="flex justify-between py-1.5">

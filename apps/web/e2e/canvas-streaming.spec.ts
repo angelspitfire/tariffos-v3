@@ -30,7 +30,10 @@ test.describe('Living Canvas in Streaming (C2)', () => {
     );
 
     const tablist = page.getByRole('tablist', { name: 'Pestañas del Canvas' });
-    await expect(tablist.getByRole('tab', { name: /Dictamen/i })).toHaveAttribute('aria-busy', 'true');
+    const closeCanvasBtn = page.getByRole('button', { name: 'Cerrar panel de dictamen' });
+    const busyHeader = page.locator('[aria-busy="true"]:not([role="status"])', { hasText: 'Dictamen' });
+    await expect(busyHeader).toBeVisible();
+    await expect(busyHeader.getByLabel('Generando')).toBeVisible();
     await expect(page.getByText('Generando en vivo')).toBeVisible();
 
     await page.evaluate(() => {
@@ -67,6 +70,7 @@ test.describe('Living Canvas in Streaming (C2)', () => {
       buildStartCommit('¿Cuál es la tasa oficial del BCV hoy?', 'get_bcv_rate', 'call-bcv-1', {}, 'del-2'),
     );
     await expect(tablist).not.toBeVisible();
+    await expect(closeCanvasBtn).not.toBeVisible();
 
     await page.evaluate(
       (commit) => { window.__eveCtrl!.push('eve-c2-2', commit); window.__eveCtrl!.end('eve-c2-2'); },
@@ -74,6 +78,7 @@ test.describe('Living Canvas in Streaming (C2)', () => {
     );
     await expect(page.getByText('La tasa oficial del BCV hoy es Bs. 926,35 por USD.')).toBeVisible();
     await expect(tablist).not.toBeVisible();
+    await expect(closeCanvasBtn).not.toBeVisible();
 
     // Scenario C: autoOpenCanvas=false keeps Canvas collapsed, pulses header while generating, and alerts with "Abrir"
     await setAutoOpenCanvas(page, false);
@@ -91,6 +96,7 @@ test.describe('Living Canvas in Streaming (C2)', () => {
     );
 
     await expect(tablist).not.toBeVisible();
+    await expect(closeCanvasBtn).not.toBeVisible();
     await expect(page.getByRole('button', { name: 'Mostrar panel Canvas (generando…)' })).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('c2-autoopen-off-generating.png') });
 
@@ -100,6 +106,7 @@ test.describe('Living Canvas in Streaming (C2)', () => {
     );
 
     await expect(tablist).not.toBeVisible();
+    await expect(closeCanvasBtn).not.toBeVisible();
     await expect(page.getByRole('button', { name: 'Mostrar panel Canvas (1 listo)' })).toBeVisible();
     await expect(page.getByText('Dictamen listo en el Canvas.')).toBeVisible();
     const openToastBtn = page.locator('[data-workspace-toast="true"]').getByRole('button', { name: 'Abrir' });

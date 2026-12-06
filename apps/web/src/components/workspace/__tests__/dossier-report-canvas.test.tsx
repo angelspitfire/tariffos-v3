@@ -304,13 +304,13 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     expect(stamp).toHaveTextContent('Lic. SENIAT-420');
   });
 
-  it('shows RGI diagram while collapsing secondary specs, alternatives, and legal details by default', async () => {
+  it('shows RGI diagram by default and collapses secondary details while keeping approval calm in clean draft_ai', async () => {
     const user = userEvent.setup();
-    render(
+    const { container } = render(
       <DossierView
         dossier={{ ...compressorDossier, reviewStatus: 'draft_ai', unresolved: [], flags: [{ type: 'info', title: 'Régimen', text: 'Libre' }] }}
         profile={sampleProfile}
-        workflowMode="agent_decides"
+        workflowMode="direct_seal"
         onApprove={vi.fn()}
         onRequestReview={vi.fn()}
         onOpenRgi={vi.fn()}
@@ -320,6 +320,10 @@ describe('DossierView visual report & Canvas RGI routing', () => {
     expect(screen.getByRole('button', { name: /Aprobar y sellar/i })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Diagrama de decisión RGI/i })).toBeInTheDocument();
     expect(screen.queryByText(/Alternativas Rechazadas/i)).not.toBeInTheDocument();
+    // OfficialScheduleAuditBar hides redundant jurisdiction badge in embedded verified mode & DossierApprovalBar avoids duplicate StatusPill
+    expect(screen.getAllByText('Venezuela (SENIAT — Decreto 4.944)')).toHaveLength(1);
+    expect(screen.getAllByText('Borrador IA')).toHaveLength(1);
+    expect(container.querySelector('.border-l-amber-500\\/80')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: /Sustento técnico, alternativas y notas legales/i }));
     expect(screen.getByText(/Alternativas Rechazadas/i)).toBeInTheDocument();
@@ -561,7 +565,65 @@ describe('DossierView visual report & Canvas RGI routing', () => {
       />,
     );
 
-    const drawerBtn = screen.getByRole('button', { name: /Abrir drawer de artefactos/i });
-    expect(drawerBtn).toHaveTextContent('1');
+    expect(screen.queryByRole('button', { name: /Abrir drawer de artefactos/i })).toBeNull();
+    expect(screen.getByText('Dictamen')).toBeInTheDocument();
+
+    // If user switches to a derived tab while the emitted dossier is not in openTabs, keep drawer trigger visible
+    render(
+      <WorkspaceCanvasPane
+        components={singleDossierComponents}
+        activeTab="calculator"
+        openTabs={[
+          {
+            key: 'canvas-current:calculator',
+            messageId: 'canvas-current',
+            kind: 'calculator',
+            kindLabel: 'Tributos CIF',
+            code: compressorDossier.hsCode,
+            title: 'Liquidación CIF',
+            createdAt: '',
+            versionNumber: 1,
+            isPrimary: false,
+            emittedDirectly: false,
+          },
+        ]}
+        canvasArtifacts={[
+          {
+            key: 'canvas-current:dossier',
+            messageId: 'canvas-current',
+            kind: 'dossier',
+            kindLabel: 'Dictamen',
+            code: compressorDossier.hsCode,
+            title: compressorDossier.officialDescription,
+            createdAt: '',
+            versionNumber: 1,
+            isPrimary: true,
+            emittedDirectly: true,
+          },
+          {
+            key: 'canvas-current:calculator',
+            messageId: 'canvas-current',
+            kind: 'calculator',
+            kindLabel: 'Tributos CIF',
+            code: compressorDossier.hsCode,
+            title: 'Liquidación CIF',
+            createdAt: '',
+            versionNumber: 1,
+            isPrimary: false,
+            emittedDirectly: false,
+          },
+        ]}
+        activeArtifactKey="canvas-current:calculator"
+        jurisdiction={getJurisdictionById('ve-seniat')}
+        profile={sampleProfile}
+        onApproveDossier={vi.fn()}
+        onRequestDossierReview={vi.fn()}
+        onSaveSku={vi.fn()}
+        onSaveSignature={vi.fn()}
+        onExportPdf={vi.fn()}
+        onConfirmBatchItem={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /Abrir drawer de artefactos/i })).toBeInTheDocument();
   });
 });

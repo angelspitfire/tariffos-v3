@@ -17,7 +17,7 @@ test.describe('Workspace Fase 2 — Reduced Operational Friction', () => {
     await promptBox.press('Enter');
 
     await expect(page.getByRole('button', { name: /Sellar y exportar/i })).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('aside').getByText('Clasificación').first()).toBeVisible();
+    await expect(page.locator('aside').getByText('8504.40.90.00').first()).toBeVisible();
 
     const proposalChip = page.getByRole('button', { name: 'Cliente o referencia en la propuesta' });
     await expect(proposalChip).toBeVisible();

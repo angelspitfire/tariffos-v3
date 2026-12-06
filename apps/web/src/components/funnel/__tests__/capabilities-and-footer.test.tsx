@@ -24,11 +24,11 @@ describe('LandingCapabilitiesRows and Footer Horizon (Phase 5)', () => {
     expect(container.textContent).toMatch(/Haforis\s*\(antes TariffOS\)/i);
   });
 
-  it('surfaces /scanner links from LandingCapabilitiesRows and LandingFaqFooter', () => {
+  it('hides /scanner links from LandingCapabilitiesRows and LandingFaqFooter while unlisted', () => {
     const { container: capContainer } = render(<LandingCapabilitiesRows />);
-    expect(capContainer.querySelector('a[href="/scanner"]')).not.toBeNull();
+    expect(capContainer.querySelector('a[href="/scanner"]')).toBeNull();
 
     const { container: footerContainer } = render(<LandingFaqFooter config={VE_LANDING_CONFIG} />);
-    expect(footerContainer.querySelector('a[href="/scanner"]')).not.toBeNull();
+    expect(footerContainer.querySelector('a[href="/scanner"]')).toBeNull();
   });
 });

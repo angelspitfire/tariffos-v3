@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { canConfigureApprovalPolicy } from '@tariffos/shared-types';
 import { TRIAL_SEAL_BLOCKED_REASON } from '@/lib/workspace/plan-status';
 import type { useWorkspaceShellController } from '@/lib/workspace/use-workspace-shell-controller';
+import { useIsDesktopLg } from '../hooks/use-is-desktop-lg';
 import type { CanvasActionsContextValue } from './CanvasActionsContext';
 
 export type WorkspaceShellController = ReturnType<typeof useWorkspaceShellController>;
@@ -75,6 +76,7 @@ export function useCanvasActionsContextValue(
   );
 
   const { team, ws, layout, canvasCtrl, threadArtifacts, hasCanvas, mobileCanvasLabel } = ctrl;
+  const isDesktopLg = useIsDesktopLg();
   const canConfig = canConfigureApprovalPolicy(team.role);
   const activeTab = canvasCtrl.activeTab;
   const activeArtifactId = canvasCtrl.activeMessageId;
@@ -84,6 +86,7 @@ export function useCanvasActionsContextValue(
     () => ({
       showCanvas: layout.showCanvas,
       hasCanvas,
+      isDesktopLg,
       canvasFullscreen: layout.canvasFullscreen,
       mobilePane: layout.mobilePane,
       mobileCanvasLabel,
@@ -104,7 +107,7 @@ export function useCanvasActionsContextValue(
       ...stableHandlers,
     }),
     [
-      layout.showCanvas, hasCanvas, layout.canvasFullscreen, layout.mobilePane, mobileCanvasLabel,
+      layout.showCanvas, hasCanvas, isDesktopLg, layout.canvasFullscreen, layout.mobilePane, mobileCanvasLabel,
       layout.chatWidthPct, canvasCtrl.activeComponents, activeTab, activeArtifactId,
       canvasCtrl.canvasArtifacts, canvasCtrl.openTabs, activeArtifactKey, canvasCtrl.activePending,
       canvasCtrl.unseenKeys, canvasCtrl.readyAlertCount, canvasCtrl.isGeneratingInCanvas,

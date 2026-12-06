@@ -183,7 +183,7 @@ describe('ProcessHubView & ClientRefInlineChip (Plan Fase A)', () => {
     expect(onSave).toHaveBeenCalledWith('Polar · FAC-99');
   });
 
-  it('reveals quick_lookup threads when toggling "Incluir consultas" in ProcessHubView', async () => {
+  it('collapses secondary filters behind "Filtros" and reveals quick_lookup threads when toggling "Incluir consultas"', async () => {
     const user = userEvent.setup();
     render(
       <ProcessHubView
@@ -196,6 +196,12 @@ describe('ProcessHubView & ClientRefInlineChip (Plan Fase A)', () => {
     );
 
     expect(screen.queryByText(/Régimen Legal 12/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Incluir consultas/i })).toBeNull();
+    const filtersBtn = screen.getByRole('button', { name: /^Filtros/i });
+    expect(filtersBtn).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(filtersBtn);
+    expect(filtersBtn).toHaveAttribute('aria-expanded', 'true');
     await user.click(screen.getByRole('checkbox', { name: /Incluir consultas/i }));
     expect(screen.getByText(/Régimen Legal 12/i)).toBeInTheDocument();
   });

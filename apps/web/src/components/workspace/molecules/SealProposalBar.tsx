@@ -11,6 +11,7 @@ export interface SealProposalBarProps {
   hsCode: string;
   sealState?: DossierSealState;
   canSeal: boolean;
+  canvasOpen?: boolean;
   clientRef?: string | null;
   onChangeClientRef?: (nextValue: string | null) => void;
   onSealAndExport?: () => void;
@@ -28,7 +29,7 @@ const SECONDARY = `inline-flex cursor-pointer items-center gap-1.5 rounded-full 
 const QUIET = `inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary ${FOCUS}`;
 
 export function SealProposalBar({
-  hsCode, sealState, canSeal, clientRef, onChangeClientRef, onSealAndExport, onRequestReview,
+  hsCode, sealState, canSeal, canvasOpen = false, clientRef, onChangeClientRef, onSealAndExport, onRequestReview,
   onOpenCalculator, onOpenDossier, onSaveSku, onOpenRgi, onExportPdf,
 }: SealProposalBarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -65,6 +66,12 @@ export function SealProposalBar({
     fn?.();
   };
 
+  const overflowItems = [
+    ...(status !== 'approved' && onExportPdf ? [{ label: 'Exportar PDF', fn: onExportPdf }] : []),
+    { label: 'Guardar SKU', fn: onSaveSku },
+    { label: 'Camino RGI', fn: onOpenRgi },
+  ];
+
   const overflow = (
     <div ref={menuRef} className="relative">
       <button type="button" aria-label="Más acciones" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((p) => !p)} className={`${QUIET} px-2.5`}>
@@ -72,10 +79,7 @@ export function SealProposalBar({
       </button>
       {menuOpen ? (
         <div role="menu" className="absolute bottom-full right-0 z-20 mb-1.5 min-w-44 rounded-card border border-border-subtle bg-surface-panel p-1 shadow-elev-2">
-          {[
-            { label: 'Guardar SKU', fn: onSaveSku },
-            { label: 'Camino RGI', fn: onOpenRgi },
-          ].map((item) => (
+          {overflowItems.map((item) => (
             <button key={item.label} type="button" role="menuitem" onClick={pick(item.fn)} className={`flex w-full cursor-pointer items-center rounded-field px-3 py-2 text-left text-xs text-ink-primary hover:bg-surface-hover ${FOCUS}`}>
               {item.label}
             </button>
@@ -90,10 +94,10 @@ export function SealProposalBar({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SealStamp hsCode={hsCode} approvedAt={sealState?.approvedAt} approvedBy={sealState?.approvedBy} brokerLicense={sealState?.brokerLicense} animate={justSealed} />
         <div className="flex flex-wrap items-center gap-1.5">
-          {onChangeClientRef ? (
+          {!canvasOpen && onChangeClientRef ? (
             <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} alwaysVisible emptyLabel="¿Para qué cliente?" ariaLabel="Cliente o referencia en la propuesta" />
           ) : null}
-          {onOpenDossier ? (
+          {!canvasOpen && onOpenDossier ? (
             <button type="button" onClick={onOpenDossier} className={QUIET}>
               <FileText className="h-3.5 w-3.5" aria-hidden="true" />
               Ver Dictamen
@@ -111,17 +115,23 @@ export function SealProposalBar({
     );
   }
 
+  const showPromptRow = !canvasOpen || status === 'in_review' || !canSeal;
+
   return (
     <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
-        <div className="flex flex-wrap items-center gap-2">
-          {status === 'in_review' ? <StatusPill variant="in_review" /> : null}
-          <span>{canSeal ? '¿Sello este dictamen?' : 'Este dictamen requiere el sello de un Capacitado Aduanero habilitado.'}</span>
+      {showPromptRow ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-secondary">
+          <div className="flex flex-wrap items-center gap-2">
+            {status === 'in_review' ? <StatusPill variant="in_review" /> : null}
+            {!canvasOpen || !canSeal ? (
+              <span>{canSeal ? '¿Sello este dictamen?' : 'Este dictamen requiere el sello de un Capacitado Aduanero habilitado.'}</span>
+            ) : null}
+          </div>
+          {!canvasOpen && onChangeClientRef ? (
+            <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} alwaysVisible emptyLabel="¿Para qué cliente?" ariaLabel="Cliente o referencia en la propuesta" />
+          ) : null}
         </div>
-        {onChangeClientRef ? (
-          <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} alwaysVisible emptyLabel="¿Para qué cliente?" ariaLabel="Cliente o referencia en la propuesta" />
-        ) : null}
-      </div>
+      ) : null}
       <div className="flex flex-wrap items-center gap-1.5">
         {canSeal ? (
           <button type="button" onClick={onSealAndExport} className={PRIMARY}>
@@ -134,7 +144,7 @@ export function SealProposalBar({
             Enviar a revisión
           </button>
         )}
-        {onOpenDossier ? (
+        {!canvasOpen && onOpenDossier ? (
           <button type="button" onClick={onOpenDossier} className={SECONDARY}>
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             Ver Dictamen
@@ -144,12 +154,6 @@ export function SealProposalBar({
           <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
           Calcular CIF
         </button>
-        {onExportPdf ? (
-          <button type="button" onClick={onExportPdf} className={QUIET}>
-            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-            Exportar PDF
-          </button>
-        ) : null}
         {overflow}
       </div>
     </div>

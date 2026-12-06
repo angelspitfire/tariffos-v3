@@ -12,6 +12,7 @@ import type {
 import { buildDefaultMerceologicalSheet } from '@/lib/workspace/merceological-helpers';
 import { VerdictCard } from '../molecules/VerdictCard';
 import { StatusPill } from '../atoms/StatusPill';
+import { CanvasActionsProvider, type CanvasActionsContextValue } from '../context/CanvasActionsContext';
 import { ThreadInlineCards } from '../organisms/ThreadInlineCards';
 import { MerceologicalSheetCard } from '../molecules/MerceologicalSheetCard';
 import { QuestionnaireCard } from '../molecules/QuestionnaireCard';
@@ -91,7 +92,8 @@ describe('Inline A2UI cards', () => {
     await user.click(screen.getByRole('button', { name: /Sellar y exportar/i }));
     await user.click(screen.getByRole('button', { name: /Calcular CIF/i }));
     await user.click(screen.getByRole('button', { name: /Ver Dictamen/i }));
-    await user.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    await user.click(screen.getByRole('menuitem', { name: /Exportar PDF/i }));
     await user.click(screen.getByRole('button', { name: 'Más acciones' }));
     await user.click(screen.getByRole('menuitem', { name: /Guardar SKU/i }));
     await user.click(screen.getByRole('button', { name: 'Más acciones' }));
@@ -614,5 +616,63 @@ describe('Inline A2UI cards', () => {
     expect(specField.closest('label')?.className).toContain('sm:col-span-2');
     await user.type(specField, '{Enter}');
     expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('VerdictCard renders a unified metrics strip and typographic RGI/UF metadata without extra pill borders', () => {
+    const { container } = render(
+      <VerdictCard
+        verdict={{ ...sampleVerdict, statisticalUnit: 'u' }}
+        canSeal
+      />,
+    );
+
+    const metricsGrid = container.querySelector('.divide-x.divide-border-hairline');
+    expect(metricsGrid).not.toBeNull();
+    expect(screen.getByText('UF: u').className).not.toContain('border');
+  });
+
+  it('ThreadInlineCards hides duplicate client chip and seal question on VerdictCard when Canvas is open', () => {
+    const canvasCtx = {
+      showCanvas: true,
+      hasCanvas: true,
+    } as unknown as CanvasActionsContextValue;
+
+    render(
+      <CanvasActionsProvider value={canvasCtx}>
+        <ThreadInlineCards
+          message={{
+            id: 'm-split-1',
+            role: 'assistant',
+            text: 'Clasificación lista.',
+            createdAt: '2026-12-03T18:00:00.000Z',
+            jurisdictionId: 've-seniat',
+            envelope: {
+              assistantMessage: 'Clasificación lista.',
+              classificationStatus: 'classified',
+              workflowState: 'classified',
+              inlineComponents: [sampleVerdict],
+              canvasComponents: [],
+            },
+          }}
+          actions={{
+            canSeal: true,
+            clientRef: null,
+            onChangeClientRef: vi.fn(),
+            onOpenCanvasTab: vi.fn(),
+            onExportPdf: vi.fn(),
+            onSaveSku: vi.fn(),
+            onSubmitSheet: vi.fn(),
+            onAcceptTentative: vi.fn(),
+            onSubmitQuestionnaire: vi.fn(),
+            onSelectDisambiguation: vi.fn(),
+            onSealAndExport: vi.fn(),
+          }}
+        />
+      </CanvasActionsProvider>,
+    );
+
+    expect(screen.queryByText('¿Sello este dictamen?')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cliente o referencia en la propuesta' })).toBeNull();
+    expect(screen.getByRole('button', { name: /Sellar y exportar/i })).toBeInTheDocument();
   });
 });

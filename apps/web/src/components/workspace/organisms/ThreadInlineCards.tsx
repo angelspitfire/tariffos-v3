@@ -8,6 +8,7 @@ import type {
 } from '@tariffos/shared-types';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import type { DossierSealState } from '@/lib/workspace/seal-state';
+import { useOptionalCanvasActions } from '../context/CanvasActionsContext';
 import { DisambiguationCard } from '../molecules/DisambiguationCard';
 import { DocumentSummaryCard } from '../molecules/DocumentSummaryCard';
 import { LegalNoticeCard } from '../molecules/LegalNoticeCard';
@@ -54,6 +55,13 @@ export function ThreadInlineCards({
   actions: InlineCardActions;
   isHistorical?: boolean;
 }) {
+  const canvasActions = useOptionalCanvasActions();
+  const isDesktopLg = canvasActions?.isDesktopLg ?? true;
+  const canvasOpen = Boolean(
+    canvasActions?.showCanvas &&
+      canvasActions?.hasCanvas &&
+      (isDesktopLg || canvasActions?.mobilePane === 'canvas'),
+  );
   const envelope = message.envelope;
   if (!envelope || envelope.inlineComponents.length === 0) return null;
 
@@ -96,6 +104,7 @@ export function ThreadInlineCards({
                 verdict={comp}
                 sealState={actions.resolveSealState?.(comp.hsCode)}
                 canSeal={actions.canSeal}
+                canvasOpen={canvasOpen}
                 isPreliminary={isPreliminary}
                 hasLegalNotice={hasLegalNotice}
                 clientRef={actions.clientRef}

@@ -1,8 +1,9 @@
 'use client';
 
-import { Check, CheckCircle2, Download, FileText, PencilLine, Search, Zap } from 'lucide-react';
+import { Check, CheckCircle2, PencilLine, Search, Zap } from 'lucide-react';
 import { isZeroDeclaredValue } from '@/lib/workspace/eve-document-meta-fallback';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
+import { BatchDocumentMetaStrip, BatchExportMenu } from './BatchToolbarExtras';
 
 export type BatchStatusFilter = 'all' | 'needs_review' | 'classified';
 
@@ -62,7 +63,7 @@ export function BatchTriageToolbar({
   ];
 
   return (
-    <section className="space-y-3 rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-xs">
+    <section className="space-y-3 rounded-xl border border-border-subtle bg-surface-panel p-4 shadow-[var(--shadow-workspace-card)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-semibold text-ink-primary">{title}</h3>
@@ -83,43 +84,11 @@ export function BatchTriageToolbar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {onExportCsv ? (
-            <button
-              type="button"
-              disabled={totalCount === 0}
-              onClick={onExportCsv}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-muted px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              Exportar CSV
-            </button>
-          ) : null}
-          {onExportPdf ? (
-            <button
-              type="button"
-              disabled={totalCount === 0}
-              onClick={onExportPdf}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-muted px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-              Resumen PDF
-            </button>
-          ) : null}
-          {highConfidencePendingCount > 0 && onApproveHighConfidence ? (
-            <button
-              type="button"
-              onClick={onApproveHighConfidence}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
-            >
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              Aprobar alta confianza ({highConfidencePendingCount})
-            </button>
-          ) : null}
           {pendingCount > 0 ? (
             <button
               type="button"
               onClick={onStartTriage}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-amber-700 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent-brand px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
             >
               <Zap className="h-3.5 w-3.5" aria-hidden="true" />
               Iniciar Triage rápido ({pendingCount} pendientes)
@@ -130,6 +99,16 @@ export function BatchTriageToolbar({
               Lote 100% verificado
             </span>
           )}
+          {highConfidencePendingCount > 0 && onApproveHighConfidence ? (
+            <button
+              type="button"
+              onClick={onApproveHighConfidence}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:border-accent-border hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none active:translate-y-px"
+            >
+              <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              Aprobar alta confianza ({highConfidencePendingCount})
+            </button>
+          ) : null}
           {totalCount > 0 && onToggleInspectItem ? (
             <button
               type="button"
@@ -141,19 +120,11 @@ export function BatchTriageToolbar({
               {isEditingItem ? 'Cerrar editor' : 'Editar partida'}
             </button>
           ) : null}
+          <BatchExportMenu disabled={totalCount === 0} onExportCsv={onExportCsv} onExportPdf={onExportPdf} />
         </div>
       </div>
 
-      {metaChips.length > 0 ? (
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-border-hairline bg-surface-muted/50 px-3 py-2.5 text-xs sm:grid-cols-3 lg:grid-cols-5">
-          {metaChips.map((chip) => (
-            <div key={chip.label} className="min-w-0">
-              <dt className="text-[10px] font-medium tracking-wide text-ink-muted uppercase">{chip.label}</dt>
-              <dd className="truncate font-medium text-ink-primary" title={chip.value}>{chip.value}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
+      <BatchDocumentMetaStrip items={metaChips} />
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline pt-3">
         <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filtrar por estado">

@@ -68,7 +68,7 @@ describe('SealProposalBar', () => {
     expect(onExportPdf).toHaveBeenCalledTimes(1);
   });
 
-  it('exposes direct 1-click Ver Dictamen and Exportar PDF actions alongside overflow menu', async () => {
+  it('exposes Ver Dictamen inline when canvas is closed and keeps Exportar PDF inside overflow menu before sealing', async () => {
     const user = userEvent.setup();
     const onSaveSku = vi.fn();
     const onOpenRgi = vi.fn();
@@ -86,14 +86,18 @@ describe('SealProposalBar', () => {
     );
 
     await user.click(screen.getByRole('button', { name: /Ver Dictamen/i }));
-    await user.click(screen.getByRole('button', { name: /Exportar PDF/i }));
     expect(onOpenDossier).toHaveBeenCalledTimes(1);
-    expect(onExportPdf).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /Exportar PDF/i })).toBeNull();
 
     const trigger = screen.getByRole('button', { name: 'Más acciones' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await user.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await user.click(screen.getByRole('menuitem', { name: /Exportar PDF/i }));
+    expect(onExportPdf).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    await user.click(trigger);
     await user.click(screen.getByRole('menuitem', { name: /Guardar SKU/i }));
     expect(onSaveSku).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
@@ -105,5 +109,59 @@ describe('SealProposalBar', () => {
     await user.click(trigger);
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('hides duplicate client ref chip, prompt question, and Ver Dictamen when canvasOpen is true', () => {
+    const { rerender } = render(
+      <SealProposalBar
+        hsCode={HS}
+        canSeal
+        canvasOpen
+        clientRef={null}
+        onChangeClientRef={vi.fn()}
+        onSealAndExport={vi.fn()}
+        onOpenCalculator={vi.fn()}
+        onOpenDossier={vi.fn()}
+        onExportPdf={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('¿Sello este dictamen?')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cliente o referencia en la propuesta' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ver Dictamen/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Exportar PDF/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /Sellar y exportar/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Calcular CIF/i })).toBeInTheDocument();
+
+    rerender(
+      <SealProposalBar
+        hsCode={HS}
+        canSeal={false}
+        canvasOpen
+        clientRef={null}
+        onChangeClientRef={vi.fn()}
+        onRequestReview={vi.fn()}
+        onOpenDossier={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Capacitado Aduanero/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cliente o referencia en la propuesta' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ver Dictamen/i })).toBeNull();
+
+    rerender(
+      <SealProposalBar
+        hsCode={HS}
+        canSeal
+        canvasOpen
+        clientRef="Cliente X"
+        onChangeClientRef={vi.fn()}
+        sealState={{ status: 'approved', approvedBy: 'Ana', approvedAt: '2026-11-28T12:00:00.000Z' }}
+        onOpenDossier={vi.fn()}
+        onExportPdf={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Cliente o referencia en la propuesta' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Ver Dictamen/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /Descargar PDF/i })).toBeInTheDocument();
   });
 });

@@ -75,6 +75,7 @@
   --navy-card-top: oklch(21.5% 0.052 263);
   --navy-card-bottom: oklch(13.5% 0.036 265);
   --shadow-surface-lit: 0 1px 0 0 oklch(100% 0 0 / 0.85) inset, 0 20px 46px -22px oklch(16% 0.04 264 / 0.16), 0 8px 20px -12px oklch(48% 0.2 261 / 0.1);
+  --shadow-workspace-card: 0 1px 2px 0 oklch(16% 0.03 264 / 0.05), 0 4px 12px -4px oklch(16% 0.03 264 / 0.06);
   --shadow-navy-lit: 0 1px 0 0 oklch(100% 0 0 / 0.16) inset, 0 28px 56px -18px oklch(48% 0.22 261 / 0.36);
   --shadow-btn-lit: 0 1px 0 0 oklch(100% 0 0 / 0.25) inset, 0 14px 30px -10px color-mix(in oklab, var(--accent-brand) 58%, transparent);
   --shadow-btn-lit-hover: 0 1px 0 0 oklch(100% 0 0 / 0.3) inset, 0 18px 36px -10px color-mix(in oklab, var(--accent-brand) 72%, transparent);
@@ -173,6 +174,7 @@
   --navy-card-top: oklch(21.5% 0.052 263);
   --navy-card-bottom: oklch(13.5% 0.036 265);
   --shadow-surface-lit: 0 1px 0 0 oklch(100% 0 0 / 0.09) inset, 0 22px 46px -22px oklch(5% 0.02 264 / 0.65), 0 0 0 1px oklch(100% 0 0 / 0.04) inset;
+  --shadow-workspace-card: 0 1px 2px 0 oklch(5% 0.02 264 / 0.35), 0 4px 12px -4px oklch(5% 0.02 264 / 0.4);
   --shadow-navy-lit: 0 1px 0 0 oklch(100% 0 0 / 0.14) inset, 0 24px 52px -18px oklch(48% 0.22 261 / 0.42);
   --shadow-btn-lit: 0 1px 0 0 oklch(100% 0 0 / 0.24) inset, 0 12px 28px -10px color-mix(in oklab, var(--accent-brand) 55%, transparent);
   --shadow-btn-lit-hover: 0 1px 0 0 oklch(100% 0 0 / 0.28) inset, 0 16px 34px -10px color-mix(in oklab, var(--accent-brand) 68%, transparent);

@@ -360,12 +360,17 @@ describe('EveThreadSurface', () => {
     expect(onRegisterSend).not.toHaveBeenCalledWith(null);
     expect(latestRegisteredSend).toBeTypeOf('function');
 
-    fireEvent.click(screen.getByRole('button', { name: /Tasa oficial BCV/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Inversor solar híbrido 5 kW/i }));
     await waitFor(() => {
       expect(capturedRuntimeOptions.onNew).toHaveBeenCalledWith(
         expect.objectContaining({
           role: 'user',
-          content: [{ type: 'text', text: '¿Cuál es la tasa oficial del BCV hoy?' }],
+          content: [
+            {
+              type: 'text',
+              text: 'Inversor cargador solar híbrido onda sinusoidal pura 5000W 48V DC a 110/220V AC con controlador MPPT integrado de 100A para sistemas fotovoltaicos.',
+            },
+          ],
         }),
       );
     });
