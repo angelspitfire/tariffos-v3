@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ComposerPrimitive, useAui, useAuiState } from '@assistant-ui/react';
 import { X } from 'lucide-react';
 import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
@@ -13,9 +13,8 @@ import { ComposerMenus, type ComposerMenuKind } from '../molecules/ComposerMenus
 import { PredictiveSkuList } from '../molecules/PredictiveSkuList';
 import { CameraScannerModal } from './CameraScannerModal';
 
-const ATTACHMENT_DEFAULT_PROMPT = 'Analiza el documento adjunto y resume sus características clave.';
+const ATTACHMENT_DEFAULT_PROMPT = 'Clasifica arancelariamente el documento adjunto aplicando RGI 1 a 6.';
 const BATCH_ATTACHMENT_DEFAULT_PROMPT = 'Clasifica el documento adjunto.';
-const SKU_LISTBOX_ID = 'workspace-predictive-sku-list';
 const FOCUS_RING = 'focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
 
 export interface WorkspaceComposerProps {
@@ -38,7 +37,7 @@ function resolveAttachmentOnlyPrompt(attachments: readonly WorkspaceAttachment[]
     return firstName ? `Clasifica ${firstName}` : BATCH_ATTACHMENT_DEFAULT_PROMPT;
   }
   return firstName
-    ? `Analiza ${firstName} y resume sus características clave.`
+    ? `Clasifica arancelariamente ${firstName} aplicando RGI 1 a 6.`
     : ATTACHMENT_DEFAULT_PROMPT;
 }
 
@@ -47,6 +46,7 @@ export function WorkspaceComposer({
   onUpdateProfile, onTriggerUpload, onNotifyWarning,
 }: WorkspaceComposerProps) {
   const aui = useAui();
+  const skuListboxId = useId();
   const text = useAuiState((s) => s.composer.text);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [composerMenu, setComposerMenu] = useState<ComposerMenuKind>(null);
@@ -62,13 +62,18 @@ export function WorkspaceComposer({
 
   useEffect(() => {
     if (!composerMenu) return;
-    const onKeyDown = (e: KeyboardEvent) => { if (e.key === 'Escape') setComposerMenu(null); };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setComposerMenu(null);
+      }
+    };
     const onPointerDown = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) setComposerMenu(null);
     };
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('mousedown', onPointerDown);
-    return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('mousedown', onPointerDown); };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => { document.removeEventListener('keydown', onKeyDown); document.removeEventListener('mousedown', onPointerDown); };
   }, [composerMenu]);
 
   const suggestions = useMemo(() => {
@@ -107,6 +112,7 @@ export function WorkspaceComposer({
       }
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation();
         setDismissedForText(text);
         setActiveSelection({ query: text, index: -1 });
         return;
@@ -134,7 +140,7 @@ export function WorkspaceComposer({
         onCaptureFile={(file) => { const dt = new DataTransfer(); dt.items.add(file); onAddFiles(dt.files); }}
       />
       <PredictiveSkuList
-        query={text} suggestions={suggestions} activeIndex={activeIndex} listboxId={SKU_LISTBOX_ID}
+        query={text} suggestions={suggestions} activeIndex={activeIndex} listboxId={skuListboxId}
         onSelect={selectSuggestion}
         onDismiss={() => { setDismissedForText(text); setActiveSelection({ query: text, index: -1 }); }}
       />
@@ -156,9 +162,10 @@ export function WorkspaceComposer({
         <ComposerPrimitive.Input
           rows={2}
           name="workspacePrompt"
+          aria-autocomplete="list"
           aria-label="Consulta arancelaria o descripción de mercancía"
-          aria-controls={suggestions.length > 0 ? SKU_LISTBOX_ID : undefined}
-          aria-activedescendant={activeIndex >= 0 ? `${SKU_LISTBOX_ID}-option-${activeIndex}` : undefined}
+          aria-controls={suggestions.length > 0 ? skuListboxId : undefined}
+          aria-activedescendant={activeIndex >= 0 ? `${skuListboxId}-option-${activeIndex}` : undefined}
           onKeyDown={handleInputKeyDown}
           onPaste={(e) => { if (e.clipboardData?.files?.length) { e.preventDefault(); onAddFiles(e.clipboardData.files); } }}
           placeholder={dictating ? 'Escuchando… dicta la descripción de la mercancía (material, uso, capacidad, marca)…' : 'Pregunta sobre una mercancía, dicta por voz o arrastra Facturas, B/L y Fichas aquí…'}

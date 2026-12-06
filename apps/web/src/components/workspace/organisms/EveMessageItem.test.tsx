@@ -278,7 +278,7 @@ describe('EveMessageItem status handling', () => {
     expect(screen.getByText(/haforis/i)).toBeInTheDocument();
     expect(screen.queryByText('TariffOS')).toBeNull();
     expect(screen.getByRole('button', { name: /Copiar respuesta/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Ver expediente completo/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Verificar permisos y recaudos previos/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Calcular liquidación CIF/i })).toBeNull();
     expect(document.querySelector('.tos-rise')).toBeNull();
   });
@@ -346,7 +346,7 @@ describe('EveMessageItem status handling', () => {
 
     expect(screen.getByText('Voy a contrastar este café contra el arancel vigente.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Sellar y exportar/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Ver expediente completo/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Verificar permisos y recaudos previos/i })).toBeNull();
 
     rerender(
       <RenderSingleMessage
@@ -362,7 +362,7 @@ describe('EveMessageItem status handling', () => {
 
     expect(screen.getByText('0901.21.00.20')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Sellar y exportar/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Ver expediente completo/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Verificar permisos y recaudos previos/i })).toBeInTheDocument();
   });
 
   it('omits the Retry action while the thread is running even when a previous user prompt exists', () => {

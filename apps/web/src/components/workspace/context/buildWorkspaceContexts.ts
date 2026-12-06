@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { TRIAL_SEAL_BLOCKED_REASON } from '@/lib/workspace/plan-status';
 import type { WorkspaceOverlayContextValue } from './WorkspaceOverlayContext';
 import type { WorkspaceSessionContextValue } from './WorkspaceSessionContext';
 import type { WorkspaceShellController } from './useCanvasActionsContextValue';
@@ -53,10 +54,23 @@ export function useWorkspaceSessionContextValue(
         ctrlRef.current.handleSelectBackgroundTask(t),
       onAssignProcess: (id: string, assignedToUserId: string | null, targetName?: string) =>
         ctrlRef.current.ws.assignThreadReviewer(id, assignedToUserId, undefined, targetName),
-      onMoveStatus: (id: string, status: Parameters<NonNullable<WorkspaceSessionContextValue['onMoveStatus']>>[1]) =>
-        ctrlRef.current.ws.changeThreadStatus(id, status),
+      onMoveStatus: (id: string, status: Parameters<NonNullable<WorkspaceSessionContextValue['onMoveStatus']>>[1]) => {
+        const currentPlan = ctrlRef.current.plan;
+        if (status === 'approved' && currentPlan.isTrial && !currentPlan.isUnlimited) {
+          ctrlRef.current.ws.pushToast(TRIAL_SEAL_BLOCKED_REASON, 'info');
+          return;
+        }
+        ctrlRef.current.ws.changeThreadStatus(id, status);
+      },
       onRestoreProcess: (id: string) => ctrlRef.current.ws.unarchiveThread(id),
-      onQuickSealProcess: (id: string) => ctrlRef.current.ws.approveThreadById(id, ctrlRef.current.team.role),
+      onQuickSealProcess: (id: string) => {
+        const currentPlan = ctrlRef.current.plan;
+        if (currentPlan.isTrial && !currentPlan.isUnlimited) {
+          ctrlRef.current.ws.pushToast(TRIAL_SEAL_BLOCKED_REASON, 'info');
+          return;
+        }
+        ctrlRef.current.ws.approveThreadById(id, ctrlRef.current.team.role);
+      },
       onExportProcessPdf: (id: string) => ctrlRef.current.handleExportProcessPdf(id),
       onArchiveProcess: (id: string) => ctrlRef.current.ws.archiveThread(id),
       onUpdateThreadClientRef: (id: string, val: string | null) => ctrlRef.current.ws.updateThreadClientRef(id, val),

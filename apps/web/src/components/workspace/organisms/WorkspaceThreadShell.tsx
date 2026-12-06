@@ -12,7 +12,7 @@ import { WorkspaceEmptyState } from '../molecules/WorkspaceEmptyState';
 import { WorkspaceReadOnlyBar } from '../molecules/WorkspaceReadOnlyBar';
 import { WorkspaceComposer } from './WorkspaceComposer';
 
-const ACCEPTED_FILES = '.pdf,.xlsx,.xls,.csv,.txt,.png,.jpg,.jpeg,.webp';
+const ACCEPTED_FILES = '.pdf,.xlsx,.csv,.txt,.png,.jpg,.jpeg,.webp';
 
 export interface WorkspaceThreadShellProps {
   skuPrecedents: readonly SkuPrecedent[];
@@ -49,12 +49,13 @@ export function WorkspaceThreadShell({
   children,
 }: WorkspaceThreadShellProps) {
   const hiddenUploadRef = useRef<HTMLInputElement | null>(null);
+  const shellRef = useRef<HTMLDivElement | null>(null);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const reduceMotion = useReducedMotion();
 
   const openFilePicker = () => hiddenUploadRef.current?.click();
   const handleClassifyCardClick = () => {
-    const textarea = document.querySelector<HTMLTextAreaElement>(
+    const textarea = shellRef.current?.querySelector<HTMLTextAreaElement>(
       'textarea[aria-label="Consulta arancelaria o descripción de mercancía"]',
     );
     textarea?.focus();
@@ -78,6 +79,7 @@ export function WorkspaceThreadShell({
         }}
       />
       <ThreadPrimitive.Root
+        ref={shellRef}
         onDragOver={(e) => {
           if (Array.from(e.dataTransfer?.types || []).includes('Files')) {
             e.preventDefault();

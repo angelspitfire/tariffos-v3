@@ -17,7 +17,15 @@ export function SingleChipQuestionCard({
 }: SingleChipQuestionCardProps) {
   const [showCustom, setShowCustom] = useState(false);
   const [customValue, setCustomValue] = useState('');
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
   const options = field.options ?? [];
+  const isSubmitted = submittedId === component.id;
+
+  const triggerSubmit = (answers: Record<string, string>) => {
+    if (isSubmitted) return;
+    setSubmittedId(component.id);
+    onSubmit(answers);
+  };
 
   return (
     <div className="rounded-card border border-border-subtle border-t-2 border-t-accent-brand/85 bg-surface-panel p-4 shadow-[var(--shadow-surface-lit)]">
@@ -32,17 +40,19 @@ export function SingleChipQuestionCard({
           <button
             key={opt}
             type="button"
-            onClick={() => onSubmit({ [field.id]: opt })}
-            className="cursor-pointer rounded-full border border-border-subtle bg-surface-muted px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:border-accent-border hover:bg-accent-soft hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            disabled={isSubmitted}
+            onClick={() => triggerSubmit({ [field.id]: opt })}
+            className="cursor-pointer rounded-full border border-border-subtle bg-surface-muted px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:border-accent-border hover:bg-accent-soft hover:text-accent-ink focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
             {opt}
           </button>
         ))}
         <button
           type="button"
+          disabled={isSubmitted}
           aria-expanded={showCustom}
           onClick={() => setShowCustom((prev) => !prev)}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-border-subtle bg-transparent px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-accent-border hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-dashed border-border-subtle bg-transparent px-3 py-1.5 text-xs font-medium text-ink-muted transition-colors hover:border-accent-border hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         >
           <PencilLine className="h-3 w-3" aria-hidden="true" />
           Otro / especificar
@@ -54,7 +64,7 @@ export function SingleChipQuestionCard({
           onSubmit={(e) => {
             e.preventDefault();
             const trimmed = customValue.trim();
-            if (trimmed) onSubmit({ [field.id]: trimmed });
+            if (trimmed) triggerSubmit({ [field.id]: trimmed });
           }}
           className="mt-3 flex items-center gap-2 border-t border-border-hairline pt-2.5"
         >
@@ -70,7 +80,7 @@ export function SingleChipQuestionCard({
           />
           <button
             type="submit"
-            disabled={!customValue.trim()}
+            disabled={isSubmitted || !customValue.trim()}
             className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-accent-brand px-3.5 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
           >
             <Send className="h-3 w-3" aria-hidden="true" />

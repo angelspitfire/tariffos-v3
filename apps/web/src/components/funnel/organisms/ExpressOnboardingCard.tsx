@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, LogOut } from 'lucide-react';
 import {
   SAAS_PLANS,
   type SubscriptionBillingCycle,
@@ -10,13 +9,14 @@ import {
 } from '@tariffos/shared-types';
 import { isCloudModeEnabled } from '@/lib/runtime-config';
 import { clearMockSession } from '@/lib/funnel/funnel-storage';
+import { isPlanCustomPricing } from '@/lib/funnel/plan-pricing';
 import { useOnboardingWizard } from '@/lib/funnel/use-onboarding-wizard';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { FunnelBadge } from '../atoms/FunnelBadge';
-import { FunnelButton } from '../atoms/FunnelButton';
 import { FunnelCard } from '../atoms/FunnelCard';
 import { LoginContextBanners } from '../molecules/LoginContextBanners';
 import { OnboardingAdvancedAccordion } from '../molecules/OnboardingAdvancedAccordion';
+import { OnboardingCardFooter } from '../molecules/OnboardingCardFooter';
 import { OnboardingStepIdentity } from '../molecules/OnboardingStepIdentity';
 import { OnboardingStepper } from '../molecules/OnboardingStepper';
 import { OnboardingStepPlan } from './OnboardingStepPlan';
@@ -42,14 +42,7 @@ export function ExpressOnboardingCard({
 }: ExpressOnboardingCardProps) {
   const router = useRouter();
   const isCloud = cloudMode ?? isCloudModeEnabled();
-  const w = useOnboardingWizard({
-    isCloud,
-    userId,
-    plans,
-    preselectedPlanId,
-    preselectedCycle,
-    initialFullName,
-  });
+  const w = useOnboardingWizard({ isCloud, userId, plans, preselectedPlanId, preselectedCycle, initialFullName });
 
   const handleSwitchAccount = async () => {
     w.setSubmitError(null);
@@ -75,9 +68,7 @@ export function ExpressOnboardingCard({
     <FunnelCard padding="p-6" className="space-y-5 shadow-xs">
       <div className="space-y-1.5">
         <FunnelBadge variant="accent">Configuración inicial</FunnelBadge>
-        <h1 className="text-xl font-bold tracking-tight text-ink-primary">
-          Prepara tu estación arancelaria
-        </h1>
+        <h1 className="text-xl font-bold tracking-tight text-ink-primary">Prepara tu estación arancelaria</h1>
         <p className="text-xs text-ink-muted">
           Completa estos 2 pasos rápidos. Tu progreso queda guardado si necesitas continuar luego.
         </p>
@@ -167,73 +158,28 @@ export function ExpressOnboardingCard({
           >
             <span>{w.submitError}</span>
             {w.requiresReauth ? (
-              <Link
-                href="/login?next=/onboarding"
-                className="font-semibold text-accent-ink underline"
-              >
+              <Link href="/login?next=/onboarding" className="font-semibold text-accent-ink underline">
                 Iniciar sesión
               </Link>
             ) : null}
           </div>
         ) : null}
 
-        <div className="flex items-center justify-between gap-3 pt-1">
-          {w.step > 1 ? (
-            <FunnelButton
-              type="button"
-              variant="outline"
-              size="lg"
-              leftIcon={<ArrowLeft className="h-4 w-4" />}
-              onClick={() => {
-                w.setSubmitError(null);
-                w.setStep(1);
-              }}
-            >
-              Anterior
-            </FunnelButton>
-          ) : (
-            <span />
-          )}
-
-          {w.step < 2 ? (
-            <FunnelButton
-              type="button"
-              variant="primary"
-              size="lg"
-              rightIcon={<ArrowRight className="h-4 w-4" />}
-              onClick={w.handleNextStep}
-            >
-              Siguiente
-            </FunnelButton>
-          ) : (
-            <FunnelButton
-              type="submit"
-              variant="primary"
-              size="lg"
-              isLoading={w.isSubmitting}
-              rightIcon={<ArrowRight className="h-4 w-4" />}
-            >
-              {w.isPaidPlan ? 'Continuar a activación de plan' : 'Entrar al workspace'}
-            </FunnelButton>
-          )}
-        </div>
+        <OnboardingCardFooter
+          step={w.step}
+          isPaidPlan={w.isPaidPlan}
+          isCustomPlan={Boolean(w.matchedPlan && isPlanCustomPricing(w.matchedPlan))}
+          isSubmitting={w.isSubmitting}
+          userEmail={userEmail}
+          onBack={() => {
+            w.setSubmitError(null);
+            w.setStep(1);
+          }}
+          onNext={w.handleNextStep}
+          onCourtesyStart={() => void w.handleCourtesyStart()}
+          onSwitchAccount={() => void handleSwitchAccount()}
+        />
       </form>
-
-      {userEmail ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-hairline pt-3 text-[11px] text-ink-muted">
-          <span className="truncate">
-            Sesión iniciada como <strong className="text-ink-secondary">{userEmail}</strong>
-          </span>
-          <button
-            type="button"
-            onClick={() => void handleSwitchAccount()}
-            className="inline-flex cursor-pointer items-center gap-1 font-semibold text-ink-secondary hover:text-ink-primary hover:underline"
-          >
-            <LogOut className="h-3 w-3" aria-hidden="true" />
-            Cambiar de cuenta
-          </button>
-        </div>
-      ) : null}
     </FunnelCard>
   );
 }

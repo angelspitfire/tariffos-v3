@@ -356,4 +356,35 @@ describe('ExpressOnboardingCard', () => {
     expect(readMockProfile()?.selectedPlanId).toBe('trial');
     expect(mockPush).toHaveBeenCalledWith('/app');
   });
+
+  it('offers 3 courtesy queries on Step 2 for paid plans, posts courtesyStarter: true, and routes directly to /app', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        mode: 'cloud',
+        skipPaymentActivation: true,
+        tenant: { billingStatus: 'TRIALING', billingLimit: 3 },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    mockSearchParams = new URLSearchParams('plan=pilot&cycle=monthly');
+
+    render(<ExpressOnboardingCard cloudMode />);
+
+    await user.type(screen.getByLabelText(/Nombre completo/i), 'Carlos Cortesía');
+    await user.type(screen.getByLabelText(/Empresa o agencia/i), 'Aduanas Express');
+    await user.click(screen.getByRole('button', { name: /Siguiente/i }));
+
+    await user.click(screen.getByRole('button', { name: /Probar 3 consultas de cortesía/i }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/onboarding',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    const postedBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? '{}'));
+    expect(postedBody.courtesyStarter).toBe(true);
+    expect(mockPush).toHaveBeenCalledWith('/app');
+  });
 });

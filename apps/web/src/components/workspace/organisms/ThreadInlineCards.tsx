@@ -147,14 +147,22 @@ export function ThreadInlineCards({
                 onSelect={actions.onSelectDisambiguation}
               />
             );
-          case 'legal_notice':
+          case 'legal_notice': {
+            const hasMandatoryPermit = comp.requiredPermits.some((p) => p.mandatory);
             return (
               <LegalNoticeCard
                 key={comp.id}
                 component={comp}
-                defaultCollapsed={hasVerdict && comp.severity !== 'restricted'}
+                defaultCollapsed={
+                  comp.severity === 'restricted' || hasMandatoryPermit
+                    ? false
+                    : hasVerdict
+                      ? true
+                      : undefined
+                }
               />
             );
+          }
           case 'document_summary':
             return (
               <DocumentSummaryCard

@@ -87,11 +87,11 @@ describe('Inline A2UI cards', () => {
     expect(writeText).toHaveBeenCalledWith('8504.40.90.00');
     expect(screen.getByText(/Copiado/i)).toBeInTheDocument();
 
-    // Proposal bar: one primary seal action, one secondary, rest in overflow
+    // Proposal bar: primary + secondary direct 1-click actions, overflow for tertiary
     await user.click(screen.getByRole('button', { name: /Sellar y exportar/i }));
     await user.click(screen.getByRole('button', { name: /Calcular CIF/i }));
-    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
-    await user.click(screen.getByRole('menuitem', { name: /Ver expediente/i }));
+    await user.click(screen.getByRole('button', { name: /Ver Dictamen/i }));
+    await user.click(screen.getByRole('button', { name: /Exportar PDF/i }));
     await user.click(screen.getByRole('button', { name: 'Más acciones' }));
     await user.click(screen.getByRole('menuitem', { name: /Guardar SKU/i }));
     await user.click(screen.getByRole('button', { name: 'Más acciones' }));
@@ -100,7 +100,7 @@ describe('Inline A2UI cards', () => {
     expect(onSealAndExport).toHaveBeenCalledTimes(1);
     expect(onOpenDossier).toHaveBeenCalledTimes(1);
     expect(onOpenCalculator).toHaveBeenCalledTimes(1);
-    expect(onExportPdf).not.toHaveBeenCalled();
+    expect(onExportPdf).toHaveBeenCalledTimes(1);
     expect(onSaveSku).toHaveBeenCalledTimes(1);
     expect(onOpenRgi).toHaveBeenCalledTimes(1);
   });
@@ -159,6 +159,10 @@ describe('Inline A2UI cards', () => {
     await user.type(specInput, '15 kW 440V trifásico{Enter}');
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit.mock.calls[0][0].attributes.find((a: { key: string }) => a.key === 'especificaciones_tecnicas')?.value).toContain('15 kW');
+
+    // Re-pressing Enter / double-clicking Confirm does not duplicate submit
+    await user.click(screen.getByRole('button', { name: /Confirmar ficha y clasificar/i }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('QuestionnaireCard renders 1-click pill chips when options <= 5 and updates live X/N counter', async () => {
@@ -215,8 +219,14 @@ describe('Inline A2UI cards', () => {
     render(<DisambiguationCard component={disambig} onSelect={onSelect} />);
     const opt2 = screen.getByRole('button', { name: /Entre 750 W y 75 kW/i });
     expect(within(opt2).getByText('2')).toBeInTheDocument();
-    await user.click(opt2);
+    await user.keyboard('2');
+    expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith(disambig.options[1]);
+
+    // Subsequent numeric key or click does not fire duplicate selection
+    await user.keyboard('1');
+    await user.click(opt2);
+    expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
   it('LegalNoticeCard collapses to 1 line for info without mandatory permits and expands full checklist for warning/mandatory', async () => {

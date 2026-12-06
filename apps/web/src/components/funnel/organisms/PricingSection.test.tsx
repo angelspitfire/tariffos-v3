@@ -123,4 +123,37 @@ describe('PricingSection', () => {
     await user.click(screen.getByRole('button', { name: /Elegir Agencia Anual/i }));
     expect(mockPush).toHaveBeenCalledWith('/onboarding?plan=anual-pro&cycle=annual');
   });
+
+  it('scrolls and highlights the recommended card when applying recommendation, and scopes Enterprise recommender link to #contacto', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<PricingSection plans={SAAS_PLANS} />);
+
+    const agenciaCard = container.querySelector('#plan-card-agencia') as HTMLElement | null;
+    expect(agenciaCard).not.toBeNull();
+    const scrollIntoViewMock = vi.fn();
+    if (agenciaCard) {
+      agenciaCard.scrollIntoView = scrollIntoViewMock;
+    }
+
+    await user.click(screen.getByRole('button', { name: /Recomendar plan/i }));
+    await user.click(screen.getByRole('button', { name: /Carga por lotes/i }));
+    await user.click(screen.getByRole('button', { name: /Aplicar plan Agencia/i }));
+
+    expect(scrollIntoViewMock).toHaveBeenCalledTimes(1);
+    expect(agenciaCard?.textContent).toContain('Recomendado');
+
+    const intentEvents: unknown[] = [];
+    const onIntent = (e: Event) => intentEvents.push((e as CustomEvent).detail);
+    window.addEventListener('tariffos:select-lead-intent', onIntent);
+    try {
+      await user.click(screen.getByRole('button', { name: '1,000+' }));
+      await user.click(screen.getByRole('button', { name: '10+ usuarios' }));
+      const enterpriseLink = screen.getByRole('link', { name: /Solicitar cotización Enterprise/i });
+      expect(enterpriseLink).toHaveAttribute('href', '#contacto');
+      await user.click(enterpriseLink);
+      expect(intentEvents).toContain('enterprise');
+    } finally {
+      window.removeEventListener('tariffos:select-lead-intent', onIntent);
+    }
+  });
 });

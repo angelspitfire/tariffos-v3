@@ -59,6 +59,59 @@ describe('useWorkspaceShellLayout default split width', () => {
     rerender({ threadId: 't-2', isBatch: false });
     expect(result.current.chatWidthPct).toBe(40);
   });
+
+  it('measures pointer resize against data-workspace-split-row rather than nested Canvas column', () => {
+    const { result } = renderHook(() =>
+      useWorkspaceShellLayout({
+        activeThreadId: 't-resize',
+        hasCanvas: true,
+        isBatchCanvas: false,
+        themePreference: 'light',
+        onSaveTheme: vi.fn(),
+      }),
+    );
+
+    const splitRow = document.createElement('div');
+    splitRow.setAttribute('data-workspace-split-row', 'true');
+    splitRow.getBoundingClientRect = () =>
+      ({ left: 0, width: 1000, top: 0, right: 1000, bottom: 800, height: 800, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+
+    const canvasCol = document.createElement('div');
+    canvasCol.getBoundingClientRect = () =>
+      ({ left: 400, width: 600, top: 0, right: 1000, bottom: 800, height: 800, x: 400, y: 0, toJSON: () => ({}) }) as DOMRect;
+
+    const separator = document.createElement('div');
+    canvasCol.appendChild(separator);
+    splitRow.appendChild(canvasCol);
+    document.body.appendChild(splitRow);
+
+    try {
+      act(() => {
+        result.current.handleStartResize({
+          currentTarget: separator,
+          preventDefault: vi.fn(),
+        } as unknown as React.PointerEvent<HTMLElement>);
+      });
+      expect(document.body.style.userSelect).toBe('none');
+
+      act(() => {
+        window.dispatchEvent(new MouseEvent('pointermove', { clientX: 500 }) as PointerEvent);
+      });
+      expect(result.current.chatWidthPct).toBe(50);
+
+      act(() => {
+        window.dispatchEvent(new MouseEvent('pointermove', { clientX: 320 }) as PointerEvent);
+      });
+      expect(result.current.chatWidthPct).toBe(32);
+
+      act(() => {
+        window.dispatchEvent(new MouseEvent('pointerup') as PointerEvent);
+      });
+      expect(document.body.style.userSelect).toBe('');
+    } finally {
+      splitRow.remove();
+    }
+  });
 });
 
 describe('useWorkspaceShellLayout theme resolution', () => {

@@ -31,8 +31,11 @@ describe('Dynamic Hero Stage (Phase 2)', () => {
     expect(input.value).toMatch(/Laptop Dell Latitude i7/i);
   });
 
-  it('keeps primary and secondary CTAs visible in the hero footer', () => {
-    render(<LandingHero config={VE_LANDING_CONFIG} />);
+  it('keeps primary and secondary CTAs visible in the hero footer without hardcoding dark theme', () => {
+    const { container } = render(<LandingHero config={VE_LANDING_CONFIG} />);
+    const heroSection = container.querySelector('section');
+    expect(heroSection).not.toBeNull();
+    expect(heroSection?.className).not.toMatch(/\bdark\b/);
     expect(screen.getByRole('button', { name: /Activar Piloto Operativo/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Solicitar demo con tu factura/i })).toBeInTheDocument();
   });

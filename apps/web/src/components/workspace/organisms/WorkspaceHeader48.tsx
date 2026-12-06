@@ -9,6 +9,7 @@ import { useOptionalWorkspaceSession } from '../context/WorkspaceSessionContext'
 import { ProcessPresenceBadge } from '../atoms/ProcessPresenceBadge';
 import { BackgroundTasksPill } from '../molecules/BackgroundTasksPill';
 import { ClientRefInlineChip } from '../molecules/ClientRefInlineChip';
+import { JurisdictionPopoverSelector } from '../molecules/JurisdictionPopoverSelector';
 import { WorkspaceAccountStatusBanner } from '../molecules/WorkspaceAccountStatusBanner';
 
 export interface WorkspaceHeader48Props {
@@ -86,6 +87,8 @@ function resolveHeaderProps(
   s: ReturnType<typeof useOptionalWorkspaceSession>,
 ) {
   return {
+    jurisdiction: props.jurisdiction ?? s?.jurisdiction,
+    onChangeJurisdiction: props.onChangeJurisdiction ?? s?.onChangeJurisdiction,
     isDark: props.isDark ?? s?.isDark ?? false,
     filesCount: props.filesCount ?? s?.filesCount ?? 0,
     presencePeers: props.presencePeers ?? EMPTY_PRESENCE_PEERS,
@@ -103,7 +106,7 @@ export function WorkspaceHeader48(props: WorkspaceHeader48Props) {
   const s = useOptionalWorkspaceSession();
   const cloudUsage = useCloudUsageSnapshot();
   const {
-    isDark, filesCount, presencePeers, backgroundTasks, onSelectBackgroundTask,
+    jurisdiction, onChangeJurisdiction, isDark, filesCount, presencePeers, backgroundTasks, onSelectBackgroundTask,
     onOpenMobileSidebar, onToggleTheme, onOpenFilesPanel, onNewThread,
   } = resolveHeaderProps(props, s);
   const { canvasAvailable, canvasVisible, canvasReadyCount = 0, canvasGenerating = false, clientRef, onChangeClientRef, onToggleCanvas } = props;
@@ -115,6 +118,9 @@ export function WorkspaceHeader48(props: WorkspaceHeader48Props) {
           <button type="button" onClick={onOpenMobileSidebar} aria-label="Alternar historial de tareas" className={`${ICON_BTN} lg:hidden`}>
             <PanelLeft className="h-4 w-4" aria-hidden="true" />
           </button>
+          {jurisdiction && onChangeJurisdiction ? (
+            <JurisdictionPopoverSelector jurisdiction={jurisdiction} onChangeJurisdiction={onChangeJurisdiction} />
+          ) : null}
           {onChangeClientRef ? <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} /> : null}
           <ProcessPresenceBadge peers={presencePeers} />
         </div>

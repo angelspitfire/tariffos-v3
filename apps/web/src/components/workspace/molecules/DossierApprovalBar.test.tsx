@@ -137,4 +137,17 @@ describe('DossierApprovalBar', () => {
     expect(screen.queryByRole('combobox', { name: 'Política de sellado' })).not.toBeInTheDocument();
     expect(screen.getByText('Política: Revisión obligatoria')).toBeInTheDocument();
   });
+
+  it('hides sealing button when isTrialPlan is true even for OWNER in direct_seal mode', () => {
+    render(
+      <DossierApprovalBar
+        dossier={baseDossier}
+        workflowMode="direct_seal"
+        agencyRole="OWNER"
+        isTrialPlan
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: /Aprobar y sellar/i })).not.toBeInTheDocument();
+  });
 });

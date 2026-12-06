@@ -240,4 +240,35 @@ describe('Batch triage friction & keyboard shortcuts', () => {
     await user.click(screen.getByText("SKU-1"));
     expect(onOpenItemDossier).toHaveBeenCalledWith(1);
   });
+
+  it("allows editing any HS code via BatchItemInspector even when batch is 100% classified (pendingCount === 0)", async () => {
+    const user = userEvent.setup();
+    const onConfirmItem = vi.fn();
+    const classifiedManifest: A2UIBatchManifestComponent = {
+      ...BATCH_MANIFEST,
+      items: BATCH_MANIFEST.items.map((item) => ({ ...item, status: "classified" })),
+    };
+
+    render(
+      <BatchManifestTriageView
+        manifest={classifiedManifest}
+        onConfirmItem={onConfirmItem}
+      />,
+    );
+
+    expect(screen.getByText(/Lote 100% verificado/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Editar partida/i }));
+    expect(screen.getByTestId("batch-inspector-header")).toHaveTextContent("Línea #1");
+
+    const hsInput = screen.getByRole("textbox", { name: /Código HS/i });
+    await user.clear(hsInput);
+    await user.type(hsInput, "8481.80.19.00");
+    await user.click(screen.getByRole("button", { name: /Confirmar ítem/i }));
+
+    expect(onConfirmItem).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ hsCode: "8481.80.19.00" }),
+    );
+    expect(screen.queryByTestId("batch-inspector-header")).toBeNull();
+  });
 });

@@ -8,9 +8,14 @@ import {
   type ThreadMessageLike,
 } from '@assistant-ui/react';
 import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
+import { getJurisdictionById } from '@/lib/workspace/jurisdictions';
 import { DEFAULT_USER_PROFILE, type WorkspaceAttachment } from '@/lib/workspace/types';
+import { useWorkspaceShortcuts } from '@/lib/workspace/use-workspace-shortcuts';
+import { ComposerAttachmentStrip } from '../molecules/ComposerAttachmentStrip';
 import { ComposerMenus } from '../molecules/ComposerMenus';
+import { SealProposalBar } from '../molecules/SealProposalBar';
 import { WorkspaceComposer } from './WorkspaceComposer';
+import { WorkspaceHeader48 } from './WorkspaceHeader48';
 import { WorkspaceThreadShell } from './WorkspaceThreadShell';
 
 beforeAll(() => {
@@ -213,7 +218,7 @@ describe('WorkspaceThreadShell & WorkspaceComposer tools', () => {
     const sendBtn = screen.getByRole('button', { name: /Enviar/i });
     expect(sendBtn).not.toBeDisabled();
     await user.click(sendBtn);
-    expect(onSendMessage).toHaveBeenCalledWith(expect.stringMatching(/Analiza factura-proforma\.pdf/i));
+    expect(onSendMessage).toHaveBeenCalledWith(expect.stringMatching(/Clasifica arancelariamente factura-proforma\.pdf/i));
   });
 
   it('supports ArrowDown/ArrowUp/Enter/Escape keyboard selection in PredictiveSkuList from textarea', async () => {
@@ -342,5 +347,123 @@ describe('WorkspaceThreadShell & WorkspaceComposer tools', () => {
         configurable: true,
       });
     }
+  });
+
+  it('renders extraction warnings on ComposerAttachmentStrip and 1-click JurisdictionPopoverSelector in WorkspaceHeader48', async () => {
+    const user = userEvent.setup();
+    const onChangeJurisdiction = vi.fn();
+
+    render(
+      <>
+        <WorkspaceHeader48
+          jurisdiction={getJurisdictionById('ve-seniat')}
+          isDark={false}
+          canvasAvailable
+          canvasVisible={false}
+          onChangeJurisdiction={onChangeJurisdiction}
+          onToggleTheme={vi.fn()}
+          onToggleCanvas={vi.fn()}
+        />
+        <ComposerAttachmentStrip
+          attachments={[
+            {
+              id: 'att-warn',
+              name: 'lista.xls',
+              mimeType: 'application/vnd.ms-excel',
+              sizeBytes: 1024,
+              status: 'ready',
+              warningMessage: 'Formato .xls antiguo: guárdalo como .xlsx o .csv para extraer las filas.',
+            } as WorkspaceAttachment & { warningMessage?: string },
+          ]}
+          onRemove={vi.fn()}
+        />
+      </>,
+    );
+
+    expect(screen.getByText(/Formato \.xls antiguo/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Jurisdicción aduanera:/i }));
+    await user.click(screen.getByRole('option', { name: /Colombia/i }));
+    expect(onChangeJurisdiction).toHaveBeenCalledWith('co-dian');
+  });
+
+  it('consumes Escape in composer menus and SealProposalBar overflow without closing Canvas', async () => {
+    const user = userEvent.setup();
+    const onCloseCanvas = vi.fn();
+
+    function HarnessWithCanvasShortcuts() {
+      useWorkspaceShortcuts({
+        canvasOpen: true,
+        hasOpenModal: false,
+        onFocusComposer: vi.fn(),
+        onNewThread: vi.fn(),
+        onCloseCanvas,
+      });
+      return (
+        <div>
+          <ThreadSurfaceHarness />
+          <SealProposalBar hsCode="8504.40.90.00" canSeal />
+        </div>
+      );
+    }
+
+    render(<HarnessWithCanvasShortcuts />);
+
+    await user.click(screen.getByRole('button', { name: /Herramientas/i }));
+    expect(screen.getByText(/Opciones de análisis en chat/i)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByText(/Opciones de análisis en chat/i)).not.toBeInTheDocument();
+    expect(onCloseCanvas).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    expect(screen.getByRole('menuitem', { name: /Guardar SKU/i })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menuitem', { name: /Guardar SKU/i })).not.toBeInTheDocument();
+    expect(onCloseCanvas).not.toHaveBeenCalled();
+  });
+
+  it('focuses the active slot textarea rather than an earlier hidden background slot and keeps ARIA IDs unique across instances', async () => {
+    const user = userEvent.setup();
+    render(
+      <div>
+        <div className="hidden" data-testid="bg-slot">
+          <textarea aria-label="Consulta arancelaria o descripción de mercancía" />
+        </div>
+        <div data-testid="active-slot">
+          <ThreadSurfaceHarness />
+        </div>
+        <ComposerMenus
+          menu="tools"
+          profile={DEFAULT_USER_PROFILE}
+          jurisdictionId="ve-seniat"
+          onChangeJurisdiction={vi.fn()}
+          onClose={vi.fn()}
+          onTriggerUpload={vi.fn()}
+          onUpdateProfile={vi.fn()}
+          onOpenCamera={vi.fn()}
+        />
+        <ComposerMenus
+          menu="tools"
+          profile={DEFAULT_USER_PROFILE}
+          jurisdictionId="co-dian"
+          onChangeJurisdiction={vi.fn()}
+          onClose={vi.fn()}
+          onTriggerUpload={vi.fn()}
+          onUpdateProfile={vi.fn()}
+          onOpenCamera={vi.fn()}
+        />
+      </div>,
+    );
+
+    await user.click(screen.getByText(/Clasificar producto/i));
+    const activeTextarea = screen
+      .getByTestId('active-slot')
+      .querySelector('textarea[aria-label="Consulta arancelaria o descripción de mercancía"]');
+    expect(document.activeElement).toBe(activeTextarea);
+    expect(activeTextarea).not.toHaveAttribute('role');
+    expect(activeTextarea).toHaveAttribute('aria-autocomplete', 'list');
+
+    const ids = Array.from(document.querySelectorAll('[id]')).map((el) => el.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

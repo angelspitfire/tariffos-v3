@@ -41,7 +41,11 @@ export function MerceologicalSheetCard({
   const [draft, setDraft] = useState<Record<MerceologicalAttributeKey, string>>(() =>
     buildInitialDraft(sheet)
   );
+  const [confirmedId, setConfirmedId] = useState<string | null>(null);
+  const [tentativeId, setTentativeId] = useState<string | null>(null);
   const firstMissingRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const isConfirmedSubmitted = confirmedId === component.id;
+  const isTentativeSubmitted = tentativeId === component.id;
 
   useEffect(() => {
     setExpanded(!isConfirmedSummary);
@@ -57,8 +61,16 @@ export function MerceologicalSheetCard({
   }, [isConfirmedSummary, expanded]);
 
   const handleConfirm = () => {
+    if (isConfirmedSubmitted) return;
+    setConfirmedId(component.id);
     const updated = mergeUserEditedSheet(sheet, draft, true);
     onSubmit(updated);
+  };
+
+  const handleAcceptTentative = (hsCode: string) => {
+    if (isTentativeSubmitted || isConfirmedSubmitted || !onAcceptTentative) return;
+    setTentativeId(component.id);
+    onAcceptTentative(hsCode);
   };
 
   if (isConfirmedSummary && !expanded) {
@@ -132,8 +144,9 @@ export function MerceologicalSheetCard({
           </div>
           <button
             type="button"
-            onClick={() => onAcceptTentative(tentativeProposal.hsCode)}
-            className="shrink-0 cursor-pointer rounded-lg bg-accent-brand px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            disabled={isTentativeSubmitted || isConfirmedSubmitted}
+            onClick={() => handleAcceptTentative(tentativeProposal.hsCode)}
+            className="shrink-0 cursor-pointer rounded-lg bg-accent-brand px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
           >
             Usar {tentativeProposal.hsCode}
           </button>
@@ -161,7 +174,8 @@ export function MerceologicalSheetCard({
         </span>
         <button
           type="submit"
-          className="cursor-pointer rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+          disabled={isConfirmedSubmitted}
+          className="cursor-pointer rounded-full bg-accent-brand px-4 py-1.5 text-xs font-semibold text-white shadow-[var(--shadow-btn-lit)] transition-[background-color,box-shadow] hover:bg-accent-brand-hover hover:shadow-[var(--shadow-btn-lit-hover)] focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
         >
           Confirmar ficha y clasificar
         </button>

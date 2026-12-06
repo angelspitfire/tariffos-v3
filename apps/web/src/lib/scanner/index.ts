@@ -10,6 +10,7 @@ export {
   scanRawRows,
 } from './scanner-audit';
 export {
+  SCANNER_FINDING_LABELS,
   SCANNER_SAMPLE_CSV,
   type ScannerAuditSummary,
   type ScannerFindingCode,

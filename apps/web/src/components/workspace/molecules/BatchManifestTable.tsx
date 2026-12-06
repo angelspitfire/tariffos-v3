@@ -30,6 +30,15 @@ export function BatchManifestTable({
 }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [trackedSelectedLine, setTrackedSelectedLine] = useState<number | null>(selectedLine);
+
+  if (selectedLine !== trackedSelectedLine) {
+    setTrackedSelectedLine(selectedLine);
+    if (selectedLine !== null) {
+      const idx = items.findIndex((item) => item.lineNumber === selectedLine);
+      if (idx >= 0) setPage(Math.floor(idx / pageSize) + 1);
+    }
+  }
 
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
   const safePage = Math.min(Math.max(1, page), totalPages);
@@ -46,6 +55,7 @@ export function BatchManifestTable({
 
   const handleRowKeyDown = (e: KeyboardEvent<HTMLTableRowElement>, lineNumber: number, index: number) => {
     if (e.key === 'Enter' || e.key === ' ') {
+      if (e.target !== e.currentTarget) return;
       e.preventDefault();
       onSelectLine(lineNumber);
       return;

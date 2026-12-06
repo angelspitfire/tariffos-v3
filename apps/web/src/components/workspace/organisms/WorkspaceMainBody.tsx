@@ -31,6 +31,7 @@ function WorkspaceAnalyticsMain() {
       <main id="workspace-main" className="min-h-0 min-w-0 flex-1">
         <ProcessHubView
           threads={s.threads} agencyRole={s.agencyRole} approvalWorkflowMode={s.profile.approvalWorkflowMode}
+          isTrialPlan={Boolean(s.plan.isTrial && !s.plan.isUnlimited)}
           currentUserId={s.team.currentUser?.userId} teamMembers={s.team.members}
           onAssignProcess={s.onAssignProcess} onMoveStatus={s.onMoveStatus} onRestoreProcess={s.onRestoreProcess}
           onUpdateClientRef={s.onUpdateThreadClientRef} onQuickSealProcess={s.onQuickSealProcess}
@@ -122,9 +123,9 @@ function WorkspaceSplitCanvasColumn() {
       {!c.canvasFullscreen ? (
         <div
           role="separator" aria-orientation="vertical" aria-label="Redimensionar panel de tarea y dictamen"
-          aria-valuemin={32} aria-valuemax={68} aria-valuenow={Math.round(c.chatWidthPct)} tabIndex={0}
+          aria-valuemin={26} aria-valuemax={68} aria-valuenow={Math.round(c.chatWidthPct)} tabIndex={0}
           onPointerDown={c.onStartResize} onKeyDown={c.onResizeKeyDown}
-          className="no-print hidden w-1.5 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-accent-brand/40 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none lg:block"
+          className="no-print relative hidden w-1.5 shrink-0 cursor-col-resize bg-transparent transition-colors after:absolute after:inset-y-0 after:-inset-x-1.5 hover:bg-accent-brand/40 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none lg:block"
         />
       ) : null}
       <section
