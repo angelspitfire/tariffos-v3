@@ -6,6 +6,13 @@ export type ScannerFindingCode =
   | 'MISSING_ORIGIN'
   | 'MISSING_COST_OR_VALUE';
 
+export const SCANNER_FINDING_LABELS: Record<ScannerFindingCode, string> = {
+  MISSING_HS_CODE: 'Sin partida HS',
+  INVALID_HS_FORMAT: 'Formato HS inválido',
+  MISSING_ORIGIN: 'Sin país de origen',
+  MISSING_COST_OR_VALUE: 'Sin costo / valor',
+};
+
 export type ScannerSourceFormat = 'shopify_csv' | 'generic_csv' | 'generic_xlsx';
 
 export interface ScannerRow {
