@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act, renderHook } from '@testing-library/react';
 import type { KeyboardEvent } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { useWorkspaceShellLayout } from './use-split-layout';
 
@@ -175,5 +177,47 @@ describe('useWorkspaceShellLayout theme resolution', () => {
     rerender({ hydrated: true, pref: 'dark' });
     expect(result.current.isDark).toBe(true);
     expect(window.localStorage.getItem('tariffos-theme-preference')).toBe('dark');
+  });
+
+  it('hydrates stored dark theme without SSR hydration mismatch when profileHydrated is false', () => {
+    function ThemeToggleHarness() {
+      const { isDark } = useWorkspaceShellLayout({
+        activeThreadId: 't-1',
+        hasCanvas: false,
+        themePreference: 'light',
+        profileHydrated: false,
+        onSaveTheme: vi.fn(),
+      });
+      return <button type="button" aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'} />;
+    }
+
+    window.localStorage.removeItem('tariffos-theme-preference');
+    const serverHtml = renderToString(<ThemeToggleHarness />);
+    expect(serverHtml).toContain('Cambiar a modo oscuro');
+
+    const container = document.createElement('div');
+    container.innerHTML = serverHtml;
+    document.body.appendChild(container);
+    window.localStorage.setItem('tariffos-theme-preference', 'dark');
+
+    const onRecoverableError = vi.fn();
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let root: ReturnType<typeof hydrateRoot> | null = null;
+    try {
+      act(() => {
+        root = hydrateRoot(container, <ThemeToggleHarness />, { onRecoverableError });
+      });
+      expect(onRecoverableError).not.toHaveBeenCalled();
+      expect(consoleError).not.toHaveBeenCalled();
+      expect(container.querySelector('button')?.getAttribute('aria-label')).toBe('Cambiar a modo claro');
+    } finally {
+      consoleError.mockRestore();
+      act(() => {
+        root?.unmount();
+      });
+      container.remove();
+      window.localStorage.removeItem('tariffos-theme-preference');
+      document.documentElement.classList.remove('dark');
+    }
   });
 });

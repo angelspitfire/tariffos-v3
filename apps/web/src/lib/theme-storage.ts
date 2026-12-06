@@ -39,6 +39,15 @@ export function readStoredThemePreference(): ThemePreference | null {
   }
 }
 
+export function subscribeStoredThemePreference(listener: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === THEME_STORAGE_KEY || event.key === null) listener();
+  };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
+}
+
 export function writeStoredThemePreference(preference: ThemePreference): void {
   if (typeof window === 'undefined') return;
   try {

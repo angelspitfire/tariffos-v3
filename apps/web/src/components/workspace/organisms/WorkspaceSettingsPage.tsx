@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { canConfigureApprovalPolicy, canManageAgencyTeam, type UserProfileSettings } from '@tariffos/shared-types';
 import { useSelectedPlanId } from '@/lib/funnel/use-funnel-storage';
-import { getSystemPrefersDark, readStoredThemePreference, resolveThemeIsDark, subscribeSystemPrefersDark, writeStoredThemePreference } from '@/lib/theme-storage';
+import { getSystemPrefersDark, readStoredThemePreference, resolveThemeIsDark, subscribeStoredThemePreference, subscribeSystemPrefersDark, writeStoredThemePreference } from '@/lib/theme-storage';
 import { JURISDICTIONS } from '@/lib/workspace/jurisdictions';
 import { computePlanStatus, mergeCloudUsageIntoPlanStatus } from '@/lib/workspace/plan-status';
 import { readRegulatoryPrefs, saveRegulatoryPrefs, SEED_REGULATORY_ALERTS, type NotificationChannelPrefs, type RegulatoryPrefsState } from '@/lib/workspace/regulatory-alerts';
@@ -41,7 +41,8 @@ export function WorkspaceSettingsPage() {
     readRegulatoryPrefs(ws.profile.email, ws.profile.defaultJurisdictionId),
   );
 
-  const hydratedTheme = ws.profileHydrated ? ws.profile.themePreference : (readStoredThemePreference() ?? ws.profile.themePreference);
+  const storedThemePref = useSyncExternalStore(subscribeStoredThemePreference, readStoredThemePreference, () => null);
+  const hydratedTheme = ws.profileHydrated ? ws.profile.themePreference : (storedThemePref ?? ws.profile.themePreference);
   const draft = dirtyDraft ?? { ...ws.profile, themePreference: hydratedTheme };
   const isDirty = dirtyDraft !== null;
   const systemDark = useSyncExternalStore(subscribeSystemPrefersDark, getSystemPrefersDark, () => false);
