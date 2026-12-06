@@ -12,11 +12,16 @@ import {
 } from '@/lib/funnel/billing-port';
 import {
   buildManualPaymentPayload,
+  formatLocalIsoDate,
   validatePaymentFormFields,
 } from '@/lib/funnel/payment-form-validation';
 import { isVesPaymentMethod } from '@/lib/funnel/payment-methods';
 import type { EligiblePilotCredit } from '@/lib/funnel/pilot-credit';
-import { MAX_RECEIPT_SIZE_BYTES, uploadPaymentReceipt } from '@/lib/funnel/receipt-upload';
+import {
+  isAllowedReceiptMimeType,
+  MAX_RECEIPT_SIZE_BYTES,
+  uploadPaymentReceipt,
+} from '@/lib/funnel/receipt-upload';
 import { useBcvRate } from '@/lib/workspace/use-bcv-rate';
 import { FunnelButton } from '../atoms/FunnelButton';
 import { FunnelCard } from '../atoms/FunnelCard';
@@ -51,7 +56,7 @@ export function PlanActivationForm({
   const [method, setMethod] = useState<ManualPaymentMethod>('zelle');
   const [referenceCode, setReferenceCode] = useState('');
   const [customAmountInput, setCustomAmountInput] = useState<string | null>(null);
-  const [paidAt, setPaidAt] = useState(() => new Date().toISOString().slice(0, 10));
+  const [paidAt, setPaidAt] = useState(() => formatLocalIsoDate());
   const [payerName, setPayerName] = useState(defaultPayerName);
   const [payerEmail, setPayerEmail] = useState(defaultPayerEmail);
   const [notes, setNotes] = useState('');
@@ -86,7 +91,16 @@ export function PlanActivationForm({
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > MAX_RECEIPT_SIZE_BYTES) return setErrorMsg('El comprobante no debe superar los 5 MB.');
+    if (!isAllowedReceiptMimeType(file.type)) {
+      receiptFileRef.current = null;
+      setReceiptFileName(undefined);
+      return setErrorMsg('Formato no admitido. Adjunta PNG, JPG, WEBP o PDF.');
+    }
+    if (file.size > MAX_RECEIPT_SIZE_BYTES) {
+      receiptFileRef.current = null;
+      setReceiptFileName(undefined);
+      return setErrorMsg('El comprobante no debe superar los 5 MB.');
+    }
     setErrorMsg(null);
     receiptFileRef.current = file;
     setReceiptFileName(file.name);
@@ -95,12 +109,14 @@ export function PlanActivationForm({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    const parsedAmount = Number(amountInput) || expectedAmount;
+    const trimmedAmount = amountInput.trim();
+    const parsedAmount = trimmedAmount === '' ? 0 : Number(trimmedAmount);
     const validationError = validatePaymentFormFields({ referenceCode, payerName, payerEmail, amount: parsedAmount });
     if (validationError) return setErrorMsg(validationError);
 
     try {
       const uploadedReceipt = receiptFileRef.current ? await uploadPaymentReceipt(receiptFileRef.current) : null;
+      if (uploadedReceipt?.error) return setErrorMsg(uploadedReceipt.error);
       await onSubmitPayment(
         buildManualPaymentPayload({
           activePlan,
