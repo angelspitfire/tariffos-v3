@@ -86,11 +86,7 @@ export function useWorkspaceShellLayout(params: {
   );
 
   const showCanvas = (params.hasCanvas && !canvasDismissed) || Boolean(params.forceOpenCanvas);
-  const isWideViewport = useSyncExternalStore(
-    subscribeViewport,
-    getWideViewportSnapshot,
-    getWideViewportServerSnapshot,
-  );
+  const isWideViewport = useSyncExternalStore(subscribeViewport, getWideViewportSnapshot, getWideViewportServerSnapshot);
   const sidebarContextKey = `${canvasContextKey}:${showCanvas ? 'c1' : 'c0'}:${isWideViewport ? 'w' : 'n'}:${canvasFullscreen ? 'f1' : 'f0'}`;
   const defaultSidebarOpen = !canvasFullscreen && !(showCanvas && !isWideViewport);
   const [sidebarState, setSidebarState] = useState<{ key: string; value: boolean } | null>(null);
@@ -156,9 +152,10 @@ export function useWorkspaceShellLayout(params: {
 
   const handleStartResize = (event: React.PointerEvent<HTMLElement>) => {
     event.preventDefault();
-    const container = event.currentTarget.parentElement;
+    const container = event.currentTarget.closest<HTMLElement>('[data-workspace-split-row="true"]') ?? event.currentTarget.parentElement;
     if (!container) return;
     const rect = container.getBoundingClientRect();
+    if (rect.width <= 0) return;
     const prevUserSelect = document.body.style.userSelect;
     document.body.style.userSelect = 'none';
     const onMove = (e: PointerEvent) => {
@@ -187,16 +184,11 @@ export function useWorkspaceShellLayout(params: {
   };
 
   return {
-    sidebarOpen, setSidebarOpen,
-    mobileDrawerOpen, setMobileDrawerOpen,
-    canvasDismissed, setCanvasDismissed,
-    canvasFullscreen, setCanvasFullscreen,
-    skuModalOpen, setSkuModalOpen,
-    settingsModalOpen, setSettingsModalOpen,
-    filesPanelOpen, setFilesPanelOpen,
-    analyticsOpen, setAnalyticsOpen,
-    mobilePane, setMobilePane,
-    chatWidthPct, isDark, showCanvas,
+    sidebarOpen, setSidebarOpen, mobileDrawerOpen, setMobileDrawerOpen,
+    canvasDismissed, setCanvasDismissed, canvasFullscreen, setCanvasFullscreen,
+    skuModalOpen, setSkuModalOpen, settingsModalOpen, setSettingsModalOpen,
+    filesPanelOpen, setFilesPanelOpen, analyticsOpen, setAnalyticsOpen,
+    mobilePane, setMobilePane, chatWidthPct, isDark, showCanvas,
     handleToggleTheme, handleStartResize, handleResizeKeyDown,
   };
 }

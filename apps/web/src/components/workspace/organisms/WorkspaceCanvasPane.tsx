@@ -177,7 +177,7 @@ export function WorkspaceCanvasPane(props: WorkspaceCanvasPaneProps) {
         <CanvasArtifactDrawer {...m.drawer} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
         <CanvasArtifactRenderer {...m.renderer} />
       </div>
-      {m.onSelectArtifact ? (
+      {timelineOpen && m.onSelectArtifact ? (
         <ChangeTimelineModal open={timelineOpen} artifacts={m.artifacts} onClose={() => setTimelineOpen(false)} onSelectArtifact={m.onSelectArtifact} />
       ) : null}
     </div>

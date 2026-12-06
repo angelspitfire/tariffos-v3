@@ -139,14 +139,10 @@ export function DossierView({
           />
         ) : null}
         <RgiDecisionDiagram
-          hsCode={dossier.hsCode}
-          confidencePct={dossier.confidencePct}
-          rgiSteps={dossier.rgiSteps}
-          rejectedAlternatives={dossier.rejectedAlternatives}
-          flagsCount={dossier.flags?.length ?? 0}
-          unresolvedCount={pendingQuestions.length}
-          onOpenRgi={onOpenRgi}
-          embedded
+          hsCode={dossier.hsCode} confidencePct={dossier.confidencePct}
+          rgiSteps={dossier.rgiSteps} rejectedAlternatives={dossier.rejectedAlternatives}
+          flagsCount={dossier.flags?.length ?? 0} unresolvedCount={pendingQuestions.length}
+          onOpenRgi={onOpenRgi} embedded
         />
         <DossierAlertsAndPermits dossier={dossier} />
         <DossierFiscalProposalsSection
@@ -162,11 +158,8 @@ export function DossierView({
         <DossierMerceologicalSection dossier={dossier} onReevaluateSpecs={onReevaluateSpecs} />
         <DossierTechnicalDetails
           key={`${dossier.id}-${resolvedReview.reviewStatus ?? 'draft'}-${pendingQuestions.length}`}
-          dossier={dossier}
-          specs={effectiveSpecs}
-          defaultExpanded={false}
-          onReevaluateSpecs={onReevaluateSpecs}
-          onOpenRgi={onOpenRgi}
+          dossier={dossier} specs={effectiveSpecs} defaultExpanded={false}
+          onReevaluateSpecs={onReevaluateSpecs} onOpenRgi={onOpenRgi}
         />
         <div ref={questionsRef}>
           <DossierPendingQuestionsCard
@@ -184,11 +177,13 @@ export function DossierView({
         <ProcessActivityStrip events={processEvents} />
       </article>
 
-      <SignatureQuickModal
-        open={signatureOpen} defaultName={profile.fullName} defaultLicense={profile.brokerLicense}
-        onClose={() => setSignatureOpen(false)}
-        onSaveAndExport={(payload) => { onSaveSignature?.(payload); setSignatureOpen(false); onExportPdf?.(); }}
-      />
+      {signatureOpen ? (
+        <SignatureQuickModal
+          open={signatureOpen} defaultName={profile.fullName} defaultLicense={profile.brokerLicense}
+          onClose={() => setSignatureOpen(false)}
+          onSaveAndExport={(payload) => { onSaveSignature?.(payload); setSignatureOpen(false); onExportPdf?.(); }}
+        />
+      ) : null}
     </div>
   );
 }

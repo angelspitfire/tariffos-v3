@@ -9,7 +9,9 @@ import {
 } from '@assistant-ui/react';
 import type { SkuPrecedent, UserProfileSettings } from '@tariffos/shared-types';
 import { DEFAULT_USER_PROFILE, type WorkspaceAttachment } from '@/lib/workspace/types';
+import { useWorkspaceShortcuts } from '@/lib/workspace/use-workspace-shortcuts';
 import { ComposerMenus } from '../molecules/ComposerMenus';
+import { SealProposalBar } from '../molecules/SealProposalBar';
 import { WorkspaceComposer } from './WorkspaceComposer';
 import { WorkspaceThreadShell } from './WorkspaceThreadShell';
 
@@ -342,5 +344,85 @@ describe('WorkspaceThreadShell & WorkspaceComposer tools', () => {
         configurable: true,
       });
     }
+  });
+
+  it('consumes Escape in composer menus and SealProposalBar overflow without closing Canvas', async () => {
+    const user = userEvent.setup();
+    const onCloseCanvas = vi.fn();
+
+    function HarnessWithCanvasShortcuts() {
+      useWorkspaceShortcuts({
+        canvasOpen: true,
+        hasOpenModal: false,
+        onFocusComposer: vi.fn(),
+        onNewThread: vi.fn(),
+        onCloseCanvas,
+      });
+      return (
+        <div>
+          <ThreadSurfaceHarness />
+          <SealProposalBar hsCode="8504.40.90.00" canSeal />
+        </div>
+      );
+    }
+
+    render(<HarnessWithCanvasShortcuts />);
+
+    await user.click(screen.getByRole('button', { name: /Herramientas/i }));
+    expect(screen.getByText(/Opciones de análisis en chat/i)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByText(/Opciones de análisis en chat/i)).not.toBeInTheDocument();
+    expect(onCloseCanvas).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    expect(screen.getByRole('menuitem', { name: /Ver expediente/i })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menuitem', { name: /Ver expediente/i })).not.toBeInTheDocument();
+    expect(onCloseCanvas).not.toHaveBeenCalled();
+  });
+
+  it('focuses the active slot textarea rather than an earlier hidden background slot and keeps ARIA IDs unique across instances', async () => {
+    const user = userEvent.setup();
+    render(
+      <div>
+        <div className="hidden" data-testid="bg-slot">
+          <textarea aria-label="Consulta arancelaria o descripción de mercancía" />
+        </div>
+        <div data-testid="active-slot">
+          <ThreadSurfaceHarness />
+        </div>
+        <ComposerMenus
+          menu="tools"
+          profile={DEFAULT_USER_PROFILE}
+          jurisdictionId="ve-seniat"
+          onChangeJurisdiction={vi.fn()}
+          onClose={vi.fn()}
+          onTriggerUpload={vi.fn()}
+          onUpdateProfile={vi.fn()}
+          onOpenCamera={vi.fn()}
+        />
+        <ComposerMenus
+          menu="tools"
+          profile={DEFAULT_USER_PROFILE}
+          jurisdictionId="co-dian"
+          onChangeJurisdiction={vi.fn()}
+          onClose={vi.fn()}
+          onTriggerUpload={vi.fn()}
+          onUpdateProfile={vi.fn()}
+          onOpenCamera={vi.fn()}
+        />
+      </div>,
+    );
+
+    await user.click(screen.getByText(/Clasificar producto/i));
+    const activeTextarea = screen
+      .getByTestId('active-slot')
+      .querySelector('textarea[aria-label="Consulta arancelaria o descripción de mercancía"]');
+    expect(document.activeElement).toBe(activeTextarea);
+    expect(activeTextarea).not.toHaveAttribute('role');
+    expect(activeTextarea).toHaveAttribute('aria-autocomplete', 'list');
+
+    const ids = Array.from(document.querySelectorAll('[id]')).map((el) => el.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
