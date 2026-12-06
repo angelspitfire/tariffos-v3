@@ -54,7 +54,7 @@ export function MerceologicalSheetField({
     onChange(nextValue);
   };
 
-  const fieldClasses = `rounded-lg border px-2.5 py-1.5 text-xs text-ink-primary transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
+  const fieldClasses = `rounded-lg border px-2.5 py-1.5 text-base sm:text-xs text-ink-primary transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${
     isMissingCritical
       ? 'border-amber-500/60 bg-amber-500/5 focus:border-amber-500'
       : 'border-border-subtle bg-surface-input focus:border-accent-brand'

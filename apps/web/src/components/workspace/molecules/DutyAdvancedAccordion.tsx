@@ -29,7 +29,7 @@ interface DutyAdvancedAccordionProps {
 }
 
 const FOCUS_RING = 'focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none';
-const INPUT_CLS = `rounded-lg border border-border-subtle bg-surface-input px-2.5 py-1.5 font-mono text-xs text-ink-primary tabular-nums focus:border-accent-brand ${FOCUS_RING}`;
+const INPUT_CLS = `rounded-lg border border-border-subtle bg-surface-input px-2.5 py-1.5 font-mono text-base sm:text-xs text-ink-primary tabular-nums focus:border-accent-brand ${FOCUS_RING}`;
 const CHECKBOX_CLS = `rounded border-border-strong ${FOCUS_RING}`;
 
 export function DutyAdvancedAccordion({
@@ -98,7 +98,7 @@ export function DutyAdvancedAccordion({
                 name="originCode"
                 value={values.originCode}
                 onChange={(e) => onPatch({ originCode: e.target.value })}
-                className={`rounded-lg border border-border-subtle bg-surface-input px-2.5 py-1.5 text-xs text-ink-primary focus:border-accent-brand ${FOCUS_RING}`}
+                className={`rounded-lg border border-border-subtle bg-surface-input px-2.5 py-1.5 text-base sm:text-xs text-ink-primary focus:border-accent-brand ${FOCUS_RING}`}
               >
                 {ORIGIN_COUNTRIES.map((c) => (
                   <option key={c.code} value={c.code} className="bg-surface-panel text-ink-primary">
@@ -136,7 +136,7 @@ export function DutyAdvancedAccordion({
                   aria-label="Porcentaje antidumping"
                   value={values.antidumpingPercent}
                   onChange={(e) => onPatch({ antidumpingPercent: Number(e.target.value) || 0 })}
-                  className={`w-16 rounded border border-border-subtle bg-surface-input px-1.5 py-0.5 font-mono text-xs tabular-nums focus:border-accent-brand ${FOCUS_RING}`}
+                  className={`w-16 rounded border border-border-subtle bg-surface-input px-1.5 py-0.5 font-mono text-base sm:text-xs tabular-nums focus:border-accent-brand ${FOCUS_RING}`}
                 />
               ) : null}
             </label>

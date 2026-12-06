@@ -27,18 +27,16 @@ export interface RgiSvgGraphNodesProps {
 }
 
 /** Interactive SVG node boxes for the illuminated winning RGI path and diverging branches. */
-export function RgiSvgGraphNodes({
-  layout,
-  selectedId,
-  glowId,
-  onSelect,
-}: RgiSvgGraphNodesProps) {
+export function RgiSvgGraphNodes({ layout, selectedId, glowId, onSelect }: RgiSvgGraphNodesProps) {
   const t = layout.terminalNode;
   const probPct = t.winningProbabilityPct;
-  const probWidth =
-    probPct !== undefined
-      ? Math.round(((t.width - 28) * Math.max(8, Math.min(100, probPct))) / 100)
-      : 0;
+  const probWidth = probPct !== undefined ? Math.round(((t.width - 28) * Math.max(8, Math.min(100, probPct))) / 100) : 0;
+  const onNodeKeyDown = (e: React.KeyboardEvent<SVGGElement>, id: string) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelect(id);
+    }
+  };
 
   return (
     <>
@@ -61,23 +59,14 @@ export function RgiSvgGraphNodes({
             data-winning-path="true"
             aria-label={`${headingLabel} (${rgiTag}): ${summary}`}
             onClick={() => onSelect(node.id)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelect(node.id);
-              }
-            }}
-            className="cursor-pointer outline-none"
+            onKeyDown={(e) => onNodeKeyDown(e, node.id)}
+            className="group cursor-pointer focus-visible:outline-none"
           >
             <title>{`${node.step.rule} — ${summary}`}</title>
             <rect
-              x={node.x}
-              y={node.y}
-              width={node.width}
-              height={node.height}
-              rx={10}
+              x={node.x} y={node.y} width={node.width} height={node.height} rx={10}
               filter={active ? `url(#${glowId})` : undefined}
-              className="fill-surface-panel stroke-emerald-500/80 dark:stroke-emerald-400/80"
+              className="fill-surface-panel stroke-emerald-500/80 group-focus-visible:stroke-accent-brand group-focus-visible:[stroke-width:2.8px] dark:stroke-emerald-400/80"
               strokeWidth={active ? 2.2 : 1.5}
             />
             <circle cx={node.x + 18} cy={node.y + 19} r={8.5} fill="#10b981" />
@@ -122,30 +111,21 @@ export function RgiSvgGraphNodes({
             data-winning-path="false"
             aria-label={`Rama alterna ${node.branch.hsCode}`}
             onClick={() => onSelect(node.id)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelect(node.id);
-              }
-            }}
-            className="cursor-pointer outline-none"
+            onKeyDown={(e) => onNodeKeyDown(e, node.id)}
+            className="group cursor-pointer focus-visible:outline-none"
           >
             <title>{`${node.branch.hsCode} (${node.branch.rule}): ${node.branch.reason}`}</title>
             <rect
-              x={node.x}
-              y={node.y}
-              width={node.width}
-              height={node.height}
-              rx={8}
+              x={node.x} y={node.y} width={node.width} height={node.height} rx={8}
               strokeDasharray={isCand ? undefined : '3 2'}
-              className={active ? 'fill-surface-panel stroke-accent-brand' : 'fill-surface-panel/85 stroke-border-strong'}
+              className={`${active ? 'fill-surface-panel stroke-accent-brand' : 'fill-surface-panel/85 stroke-border-strong'} group-focus-visible:stroke-accent-brand group-focus-visible:[stroke-width:2.8px]`}
               strokeWidth={active ? 1.8 : 1.1}
             />
             <text x={node.x + 10} y={node.y + 19} className="fill-ink-primary font-mono text-[10.5px] font-semibold">
               {node.branch.hsCode}
             </text>
             {isCand ? (
-              <text x={node.x + node.width - 10} y={node.y + 19} textAnchor="end" className="fill-amber-700 font-mono text-[9.5px] font-semibold dark:fill-amber-300">
+              <text x={node.x + node.width - 10} y={node.y + 19} textAnchor="end" className="fill-amber-700 font-mono text-[9.5px] font-semibold tabular-nums dark:fill-amber-300">
                 {node.branch.probabilityPct}%
               </text>
             ) : (
@@ -166,29 +146,20 @@ export function RgiSvgGraphNodes({
         data-winning-path="true"
         aria-label={`Partida recomendada ${t.winningCode}`}
         onClick={() => onSelect(t.id)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onSelect(t.id);
-          }
-        }}
-        className="cursor-pointer outline-none"
+        onKeyDown={(e) => onNodeKeyDown(e, t.id)}
+        className="group cursor-pointer focus-visible:outline-none"
       >
         <title>{`Partida óptima ${t.winningCode}`}</title>
         <rect
-          x={t.x}
-          y={t.y}
-          width={t.width}
-          height={t.height}
-          rx={11}
+          x={t.x} y={t.y} width={t.width} height={t.height} rx={11}
           filter={`url(#${glowId})`}
-          className="fill-emerald-500/12 stroke-emerald-500 dark:fill-emerald-500/15 dark:stroke-emerald-400"
+          className="fill-emerald-500/12 stroke-emerald-500 group-focus-visible:stroke-accent-brand group-focus-visible:[stroke-width:2.8px] dark:fill-emerald-500/15 dark:stroke-emerald-400"
           strokeWidth={selectedId === t.id ? 2.5 : 2}
         />
         <text x={t.x + 14} y={t.y + 23} className="fill-emerald-900 font-mono text-[12.5px] font-bold dark:fill-emerald-100">
           {t.winningCode}
         </text>
-        <text x={t.x + 14} y={t.y + 39} className="fill-emerald-800 text-[9.5px] font-semibold dark:fill-emerald-300">
+        <text x={t.x + 14} y={t.y + 39} className="fill-emerald-800 text-[9.5px] font-semibold tabular-nums dark:fill-emerald-300">
           {probPct !== undefined ? `Mayor probabilidad · ${probPct}%` : 'Mayor probabilidad'}
         </text>
         <rect x={t.x + 14} y={t.y + 49} width={t.width - 28} height={6} rx={3} className="fill-emerald-950/15 dark:fill-emerald-100/15" />

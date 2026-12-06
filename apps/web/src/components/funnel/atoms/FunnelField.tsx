@@ -9,7 +9,7 @@ import {
 import { cn } from '@/lib/utils';
 
 const BASE_CONTROL_CLASSES =
-  'w-full rounded-xl border border-border-subtle bg-surface-input px-3 py-2 text-xs sm:text-sm text-ink-primary placeholder:text-ink-subtle focus:border-accent-brand focus:outline-none focus:ring-2 focus:ring-accent-soft transition-colors';
+  'w-full rounded-xl border border-border-subtle bg-surface-input px-3 py-2 text-base sm:text-sm text-ink-primary placeholder:text-ink-subtle focus:border-accent-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-soft transition-colors';
 
 export interface FunnelInputProps extends InputHTMLAttributes<HTMLInputElement> {
   label: string;

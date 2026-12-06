@@ -16,10 +16,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     }
 
     return (
-      <div className="min-h-screen bg-surface-app flex items-center justify-center p-6">
+      <main id="workspace-main" className="min-h-screen bg-surface-app flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-2xl border border-border-subtle bg-surface-panel p-6 text-center space-y-3">
           <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 mx-auto flex items-center justify-center">
-            <ShieldAlert className="w-5 h-5" />
+            <ShieldAlert className="w-5 h-5" aria-hidden="true" />
           </div>
           <h1 className="text-base font-bold text-ink-primary">
             Acceso restringido — Consola Haforis
@@ -29,12 +29,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           </p>
           <Link
             href="/app"
-            className="inline-flex items-center justify-center rounded-lg bg-accent-brand px-4 py-2 text-xs font-semibold text-white hover:bg-accent-brand-hover"
+            className="inline-flex min-h-9 items-center justify-center rounded-lg bg-accent-brand px-4 py-2 text-xs font-semibold text-white hover:bg-accent-brand-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
           >
             Volver al Workspace
           </Link>
         </div>
-      </div>
+      </main>
     );
   }
 

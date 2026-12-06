@@ -67,7 +67,7 @@ function QuestionOptionChips({
           value={value}
           placeholder="Especificar respuesta…"
           onChange={(e) => onChange(e.target.value)}
-          className="w-full rounded-lg border border-border-strong bg-surface-input px-3 py-1.5 text-xs text-ink-primary focus:border-accent-brand focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+          className="w-full rounded-lg border border-border-strong bg-surface-input px-3 py-1.5 text-base sm:text-xs text-ink-primary focus:border-accent-brand focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
         />
       ) : null}
     </div>
@@ -126,7 +126,7 @@ export function InspectorClarifyingQuestions({
               type="text"
               value={answers[q.id] ?? ''}
               onChange={(e) => onChangeAnswer(q.id, e.target.value)}
-              className="w-full rounded-lg border border-border-strong bg-surface-input px-3 py-1.5 text-xs text-ink-primary focus:border-accent-brand focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+              className="w-full rounded-lg border border-border-strong bg-surface-input px-3 py-1.5 text-base sm:text-xs text-ink-primary focus:border-accent-brand focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
             />
           </div>
         );

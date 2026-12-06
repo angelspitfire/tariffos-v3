@@ -59,9 +59,17 @@ describe('RgiDecisionDiagram', () => {
     expect(winningNodes.length).toBeGreaterThanOrEqual(3);
     expect(secondaryNodes.length).toBe(1);
     expect(diagramSvg.style.minWidth).toBe('620px');
+
+    for (const node of container.querySelectorAll('g[role="button"]')) {
+      const cls = node.getAttribute('class') ?? '';
+      expect(cls).toContain('focus-visible:outline-none');
+      expect(cls).not.toMatch(/(?:^|\s)outline-none(?:\s|$)/);
+      const firstRect = node.querySelector('rect');
+      expect(firstRect?.getAttribute('class') ?? '').toContain('group-focus-visible:stroke-accent-brand');
+    }
   });
 
-  it('scales responsively without fixed minWidth in compact mode so the terminal node does not clip', () => {
+  it('enforces legible mobile minWidth in compact mode so SVG text does not shrink below readable size', () => {
     render(
       <RgiDecisionDiagram
         variant="compact"
@@ -75,9 +83,20 @@ describe('RgiDecisionDiagram', () => {
     );
 
     const diagramSvg = screen.getByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i });
-    expect(diagramSvg.style.minWidth).toBe('');
+    expect(diagramSvg.style.minWidth).toBe('660px');
     expect(screen.getByText('Partida 85.04')).toBeInTheDocument();
     expect(screen.getByText('RGI 1')).toBeInTheDocument();
     expect(screen.getByText('RGI 6')).toBeInTheDocument();
+
+    render(
+      <RgiDecisionDiagram
+        variant="compact"
+        hsCode="8504.22.00.00"
+        confidencePct={95}
+        rgiSteps={[{ rule: 'RGI 1', application: 'Partida 85.04', conclusion: '8504.22.00.00' }]}
+      />,
+    );
+    const shortSvgs = screen.getAllByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i });
+    expect(shortSvgs[1]?.style.minWidth).toBe('520px');
   });
 });

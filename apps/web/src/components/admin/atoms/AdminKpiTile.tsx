@@ -45,7 +45,7 @@ export function AdminKpiTile({
 
   if (href) {
     return (
-      <Link href={href} className="block group focus:outline-none">
+      <Link href={href} className="block group rounded-2xl focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none">
         {card}
       </Link>
     );

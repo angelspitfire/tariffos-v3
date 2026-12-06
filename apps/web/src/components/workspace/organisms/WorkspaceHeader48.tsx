@@ -115,7 +115,7 @@ export function WorkspaceHeader48(props: WorkspaceHeader48Props) {
     <>
       <header className="no-print relative z-20 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border-subtle bg-surface-panel px-4">
         <div className="flex min-w-0 items-center gap-2">
-          <button type="button" onClick={onOpenMobileSidebar} aria-label="Alternar historial de tareas" className={`${ICON_BTN} lg:hidden`}>
+          <button type="button" data-workspace-sidebar-launcher="true" onClick={onOpenMobileSidebar} aria-label="Alternar historial de tareas" className={`${ICON_BTN} lg:hidden`}>
             <PanelLeft className="h-4 w-4" aria-hidden="true" />
           </button>
           {jurisdiction && onChangeJurisdiction ? (
