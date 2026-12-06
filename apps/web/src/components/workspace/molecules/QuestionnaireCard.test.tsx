@@ -105,4 +105,36 @@ describe('QuestionnaireCard 1-click single-field chips', () => {
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveBeenCalledWith({ material: "Acero inoxidable" });
   });
+
+  it('advances focus to the next empty field on plain Enter and prevents double-submit on SingleChipQuestionCard', async () => {
+    const user = userEvent.setup();
+    const onMultiSubmit = vi.fn();
+    const multiField: A2UIQuestionnaireComponent = {
+      type: 'questionnaire',
+      id: 'q-enter-advance',
+      title: 'Especificaciones faltantes',
+      fields: [
+        { id: 'material', label: 'Material', fieldType: 'text' },
+        { id: 'power', label: 'Potencia', fieldType: 'text' },
+      ],
+    };
+
+    const { rerender } = render(<QuestionnaireCard component={multiField} onSubmit={onMultiSubmit} />);
+    const matInput = screen.getByLabelText('Material');
+    const powInput = screen.getByLabelText('Potencia');
+
+    await user.type(matInput, 'Aluminio{Enter}');
+    expect(onMultiSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(powInput);
+
+    await user.type(powInput, '5 kW{Enter}');
+    expect(onMultiSubmit).toHaveBeenCalledTimes(1);
+    expect(onMultiSubmit).toHaveBeenCalledWith({ material: 'Aluminio', power: '5 kW' });
+
+    const onChipSubmit = vi.fn();
+    rerender(<QuestionnaireCard component={singleChipQuestion} onSubmit={onChipSubmit} />);
+    const chipBtn = screen.getByRole('button', { name: 'Aceite (líquido)' });
+    await user.dblClick(chipBtn);
+    expect(onChipSubmit).toHaveBeenCalledTimes(1);
+  });
 });
