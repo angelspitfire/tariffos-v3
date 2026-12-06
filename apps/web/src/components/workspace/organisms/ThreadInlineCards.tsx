@@ -56,7 +56,12 @@ export function ThreadInlineCards({
   isHistorical?: boolean;
 }) {
   const canvasActions = useOptionalCanvasActions();
-  const canvasOpen = Boolean(canvasActions?.showCanvas && canvasActions?.hasCanvas);
+  const isDesktopLg = canvasActions?.isDesktopLg ?? true;
+  const canvasOpen = Boolean(
+    canvasActions?.showCanvas &&
+      canvasActions?.hasCanvas &&
+      (isDesktopLg || canvasActions?.mobilePane === 'canvas'),
+  );
   const envelope = message.envelope;
   if (!envelope || envelope.inlineComponents.length === 0) return null;
 

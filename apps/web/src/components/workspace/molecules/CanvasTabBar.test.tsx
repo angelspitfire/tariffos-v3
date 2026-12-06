@@ -226,4 +226,49 @@ describe('CanvasTabBar', () => {
     expect(screen.queryByRole('button', { name: /\+ CIF/i })).toBeNull();
     expect(screen.getByRole('button', { name: /\+ Comparar/i })).toBeInTheDocument();
   });
+
+  it('keeps drawer trigger visible whenever unopened drawer artifacts remain, even with 0 or 1 open tab', () => {
+    const { rerender } = render(
+      <CanvasTabBar
+        openTabs={[]}
+        activeKey={null}
+        totalArtifactsCount={1}
+        closedArtifactsCount={1}
+        drawerOpen={false}
+        onSelectTab={vi.fn()}
+        onCloseTab={vi.fn()}
+        onToggleDrawer={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /Abrir drawer de artefactos/i })).toBeInTheDocument();
+
+    rerender(
+      <CanvasTabBar
+        openTabs={[TABS[1]!]}
+        activeKey="m1:calculator"
+        totalArtifactsCount={1}
+        closedArtifactsCount={1}
+        drawerOpen={false}
+        onSelectTab={vi.fn()}
+        onCloseTab={vi.fn()}
+        onToggleDrawer={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /Abrir drawer de artefactos/i })).toBeInTheDocument();
+    expect(screen.getByRole('tablist')).toBeInTheDocument();
+
+    rerender(
+      <CanvasTabBar
+        openTabs={[TABS[0]!]}
+        activeKey="m1:dossier"
+        totalArtifactsCount={1}
+        closedArtifactsCount={0}
+        drawerOpen={false}
+        onSelectTab={vi.fn()}
+        onCloseTab={vi.fn()}
+        onToggleDrawer={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: /Abrir drawer de artefactos/i })).toBeNull();
+  });
 });

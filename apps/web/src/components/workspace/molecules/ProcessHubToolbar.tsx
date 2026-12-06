@@ -108,7 +108,6 @@ export function ProcessHubToolbar({
   const secondaryCount =
     (kindFilter !== 'all' ? 1 : 0) +
     (clientFilter !== 'all' ? 1 : 0) +
-    (sortBy !== 'recent' ? 1 : 0) +
     (includeArchived ? 1 : 0) +
     (includeQuickLookups ? 1 : 0);
 

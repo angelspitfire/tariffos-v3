@@ -13,6 +13,7 @@ export interface CanvasTabBarProps {
   activeKey: string | null;
   unseenKeys?: readonly string[];
   totalArtifactsCount: number;
+  closedArtifactsCount?: number;
   drawerOpen: boolean;
   versionsCount?: number;
   isFullscreen?: boolean;
@@ -41,7 +42,7 @@ const ICON_BTN =
 const EMPTY_CONTEXTUAL_KINDS: readonly CanvasArtifactKind[] = [];
 
 export function CanvasTabBar({
-  openTabs, activeKey, unseenKeys = [], totalArtifactsCount, drawerOpen, versionsCount = 0,
+  openTabs, activeKey, unseenKeys = [], totalArtifactsCount, closedArtifactsCount, drawerOpen, versionsCount = 0,
   isFullscreen = false, availableContextualKinds = EMPTY_CONTEXTUAL_KINDS, onSelectTab, onCloseTab, onToggleDrawer,
   onOpenContextualKind, onOpenTimeline, onToggleFullscreen, onCloseCanvas,
 }: CanvasTabBarProps) {
@@ -50,7 +51,8 @@ export function CanvasTabBar({
   for (const t of openTabs) labelCounts.set(t.kindLabel, (labelCounts.get(t.kindLabel) ?? 0) + 1);
   const unseenKeySet = new Set(unseenKeys);
   const openKinds = new Set(openTabs.map((t) => t.kind));
-  const isSingleQuiet = totalArtifactsCount <= 1 && openTabs.length <= 1;
+  const unopenedCount = closedArtifactsCount ?? Math.max(0, totalArtifactsCount - openTabs.length);
+  const isSingleQuiet = !drawerOpen && unopenedCount === 0 && openTabs.length <= 1;
   const quietTab = isSingleQuiet ? openTabs[0] : undefined;
   const QuietIcon = quietTab ? KIND_ICONS[quietTab.kind] : null;
 

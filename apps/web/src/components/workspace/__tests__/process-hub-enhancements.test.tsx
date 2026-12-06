@@ -97,6 +97,8 @@ describe('ProcessHubView enhancements', () => {
     expect(screen.queryByLabelText('Ordenar procesos')).toBeNull();
     await user.click(screen.getByRole('button', { name: /^Filtros/i }));
     await user.selectOptions(screen.getByLabelText('Ordenar procesos'), 'priority');
+    expect(screen.getByRole('button', { name: /^Filtros$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Limpiar filtros/i })).toBeNull();
     const headings = screen.getAllByRole('heading', { level: 3 });
     expect(headings.map((h) => h.textContent)).toEqual([
       'Factura repuestos #404',
@@ -118,5 +120,10 @@ describe('ProcessHubView enhancements', () => {
     await user.click(screen.getAllByRole('button', { name: /Limpiar filtros/i })[0]!);
     expect(screen.getByText('Concentrado aromático')).toBeInTheDocument();
     expect(within(screen.getByLabelText('Resumen de resultados')).getByText(/3 procesos/i)).toBeInTheDocument();
+
+    // Selecting an actual filter increments the Filtros badge and reveals Limpiar filtros
+    await user.selectOptions(screen.getByLabelText('Filtrar por tipo de proceso'), 'invoice_batch');
+    expect(screen.getByRole('button', { name: /^Filtros\s*1$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Limpiar filtros/i })).toBeInTheDocument();
   });
 });

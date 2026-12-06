@@ -34,7 +34,7 @@ function SourcePillList({ sources }: { sources: readonly ContextSourcePill[] }) 
   );
 }
 
-/** Subtle horizontal pills displaying the verified legal, tariff, rate, and file context used in a turn. */
+/** Subtle horizontal pills displaying the consulted legal, tariff, rate, and file context used in a turn. */
 export function ContextSourcePills({ sources }: { sources: readonly ContextSourcePill[] }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -58,7 +58,7 @@ export function ContextSourcePills({ sources }: { sources: readonly ContextSourc
         className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border-hairline bg-surface-muted/70 px-2.5 py-0.5 text-[10px] font-medium text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
       >
         <BookOpen className="h-2.5 w-2.5 shrink-0 text-accent-ink" aria-hidden="true" />
-        <span>{sources.length} fuentes verificadas</span>
+        <span>{sources.length} fuentes consultadas</span>
         {expanded ? <ChevronUp className="h-2.5 w-2.5 shrink-0 text-ink-muted" aria-hidden="true" /> : <ChevronDown className="h-2.5 w-2.5 shrink-0 text-ink-muted" aria-hidden="true" />}
       </button>
       {expanded ? (

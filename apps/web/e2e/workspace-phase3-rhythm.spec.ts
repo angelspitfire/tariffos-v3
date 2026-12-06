@@ -121,6 +121,11 @@ test.describe('Workspace Fase 3 — Agent Steps, Context Pills & Empty Operation
     const stepsToggle = page.getByRole('button', { name: /Completado · 2 pasos/i });
     await expect(stepsToggle).toBeVisible();
     const sources = page.getByLabel('Contexto y fuentes consultadas');
+    const sourcesToggle = sources.getByRole('button', { name: /3 fuentes consultadas/i });
+    await expect(sourcesToggle).toBeVisible();
+    await expect(sourcesToggle).toHaveAttribute('aria-expanded', 'false');
+    await sourcesToggle.click();
+    await expect(sourcesToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(sources).toContainText('Arancel VE 2026');
     await expect(sources).toContainText('Notas legales (1)');
     await expect(sources).toContainText('Tasa BCV');

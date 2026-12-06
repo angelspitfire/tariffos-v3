@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
+import { CanvasActionsProvider, type CanvasActionsContextValue } from '../context/CanvasActionsContext';
 import { ThreadInlineCards, type InlineCardActions } from './ThreadInlineCards';
 
 const noopActions: InlineCardActions = {
@@ -350,5 +351,83 @@ describe('ThreadInlineCards clarify-first guardrail', () => {
     rerender(<ThreadInlineCards message={mandatoryAlongsideVerdictMsg} actions={noopActions} />);
     expect(screen.getByText('Autorización sanitaria obligatoria')).toBeInTheDocument();
     expect(screen.getByText(/Permiso Sanitario MPPS/i)).toBeInTheDocument();
+  });
+
+  it('computes canvasOpen from viewport size and mobilePane so VerdictCard shows Ver Dictamen on narrow chat pane', () => {
+    const verdictMessage: WorkspaceMessage = {
+      id: 'm-viewport-1',
+      role: 'assistant',
+      text: 'Clasificación lista.',
+      createdAt: '2026-12-03T18:05:00.000Z',
+      jurisdictionId: 've-seniat',
+      envelope: {
+        assistantMessage: 'Clasificación lista.',
+        classificationStatus: 'classified',
+        workflowState: 'classified',
+        inlineComponents: [
+          {
+            type: 'verdict',
+            id: 'v-vp',
+            hsCode: '8504.21.00.00',
+            description: 'Transformadores de dieléctrico líquido',
+            adValoremPercent: 14,
+            vatPercent: 16,
+            customsFeePercent: 1,
+            legalRegimeCode: 'RL-1',
+            legalRegimeSummary: 'Sin permiso',
+            confidenceLabel: 'Alto (95%)',
+            rgiApplied: ['RGI 1', 'RGI 6'],
+          },
+        ],
+        canvasComponents: [],
+      },
+    };
+    const actions: InlineCardActions = {
+      ...noopActions,
+      canSeal: true,
+      clientRef: null,
+      onChangeClientRef: vi.fn(),
+      onSealAndExport: vi.fn(),
+    };
+
+    const renderWithCanvas = (ctx: Partial<CanvasActionsContextValue>) =>
+      render(
+        <CanvasActionsProvider value={ctx as CanvasActionsContextValue}>
+          <ThreadInlineCards message={verdictMessage} actions={actions} />
+        </CanvasActionsProvider>,
+      );
+
+    // Wide screen: showCanvas && hasCanvas -> canvasOpen = true
+    const { unmount } = renderWithCanvas({
+      showCanvas: true,
+      hasCanvas: true,
+      isDesktopLg: true,
+      mobilePane: 'chat',
+    });
+    expect(screen.queryByRole('button', { name: /Ver Dictamen/i })).toBeNull();
+    expect(screen.queryByText('¿Sello este dictamen?')).toBeNull();
+    unmount();
+
+    // Narrow screen on chat pane: canvasOpen = false -> Ver Dictamen & client chip stay visible
+    const { unmount: unmountNarrowChat } = renderWithCanvas({
+      showCanvas: true,
+      hasCanvas: true,
+      isDesktopLg: false,
+      mobilePane: 'chat',
+    });
+    expect(screen.getByRole('button', { name: /Ver Dictamen/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cliente o referencia en la propuesta' })).toBeInTheDocument();
+    expect(screen.getByText('¿Sello este dictamen?')).toBeInTheDocument();
+    unmountNarrowChat();
+
+    // Narrow screen on canvas pane: canvasOpen = true
+    renderWithCanvas({
+      showCanvas: true,
+      hasCanvas: true,
+      isDesktopLg: false,
+      mobilePane: 'canvas',
+    });
+    expect(screen.queryByRole('button', { name: /Ver Dictamen/i })).toBeNull();
+    expect(screen.queryByText('¿Sello este dictamen?')).toBeNull();
   });
 });

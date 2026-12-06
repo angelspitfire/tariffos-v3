@@ -21,14 +21,14 @@ describe('ContextSourcePills', () => {
     render(<ContextSourcePills sources={SOURCES.slice(0, 2)} />);
     expect(screen.getByText('Arancel VE 2026')).toBeInTheDocument();
     expect(screen.getByText('Notas legales (2)')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /fuentes verificadas/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /fuentes consultadas/i })).toBeNull();
   });
 
   it('collapses 3+ sources behind an expandable pill and toggles them on click', async () => {
     const user = userEvent.setup();
     render(<ContextSourcePills sources={SOURCES} />);
 
-    const toggle = screen.getByRole('button', { name: /3 fuentes verificadas/i });
+    const toggle = screen.getByRole('button', { name: /3 fuentes consultadas/i });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Arancel VE 2026')).toBeNull();
 

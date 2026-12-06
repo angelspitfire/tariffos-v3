@@ -16,6 +16,7 @@ import type { TechnicalSpecItem } from '../molecules/MerceologicalSpecsCard';
 export interface CanvasActionsContextValue {
   showCanvas: boolean;
   hasCanvas: boolean;
+  isDesktopLg: boolean;
   canvasFullscreen: boolean;
   mobilePane: 'chat' | 'canvas';
   mobileCanvasLabel: 'Lote' | 'Dictamen';

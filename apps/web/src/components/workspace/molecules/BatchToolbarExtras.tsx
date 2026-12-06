@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { ChevronDown, ChevronUp, Download, FileText } from 'lucide-react';
 
 export interface BatchMetaChip {
@@ -21,10 +21,25 @@ export function BatchExportMenu({
   onExportPdf?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [prevDisabled, setPrevDisabled] = useState(disabled);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const pendingFocusRef = useRef<'first' | 'last' | null>(null);
+
+  if (disabled !== prevDisabled) {
+    setPrevDisabled(disabled);
+    if (disabled) setOpen(false);
+  }
+  const isOpen = open && !disabled;
 
   useEffect(() => {
-    if (!open) return;
+    if (!isOpen) return;
+    const target = pendingFocusRef.current ?? 'first';
+    pendingFocusRef.current = null;
+    const items = itemRefs.current.filter((el): el is HTMLButtonElement => Boolean(el));
+    (target === 'last' ? items[items.length - 1] : items[0])?.focus();
+
     const onDown = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false);
     };
@@ -32,6 +47,7 @@ export function BatchExportMenu({
       if (e.key === 'Escape') {
         e.preventDefault();
         setOpen(false);
+        triggerRef.current?.focus();
       }
     };
     document.addEventListener('mousedown', onDown);
@@ -40,51 +56,83 @@ export function BatchExportMenu({
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [open]);
+  }, [isOpen]);
 
   if (!onExportCsv && !onExportPdf) return null;
+
+  const handleTriggerKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (disabled || isOpen) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      pendingFocusRef.current = e.key === 'ArrowUp' ? 'last' : 'first';
+      setOpen(true);
+    }
+  };
+
+  const menuItems = [
+    onExportCsv ? { key: 'csv', label: 'Exportar CSV', Icon: Download, onPick: onExportCsv } : null,
+    onExportPdf ? { key: 'pdf', label: 'Resumen PDF', Icon: FileText, onPick: onExportPdf } : null,
+  ].filter((item): item is { key: string; label: string; Icon: typeof Download; onPick: () => void } => Boolean(item));
+
+  const moveFocus = (items: HTMLButtonElement[], idx: number) => items[(idx + items.length) % items.length]?.focus();
+
+  const handleMenuKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+      triggerRef.current?.focus();
+      return;
+    }
+    if (e.key === 'Tab') { setOpen(false); return; }
+    const items = itemRefs.current.filter((el): el is HTMLButtonElement => Boolean(el));
+    if (items.length === 0) return;
+    const idx = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); moveFocus(items, idx + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moveFocus(items, idx - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); items[0]?.focus(); }
+    else if (e.key === 'End') { e.preventDefault(); items[items.length - 1]?.focus(); }
+  };
 
   return (
     <div ref={menuRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
         aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
+        aria-expanded={isOpen}
+        onClick={() => {
+          if (disabled) return;
+          if (!isOpen) pendingFocusRef.current = 'first';
+          setOpen((prev) => !prev);
+        }}
+        onKeyDown={handleTriggerKeyDown}
         className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
       >
         <Download className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
         <span>Exportar</span>
         <ChevronDown className="h-3 w-3 text-ink-muted" aria-hidden="true" />
       </button>
-      {open ? (
+      {isOpen ? (
         <div
           role="menu"
+          onKeyDown={handleMenuKeyDown}
           className="absolute right-0 z-20 mt-1.5 min-w-44 rounded-card border border-border-subtle bg-surface-panel p-1 shadow-elev-2"
         >
-          {onExportCsv ? (
+          {menuItems.map(({ key, label, Icon, onPick }, idx) => (
             <button
+              key={key}
+              ref={(el) => { itemRefs.current[idx] = el; }}
               type="button"
               role="menuitem"
-              onClick={() => { setOpen(false); onExportCsv(); }}
+              onClick={() => { if (!disabled) { setOpen(false); onPick(); } }}
               className={`flex w-full cursor-pointer items-center gap-2 rounded-field px-3 py-2 text-left text-xs text-ink-primary hover:bg-surface-hover ${FOCUS_RING}`}
             >
-              <Download className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-              Exportar CSV
+              <Icon className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+              {label}
             </button>
-          ) : null}
-          {onExportPdf ? (
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => { setOpen(false); onExportPdf(); }}
-              className={`flex w-full cursor-pointer items-center gap-2 rounded-field px-3 py-2 text-left text-xs text-ink-primary hover:bg-surface-hover ${FOCUS_RING}`}
-            >
-              <FileText className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
-              Resumen PDF
-            </button>
-          ) : null}
+          ))}
         </div>
       ) : null}
     </div>
