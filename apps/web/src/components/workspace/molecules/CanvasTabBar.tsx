@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import type { CanvasArtifactItem, CanvasArtifactKind } from '@/lib/workspace/canvas-artifacts';
 import { cn } from '@/lib/utils';
+import { CanvasContextualTriggers } from './CanvasContextualTriggers';
 import { useTabClosePositions } from './use-tab-close-positions';
 
 export interface CanvasTabBarProps {
@@ -15,9 +16,11 @@ export interface CanvasTabBarProps {
   drawerOpen: boolean;
   versionsCount?: number;
   isFullscreen?: boolean;
+  availableContextualKinds?: readonly CanvasArtifactKind[];
   onSelectTab: (key: string) => void;
   onCloseTab: (key: string) => void;
   onToggleDrawer: () => void;
+  onOpenContextualKind?: (kind: CanvasArtifactKind) => void;
   onOpenTimeline?: () => void;
   onToggleFullscreen?: () => void;
   onCloseCanvas?: () => void;
@@ -37,12 +40,14 @@ const ICON_BTN =
 
 export function CanvasTabBar({
   openTabs, activeKey, unseenKeys = [], totalArtifactsCount, drawerOpen, versionsCount = 0,
-  isFullscreen = false, onSelectTab, onCloseTab, onToggleDrawer, onOpenTimeline, onToggleFullscreen, onCloseCanvas,
+  isFullscreen = false, availableContextualKinds = [], onSelectTab, onCloseTab, onToggleDrawer,
+  onOpenContextualKind, onOpenTimeline, onToggleFullscreen, onCloseCanvas,
 }: CanvasTabBarProps) {
   const { tablistRef, tabRefs, closeLefts } = useTabClosePositions(openTabs);
   const labelCounts = new Map<string, number>();
   for (const t of openTabs) labelCounts.set(t.kindLabel, (labelCounts.get(t.kindLabel) ?? 0) + 1);
   const unseenKeySet = new Set(unseenKeys);
+  const openKinds = new Set(openTabs.map((t) => t.kind));
 
   return (
     <div className="no-print flex h-12 min-w-0 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-panel px-2.5">
@@ -153,6 +158,11 @@ export function CanvasTabBar({
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
+        <CanvasContextualTriggers
+          availableKinds={availableContextualKinds}
+          openKinds={openKinds}
+          onOpenKind={onOpenContextualKind}
+        />
         {versionsCount >= 2 && onOpenTimeline ? (
           <button
             type="button"

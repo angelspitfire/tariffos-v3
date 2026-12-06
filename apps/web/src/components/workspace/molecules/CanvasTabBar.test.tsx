@@ -157,4 +157,33 @@ describe('CanvasTabBar', () => {
       globalThis.ResizeObserver = OriginalRO;
     }
   });
+
+  it('renders + CIF, + Comparar, and + Normativa shortcuts for closed contextual artifacts', async () => {
+    const user = userEvent.setup();
+    const onOpenContextualKind = vi.fn();
+    const barProps = {
+      openTabs: [TABS[0]!],
+      activeKey: 'm1:dossier',
+      totalArtifactsCount: 1,
+      drawerOpen: false,
+      availableContextualKinds: ['calculator', 'rgi_comparator', 'regulatory_diff'] as const,
+      onOpenContextualKind,
+      onSelectTab: vi.fn(),
+      onCloseTab: vi.fn(),
+      onToggleDrawer: vi.fn(),
+    };
+
+    const { rerender } = render(<CanvasTabBar {...barProps} />);
+
+    const cifBtn = screen.getByRole('button', { name: /\+ CIF/i });
+    expect(screen.getByRole('button', { name: /\+ Comparar/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /\+ Normativa/i })).toBeInTheDocument();
+
+    await user.click(cifBtn);
+    expect(onOpenContextualKind).toHaveBeenCalledWith('calculator');
+
+    rerender(<CanvasTabBar {...barProps} openTabs={TABS} />);
+    expect(screen.queryByRole('button', { name: /\+ CIF/i })).toBeNull();
+    expect(screen.getByRole('button', { name: /\+ Comparar/i })).toBeInTheDocument();
+  });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, CheckCircle2, Download, FileText, Search, Zap } from 'lucide-react';
+import { Check, CheckCircle2, Download, FileText, PencilLine, Search, Zap } from 'lucide-react';
 import { isZeroDeclaredValue } from '@/lib/workspace/eve-document-meta-fallback';
 import { formatCurrencyAmount } from '@/lib/workspace/format-locale';
 
@@ -29,27 +29,17 @@ interface BatchTriageToolbarProps {
   onSearchChange: (query: string) => void;
   onStartTriage: () => void;
   highConfidencePendingCount?: number;
+  isEditingItem?: boolean;
   onApproveHighConfidence?: () => void;
+  onToggleInspectItem?: () => void;
   onExportCsv?: () => void;
   onExportPdf?: () => void;
 }
 
 export function BatchTriageToolbar({
-  title,
-  currencyCode,
-  totalCount,
-  pendingCount,
-  totalFob,
-  documentMeta,
-  statusFilter,
-  searchQuery,
-  onStatusFilterChange,
-  onSearchChange,
-  onStartTriage,
-  highConfidencePendingCount = 0,
-  onApproveHighConfidence,
-  onExportCsv,
-  onExportPdf,
+  title, currencyCode, totalCount, pendingCount, totalFob, documentMeta,
+  statusFilter, searchQuery, onStatusFilterChange, onSearchChange, onStartTriage,
+  highConfidencePendingCount = 0, isEditingItem = false, onApproveHighConfidence, onToggleInspectItem, onExportCsv, onExportPdf,
 }: BatchTriageToolbarProps) {
   const classifiedCount = totalCount - pendingCount;
   const docRef = documentMeta?.documentReference?.trim();
@@ -140,6 +130,17 @@ export function BatchTriageToolbar({
               Lote 100% verificado
             </span>
           )}
+          {totalCount > 0 && onToggleInspectItem ? (
+            <button
+              type="button"
+              aria-pressed={isEditingItem}
+              onClick={onToggleInspectItem}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-panel px-3 py-1.5 text-xs font-medium text-ink-primary transition-colors hover:border-accent-border hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            >
+              <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+              {isEditingItem ? 'Cerrar editor' : 'Editar partida'}
+            </button>
+          ) : null}
         </div>
       </div>
 

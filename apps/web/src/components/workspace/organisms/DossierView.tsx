@@ -10,14 +10,13 @@ import type {
   UserProfileSettings,
 } from '@tariffos/shared-types';
 import { resolveInitialDossierReview } from '@/lib/workspace/dossier-approval-policy';
+import { DossierAlertsAndPermits } from '../molecules/DossierAlertsAndPermits';
 import { DossierApprovalBar } from '../molecules/DossierApprovalBar';
 import { ApprovalTriggerNotice } from '../molecules/DossierApprovalStatusPanels';
-import { DossierComplianceSection } from '../molecules/DossierComplianceSection';
 import { DossierFiscalProposalsSection } from '../molecules/DossierFiscalProposalsSection';
 import { DossierHeaderSection } from '../molecules/DossierHeaderSection';
 import { DossierMerceologicalSection } from '../molecules/DossierMerceologicalSection';
 import { DossierPendingQuestionsCard } from '../molecules/DossierPendingQuestionsCard';
-import { DossierPermitsSection } from '../molecules/DossierPermitsSection';
 import { DossierTechnicalDetails } from '../molecules/DossierTechnicalDetails';
 import type { TechnicalSpecItem } from '../molecules/MerceologicalSpecsCard';
 import { OfficialScheduleAuditBar } from '../molecules/OfficialScheduleAuditBar';
@@ -60,33 +59,6 @@ function resolveDossierSpecs(dossier: A2UIDossierComponent): TechnicalSpecItem[]
     .map((attr) => ({ key: attr.label, value: attr.value.trim() }));
 }
 
-function DossierAlertsAndPermits({ dossier }: { dossier: A2UIDossierComponent }) {
-  const hasPermits = dossier.permits.length > 0;
-  const warnFlags = (dossier.flags ?? []).filter(
-    (f) => f.type === 'warn' && (!hasPermits || !/^OGA Permit:/i.test(f.title)),
-  );
-  if (!hasPermits && warnFlags.length === 0) return null;
-
-  return (
-    <>
-      <DossierPermitsSection permits={dossier.permits} />
-
-      {warnFlags.length > 0 ? (
-        <div className="px-5 py-3.5">
-          <DossierComplianceSection
-            flags={warnFlags}
-            rejectedAlternatives={[]}
-            unresolved={[]}
-            verifiedAgainstOfficial={dossier.verifiedAgainstOfficial}
-            jurisdictionName={dossier.jurisdictionName}
-            embedded
-          />
-        </div>
-      ) : null}
-    </>
-  );
-}
-
 export function DossierView({
   dossier, profile, workflowMode, agencyRole, teamMembers, assignedToUserId, processEvents,
   onApprove, onRequestReview, onChangeWorkflowMode, onReevaluateSpecs, onSaveSku, onSaveSignature, onExportPdf, onOpenRgi, onDecideFiscalProposal,
@@ -105,7 +77,7 @@ export function DossierView({
   };
 
   const handleExportClick = () => {
-    if (!profile.brokerSignatureDataUrl && onSaveSignature) {
+    if (isApproved && !profile.brokerSignatureDataUrl && onSaveSignature) {
       setSignatureOpen(true);
       return;
     }
