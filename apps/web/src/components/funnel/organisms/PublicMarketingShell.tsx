@@ -83,12 +83,6 @@ export function PublicMarketingShell({
           <LandingSectionNav basePath={sectionBasePath} />
 
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <Link
-              href="/scanner"
-              className="hidden lg:inline-flex px-3 py-2 rounded-full text-sm font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-hover transition-colors whitespace-nowrap"
-            >
-              Escáner
-            </Link>
             {showSwitcher ? (
               <div className="hidden md:block">
                 <CountryEditionSwitcher activeSlug={activeEditionSlug} compact />

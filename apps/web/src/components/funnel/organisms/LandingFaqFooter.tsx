@@ -112,9 +112,6 @@ export function LandingFaqFooter({
                 <a href="#planes" className="hover:text-ink-primary transition-colors w-fit">
                   Planes
                 </a>
-                <Link href="/scanner" className="hover:text-ink-primary transition-colors w-fit">
-                  Escáner gratuito
-                </Link>
                 <a href="#faq" className="hover:text-ink-primary transition-colors w-fit">
                   Preguntas
                 </a>

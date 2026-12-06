@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { metadata as scannerPageMetadata } from '@/app/scanner/page';
 import { consumePendingQuery, saveMockSession } from '@/lib/funnel/funnel-storage';
 import type { ScannerRow } from '@/lib/scanner';
 import { PublicScannerClient } from './organisms/PublicScannerClient';
@@ -88,5 +89,9 @@ describe('PublicScannerClient', () => {
       screen.getByRole('button', { name: /Autoclasificar primeras 50 de 110 filas/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/Mostrando las primeras 100 de 110 filas/i)).toBeInTheDocument();
+  });
+
+  it('marks /scanner page metadata as noindex/nofollow while unlisted from landing', () => {
+    expect(scannerPageMetadata.robots).toEqual({ index: false, follow: false });
   });
 });
