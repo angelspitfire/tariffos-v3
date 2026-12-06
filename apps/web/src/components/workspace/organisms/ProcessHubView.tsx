@@ -116,7 +116,7 @@ export function ProcessHubView({
 
   return (
     <div className="flex h-full flex-col bg-surface-app">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-panel px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-panel px-4 py-2">
         <div className="flex items-center gap-2">
           <Layers className="h-4 w-4 text-accent-ink" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-ink-primary">Centro de Procesos</h2>
@@ -147,7 +147,7 @@ export function ProcessHubView({
         </div>
       </div>
 
-      <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="flex-1 space-y-3 overflow-y-auto p-3">
         <ProcessKpiStrip counts={counts} activeStatus={statusFilter} onToggleStatus={toggleStatusFilter} />
         <ProcessHubToolbar
           scopeFilter={scopeFilter} onChangeScope={setScopeFilter} query={query} onChangeQuery={setQuery}

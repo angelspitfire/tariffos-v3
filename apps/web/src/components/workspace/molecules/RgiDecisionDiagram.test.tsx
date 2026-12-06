@@ -77,6 +77,9 @@ describe('RgiDecisionDiagram', () => {
 
     const diagramSvg = screen.getByRole('img', { name: /Diagrama de decisión RGI de 8504\.22\.00\.00/i });
     expect(diagramSvg.style.minWidth).toBe('');
+    expect(screen.queryByText(/Ruta óptima iluminada/i)).toBeNull();
+    expect(diagramSvg.parentElement?.className).toContain('bg-surface-muted/30');
+    expect(diagramSvg.parentElement?.className).not.toContain('radial-gradient');
     expect(screen.getByText('Partida 85.04')).toBeInTheDocument();
     expect(screen.getByText('RGI 1')).toBeInTheDocument();
     expect(screen.getByText('RGI 6')).toBeInTheDocument();

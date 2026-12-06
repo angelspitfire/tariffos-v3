@@ -156,8 +156,14 @@ describe('Batch triage friction & keyboard shortcuts', () => {
     await user.type(hsInput, "8481.80.10.00");
     await user.click(screen.getByRole("button", { name: /Confirmar ítem/i }));
 
-    await user.click(screen.getByRole("button", { name: /Exportar CSV/i }));
-    await user.click(screen.getByRole("button", { name: /Resumen PDF/i }));
+    expect(screen.queryByRole("button", { name: /Exportar CSV/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Resumen PDF/i })).toBeNull();
+
+    const exportBtn = screen.getByRole("button", { name: /^Exportar$/i });
+    await user.click(exportBtn);
+    await user.click(screen.getByRole("menuitem", { name: /Exportar CSV/i }));
+    await user.click(exportBtn);
+    await user.click(screen.getByRole("menuitem", { name: /Resumen PDF/i }));
 
     expect(blobs).toHaveLength(2);
     expect(blobs[0]?.type).toContain("text/csv");
@@ -188,7 +194,10 @@ describe('Batch triage friction & keyboard shortcuts', () => {
 
     render(<BatchManifestTriageView manifest={mixedManifest} onConfirmItem={onConfirmItem} />);
 
+    const startBtn = screen.getByRole("button", { name: /Iniciar Triage rápido/i });
     const bulkBtn = screen.getByRole("button", { name: /Aprobar alta confianza \(2\)/i });
+    expect(startBtn.className).toContain("bg-accent-brand");
+    expect(bulkBtn.className).not.toContain("bg-emerald-700");
     await user.click(bulkBtn);
 
     expect(onConfirmItem).toHaveBeenCalledTimes(2);
@@ -233,9 +242,16 @@ describe('Batch triage friction & keyboard shortcuts', () => {
     expect(screen.queryByText(/USD 0/)).toBeNull();
     expect(screen.getByText("FACT-2026NVB076")).toBeInTheDocument();
     expect(screen.getByText("Casa de Representación 2N, C. A.")).toBeInTheDocument();
+    expect(screen.getByText("USD 30,020.00")).toBeInTheDocument();
+    expect(screen.queryByText("China")).toBeNull();
+    expect(screen.queryByText("CIF Shanghai–La Guaira")).toBeNull();
+
+    const metaToggle = screen.getByRole("button", { name: /Datos del documento/i });
+    expect(metaToggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(metaToggle);
+    expect(metaToggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("China")).toBeInTheDocument();
     expect(screen.getByText("CIF Shanghai–La Guaira")).toBeInTheDocument();
-    expect(screen.getByText("USD 30,020.00")).toBeInTheDocument();
 
     await user.click(screen.getByText("SKU-1"));
     expect(onOpenItemDossier).toHaveBeenCalledWith(1);

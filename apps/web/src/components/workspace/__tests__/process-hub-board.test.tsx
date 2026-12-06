@@ -103,6 +103,7 @@ describe('ProcessHubView Board & SLA enhancements', () => {
     expect(window.localStorage.getItem('tariffos:process-hub-view-mode')).toBe('table');
 
     // Include archived -> Restore button visible
+    await user.click(screen.getByRole('button', { name: /^Filtros/i }));
     await user.click(screen.getByLabelText('Ver archivados'));
     await user.click(screen.getByRole('button', { name: /Restaurar proceso Tornillos acero M8/i }));
     expect(onRestoreProcess).toHaveBeenCalledWith('p-arch');

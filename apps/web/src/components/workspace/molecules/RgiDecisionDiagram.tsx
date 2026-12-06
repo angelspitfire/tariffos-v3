@@ -83,12 +83,7 @@ export function RgiDecisionDiagram({
           </h3>
           {collapsibleEmbedded && !showGraph ? (
             <span className="truncate font-mono text-[11px] font-medium text-ink-primary">{rgiChainLabel}</span>
-          ) : (
-            <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.85)]" aria-hidden="true" />
-              Ruta óptima iluminada
-            </span>
-          )}
+          ) : null}
         </div>
         <div className="no-print flex shrink-0 items-center gap-1.5">
           {collapsibleEmbedded ? (
@@ -115,7 +110,7 @@ export function RgiDecisionDiagram({
 
       {showGraph ? (
         <>
-          <div className="mt-3 overflow-x-auto rounded-xl border border-border-hairline bg-surface-muted/45 p-2 [background-image:radial-gradient(color-mix(in_srgb,var(--color-border-strong)_45%,transparent)_1px,transparent_1px)] [background-size:14px_14px]">
+          <div className="mt-3 overflow-x-auto rounded-xl border border-border-hairline bg-surface-muted/30 p-2">
             <svg
               role="img"
               aria-label={`Diagrama de decisión RGI de ${model.winningCode}`}

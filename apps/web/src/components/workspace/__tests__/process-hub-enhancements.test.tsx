@@ -92,8 +92,10 @@ describe('ProcessHubView enhancements', () => {
     expect(screen.getByRole('progressbar', { name: /Progreso de lote Factura repuestos #404/i })).toBeInTheDocument();
     expect(screen.getByText(/3 con duda/i)).toBeInTheDocument();
 
-    // Switch to Table view and sort by priority -> p-batch (needs_input) appears first
+    // Switch to Table view, open Filtros, and sort by priority -> p-batch (needs_input) appears first
     await user.click(screen.getByRole('button', { name: /Tabla/i }));
+    expect(screen.queryByLabelText('Ordenar procesos')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /^Filtros/i }));
     await user.selectOptions(screen.getByLabelText('Ordenar procesos'), 'priority');
     const headings = screen.getAllByRole('heading', { level: 3 });
     expect(headings.map((h) => h.textContent)).toEqual([

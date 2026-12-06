@@ -66,6 +66,12 @@ export function SealProposalBar({
     fn?.();
   };
 
+  const overflowItems = [
+    ...(status !== 'approved' && onExportPdf ? [{ label: 'Exportar PDF', fn: onExportPdf }] : []),
+    { label: 'Guardar SKU', fn: onSaveSku },
+    { label: 'Camino RGI', fn: onOpenRgi },
+  ];
+
   const overflow = (
     <div ref={menuRef} className="relative">
       <button type="button" aria-label="Más acciones" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((p) => !p)} className={`${QUIET} px-2.5`}>
@@ -73,10 +79,7 @@ export function SealProposalBar({
       </button>
       {menuOpen ? (
         <div role="menu" className="absolute bottom-full right-0 z-20 mb-1.5 min-w-44 rounded-card border border-border-subtle bg-surface-panel p-1 shadow-elev-2">
-          {[
-            { label: 'Guardar SKU', fn: onSaveSku },
-            { label: 'Camino RGI', fn: onOpenRgi },
-          ].map((item) => (
+          {overflowItems.map((item) => (
             <button key={item.label} type="button" role="menuitem" onClick={pick(item.fn)} className={`flex w-full cursor-pointer items-center rounded-field px-3 py-2 text-left text-xs text-ink-primary hover:bg-surface-hover ${FOCUS}`}>
               {item.label}
             </button>
@@ -94,7 +97,7 @@ export function SealProposalBar({
           {!canvasOpen && onChangeClientRef ? (
             <ClientRefInlineChip value={clientRef} onSave={onChangeClientRef} alwaysVisible emptyLabel="¿Para qué cliente?" ariaLabel="Cliente o referencia en la propuesta" />
           ) : null}
-          {onOpenDossier ? (
+          {!canvasOpen && onOpenDossier ? (
             <button type="button" onClick={onOpenDossier} className={QUIET}>
               <FileText className="h-3.5 w-3.5" aria-hidden="true" />
               Ver Dictamen
@@ -141,7 +144,7 @@ export function SealProposalBar({
             Enviar a revisión
           </button>
         )}
-        {onOpenDossier ? (
+        {!canvasOpen && onOpenDossier ? (
           <button type="button" onClick={onOpenDossier} className={SECONDARY}>
             <FileText className="h-3.5 w-3.5" aria-hidden="true" />
             Ver Dictamen
@@ -151,12 +154,6 @@ export function SealProposalBar({
           <Calculator className="h-3.5 w-3.5" aria-hidden="true" />
           Calcular CIF
         </button>
-        {onExportPdf ? (
-          <button type="button" onClick={onExportPdf} className={QUIET}>
-            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-            Exportar PDF
-          </button>
-        ) : null}
         {overflow}
       </div>
     </div>

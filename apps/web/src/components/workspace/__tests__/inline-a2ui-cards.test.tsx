@@ -92,7 +92,8 @@ describe('Inline A2UI cards', () => {
     await user.click(screen.getByRole('button', { name: /Sellar y exportar/i }));
     await user.click(screen.getByRole('button', { name: /Calcular CIF/i }));
     await user.click(screen.getByRole('button', { name: /Ver Dictamen/i }));
-    await user.click(screen.getByRole('button', { name: /Exportar PDF/i }));
+    await user.click(screen.getByRole('button', { name: 'Más acciones' }));
+    await user.click(screen.getByRole('menuitem', { name: /Exportar PDF/i }));
     await user.click(screen.getByRole('button', { name: 'Más acciones' }));
     await user.click(screen.getByRole('menuitem', { name: /Guardar SKU/i }));
     await user.click(screen.getByRole('button', { name: 'Más acciones' }));
