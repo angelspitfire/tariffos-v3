@@ -1,4 +1,4 @@
-# Plan de Endurecimiento del Harness, Suite Playwright y Matriz IA/Humano — TariffOS v3
+# Plan de Endurecimiento del Harness, Suite Playwright y Matriz IA/Humano — Haforis
 
 **Fecha:** 27 de noviembre de 2026  
 **Estado:** Listo para ejecutar  

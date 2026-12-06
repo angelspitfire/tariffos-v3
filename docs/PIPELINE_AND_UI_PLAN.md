@@ -1,4 +1,4 @@
-# TariffOS v3 — Plan Maestro Unificado (Clean-Slate + Pipeline Hexagonal + A2UI Baja Fricción + Eve/Inngest)
+# Haforis — Plan Maestro Unificado (Clean-Slate + Pipeline Hexagonal + A2UI Baja Fricción + Eve/Inngest)
 
 Este documento es la **única fuente de verdad de implementación** para `/Users/afernandez/projects/tariffos-v3`. Consolida:
 1. **Hard Reset sin ataduras:** se descarta todo código heredado de `filings-v2` (o cualquier código que estorbe), **conservando únicamente el micro-harness (`scripts/check.mjs`, `.oxlintrc.jsonc`) y los 23 skills de `.agents/skills/*` (y `.claude/*`)**, además de los esquemas/seeds útiles de `packages/database` y el esqueleto hexagonal de `packages/agent`.

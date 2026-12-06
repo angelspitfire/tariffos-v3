@@ -2,7 +2,7 @@
 
 > **Modo de Ejecución:** Plan **Implementation-Ready** diseñado para ejecutarse fase por fase con **Neon** (lógica compleja, parsers, transacciones Prisma/SQL, Inngest v4, APIs, organisms) y **Hydrogen** (contratos Zod, permisos RBAC, atoms/molecules simples, wiring de navegación y CLI). **Ninguna fase deja decisiones abiertas al implementador.**
 
-Este plan diseña e implementa un pipeline **multi-país en arquitectura, arrancando con Venezuela (`VE`) como primer país operativo y configuración por defecto** (Decreto N° 4.944 / GOE N° 6.804, Consolidado Arancel 2026, nomenclatura de 10 dígitos `4.2.2.2`, Ley Orgánica de Aduanas, notas de sección/capítulo/subpartida, exoneraciones y providencias SENIAT). Permite cargar **documentos legales** (PDF, Markdown, TXT) y **aranceles nacionales** (JSON / CSV) en TariffOS v3 cumpliendo estrictamente las reglas del monorepo.
+Este plan diseña e implementa un pipeline **multi-país en arquitectura, arrancando con Venezuela (`VE`) como primer país operativo y configuración por defecto** (Decreto N° 4.944 / GOE N° 6.804, Consolidado Arancel 2026, nomenclatura de 10 dígitos `4.2.2.2`, Ley Orgánica de Aduanas, notas de sección/capítulo/subpartida, exoneraciones y providencias SENIAT). Permite cargar **documentos legales** (PDF, Markdown, TXT) y **aranceles nacionales** (JSON / CSV) en Haforis cumpliendo estrictamente las reglas del monorepo.
 
 ---
 

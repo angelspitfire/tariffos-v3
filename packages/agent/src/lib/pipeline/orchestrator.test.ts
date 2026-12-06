@@ -139,6 +139,97 @@ describe('classifyInvoiceBatch', () => {
     });
   });
 
+  it('bypasses heavy Merceology LLM when Jev confirms sufficient_for_rgi and blocks Tier 1 Fast-Path for OGA domain', async () => {
+    const decisionProvider: DecisionProvider = {
+      name: 'typesafe-jev',
+      classifyChoice: vi.fn(),
+      classifyMultiChoice: vi.fn().mockResolvedValue({
+        compliance: { choice: 'allowed', confidence: 0.99 },
+        groundingNeed: { choice: 'skip', confidence: 0.95 },
+        rgiComplexity: { choice: 'standard_fast', confidence: 0.92 },
+        merceologySufficiency: { choice: 'sufficient_for_rgi', confidence: 0.94 },
+        saSectionHint: { choice: 'machinery_84_85', confidence: 0.96 },
+        likelyOgaDomain: { choice: 'telecom_conatel', confidence: 0.91 },
+      }),
+    };
+    const evaluateMerceologyGate = vi.fn();
+    const highScoreCandidate: TariffCandidateRecord = {
+      ...LAPTOP_TARIFF,
+      score: 0.95,
+    };
+    const ports = createBasePorts({
+      decisionProvider,
+      evaluateMerceologyGate,
+      searchTariffCandidates: vi.fn().mockResolvedValue([highScoreCandidate]),
+    });
+
+    const result = await classifyInvoiceBatch(
+      [{ lineId: 'L1', description: 'Router Wi-Fi 6E Cisco Meraki MR46', originCountry: 'CN', cifValue: 800 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(evaluateMerceologyGate).not.toHaveBeenCalled();
+    expect(result.lines[0]?.tierUsed).toBe('tier2_rgi');
+    expect(result.lines[0]?.flags.some((f) => f.title.includes('CONATEL'))).toBe(true);
+    expect(result.lines[0]?.decisionTelemetry).toMatchObject({
+      saSectionHint: 'machinery_84_85',
+      likelyOgaDomain: 'telecom_conatel',
+      merceologyBypassed: true,
+    });
+  });
+
+  it('reorders candidates using saSectionHint boost and skips query rewrite on missing_physical_specs', async () => {
+    const decisionProvider: DecisionProvider = {
+      name: 'typesafe-jev',
+      classifyChoice: vi.fn(),
+      classifyMultiChoice: vi.fn().mockResolvedValue({
+        compliance: { choice: 'allowed', confidence: 0.99 },
+        groundingNeed: { choice: 'missing_physical_specs', confidence: 0.9 },
+        rgiComplexity: { choice: 'standard_fast', confidence: 0.9 },
+        merceologySufficiency: { choice: 'missing_material', confidence: 0.88 },
+        saSectionHint: { choice: 'machinery_84_85', confidence: 0.95 },
+        likelyOgaDomain: { choice: 'none', confidence: 0.99 },
+      }),
+    };
+    const metalCandidate: TariffCandidateRecord = {
+      hsCode: '7318.15.00.00',
+      description: 'Steel fasteners',
+      adValoremRate: 15,
+      ivaRate: 16,
+      unit: 'kg',
+      permits: [],
+      score: 0.75,
+    };
+    const machineCandidate: TariffCandidateRecord = {
+      ...LAPTOP_TARIFF,
+      score: 0.72,
+    };
+    const rewriteQueryForTariff = vi.fn();
+    const ports = createBasePorts({
+      decisionProvider,
+      rewriteQueryForTariff,
+      searchTariffCandidates: vi.fn().mockResolvedValue([metalCandidate, machineCandidate]),
+    });
+
+    await classifyInvoiceBatch(
+      [{ lineId: 'L1', description: 'Equipo electrónico industrial', originCountry: 'CN', cifValue: 500 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    expect(rewriteQueryForTariff).not.toHaveBeenCalled();
+    expect(ports.runRgiReasoning).toHaveBeenCalledWith(
+      expect.objectContaining({
+        candidates: expect.arrayContaining([
+          expect.objectContaining({ hsCode: '8471.30.90.90' }),
+        ]),
+      }),
+    );
+    const rgiCall = vi.mocked(ports.runRgiReasoning!).mock.calls[0]?.[0];
+    expect(rgiCall?.candidates[0]?.hsCode).toBe('8471.30.90.90');
+  });
+
   it('deduplicates identical invoice lines and computes deterministic duties per line CIF', async () => {
     const ports = createBasePorts();
 
@@ -926,5 +1017,71 @@ describe('classifyInvoiceBatch', () => {
 
     expect(result.stats.uniqueItems).toBe(2);
     expect(runRgiReasoning).toHaveBeenCalledTimes(2);
+  });
+
+  it('clamps Tier 1 confidencePct to 100 after SA boost and runs NTM + fiscal enrichment on Tier 0 and Tier 1', async () => {
+    const decisionProvider: DecisionProvider = {
+      name: 'typesafe-jev',
+      classifyChoice: vi.fn(),
+      classifyMultiChoice: vi.fn().mockResolvedValue({
+        compliance: { choice: 'allowed', confidence: 0.99 },
+        groundingNeed: { choice: 'skip', confidence: 0.95 },
+        rgiComplexity: { choice: 'simple_direct', confidence: 0.95 },
+        merceologySufficiency: { choice: 'sufficient_for_rgi', confidence: 0.96 },
+        saSectionHint: { choice: 'machinery_84_85', confidence: 0.95 },
+        likelyOgaDomain: { choice: 'none', confidence: 0.99 },
+      }),
+    };
+    const highScoreCandidate: TariffCandidateRecord = {
+      ...LAPTOP_TARIFF,
+      score: 0.98,
+      permits: ['RL-5 (MPPS (Salud)): Permiso Sanitario'],
+      legalRegime: 'RL-5 solo uso humano',
+    };
+    const evaluateNtmPermits = vi.fn().mockResolvedValue([
+      {
+        code: 'RL-5',
+        applicability: 'conditional_exempt',
+        rationale: 'Uso industrial excluido.',
+        preShipmentAction: 'Declarar uso industrial.',
+      },
+    ]);
+    const ports = createBasePorts({
+      decisionProvider,
+      evaluateNtmPermits,
+      searchTariffCandidates: vi.fn().mockResolvedValue([highScoreCandidate]),
+      verifyHsCode: vi.fn().mockResolvedValue(highScoreCandidate),
+    });
+
+    const tier1Result = await classifyInvoiceBatch(
+      [{ lineId: 'L-T1', description: 'Servidor industrial 2U Xeon 64GB RAM', originCountry: 'BR', cifValue: 1000 }],
+      ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+
+    const line1 = tier1Result.lines[0];
+    expect(line1?.tierUsed).toBe('tier1_fast');
+    expect(line1?.confidencePct).toBe(100);
+    expect(line1?.fiscalProposals?.[0]?.kind).toBe('trade_agreement');
+    expect(line1?.ntmRequirements?.[0]?.applicability).toBe('conditional_exempt');
+    expect(line1?.flags.some((f) => /^OGA Permit:/i.test(f.title))).toBe(false);
+
+    const tier0Ports = createBasePorts({
+      decisionProvider,
+      findSkuPrecedent: vi.fn().mockResolvedValue({
+        hsCode: '8471.30.90.90',
+        officialDescription: LAPTOP_TARIFF.description,
+        confidencePct: 99,
+        approvedByBroker: true,
+      }),
+      verifyHsCode: vi.fn().mockResolvedValue(LAPTOP_TARIFF),
+    });
+    const tier0Result = await classifyInvoiceBatch(
+      [{ lineId: 'L-T0', sku: 'SRV-2U', description: 'Servidor industrial 2U', originCountry: 'BR', cifValue: 1000 }],
+      tier0Ports,
+      { tenantId: 't1', countryCode: 'VE' },
+    );
+    expect(tier0Result.lines[0]?.tierUsed).toBe('tier0_sku');
+    expect(tier0Result.lines[0]?.fiscalProposals?.[0]?.kind).toBe('trade_agreement');
   });
 });

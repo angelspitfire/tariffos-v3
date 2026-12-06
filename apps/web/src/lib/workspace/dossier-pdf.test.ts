@@ -109,7 +109,7 @@ describe('dossier-pdf', () => {
   });
 
   it('builds a clean PDF filename from the HS code', () => {
-    expect(buildDossierPdfFilename(sampleDossier)).toBe('Dictamen-TariffOS-8504-40-90-00.pdf');
+    expect(buildDossierPdfFilename(sampleDossier)).toBe('Dictamen-Haforis-8504-40-90-00.pdf');
   });
 
   it('creates an application/pdf Blob and triggers browser file download without window.print', () => {
@@ -135,7 +135,7 @@ describe('dossier-pdf', () => {
 
     const filename = downloadDossierPdf(sampleDossier, sampleProfile, sampleCalculator);
 
-    expect(filename).toBe('Dictamen-TariffOS-8504-40-90-00.pdf');
+    expect(filename).toBe('Dictamen-Haforis-8504-40-90-00.pdf');
     expect(createObjectURL).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:tariffos/test-pdf');

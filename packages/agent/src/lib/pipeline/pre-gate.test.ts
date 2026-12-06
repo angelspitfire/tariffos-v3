@@ -56,6 +56,9 @@ describe('runCompliancePreGate', () => {
         compliance: { choice: 'allowed', confidence: 0.98 },
         groundingNeed: { choice: 'brand_or_model_lookup', confidence: 0.91 },
         rgiComplexity: { choice: 'ambiguous_notes', confidence: 0.87 },
+        merceologySufficiency: { choice: 'sufficient_for_rgi', confidence: 0.93 },
+        saSectionHint: { choice: 'machinery_84_85', confidence: 0.95 },
+        likelyOgaDomain: { choice: 'telecom_conatel', confidence: 0.89 },
       }),
     };
 
@@ -64,6 +67,12 @@ describe('runCompliancePreGate', () => {
     expect(triage.blocked).toBe(false);
     expect(triage.groundingNeed).toBe('brand_or_model_lookup');
     expect(triage.rgiComplexity).toBe('ambiguous_notes');
+    expect(triage.merceologySufficiency).toBe('sufficient_for_rgi');
+    expect(triage.merceologyConfidence).toBe(0.93);
+    expect(triage.saSectionHint).toBe('machinery_84_85');
+    expect(triage.saSectionConfidence).toBe(0.95);
+    expect(triage.likelyOgaDomain).toBe('telecom_conatel');
+    expect(triage.ogaConfidence).toBe(0.89);
     expect(triage.providerName).toBe('typesafe-jev');
     expect(triage.latencyMs).toBeGreaterThanOrEqual(0);
   });

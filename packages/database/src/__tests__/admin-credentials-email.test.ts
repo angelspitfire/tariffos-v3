@@ -13,14 +13,14 @@ describe('admin-credentials-email', () => {
       recipientName: 'Ericka',
       temporaryPassword: 'TfOS!Temp#2026',
       role: 'super_admin',
-      appBaseUrl: 'https://tariffos.app',
+      appBaseUrl: 'https://haforis.com',
     });
 
     expect(msg.subject).toMatch(/Super Admin/i);
     expect(msg.text).toContain('erickampg25@gmail.com');
     expect(msg.text).toContain('TfOS!Temp#2026');
-    expect(msg.text).toContain('TariffOS Interno (Ilimitado)');
-    expect(msg.html).toContain('https://tariffos.app/login?next=%2Fadmin');
+    expect(msg.text).toContain('Haforis Interno (Ilimitado)');
+    expect(msg.html).toContain('https://haforis.com/login?next=%2Fadmin');
   });
 
   it('delivers email with temporary credentials via Resend when RESEND_API_KEY is configured', async () => {
@@ -39,8 +39,8 @@ describe('admin-credentials-email', () => {
       {
         env: {
           RESEND_API_KEY: 're_test_secret',
-          EMAIL_FROM: 'TariffOS <acceso@tariffos.app>',
-          NEXT_PUBLIC_SITE_URL: 'https://tariffos.app',
+          EMAIL_FROM: 'Haforis <acceso@haforis.com>',
+          NEXT_PUBLIC_SITE_URL: 'https://haforis.com',
         },
         fetchImpl: fetchMock as unknown as typeof fetch,
       },
@@ -79,24 +79,24 @@ describe('admin-credentials-email', () => {
     expect(
       getSuperAdminEmailProviderStatus({
         RESEND_API_KEY: 're_123',
-        EMAIL_FROM: 'TariffOS <acceso@tariffos.app>',
+        EMAIL_FROM: 'Haforis <acceso@haforis.com>',
       }),
     ).toEqual({
       configured: true,
       provider: 'resend',
-      fromAddress: 'TariffOS <acceso@tariffos.app>',
+      fromAddress: 'Haforis <acceso@haforis.com>',
     });
 
     expect(
       getSuperAdminEmailProviderStatus({
         CLOUDFLARE_ACCOUNT_ID: 'cf_acc',
         CLOUDFLARE_API_TOKEN: 'cf_tok',
-        EMAIL_FROM_ADDRESS: 'acceso@tariffos.app',
+        EMAIL_FROM_ADDRESS: 'acceso@haforis.com',
       }),
     ).toEqual({
       configured: true,
       provider: 'cloudflare',
-      fromAddress: 'acceso@tariffos.app',
+      fromAddress: 'acceso@haforis.com',
     });
 
     expect(getSuperAdminEmailProviderStatus({})).toEqual({

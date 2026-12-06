@@ -2,6 +2,7 @@ import { findDossierMessage } from './seal-state';
 import {
   appendProcessEventToThread,
   mergeSyncedMessagesIntoThread,
+  updateBatchItemFiscalProposalInThread,
   updateBatchItemInThread,
   updateDossierInThread,
 } from './thread-mutations';
@@ -24,7 +25,7 @@ export const upsertSortedSessionThread = (threads: WorkspaceThread[], next: Work
 
 type CanvasMutationAction = Extract<
   WorkspaceSessionAction,
-  { type: 'SYNC_CHAT_MESSAGES' | 'SEAL_DOSSIER' | 'REQUEST_DOSSIER_REVIEW' | 'ADOPT_CANDIDATE' | 'UPDATE_DOSSIER_SHEET' | 'CONFIRM_BATCH_ITEM' }
+  { type: 'SYNC_CHAT_MESSAGES' | 'SEAL_DOSSIER' | 'REQUEST_DOSSIER_REVIEW' | 'ADOPT_CANDIDATE' | 'UPDATE_DOSSIER_SHEET' | 'DECIDE_FISCAL_PROPOSAL' | 'CONFIRM_BATCH_ITEM' }
 >;
 
 export function applyWorkspaceCanvasAction(state: WorkspaceSessionState, action: CanvasMutationAction): WorkspaceSessionState {
@@ -63,6 +64,26 @@ export function applyWorkspaceCanvasAction(state: WorkspaceSessionState, action:
       const { thread, mutatedMessageId } = applyMessageCanvasMutationToThread(target, action.targetMessageId ?? null, { dossier: { merceologicalSheet: action.sheet } });
       if (!mutatedMessageId) return state;
       return { ...state, threads: upsertSortedSessionThread(state.threads, thread), overlay: recordDossierSheetEditInOverlay(state.overlay, target.id, mutatedMessageId, action.sheet) };
+    }
+    case 'DECIDE_FISCAL_PROPOSAL': {
+      if (!target) return state;
+      const updated =
+        action.lineNumber !== undefined
+          ? updateBatchItemFiscalProposalInThread(
+              target,
+              action.lineNumber,
+              action.proposalId,
+              action.decision,
+              action.targetMessageId ?? null,
+            )
+          : updateDossierInThread(target, action.targetMessageId ?? null, (d) => ({
+              ...d,
+              fiscalProposals: (d.fiscalProposals ?? []).map((p) =>
+                p.id === action.proposalId ? { ...p, status: action.decision } : p,
+              ),
+            }));
+      if (updated === target) return state;
+      return { ...state, threads: upsertSortedSessionThread(state.threads, updated) };
     }
     case 'CONFIRM_BATCH_ITEM': {
       if (!target) return state;

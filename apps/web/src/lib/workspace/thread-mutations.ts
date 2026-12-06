@@ -122,6 +122,46 @@ export function updateBatchItemInThread(
   return thread;
 }
 
+export function updateBatchItemFiscalProposalInThread(
+  thread: WorkspaceThread,
+  lineNumber: number,
+  proposalId: string,
+  decision: 'approved' | 'rejected',
+  targetMessageId?: string | null,
+): WorkspaceThread {
+  const messages = [...thread.messages];
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const msg = messages[i];
+    if (targetMessageId && msg.id !== targetMessageId) continue;
+    if (!msg.envelope?.canvasComponents.some((c) => c.type === 'batch_manifest')) continue;
+    messages[i] = {
+      ...msg,
+      envelope: {
+        ...msg.envelope,
+        canvasComponents: msg.envelope.canvasComponents.map((comp) =>
+          comp.type !== 'batch_manifest'
+            ? comp
+            : {
+                ...comp,
+                items: comp.items.map((item) =>
+                  item.lineNumber === lineNumber
+                    ? {
+                        ...item,
+                        fiscalProposals: (item.fiscalProposals ?? []).map((p) =>
+                          p.id === proposalId ? { ...p, status: decision } : p,
+                        ),
+                      }
+                    : item,
+                ),
+              },
+        ),
+      },
+    };
+    return withDerivedProcessFields({ ...thread, messages, updatedAt: new Date().toISOString() });
+  }
+  return thread;
+}
+
 export function buildSkuPrecedentFromMessage(message: WorkspaceMessage, profile: UserProfileSettings): SkuPrecedent | null {
   const verdict = message.envelope?.inlineComponents.find((c) => c.type === 'verdict');
   const dossier = message.envelope?.canvasComponents.find((c) => c.type === 'dossier');

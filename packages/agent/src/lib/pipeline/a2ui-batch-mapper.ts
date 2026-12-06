@@ -79,6 +79,14 @@ function mapLineToBatchItem(
   const gateOptions = isPendingMerceology ? buildPendingMerceologyQuestions(line) : gate.clarifyingQuestions;
   const clarifyingQuestions = needsReview ? buildItemQuestions(line, gateOptions, isMerceologicallyUncertain) : [];
   const permits = line.flags.map((f) => f.title.match(/OGA Permit:\s*(.+)/i)?.[1]?.trim()).filter((v): v is string => Boolean(v));
+  const activeNtm = (line.ntmRequirements ?? []).filter((p) => p.applicability !== 'conditional_exempt');
+  const legalRegime = line.ntmRequirements?.length
+    ? activeNtm.length > 0
+      ? activeNtm.map((p) => `${p.code} (${p.organism})`).join(' / ')
+      : 'Libre'
+    : permits.length > 0
+      ? permits.join(' / ')
+      : 'Libre';
 
   return {
     lineNumber: index + 1,
@@ -90,7 +98,7 @@ function mapLineToBatchItem(
     hsCode: formatHsCode(line.hsCode),
     adValoremPercent: line.duties.adValoremRate,
     vatPercent: line.duties.ivaRate,
-    legalRegime: permits.length > 0 ? permits.join(' / ') : 'Libre',
+    legalRegime,
     status: needsReview ? 'needs_review' : 'classified',
     workflowItemState: needsReview ? 'proposed_review' : 'classified',
     ...(isPendingMerceology ? { merceologyStatus: 'PENDING_MERCEOLOGY' as const } : {}),
@@ -100,6 +108,8 @@ function mapLineToBatchItem(
     merceologicalSheet: sheet,
     candidates: buildBatchCandidates(line),
     ...(clarifyingQuestions.length > 0 ? { clarifyingQuestions } : {}),
+    ...(line.ntmRequirements?.length ? { ntmRequirements: line.ntmRequirements } : {}),
+    ...(line.fiscalProposals?.length ? { fiscalProposals: line.fiscalProposals } : {}),
     rgiPath: line.rgiSteps.map((s) => ({
       rule: s.rule,
       note: s.note,

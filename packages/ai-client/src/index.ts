@@ -1,4 +1,4 @@
-// @tariffos/ai-client — the canonical LLM port for the TariffOS workspace.
+// @tariffos/ai-client — the canonical LLM port for the Haforis workspace.
 //
 // One port, one factory, one production adapter:
 //

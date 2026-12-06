@@ -19,11 +19,34 @@ function runStep(label, cmd, args) {
   return res.status === 0;
 }
 
+function resolveDiffBase() {
+  const baseFlagIdx = process.argv.indexOf('--base');
+  if (baseFlagIdx !== -1 && process.argv[baseFlagIdx + 1]) {
+    return process.argv[baseFlagIdx + 1];
+  }
+  const basePrefixArg = process.argv.find((a) => a.startsWith('--base='));
+  if (basePrefixArg) {
+    return basePrefixArg.slice('--base='.length);
+  }
+  if (process.env.GITHUB_BASE_REF) {
+    return `origin/${process.env.GITHUB_BASE_REF}...HEAD`;
+  }
+  return 'HEAD';
+}
+
 function getAllChangedFiles() {
+  const diffBase = resolveDiffBase();
   try {
-    const tracked = execFileSync('git', ['diff', '--name-only', '--diff-filter=ACMR', 'HEAD'], {
-      encoding: 'utf8',
-    });
+    let tracked = '';
+    try {
+      tracked = execFileSync('git', ['diff', '--name-only', '--diff-filter=ACMR', diffBase], {
+        encoding: 'utf8',
+      });
+    } catch {
+      tracked = execFileSync('git', ['diff', '--name-only', '--diff-filter=ACMR', 'HEAD'], {
+        encoding: 'utf8',
+      });
+    }
     const untracked = execFileSync('git', ['ls-files', '--others', '--exclude-standard'], {
       encoding: 'utf8',
     });
@@ -90,19 +113,22 @@ if (
   failed = true;
 }
 
-// 2. Oxlint (--type-aware --type-check) on clean workspaces + changed files in packages/database
+// 2. Oxlint (--type-aware --type-check) across all workspaces, scripts, and E2E specs
 const OXLINT_CLEAN_DIRS = [
   'apps/web/src',
+  'apps/web/e2e',
   'packages/agent/src',
+  'packages/database/src',
   'packages/runtime/src',
   'packages/ai-client/src',
   'packages/shared-types/src',
   'packages/env/src',
   'packages/logger/src',
   'agent',
+  'scripts',
 ];
 if (
-  !runStep('2/5 Oxlint (--type-aware --type-check on clean workspaces)', 'pnpm', [
+  !runStep('2/5 Oxlint (--type-aware --type-check)', 'pnpm', [
     'exec',
     'oxlint',
     '--type-aware',
@@ -112,12 +138,6 @@ if (
   ])
 ) {
   failed = true;
-}
-const dbChangedFiles = changedFiles.filter((f) => f.startsWith('packages/database/'));
-if (dbChangedFiles.length > 0) {
-  if (!runStep('2b/5 Oxlint (changed files in packages/database)', 'pnpm', ['exec', 'oxlint', ...dbChangedFiles])) {
-    failed = true;
-  }
 }
 
 const changedWebFiles = changedFiles
@@ -169,9 +189,10 @@ if (sizeClean) {
   console.log('   OK: all changed modules within size target');
 }
 
-// 3b. DB static guardrails (runs ONLY when Prisma schema, SQL migrations, or supabase/ files changed)
-if (changedDbFiles.length > 0) {
-  if (!runStep('3b/5 DB static guardrails (RLS, policies, indexes)', 'node', ['scripts/check-db-static.mjs', ...changedDbFiles])) {
+// 3b. DB static guardrails (runs when DB files changed, or always with --schema in CI)
+if (changedDbFiles.length > 0 || process.env.CI) {
+  const dbArgs = ['scripts/check-db-static.mjs', ...(process.env.CI ? ['--schema'] : []), ...changedDbFiles];
+  if (!runStep('3b/5 DB static guardrails (RLS, policies, indexes)', 'node', dbArgs)) {
     failed = true;
   }
 }
@@ -236,30 +257,53 @@ if (adminBoundaryIssues.length > 0) {
   console.log('   OK: admin API routes use AdminStore and stay decoupled from funnel billing');
 }
 
-// 4. Unit tests (related tests in --quick mode, skipped in --static-only mode, full suite otherwise)
+// 4. Unit tests (related tests per changed workspace in --quick mode, skipped in --static-only mode, full suite otherwise)
+const changedHarnessFiles = allChangedFiles.filter((f) => f.startsWith('scripts/'));
 if (STATIC_ONLY) {
-  console.log('\n==> 4/5 Vitest [skipped via --static-only]');
+  console.log('\n==> 4/5 Vitest & Harness Tests [skipped via --static-only]');
 } else if (QUICK) {
-  if (changedWebFiles.length > 0) {
-    if (
-      !runStep('4/5 Vitest (related to changed apps/web files)', 'pnpm', [
-        '--filter',
-        'web',
-        'exec',
-        'vitest',
-        'related',
-        '--run',
-        '--passWithNoTests',
-        ...changedWebFiles,
-      ])
-    ) {
-      failed = true;
+  const filesByWorkspace = new Map();
+  for (const file of changedFiles) {
+    const match = /^(apps\/[^/]+|packages\/[^/]+)\/(.+)$/.exec(file);
+    if (!match) continue;
+    const [, wsDir, relFile] = match;
+    if (!existsSync(`${wsDir}/package.json`)) continue;
+    const list = filesByWorkspace.get(wsDir) ?? [];
+    list.push(relFile);
+    filesByWorkspace.set(wsDir, list);
+  }
+  if (filesByWorkspace.size > 0) {
+    for (const [wsDir, relFiles] of filesByWorkspace) {
+      if (
+        !runStep(`4/5 Vitest (related in ${wsDir})`, 'pnpm', [
+          '--dir',
+          wsDir,
+          'exec',
+          'vitest',
+          'related',
+          '--run',
+          '--passWithNoTests',
+          ...relFiles,
+        ])
+      ) {
+        failed = true;
+      }
     }
   } else {
-    console.log('\n==> 4/5 Vitest [skipped in --quick mode: no changed apps/web/src files]');
+    console.log('\n==> 4/5 Vitest [skipped in --quick mode: no changed workspace source files]');
   }
-} else if (!runStep('4/5 Vitest', 'pnpm', ['-r', '--if-present', 'test'])) {
-  failed = true;
+  if (changedHarnessFiles.length > 0) {
+    if (!runStep('4b/5 Harness unit tests', 'pnpm', ['test:harness'])) {
+      failed = true;
+    }
+  }
+} else {
+  if (!runStep('4/5 Vitest', 'pnpm', ['-r', '--if-present', 'test'])) {
+    failed = true;
+  }
+  if (!runStep('4b/5 Harness unit tests', 'pnpm', ['test:harness'])) {
+    failed = true;
+  }
 }
 
 // 5. Workspace packages build + output verification (skipped in --quick / --static-only mode)

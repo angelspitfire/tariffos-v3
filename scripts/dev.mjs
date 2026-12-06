@@ -97,7 +97,7 @@ function startService(name, colorCode, command, args, env) {
 }
 
 console.log(
-  `Starting TariffOS local dev (Eve on ${eveEndpoint.origin} + Next.js on http://localhost:3003)...`,
+  `Starting Haforis local dev (Eve on ${eveEndpoint.origin} + Next.js on http://localhost:3003)...`,
 );
 
 startService(

@@ -1,4 +1,4 @@
-# TariffOS v3 — Agent Rules
+# Haforis (antes TariffOS v3) — Agent Rules
 
 ## Stack & Context
 - **Monorepo:** `apps/web` (Next.js 16 + React 19 + Tailwind v4) + `packages/*` (`agent`, `database`, `ai-client`, `shared-types`, `env`, `logger`).

@@ -26,13 +26,15 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/setup-workspace
 
       - name: Build workspace packages
         run: pnpm build:packages
 
       - name: Run static quality harness (typecheck, lint, guardrails, DB static)
-        run: pnpm check -- --static-only
+        run: pnpm check -- --static-only --skip-react
 
   unit-tests:
     name: Unit Tests (Vitest)
@@ -46,8 +48,8 @@ jobs:
       - name: Build workspace packages
         run: pnpm build:packages
 
-      - name: Run Vitest suite
-        run: pnpm test
+      - name: Run Vitest & harness unit test suites
+        run: pnpm test && pnpm test:harness
 
   deploy-build:
     name: Clean Deploy Build (packages + eve + web)

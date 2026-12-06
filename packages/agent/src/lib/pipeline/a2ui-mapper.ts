@@ -63,6 +63,7 @@ export function mapPayloadToA2UIEnvelope(
   const isBlocked = payload.tierUsed === 'pre_gate_blocked';
   const formattedHsCode = formatHsCode(payload.hsCode);
   const permits = extractPermitsFromFlags(payload);
+  const activePermits = permits.filter((p) => p.applicability !== 'conditional_exempt');
   const legalNotice = buildLegalNoticeComponent(payload, permits, options);
 
   const inlineComponents: A2UIInlineComponent[] = [];
@@ -79,11 +80,11 @@ export function mapPayloadToA2UIEnvelope(
         payload.duties.customsFeeRate ??
         DEFAULT_CUSTOMS_FEE_PERCENT,
       statisticalUnit: payload.duties.unit,
-      legalRegimeCode: options.legalRegimeCode ?? (permits.length > 0 ? permits.map((p) => p.code).join(', ') : 'General'),
+      legalRegimeCode: options.legalRegimeCode ?? (activePermits.length > 0 ? activePermits.map((p) => p.code).join(', ') : 'General'),
       legalRegimeSummary:
         options.legalRegimeSummary ??
-        (permits.length > 0
-          ? permits.map((p) => `${p.code} (${p.organism}): ${p.name}`).join(' · ')
+        (activePermits.length > 0
+          ? activePermits.map((p) => `${p.code} (${p.organism}): ${p.name}`).join(' · ')
           : 'Libre importación (NMF)'),
       confidenceLabel: `${payload.confidenceLevel} (${payload.confidencePct}%)`,
       rgiApplied: Array.from(new Set(payload.rgiSteps.map((s) => s.rule.trim()).filter(Boolean))),

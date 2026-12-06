@@ -21,7 +21,7 @@ export function createPrismaTenantLifecycleHandlers(): Pick<
           where: { email: ownerEmail }, select: { isActive: true },
         });
         if (!targetAdmin?.isActive) {
-          return { ok: false, status: 403, error: 'El plan TariffOS Interno es exclusivo para cuentas internas de TariffOS.' };
+          return { ok: false, status: 403, error: 'El plan Haforis Interno es exclusivo para cuentas internas de Haforis.' };
         }
       }
 
