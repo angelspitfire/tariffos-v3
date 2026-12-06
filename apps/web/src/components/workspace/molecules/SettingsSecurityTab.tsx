@@ -85,7 +85,7 @@ export function SettingsSecurityTab({ mustChangePassword, cloudMode }: SettingsS
               onChange={(e) => setNewPassword(e.target.value)}
               autoComplete="new-password"
               placeholder="Mínimo 8 caracteres"
-              className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+              className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
             />
           </label>
           <label className="space-y-1">
@@ -96,7 +96,7 @@ export function SettingsSecurityTab({ mustChangePassword, cloudMode }: SettingsS
               onChange={(e) => setConfirmPassword(e.target.value)}
               autoComplete="new-password"
               placeholder="Repite la nueva contraseña"
-              className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+              className="w-full rounded-field border border-border-subtle bg-surface-input px-3 py-2 text-base sm:text-xs text-ink-primary focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
             />
           </label>
         </div>

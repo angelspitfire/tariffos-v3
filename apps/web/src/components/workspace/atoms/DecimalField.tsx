@@ -141,7 +141,7 @@ export function DecimalField({
         placeholder={placeholder}
         value={draft}
         onChange={(e) => handleChange(e.target.value)}
-        className={`rounded-lg border border-border-subtle bg-surface-input px-3 py-2 font-mono text-sm text-ink-primary tabular-nums focus:border-accent-brand focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${className}`}
+        className={`rounded-lg border border-border-subtle bg-surface-input px-3 py-2 font-mono text-base sm:text-sm text-ink-primary tabular-nums focus:border-accent-brand focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none ${className}`}
       />
     </label>
   );

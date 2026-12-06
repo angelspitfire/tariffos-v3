@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useReducedMotion } from 'framer-motion';
 
 export interface HeroSpotlightFrameProps {
@@ -10,29 +10,54 @@ export interface HeroSpotlightFrameProps {
 
 export function HeroSpotlightFrame({ children, className }: HeroSpotlightFrameProps) {
   const prefersReducedMotion = useReducedMotion();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const latestPointRef = useRef<{ x: number; y: number } | null>(null);
   const [pointer, setPointer] = useState({ x: 50, y: 20, rx: 0, ry: 0, active: false });
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
 
   const handleMouseMove = (event: MouseEvent<HTMLDivElement>) => {
     if (prefersReducedMotion) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
-    const nx = (event.clientX - rect.left) / rect.width;
-    const ny = (event.clientY - rect.top) / rect.height;
-    setPointer({
-      x: Math.round(nx * 100),
-      y: Math.round(ny * 100),
-      rx: Number(((0.5 - ny) * 2.2).toFixed(2)),
-      ry: Number(((nx - 0.5) * 2.4).toFixed(2)),
-      active: true,
+    latestPointRef.current = { x: event.clientX, y: event.clientY };
+    if (rafRef.current !== null) return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      const point = latestPointRef.current;
+      const el = containerRef.current;
+      if (!point || !el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const nx = (point.x - rect.left) / rect.width;
+      const ny = (point.y - rect.top) / rect.height;
+      setPointer({
+        x: Math.round(nx * 100),
+        y: Math.round(ny * 100),
+        rx: Number(((0.5 - ny) * 2.2).toFixed(2)),
+        ry: Number(((nx - 0.5) * 2.4).toFixed(2)),
+        active: true,
+      });
     });
   };
 
   const handleMouseLeave = () => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    latestPointRef.current = null;
     setPointer((prev) => ({ ...prev, rx: 0, ry: 0, active: false }));
   };
 
   return (
     <div
+      ref={containerRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       style={

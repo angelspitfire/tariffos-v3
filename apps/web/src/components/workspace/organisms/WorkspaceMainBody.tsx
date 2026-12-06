@@ -5,6 +5,7 @@ import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import type { WorkspaceMessage } from '@/lib/workspace/types';
 import { useCanvasActions } from '../context/CanvasActionsContext';
 import { useWorkspaceSession } from '../context/WorkspaceSessionContext';
+import { useIsDesktopLg } from '../hooks/use-is-desktop-lg';
 import { BatchProgressBanner } from '../molecules/BatchProgressBanner';
 import { WorkspaceMobilePaneTabs } from '../molecules/WorkspaceMobilePaneTabs';
 import { ProcessHubView } from './ProcessHubView';
@@ -15,9 +16,12 @@ import { WorkspaceHeader48 } from './WorkspaceHeader48';
 const EMPTY_MESSAGES: WorkspaceMessage[] = [];
 
 function resolveChatColumnClass(showCanvas: boolean, canvasFullscreen: boolean, mobilePane: 'chat' | 'canvas'): string {
-  const splitWidth = showCanvas && !canvasFullscreen ? 'lg:w-[var(--chat-w)] lg:flex-none' : '';
-  const visibility = canvasFullscreen ? 'hidden' : mobilePane === 'chat' || !showCanvas ? 'flex' : 'hidden lg:flex';
-  return `min-h-0 min-w-0 flex-1 flex-col ${splitWidth} ${visibility}`;
+  if (canvasFullscreen) return 'hidden';
+  if (showCanvas && mobilePane === 'canvas') {
+    return 'flex min-w-0 shrink-0 flex-col lg:min-h-0 lg:w-[var(--chat-w)] lg:flex-none';
+  }
+  const splitWidth = showCanvas ? 'lg:w-[var(--chat-w)] lg:flex-none' : '';
+  return `flex min-h-0 min-w-0 flex-1 flex-col ${splitWidth}`;
 }
 
 function WorkspaceAnalyticsMain() {
@@ -43,6 +47,17 @@ function WorkspaceAnalyticsMain() {
 function WorkspaceSplitChatColumn() {
   const s = useWorkspaceSession();
   const c = useCanvasActions();
+  const isDesktopLg = useIsDesktopLg();
+  const headerCanvasVisible = isDesktopLg ? c.showCanvas : c.showCanvas && c.mobilePane === 'canvas';
+  const handleToggleCanvas = isDesktopLg
+    ? c.onToggleFromHeader
+    : () => {
+        if (c.showCanvas && c.mobilePane === 'canvas') {
+          c.onCloseCanvas();
+        } else {
+          c.onSelectMobilePane('canvas');
+        }
+      };
   const chatStyle = c.showCanvas && !c.canvasFullscreen ? ({ '--chat-w': `${c.chatWidthPct}%` } as CSSProperties) : undefined;
   const banner = useMemo(
     () =>
@@ -73,30 +88,32 @@ function WorkspaceSplitChatColumn() {
     <div style={chatStyle} className={resolveChatColumnClass(c.showCanvas, c.canvasFullscreen, c.mobilePane)}>
       <WorkspaceHeader48
         canvasAvailable={c.hasCanvas}
-        canvasVisible={c.showCanvas} canvasReadyCount={c.readyAlertCount}
+        canvasVisible={headerCanvasVisible} canvasReadyCount={c.readyAlertCount}
         canvasGenerating={c.isGeneratingInCanvas}
         clientRef={s.visibleActiveThread?.clientRef ?? null}
         onChangeClientRef={s.visibleActiveThread && !s.showDemoFallback ? (val) => s.onUpdateThreadClientRef(s.visibleActiveThread!.id, val) : undefined}
         presencePeers={s.presencePeers}
-        onToggleCanvas={c.onToggleFromHeader}
+        onToggleCanvas={handleToggleCanvas}
       />
-      {s.slots.map((slot) => {
-        const isActive = slot.slotKey === s.activeSlotKey;
-        const thread = slot.threadId ? s.threadsById.get(slot.threadId) : undefined;
-        const persistedMessages = isActive && s.showDemoFallback ? s.demoThread.messages : (thread?.messages ?? EMPTY_MESSAGES);
-        const eveSessionId = isActive && s.showDemoFallback ? null : (thread?.eveSessionId ?? slot.eveSessionId ?? null);
-        return (
-          <ThreadSlotItem
-            key={slot.slotKey}
-            slotKey={slot.slotKey}
-            isActive={isActive}
-            eveSessionId={eveSessionId}
-            persistedMessages={persistedMessages}
-            banner={banner}
-            emptyQueue={emptyQueue}
-          />
-        );
-      })}
+      <div className={c.showCanvas && c.mobilePane === 'canvas' ? 'hidden min-h-0 min-w-0 flex-1 flex-col lg:flex' : 'flex min-h-0 min-w-0 flex-1 flex-col'}>
+        {s.slots.map((slot) => {
+          const isActive = slot.slotKey === s.activeSlotKey;
+          const thread = slot.threadId ? s.threadsById.get(slot.threadId) : undefined;
+          const persistedMessages = isActive && s.showDemoFallback ? s.demoThread.messages : (thread?.messages ?? EMPTY_MESSAGES);
+          const eveSessionId = isActive && s.showDemoFallback ? null : (thread?.eveSessionId ?? slot.eveSessionId ?? null);
+          return (
+            <ThreadSlotItem
+              key={slot.slotKey}
+              slotKey={slot.slotKey}
+              isActive={isActive}
+              eveSessionId={eveSessionId}
+              persistedMessages={persistedMessages}
+              banner={banner}
+              emptyQueue={emptyQueue}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -145,7 +162,7 @@ export const WorkspaceMainBody = memo(function WorkspaceMainBody() {
 
   return (
     <main id="workspace-main" className="flex min-w-0 flex-1 flex-col overflow-hidden">
-      <div data-workspace-split-row="true" className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      <div data-workspace-split-row="true" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:flex-row">
         <WorkspaceSplitChatColumn />
         <AnimatePresence initial={false}>
           {c.showCanvas ? <WorkspaceSplitCanvasColumn /> : null}

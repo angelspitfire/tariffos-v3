@@ -103,7 +103,7 @@ export function ThreadHistoryList({
           }}
           placeholder="Buscar SKU, HS o cliente…"
           aria-label="Buscar en historial"
-          className="h-8 w-full rounded-full border border-border-subtle bg-surface-input pr-8 pl-8 text-[11px] text-ink-primary placeholder:text-ink-subtle transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+          className="h-8 w-full rounded-full border border-border-subtle bg-surface-input pr-8 pl-8 text-base sm:text-[11px] text-ink-primary placeholder:text-ink-subtle transition-colors focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
         />
         {query ? (
           <button

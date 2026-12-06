@@ -29,6 +29,8 @@ export interface RgiDecisionDiagramProps {
 const MAX_COMPACT_STEPS = 4;
 const MAX_COMPACT_BRANCHES = 2;
 const MAX_DETAILED_BRANCHES = 4;
+const DETAILED_MIN_SVG_WIDTH_PX = 620;
+const COMPACT_MIN_SVG_WIDTH_PX = 520;
 
 export function RgiDecisionDiagram({
   hsCode,
@@ -62,6 +64,9 @@ export function RgiDecisionDiagram({
     rejectedAlternatives,
   });
   const layout = buildRgiSvgLayout(model, isDetailed ? MAX_DETAILED_BRANCHES : MAX_COMPACT_BRANCHES);
+  const minSvgWidthPx = isDetailed
+    ? DETAILED_MIN_SVG_WIDTH_PX
+    : Math.max(layout.width, COMPACT_MIN_SVG_WIDTH_PX);
   const glowId = `rgi-glow-${uid}`;
   const winArrowId = `rgi-arrow-win-${uid}`;
   const divArrowId = `rgi-arrow-div-${uid}`;
@@ -110,12 +115,12 @@ export function RgiDecisionDiagram({
 
       {showGraph ? (
         <>
-          <div className="mt-3 overflow-x-auto rounded-xl border border-border-hairline bg-surface-muted/30 p-2">
+          <div className="mt-3 overflow-x-auto overscroll-x-contain rounded-xl border border-border-hairline bg-surface-muted/30 p-2">
             <svg
               role="img"
               aria-label={`Diagrama de decisión RGI de ${model.winningCode}`}
               viewBox={`0 0 ${layout.width} ${layout.height}`}
-              style={isDetailed ? { minWidth: `${Math.min(layout.width, 620)}px` } : undefined}
+              style={{ minWidth: `${minSvgWidthPx}px` }}
               className="block h-auto w-full select-none"
             >
               <defs>

@@ -181,7 +181,7 @@ export function CanvasTabBar({
           </button>
         ) : null}
         {onToggleFullscreen ? (
-          <button type="button" onClick={onToggleFullscreen} aria-label={isFullscreen ? 'Restaurar tamaño del Canvas' : 'Expandir Canvas'} className={ICON_BTN}>
+          <button type="button" onClick={onToggleFullscreen} aria-label={isFullscreen ? 'Restaurar tamaño del Canvas' : 'Expandir Canvas'} className={cn(ICON_BTN, !isFullscreen && 'hidden lg:inline-flex')}>
             {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" /> : <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />}
           </button>
         ) : null}

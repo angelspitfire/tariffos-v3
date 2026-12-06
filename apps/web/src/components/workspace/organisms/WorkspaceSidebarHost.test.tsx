@@ -49,7 +49,11 @@ describe('WorkspaceSidebarHost mobile drawer', () => {
     } as unknown as WorkspaceSessionContextValue);
 
     render(<WorkspaceSidebarHost />);
-    fireEvent.click(screen.getAllByRole('button', { name: /Cuenta y ajustes/i })[1]!);
+    const drawerDialog = screen.getByRole('dialog', { name: /Tareas de despacho/i });
+    expect(drawerDialog).toHaveAttribute('aria-modal', 'true');
+    expect(drawerDialog.className).toContain('overscroll-contain');
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Cuenta y ajustes/i }).at(-1)!);
 
     act(() => fireEvent.keyDown(window, { key: 'Escape' }));
 

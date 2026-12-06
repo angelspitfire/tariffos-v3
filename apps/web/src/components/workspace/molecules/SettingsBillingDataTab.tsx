@@ -41,7 +41,7 @@ export function SettingsBillingTab({ plan, onClose }: SettingsBillingTabProps) {
           <Link
             href="/activate-plan"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-full bg-surface-inverted px-4 py-2 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface-inverted px-4 py-2 text-xs font-semibold text-ink-on-inverted transition-colors hover:bg-surface-inverted-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden"
           >
             <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
             {plan.isTrial ? 'Activar plan comercial' : 'Gestionar plan y pagos'}
@@ -136,7 +136,7 @@ export function SettingsLocalDataTab({
           <button
             type="button"
             onClick={onExportBackup}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-panel px-4 py-2 text-xs font-semibold text-ink-primary transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border-subtle bg-surface-panel px-4 py-2 text-xs font-semibold text-ink-primary transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden"
           >
             <Download className="h-3.5 w-3.5 text-accent-ink" aria-hidden="true" />
             Exportar respaldo JSON
@@ -146,7 +146,7 @@ export function SettingsLocalDataTab({
           <button
             type="button"
             onClick={() => setConfirmClear(true)}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-4 py-2 text-xs font-semibold whitespace-nowrap text-rose-700 transition-colors hover:bg-rose-500/20 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none dark:text-rose-300"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-4 py-2 text-xs font-semibold whitespace-nowrap text-rose-700 transition-colors hover:bg-rose-500/20 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden dark:text-rose-300"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Limpiar caché local del navegador
@@ -163,14 +163,14 @@ export function SettingsLocalDataTab({
                 setConfirmClear(false);
                 onClearLocalData();
               }}
-              className="cursor-pointer rounded-full bg-rose-600 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-rose-700 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+              className="cursor-pointer rounded-full bg-rose-600 px-3 py-1 text-xs font-semibold text-white transition-colors hover:bg-rose-700 focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden"
             >
               Confirmar borrado local
             </button>
             <button
               type="button"
               onClick={() => setConfirmClear(false)}
-              className="cursor-pointer rounded-full border border-border-subtle bg-surface-panel px-3 py-1 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-none"
+              className="cursor-pointer rounded-full border border-border-subtle bg-surface-panel px-3 py-1 text-xs font-medium text-ink-secondary transition-colors hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-accent-brand focus-visible:outline-hidden"
             >
               Cancelar
             </button>

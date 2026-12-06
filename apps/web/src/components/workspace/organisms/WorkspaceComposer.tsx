@@ -169,7 +169,7 @@ export function WorkspaceComposer({
           onKeyDown={handleInputKeyDown}
           onPaste={(e) => { if (e.clipboardData?.files?.length) { e.preventDefault(); onAddFiles(e.clipboardData.files); } }}
           placeholder={dictating ? 'Escuchando… dicta la descripción de la mercancía (material, uso, capacidad, marca)…' : 'Pregunta sobre una mercancía, dicta por voz o arrastra Facturas, B/L y Fichas aquí…'}
-          className="max-h-40 w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-sm text-ink-primary placeholder:text-ink-subtle focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-brand/30 focus-visible:outline-none"
+          className="max-h-40 w-full resize-none bg-transparent px-4 pt-3 pb-1.5 text-base sm:text-sm text-ink-primary placeholder:text-ink-subtle focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-brand/30 focus-visible:outline-none"
         />
         {dictating ? <ComposerDictationBar speechLang={speechLang} onChangeSpeechLang={setSpeechLang} /> : null}
         <ComposerControlsBar
